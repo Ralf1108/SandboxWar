@@ -97,3 +97,5 @@ summary { cursor: pointer; font-size: 13px; margin-top: 10px; color: #b9c7d2; }
 .bank #reset { margin-top: 6px; }
 .diff.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .go:disabled { background: #5a3030; border-color: #e2574c; opacity: .9; cursor: not-allowed; }
+
+.bank .modeinfo { margin-top: 6px; font-size: 13px; opacity: .95; }

@@ -89,6 +89,14 @@
   };
   function pay(p, amount) { if (p.money !== null) { p.money -= amount; p.spent += amount; } }
 
+  // ---------- Spielmodi ----------
+  // karriere: Auftrag, begrenzte Vorraete, kein Geld. soeldner: Auftrag mit Geld. frei: unendlich Munition, zum Spass.
+  W.MODES = {
+    karriere: { name: 'Karriere', info: 'Auftrag erfüllen. Vorräte sind begrenzt, Geld spielt keine Rolle.' },
+    soeldner: { name: 'Söldner', info: 'Auftrag mit Geld: Waffen, Treibstoff und Wartung kaufen, Prämien verdienen.', money: true },
+    frei:     { name: 'Freies Spiel', info: 'Nur zum Spaß: unendlich Munition an jeder Station und in der Kanone, kein Geld.', infinite: true },
+  };
+
   W.inService = function (x, z) {
     const A = TF.Terrain.AIRFIELD;
     return x > A.x - 275 && x < A.x - 125 && z > A.z - 60 && z < A.z + 360;
@@ -181,7 +189,7 @@
     const ac = F.create(A.x + (slot % 2 ? 9 : -9) * (slot > 0), A.elev + F.P.gearHeight, A.z + A.halfLen - 80 + Math.floor(slot / 2) * 40, 0);
     const p = { id, ac, stations: loadout.stations.slice(), left: loadout.stations.map((t) => W.STORES[t].n),
       gun: loadout.gunFull ? W.GUN.full : W.GUN.full / 2, weapon: 'bomb', gunTimer: 0, relTimer: 0, kills: 0,
-      hp: 100, fuel: fuelOf(loadout), service: false, storeTimer: 0, money: null, earned: 0, spent: 0, fines: 0 };
+      hp: 100, fuel: fuelOf(loadout), service: false, storeTimer: 0, money: null, earned: 0, spent: 0, fines: 0, infinite: !!loadout.infinite };
     if (typeof loadout.money === 'number') { p.money = loadout.money; pay(p, W.loadoutCost(loadout)); }
     p.full = { left: p.left.slice(), gun: p.gun }; // Sollzustand fuer die Wartung
     if (!W.count(p, p.weapon)) W.nextWeapon(p);
@@ -200,7 +208,8 @@
     const idx = []; p.stations.forEach((t, i) => { if (t === type && p.left[i] > 0) idx.push(i); });
     if (!idx.length) return -1;
     const i = W.count(p, type) % 2 ? idx[idx.length - 1] : idx[0];
-    p.left[i]--; return i;
+    if (!p.infinite) p.left[i]--;
+    return i;
   }
   W.STATION_X = [-8.75, -6.6, -4.0, -2.2, 2.2, 4.0, 6.6, 8.75]; // Lage der Stationen unter dem Fluegel (m)
   // Masse und Zusatzwiderstand aus den noch vorhandenen Lasten
@@ -374,7 +383,7 @@
     if (ac.crashed) return;
     const f = M.rot(ac.q, { x: 0, y: 0, z: -1 }), u = M.rot(ac.q, { x: 0, y: 1, z: 0 }), r = M.rot(ac.q, { x: 1, y: 0, z: 0 });
     if (inp.fire && p.gun > 0 && p.gunTimer <= 0) {
-      p.gunTimer = 1 / W.GUN.rate; p.gun = Math.max(0, p.gun - W.GUN.perShot);
+      p.gunTimer = 1 / W.GUN.rate; if (!p.infinite) p.gun = Math.max(0, p.gun - W.GUN.perShot);
       const sx = (rnd(world) - 0.5) * 2 * W.GUN.spread, sy = (rnd(world) - 0.5) * 2 * W.GUN.spread;
       const dir = M.norm(M.add(f, M.add(M.mul(r, sx), M.mul(u, sy))));
       world.shots.push({ id: world.nextId++, kind: 'round', owner: p.id, life: W.GUN.life,

@@ -9,7 +9,9 @@
   let world = null, loadout = JSON.parse(JSON.stringify(W.DEFAULT_LOADOUT));
   // Konto und Geldoption bleiben im Browser gespeichert
   const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* privates Fenster */ } } };
-  let account = +store.get('tiefflug.money', W.MONEY.start), economy = store.get('tiefflug.economy', '1') === '1', savedMoney = null;
+  let account = +store.get('tiefflug.money', W.MONEY.start), mode = store.get('tiefflug.mode', 'karriere'), economy = false, savedMoney = null;
+  if (!W.MODES[mode]) mode = 'karriere';
+  economy = !!W.MODES[mode].money;
   if (!isFinite(account)) account = W.MONEY.start;
   loadout.fuel = 1;
   let camMode = 'chase', paused = false, acc = 0, last = 0, endShown = false, crashAt = 0;
@@ -34,11 +36,13 @@
         Hubschrauber, zwei Jagdflugzeuge, Panzer und radargeführte Flakpanzer schießen zurück. Treibstoff und Zustand sind begrenzt:
         Auf dem gelb markierten Vorfeld vor den Hallen wird repariert, getankt und aufmunitioniert, sobald das Flugzeug dort steht.
         Die Stadt im Westen und der Hafenort im Osten sind zivil und keine Ziele.</p>
+        <h2>Spielmodus</h2>
         <div class="bank ${economy && rest < 0 ? 'bad' : ''}">
-          <div class="diff two"><button data-e="1" class="st ${economy ? 'sel' : ''}">Mit Geld</button><button data-e="0" class="st ${economy ? '' : 'sel'}">Freies Spiel</button></div>
+          <div class="diff">${Object.keys(W.MODES).map((k) => `<button data-e="${k}" class="st ${mode === k ? 'sel' : ''}">${W.MODES[k].name}</button>`).join('')}</div>
+          <small class="modeinfo">${W.MODES[mode].info}</small>
           ${economy ? `<div class="sum"><span>Konto <b>${W.fmt(account)}</b></span><span>Einkauf <b>${W.fmt(-cost)}</b></span><span>Rest <b>${W.fmt(rest)}</b></span></div>
           <small>Waffen, Munition, Treibstoff und Wartung kosten Geld. Zerstörte militärische Ziele bringen Prämien (Lastwagen ${W.fmt(G.reward.lkw)} bis Jagdflugzeug ${W.fmt(G.reward.jet)}), der erfüllte Auftrag ${W.fmt(G.won)}. Jedes zerstörte zivile Gebäude kostet ${W.fmt(G.civil)}. Gekauftes wird nicht erstattet.
-          ${account < 12000 ? '<button id="reset" class="st">Neues Konto (' + W.fmt(G.start) + ')</button>' : ''}</small>` : '<small>Alles ist frei, es gibt keine Prämien.</small>'}
+          ${account < 12000 ? '<button id="reset" class="st">Neues Konto (' + W.fmt(G.start) + ')</button>' : ''}</small>` : ''}
         </div>
         <h2>Bewaffnung <small>– Station wählen, dann unten die Waffe dafür aussuchen</small></h2>
         <div class="hangar">${TF.Art.plane(loadout.stations, sel)}</div>
@@ -67,7 +71,7 @@
       screen.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => { loadout.stations[sel] = b.dataset.t; render(); }));
       screen.querySelector('#gun').addEventListener('click', () => { loadout.gunFull = !loadout.gunFull; render(); });
       screen.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { loadout.fuel = +b.dataset.f; render(); }));
-      screen.querySelectorAll('[data-e]').forEach((b) => b.addEventListener('click', () => { economy = b.dataset.e === '1'; store.set('tiefflug.economy', economy ? '1' : '0'); render(); }));
+      screen.querySelectorAll('[data-e]').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.e; economy = !!W.MODES[mode].money; store.set('tiefflug.mode', mode); render(); }));
       const rs = screen.querySelector('#reset'); if (rs) rs.addEventListener('click', () => { account = G.start; store.set('tiefflug.money', account); render(); });
       screen.querySelector('#go').addEventListener('click', startGame);
     };
@@ -76,7 +80,7 @@
 
   function startGame() {
     world = W.create({ seed: 7, difficulty: loadout.difficulty });
-    W.addPlayer(world, ME, Object.assign({}, loadout, { money: !economy ? undefined : params.get('debug') ? W.MONEY.start : account }));
+    W.addPlayer(world, ME, Object.assign({}, loadout, { infinite: !!W.MODES[mode].infinite, money: !economy ? undefined : params.get('debug') ? W.MONEY.start : account }));
     savedMoney = null;
     TF.Render.reset(); TF.Input.reset(); TF.Input.active = true;
     screen.hidden = true; screen.innerHTML = '';

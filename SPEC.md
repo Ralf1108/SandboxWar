@@ -183,9 +183,21 @@ Zustand übrig, schwer abgeschossen.
   und alle 1,5 s eine Außenlast wieder aufgehängt, bis der Stand der Bewaffnungswahl erreicht ist.
   Die Karte zeigt die Wartungsfläche als gelben Punkt.
 
+## Spielmodi
+Auf dem Startbildschirm wählbar (`World.MODES`, gespeichert in `localStorage` als `tiefflug.mode`):
+
+| Modus | Auftrag | Vorräte | Geld |
+|---|---|---|---|
+| **Karriere** (Standard) | ja | begrenzt, Wartung frei | nein |
+| **Söldner** | ja | begrenzt, alles kostet | ja |
+| **Freies Spiel** | ja, aber nur zum Spaß | Munition unendlich (`player.infinite`) | nein |
+
+Im freien Spiel werden Außenlasten und Kanonenmunition nicht verbraucht (Anzeige „∞“). Treibstoff und
+Zustand bleiben begrenzt. Bisher gibt es einen Auftrag; weitere Missionen für Karriere und Söldner sind offen.
+
 ## Geld
-Auf dem Startbildschirm wählbar: **Mit Geld** (Standard) oder **Freies Spiel** (alles frei, keine Prämien).
-Währung: Credits (Cr). Alle Werte stehen in `World.MONEY`; `player.money === null` heißt freies Spiel.
+Gilt nur im Modus **Söldner**. Währung: Credits (Cr). Alle Werte stehen in `World.MONEY`;
+`player.money === null` heißt ohne Geld.
 
 | Kauf | Preis |
 |---|---|
@@ -214,7 +226,7 @@ Währung: Credits (Cr). Alle Werte stehen in `World.MONEY`; `player.money === nu
   Reparatur, Treibstoff, Munition, dann Außenlasten). Reicht es nicht, meldet das Spiel „Wartung gestoppt“.
 - **Konto** steht oben in der Anzeige, Prämien und Abzüge erscheinen als Meldung, der Endbildschirm zeigt
   Ausgaben, Prämien, Abzüge und Kontostand. Das Konto wird laufend in `localStorage`
-  (`tiefflug.money`, Option in `tiefflug.economy`) gesichert und gilt für den nächsten Einsatz.
+  (`tiefflug.money`) gesichert und gilt für den nächsten Einsatz.
   Unter 12.000 bietet der Startbildschirm „Neues Konto“ an. Debug-Aufrufe rechnen mit dem Startkonto
   und speichern nichts.
 
@@ -268,7 +280,7 @@ Horizontleiter in der Cockpitsicht.
 ## Stand
 - Fertig: Plan-Schritte 1 bis 9 in einer ersten Fassung, dazu Lenkwaffen, Streubombe, Hubschrauber,
   Jagdflugzeuge und Flakpanzer, Gegnerfeuer mit Schwierigkeitsgraden, Zustand, Treibstoff und Wartung;
-  dazu Kernwaffen, Stadt und Hafenort; 56 Simulationstests grün.
+  dazu Kernwaffen, Stadt und Hafenort; 57 Simulationstests grün.
 - Geprüft per Screenshot: Desktop 1280 × 720, Handy quer 740 × 360, Handy hoch 360 × 726.
 - Nicht geprüft: echtes Fliegen von Hand über längere Zeit, echtes Touch-Gerät, Bildrate auf schwachen Handys.
 - Offen: Ton, Schadensfolgen am Flugverhalten, gegnerische Lenkwaffen, weitere Missionen, Mehrspieler.

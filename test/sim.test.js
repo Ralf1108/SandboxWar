@@ -249,6 +249,13 @@ require('../js/world.js');
     ok(p.hp === 100 && p.fuel === F.P.fuelMax && p.left[3] === 1 && m1 - p.money > exp, `mit Geld wird alles aufgefuellt (bezahlt ${(m1 - p.money).toFixed(0)})`);
     ok(fresh().p.money === null, 'ohne Kontoangabe freies Spiel ohne Geld');
   }
+  { // Freies Spiel: unendlich Munition
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { infinite: true }));
+    airborne(p, 0, 900, 0, 150);
+    let bombs = 0;
+    for (let i = 0; i < 60 * 8; i++) { W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0.6, fire: true, release: i % 30 === 0 } }, DT); bombs += w.events.filter((e) => e.type === 'release').length; w.events.length = 0; }
+    ok(bombs > 4 && W.count(p, 'bomb') === 2 && p.gun === W.GUN.full && p.money === null, `freies Spiel: ${bombs} Bomben geworfen, Vorrat und Kanone bleiben voll`);
+  }
   { // Kolonne faehrt, Mission: alle Hauptziele weg -> Rueckflug -> Landung
     const { w, p } = fresh(); const tank = w.targets.find((q) => q.type === 'panzer'); const s0 = tank.s;
     for (let i = 0; i < 600; i++) W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true } }, DT);

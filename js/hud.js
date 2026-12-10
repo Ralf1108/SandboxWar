@@ -182,8 +182,8 @@
     const wx = touch ? pad + mapSize + 10 : w - pad, wy = touch ? pad + 30 : h - pad - 42, al = touch ? 'left' : 'right';
     const lh = small ? 14 : 18;
     const types = W.ORDER.filter((t) => p.stations.includes(t) && (!touch || t === p.weapon || W.count(p, t) > 0)).filter((t) => !touch || t === p.weapon);
-    const lines = types.map((t) => ({ s: (t === p.weapon ? '▶ ' : '') + W.STORES[t].short + ' ' + W.count(p, t), c: t === p.weapon ? AMBER : W.count(p, t) ? GREEN : 'rgba(125,255,154,.45)' }));
-    lines.push({ s: 'Kanone ' + p.gun, c: p.gun ? GREEN : RED });
+    const lines = types.map((t) => ({ s: (t === p.weapon ? '▶ ' : '') + W.STORES[t].short + ' ' + (p.infinite ? '∞' : W.count(p, t)), c: t === p.weapon ? AMBER : W.count(p, t) ? GREEN : 'rgba(125,255,154,.45)' }));
+    lines.push({ s: 'Kanone ' + (p.infinite ? '∞' : p.gun), c: p.gun ? GREEN : RED });
     lines.forEach((l, i) => text(l.s, wx, touch ? wy + i * lh : wy + 36 - (lines.length - 1 - i) * lh, l.c, ws, al));
 
     // Karte oben links
@@ -202,7 +202,7 @@
     }
     // Auftrag und Meldungen
     const m = world.mission;
-    const line = (p.money === null ? '' : 'Konto ' + W.fmt(p.money) + ' · ') + (m.civil ? 'Zivile Gebäude zerstört: ' + m.civil + ' · ' : '') + (m.state === 'fly' ? 'Hauptziele übrig: ' + m.left : m.state === 'rtb' ? 'Zurück zum Platz und landen' : m.state === 'won' ? 'Einsatz beendet' : '');
+    const line = (p.infinite ? 'Freies Spiel · ' : '') + (p.money === null ? '' : 'Konto ' + W.fmt(p.money) + ' · ') + (m.civil ? 'Zivile Gebäude zerstört: ' + m.civil + ' · ' : '') + (m.state === 'fly' ? 'Hauptziele übrig: ' + m.left : m.state === 'rtb' ? 'Zurück zum Platz und landen' : m.state === 'won' ? 'Einsatz beendet' : '');
     text(line, mx + ms + 10, my + 12, m.state === 'fly' ? GREEN : AMBER, small ? 11 : 13);
     if (message && performance.now() < message.until) text(message.text, w / 2, h * (small ? 0.4 : 0.2), AMBER, small ? 14 : 18, 'center');
   };
