@@ -8,6 +8,10 @@ alle Modelle sind eigene Entwürfe; es werden keine Inhalte eines anderen Spiels
 ## Ablauf
 1. **Bewaffnungsbildschirm:** Auftrag lesen, sechs Stationen per Klick durchschalten
    (leer → Bombe → Raketenbehälter), Kanonenmunition voll oder halb, dann „Start“.
+   Oben zeigt eine Frontansicht des Flugzeugs die gewählten Lasten an den Stationen (auch dort
+   anklickbar), darunter hat jede Station ein Bild ihrer Last, die Kanone ein Bild mit Munitionsgurt
+   (voll: 15 Patronen, halb: 8). Alle Bilder sind eigene SVG-Zeichnungen aus `js/art.js` mit
+   gemeinsamen Verläufen (`TF.Art.DEFS`). Im Handy-Querformat entfällt die Frontansicht aus Platzgründen.
 2. **Einsatz:** Das Flugzeug steht am Südende der Bahn mit Blick nach Norden.
 3. **Ende:** „Abgestürzt“ (2 s nach dem Aufschlag) oder „Einsatz erfolgreich“; von dort zurück zur Bewaffnung.
 

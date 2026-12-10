@@ -24,6 +24,7 @@ Alle Skripte hängen sich an `globalThis.TF` (klassische Skripte statt Module, d
 | `js/render.js` | Three.js-Szene: Gelände, Meer, Himmel, Flugplatz, Modelle, Effekte | – |
 | `js/hud.js` | Anzeigen auf 2D-Canvas | – |
 | `js/input.js` | Tastatur und Touch | – |
+| `js/art.js` | Bilder der Waffenauswahl als eigene SVG-Zeichnungen (keine Bilddateien) | – |
 | `js/main.js` | Bewaffnungsbildschirm, Spielschleife | – |
 
 ## Arbeitsregeln

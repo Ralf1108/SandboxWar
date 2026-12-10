@@ -49,3 +49,17 @@ summary { cursor: pointer; font-size: 13px; margin-top: 10px; color: #b9c7d2; }
   .panel p { font-size: 12px; margin: 3px 0; } button { min-height: 34px; padding: 4px 6px; } .go { margin-top: 4px; }
   #stick { width: 112px; height: 112px; } #thr { height: 120px; } #touch .big { height: 50px; } #bRel { bottom: 72px; }
 }
+
+/* Bilder der Waffenauswahl */
+.art { display: block; width: 100%; height: auto; pointer-events: none; }
+.hangar { background: radial-gradient(ellipse at 50% 30%, #3a4a58 0%, #1b252e 70%); border: 1px solid #4b5b68; border-radius: 8px; padding: 4px 8px 0; margin-bottom: 6px; }
+.hangar .art { pointer-events: auto; max-height: 26vh; }
+.hangar .hot { cursor: pointer; }
+.hangar .hot:hover text { fill: #ffcf5a; }
+.panel h2 small { font-weight: 400; opacity: .7; font-size: 12px; }
+.st .art { margin-bottom: 2px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+.st:hover { border-color: #ffcf5a; }
+.st.none { background: #26323c; }
+.st.gun { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 4px 10px; }
+.st.gun .art { width: min(300px, 55%); flex: none; margin: 0; }
+@media (max-height: 430px) { .hangar { display: none; } .st.gun .art { width: 150px; } }

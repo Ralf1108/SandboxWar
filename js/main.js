@@ -9,6 +9,7 @@
   let world = null, loadout = JSON.parse(JSON.stringify(W.DEFAULT_LOADOUT));
   let camMode = 'chase', paused = false, acc = 0, last = 0, endShown = false, crashAt = 0;
 
+  document.body.insertAdjacentHTML('beforeend', TF.Art.DEFS);
   TF.Terrain.init(7);
   TF.Render.init(document.getElementById('view'));
   TF.Hud.init(document.getElementById('hud'));
@@ -25,9 +26,10 @@
         <h1>Tiefflug</h1>
         <p class="brief"><b>Auftrag:</b> Eine Kolonne aus Panzern und Lastwagen rollt auf das Depot im Norden der Insel zu.
         Zerstöre alle Panzer, die drei Depothallen und die zwei Treibstofftanks. Kehre danach zum Flugplatz zurück und lande.</p>
-        <h2>Bewaffnung</h2>
-        <div class="stations">${loadout.stations.map((s, i) => `<button data-i="${i}" class="st ${s}"><small>Station ${i + 1}</small>${W.STORES[s].name}</button>`).join('')}</div>
-        <button id="gun" class="st">${loadout.gunFull ? 'Kanone: volle Munition (' + W.GUN.full + ')' : 'Kanone: halbe Munition (' + W.GUN.full / 2 + ')'}</button>
+        <h2>Bewaffnung <small>– Station antippen zum Wechseln</small></h2>
+        <div class="hangar">${TF.Art.plane(loadout.stations)}</div>
+        <div class="stations">${loadout.stations.map((s, i) => `<button data-i="${i}" class="st ${s}">${TF.Art.store(s)}<small>Station ${i + 1}</small>${W.STORES[s].name}</button>`).join('')}</div>
+        <button id="gun" class="st gun">${TF.Art.gun(loadout.gunFull)}<span>${loadout.gunFull ? 'Kanone: volle Munition (' + W.GUN.full + ')' : 'Kanone: halbe Munition (' + W.GUN.full / 2 + ')'}</span></button>
         <p class="mass">Zuladung ${mass.toFixed(0)} kg · Startmasse ${(TF.Flight.P.emptyMass + mass).toFixed(0)} kg</p>
         <button id="go" class="go">Start</button>
         <details ${TF.Input.touch ? '' : 'open'}><summary>Steuerung</summary>
@@ -38,7 +40,7 @@
             '<b>G</b> Fahrwerk · <b>F</b> Klappen · <b>X</b> Bremse · <b>C</b> Sicht · <b>P</b> Pause · <b>R</b> Neustart<br>' +
             'Zum Start: W halten bis 100 % Schub, bei etwa 230 km/h Pfeil runter.'}</p></details>
       </div>`;
-      screen.querySelectorAll('.st[data-i]').forEach((b) => b.addEventListener('click', () => {
+      screen.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => {
         const i = +b.dataset.i; loadout.stations[i] = order[(order.indexOf(loadout.stations[i]) + 1) % order.length]; render();
       }));
       screen.querySelector('#gun').addEventListener('click', () => { loadout.gunFull = !loadout.gunFull; render(); });
