@@ -235,6 +235,7 @@
     star: (i) => TF.World.STAR_ST.includes(i) && [350 + TF.World.STAR_X[i] * 42, TF.World.STAR_TOP.includes(i) ? 36 : i === 1 || i === 6 ? 80 : 96], // aeussere Stationen oben
     tank: (i) => i >= 2 && i <= 5 && [[0, 0, 150, 268, 432, 550][i], i === 2 || i === 5 ? 96 : 34],
     ship: (i) => (i === 3 || i === 4) && [350 + (i === 3 ? -90 : 90), 128],
+    freighter: (i) => i >= 1 && i <= 6 && [350 + TF.World.CRAFT.freighter.x[i] * 38, 104],
     bus: (i) => (i === 1 || i === 6 ? [350 + (i === 1 ? -30 : 30), 0] : i >= 2 && i <= 5 ? [350 + TF.World.CRAFT.bus.x[i] * 40, 106] : null), // Dach und Stummelfluegel
     bike: (i) => (i === 1 ? [350, 4] : i === 3 ? [258, 88] : i === 4 ? [442, 88] : null), // Booster hinten (oben im Bild), Raketen links und rechts
   };
@@ -276,6 +277,16 @@
       `<path d="M336 38v-22M364 38v-16M350 38v-28" stroke="#2b3036" stroke-width="2"/>` +
       [[290, 76, 0], [410, 76, 0], [290, 124, 180], [410, 124, 180]].map(([x, y, a]) => `<g transform="rotate(${a} ${x} ${y})"><path d="M${x - 10} ${y}a10 10 0 0 1 20 0z" fill="#2b3036"/><rect x="${x - 5}" y="${y - 16}" width="3" height="10" fill="#8d979c"/><rect x="${x + 2}" y="${y - 16}" width="3" height="10" fill="#8d979c"/></g>`).join('') +
       [[250, 100], [450, 100]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#ffd27a" opacity=".8"/>`).join('') + stores);
+    if (craft === 'freighter') return svg(700, 176, // Sternenfrachter von vorn (eigener Entwurf)
+      `<ellipse cx="350" cy="168" rx="270" ry="6" fill="#000" opacity=".4" filter="url(#fSoft)"/>` +
+      [86, 614].map((x) => `<circle cx="${x}" cy="96" r="19" fill="#8d9189" stroke="#24282b" stroke-width="1.3"/><circle cx="${x}" cy="96" r="9" fill="#24282b"/>`).join('') + // Frachtgondeln
+      `<path d="M104 96l56-18h380l56 18-56 14H160z" fill="#b9bcb4" stroke="#24282b" stroke-width="1.3"/>` +   // Tragrumpf
+      `<path d="M226 78l20-14h208l20 14z" fill="#8d9189" stroke="#24282b" stroke-width="1.2"/>` +                // Aufbau
+      `<path d="M318 64c0-26 64-26 64 0z" fill="url(#gGlass)" stroke="#0c2233" stroke-width="1.2"/><path d="M350 44v20M334 48l-4 16M366 48l4 16" stroke="#0c2233" stroke-width="1.2"/>` + // Kanzel
+      `<path d="M262 64l10-26 8 26zM430 64l-2-26 12 26z" fill="#8d9189" stroke="#24282b"/>` +                    // Heckflossen
+      `<path d="M176 84h70M454 84h70" stroke="#b5532a" stroke-width="5"/>` +
+      [312, 388].map((x) => `<rect x="${x - 7}" y="96" width="14" height="11" rx="2" fill="#24282b"/><circle cx="${x}" cy="101.500" r="3.2" fill="#0a0d0f" stroke="#9aa2a8"/>`).join('') + // Zwillingskanonen
+      `<path d="M350 110v44M216 110v44M484 110v44" stroke="#3a4247" stroke-width="4"/><path d="M336 156h28M200 156h32M468 156h32" stroke="#24282b" stroke-width="6" stroke-linecap="round"/>` + stores);
     if (craft === 'bus') return svg(700, 176, // Raketenbus von vorn (eigener Entwurf)
       `<ellipse cx="350" cy="168" rx="230" ry="6" fill="#000" opacity=".4" filter="url(#fSoft)"/>` +
       `<rect x="150" y="104" width="400" height="9" rx="3" fill="#e6dcc0" stroke="#3b3628" stroke-width="1.2"/><rect x="150" y="104" width="400" height="3" fill="#2f8f8a"/>` + // Stummelfluegel

@@ -104,10 +104,17 @@
     cl0: 0.32, clAlpha: 4.6, stall: 0.3, cd0: 0.085, k: 0.06,
     pitchRate: 1.6, rollRate: 2.0, gLimit: 5, gearHeight: 1.9,
   });
+  // Sternenfrachter (eigener Entwurf): flacher Tragrumpf, sehr viel Schub, wenig Widerstand; schwer, aber wendig.
+  // Hebt bei rund 190 km/h ab.
+  F.G = Object.assign({}, F.P, {
+    emptyMass: 15000, fuelMax: 4200, wingArea: 95, thrust: 300000,
+    cl0: 0.3, clAlpha: 5.2, stall: 0.42, cd0: 0.04, k: 0.05, idleDrag: 0.18,
+    pitchRate: 2.3, rollRate: 3.2, yawRate: 0.6, gLimit: 8, gearHeight: 2.4,
+  });
   // Fahrmodelle: je Fahrzeug die Kennwerte und (ausser beim Flugzeugmodell) eine eigene Schrittfunktion.
   // Neues Fahrzeug: F.KINDS.name = { P: Kennwerte, step: (ac, inp, dt, Terrain) => ... } (ohne step: Flugzeugmodell mit P)
   F.KINDS = { jet: { P: F.P }, star: { P: F.S }, heli: { P: F.H, step: (...a) => F.stepHeli(...a) }, tank: { P: F.T, step: (...a) => F.stepTank(...a) },
-    ship: { P: F.C, step: (...a) => F.stepShip(...a) }, bike: { P: F.B, step: (...a) => F.stepBike(...a) }, bus: { P: F.V } };
+    ship: { P: F.C, step: (...a) => F.stepShip(...a) }, bike: { P: F.B, step: (...a) => F.stepBike(...a) }, bus: { P: F.V }, freighter: { P: F.G } };
   F.of = (kind) => (F.KINDS[kind] || F.KINDS.jet).P;
   F.Pof = (ac) => F.of(ac && ac.kind);
   const GRAV = 9.81;

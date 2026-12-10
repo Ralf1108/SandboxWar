@@ -250,7 +250,7 @@
       { h: k('Hold <b>W</b> to accelerate, <b>S</b> brakes. <b>A / D</b> steer.', 'Push the stick forward to ride, sideways to steer.', 'Hold <b>W</b> to accelerate, <b>S</b> brakes. The <b>pointer</b> steers.'), done: (q) => q.ac.speed > 15 },
       { h: k('<b>Space</b> fires the front weapon, <b>M</b> a missile. <b>Shift</b> lights the booster.', 'Tap <b>Gun</b> for the front weapon, <b>Missile</b> for a missile, <b>Boost</b> for the booster.', '<b>Left mouse button</b> fires the front weapon, <b>right</b> a missile. <b>Shift</b> lights the booster.'), done: (q, s) => s.fired || s.t > 14 },
       { h: 'The targets are far to the north: follow the red <b>▲</b> on the compass. Water and steep slopes stop the bike.', done: (q, s) => s.t > 9 }, end],
-    bus: () => plane(250), jet: () => plane(230) };
+    bus: () => plane(250), freighter: () => plane(190), jet: () => plane(230) };
     function plane(kmh) { return [
       { h: k('Hold <b>W</b> for full throttle.', 'Push the throttle slider (right) all the way up.'), done: (q) => q.ac.throttle > 0.9 },
       { h: k('At ' + kmh + ' km/h press <b>' + up + '</b> to lift off.', 'At ' + kmh + ' km/h ' + (invert ? 'push the stick up' : 'pull the stick down') + ' to lift off.', 'At ' + kmh + ' km/h move the pointer <b>up</b> to lift off.') + ' The landing gear retracts by itself.', done: (q) => !q.ac.onGround && q.ac.pos.y - TF.Terrain.surfaceAt(q.ac.pos.x, q.ac.pos.z) > 40 },

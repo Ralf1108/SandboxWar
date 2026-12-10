@@ -50,6 +50,10 @@
       x: [0, -0.8, -4.0, -2.6, 2.6, 4.0, 0.8, 0], slots: ['', 'Roof left', 'Left wing, outer', 'Left wing, inner', 'Right wing, inner', 'Right wing, outer', 'Roof right'],
       allowed: (i) => (i >= 2 && i <= 5 ? hung(true) : i === 1 || i === 6 ? GUIDED.concat('boost') : ['none']), // Dach: Lenkwaffen oder Booster
       view: { far: 40, up: 12, farCrash: 48, eye: [0.7, 5.9] }, demo: ['none', 'aam', 'rockets', 'bomb', 'bomb', 'rockets', 'boost', 'none'] },
+    freighter: { name: 'Star freighter', info: 'Fast armoured hauler, twin cannons', armor: 0.5, gunX: [-1.0, 1.0], muzzle: [-0.5, 9], railUp: -1.8, dropUp: -1.8, sel: 3,
+      x: [0, -4.6, -3.1, -1.6, 1.6, 3.1, 4.6, 0], // sechs Stationen unter dem Tragrumpf
+      allowed: (i) => (i >= 1 && i <= 6 ? hung(true) : ['none']), view: { far: 56, up: 16, farCrash: 60, eye: [1.3, 7.4] },
+      demo: ['none', 'aam', 'agm', 'bomb', 'bomb', 'rockets', 'aam', 'none'] },
   };
   for (const k of Object.keys(W.CRAFT)) W.CRAFT[k] = Object.assign({}, W.CRAFT_BASE, W.CRAFT[k]);
   W.craftDef = (c) => W.CRAFT[c] || W.CRAFT.jet;

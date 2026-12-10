@@ -83,3 +83,14 @@ Measured with the demo loadout: lifts off at about 255 km/h, reaches about 470 k
   luggage and a dish; fixed wheels (no gear animation).
 - Flight tips: those of the jet with its own lift-off speed (`plane(250)` in `COACH`); controls: jet.
 - Test helper: `?debug=ground&craft=bus`, `?screen=loadout&craft=bus`.
+
+## Star freighter (`freighter`)
+
+Own design (a fast armoured hauler; not modelled on any film ship: angular octagonal lifting body with a central
+canopy, cargo pods on the sides and round nozzles). Aeroplane model with its own parameters (`F.G`): 300 kN thrust,
+low drag, late stall, 8 g. Measured with the demo loadout: lifts off at about 190 km/h, 550 km/h after 25 s. Energy 400 points.
+
+- **Stations:** six under the hull (everything including nuclear weapons, drop tanks, boosters), bomb bay.
+- **Main weapon:** twin muzzles under the bow (`gunX` ±1.0 m); all main weapons except the 120 mm gun.
+- **Model:** fixed skids, gun dome on top (decoration, does not fire), three nozzles.
+- Flight tips: `plane(190)`; controls: jet. Test helper: `?debug=ground&craft=freighter`.

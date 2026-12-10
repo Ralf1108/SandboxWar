@@ -577,6 +577,34 @@
   }
 
   // Kampfpanzer des Spielers: flache, kantige Wanne, breiter Turm mit schraegen Seiten, langes Rohr; Sandfarbe
+  // Sternenfrachter, eigener Entwurf (18 m): flacher, achteckiger Tragrumpf mit Kanzel vorn in der Mitte, zwei
+  // Frachtgondeln an den Seiten, Geschuetzkuppel oben, drei Duesen am Heck, Zwillingskanonen unter dem Bug.
+  function freighterBody(g, phong, add, lathe) {
+    const hull = phong({ color: 0xb9bcb4, shininess: 35, map: skinTexture(0.12, 0.12) }), plate = phong({ color: 0x8d9189, shininess: 30 }), dark = phong({ color: 0x24282b, shininess: 30 });
+    const rust = phong({ color: 0xb5532a, shininess: 30 }), metal = phong({ color: 0x9aa2a8, shininess: 80, specular: 0x888888 });
+    const glass = new THREE.MeshPhongMaterial({ color: 0x102634, specular: 0xd0f0ff, shininess: 130, transparent: true, opacity: 0.9 });
+    const s = new THREE.Shape(); [[-2, -9.5], [2, -9.5], [5, -5], [6.2, 1.5], [4.8, 8], [-4.8, 8], [-6.2, 1.5], [-5, -5]].forEach(([x, z], i) => (i ? s.lineTo(x, z) : s.moveTo(x, z))); s.closePath();
+    add(new THREE.ExtrudeGeometry(s, { depth: 1.1, bevelEnabled: true, bevelThickness: 0.35, bevelSize: 0.5, bevelSegments: 2 }).rotateX(Math.PI / 2), hull, 0, 0.55, 0); // Tragrumpf
+    const top = new THREE.Shape(); [[-1.6, -7.5], [1.6, -7.5], [3.2, -3], [3.6, 5], [-3.6, 5], [-3.2, -3]].forEach(([x, z], i) => (i ? top.lineTo(x, z) : top.moveTo(x, z))); top.closePath();
+    add(new THREE.ExtrudeGeometry(top, { depth: 0.5, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.3, bevelSegments: 1 }).rotateX(Math.PI / 2), plate, 0, 1.4, 0); // Aufbau
+    const can = add(new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), glass, 0, 1.15, -6.4); can.scale.set(1.1, 0.8, 1.9);    // Kanzel
+    for (const sx of [-1, 1]) {
+      add(lathe([[0.001, -4.6], [0.7, -4.0], [0.95, -2.5], [0.95, 3.2], [0.7, 4.2], [0.001, 4.4]], 14), plate, sx * 6.7, -0.1, 1.2);              // Frachtgondel
+      add(new THREE.BoxGeometry(1.2, 0.3, 2.2), dark, sx * 5.9, 0.0, 1.2);
+      add(new THREE.BoxGeometry(0.5, 0.06, 6.5), rust, sx * 4.4, 0.93, -1.0).rotation.y = sx * -0.22;                                               // Streifen
+      add(new THREE.CylinderGeometry(0.11, 0.11, 3.4, 8).rotateX(Math.PI / 2), metal, sx * 1.0, -0.6, -8.4); add(new THREE.BoxGeometry(0.5, 0.4, 1.6), dark, sx * 1.0, -0.55, -7.0); // Zwillingskanonen
+      add(new THREE.BoxGeometry(0.25, 1.5, 0.25), dark, sx * 3.4, -1.55, 4.5); add(new THREE.BoxGeometry(0.6, 0.14, 2.4), dark, sx * 3.4, -2.3, 4.5);  // Landekufen hinten
+      add(new THREE.BoxGeometry(0.14, 0.9, 2.6), plate, sx * 3.0, 1.9, 6.2).rotation.z = sx * -0.35;                                                // Heckflossen
+    }
+    add(new THREE.BoxGeometry(0.25, 1.5, 0.25), dark, 0, -1.55, -5.5); add(new THREE.BoxGeometry(0.6, 0.14, 2.0), dark, 0, -2.3, -5.5);            // Bugkufe
+    add(new THREE.SphereGeometry(0.9, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), plate, 0, 1.9, 1.0);                                                  // Geschuetzkuppel
+    for (const x of [-0.25, 0.25]) add(new THREE.CylinderGeometry(0.07, 0.07, 2.2, 8).rotateX(Math.PI / 2), metal, x, 2.4, -0.2);
+    for (const x of [-2.6, 0, 2.6]) { add(new THREE.CylinderGeometry(0.75, 0.9, 1.2, 16).rotateX(Math.PI / 2), dark, x, 0.1, 8.5);                 // Duesen
+      add(new THREE.CircleGeometry(0.68, 16), new THREE.MeshBasicMaterial({ color: 0xffb060 }), x, 0.1, 9.12); }
+    add(new THREE.BoxGeometry(0.08, 1.8, 0.08), metal, 2.2, 2.6, 3.4); add(new THREE.BoxGeometry(2.4, 0.06, 1.6), dark, 0, 1.93, 3.6);              // Mast, Wartungsluke
+    Object.assign(g.userData, { legs: [], flaps: [], nozzles: [], elevators: [], ailerons: [], rudders: [], bayDoors: [], gear: new THREE.Group() });
+  }
+
   // Raketenbus, eigener Entwurf: kantiger Reisebus (11 m) in Creme mit tuerkisem Band, Fensterreihe, Stummelfluegel mit
   // Endscheiben, drei Raketenduesen am Heck, Dachtraeger mit Gepaeck und Antennenschuessel. Ursprung 1,9 m ueber Grund.
   function busBody(g, phong) {
@@ -726,7 +754,7 @@
     const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); g.add(m); return m; };
     const lathe = (prof, seg) => new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg || 24).rotateX(Math.PI / 2); // Achse nach z
     // 3D-Modelle je Fahrzeug; ein neues Fahrzeug bekommt hier seinen Eintrag (sonst: Flugzeugzelle des Jets)
-    const BODIES = { tank: tankBody, ship: shipBody, heli: heliBody, star: starBody, bike: bikeBody, bus: busBody };
+    const BODIES = { tank: tankBody, ship: shipBody, heli: heliBody, star: starBody, bike: bikeBody, bus: busBody, freighter: freighterBody };
     if (BODIES[craft]) BODIES[craft](g, phong, add, lathe); else {
     // (Flugzeugzelle)
     // Rumpf: gerundete Nase, schlanker Heckkonus, leicht hochoval
@@ -834,6 +862,7 @@
       star: (x, si) => ({ wb: WS.STAR_TOP.includes(si) ? 1.75 : 0.15, pylon: WS.HELI_ST.includes(si) }), // oben: Lasten stehen auf dem Fluegel
       tank: (x, si) => { const onTurret = si === 3 || si === 4; return { wb: onTurret ? 2.2 : 1.45, parent: onTurret ? g.userData.turret : g, bracket: si >= 2 && si <= 5 }; }, // Turmdach dreht mit
       ship: () => ({ wb: -6, scale: 3 }),
+      freighter: () => ({ wb: -0.45, pylon: true }), // unter dem Tragrumpf
       bus: (x, si) => (si === 1 || si === 6 ? { wb: 3.25 } : { wb: -0.05, pylon: true }), // Dach: Lasten stehen oben; sonst unter den Stummelfluegeln
       bike: (x, si) => { const h = new THREE.Group(), rear = si === 1; h.position.set(x, rear ? 0.66 : 0.02, rear ? 1.3 : 0.75); h.scale.setScalar(rear ? 0.4 : 0.42); g.add(h); return { wb: 1.05, parent: h, x: 0 }; }, // verkleinert an den Traegern
     };

@@ -658,6 +658,15 @@ require('../js/world.js');
       `Raketenbus: hebt bei ${Math.round(off * 3.6)} km/h ab, nach 40 s ${Math.round(p.ac.speed * 3.6)} km/h in ${Math.round(p.ac.pos.y)} m`);
     ok(W.allowed(1, 'bus').includes('boost') && !W.allowed(1, 'bus').includes('bomb') && W.allowed(3, 'bus').includes('fbomb') && !W.noBay('bus'), 'Raketenbus: Dach traegt Lenkwaffen oder Booster, Fluegel alles, Bombenschacht vorhanden');
   }
+  { // Sternenfrachter: schwer, aber schnell; hebt frueh ab, Zwillingskanonen, sechs Stationen
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'freighter', stations: W.CRAFT.freighter.demo.slice() }));
+    let off = 0; const gun0 = p.gun;
+    for (let i = 0; i < 60 * 25 && !p.ac.crashed; i++) { const ac = p.ac;
+      W.step(w, { a: { pitch: ac.onGround ? (ac.speed > 47 ? 0.6 : 0) : ac.pos.y < 300 ? 0.12 : 0, roll: 0, yaw: 0, throttle: 1, fire: i > 60 * 24 } }, DT);
+      if (!off && !ac.onGround) off = ac.speed; }
+    ok(p.craft === 'freighter' && !p.ac.crashed && off > 45 && off < 62 && p.ac.speed > 125 && W.energyOf('freighter') === 400 && p.gun < gun0,
+      `Sternenfrachter: hebt bei ${Math.round(off * 3.6)} km/h ab, nach 25 s ${Math.round(p.ac.speed * 3.6)} km/h; Zwillingskanonen feuern`);
+  }
   process.exitCode = failCountNow() ? 1 : 0;
 }
 function failCountNow() { return fail; }
