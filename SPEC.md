@@ -105,7 +105,7 @@ Die Liste ist nicht aus einem anderen Spiel übernommen.
 
 - Wasserstoffbombe und Fusionsbombe sind physikalisch dasselbe Prinzip; im Spiel ist die „Fusionsbombe“
   die größte Stufe. Die Radien sind auf die 12,8 km große Insel zugeschnitten, nicht maßstäblich.
-- Nur an den inneren Stationen (`World.HEAVY`). Sie fallen am Bremsschirm (waagerecht schnell
+- An jeder Station unter dem Flügel, je Station 1 Stück (nicht an den Flügelspitzen, `World.HEAVY`). Sie fallen am Bremsschirm (waagerecht schnell
   abgebremst, Sinken begrenzt), damit das Flugzeug wegkommt. Der Zielpunkt zeigt die Fallzeit an.
 - Schaden an Zielen im Zentrum 4000, linear bis zum Rand abnehmend. Die Druckwelle trifft auch das
   eigene Flugzeug (im Zentrum 260 / 320 / 400 % Zustand, linear abnehmend). Aus 1500 m Höhe abgeworfen
@@ -270,10 +270,10 @@ Auf dem Startbildschirm wählbar (`World.MODES`, gespeichert in `localStorage` a
 |---|---|---|---|
 | **Karriere** (Standard) | ja | begrenzt, Wartung frei | nein |
 | **Söldner** | ja | begrenzt, alles kostet | ja |
-| **Freies Spiel** | ja, aber nur zum Spaß | Munition unendlich (`player.infinite`) | nein |
+| **Freies Spiel** | ja, aber nur zum Spaß | Munition und Treibstoff unendlich (`player.infinite`) | nein |
 
-Im freien Spiel werden Außenlasten und Kanonenmunition nicht verbraucht (Anzeige „∞“). Treibstoff und
-Zustand bleiben begrenzt. Bisher gibt es einen Auftrag; weitere Missionen für Karriere und Söldner sind offen.
+Im freien Spiel werden Außenlasten, Kanonenmunition und Treibstoff nicht verbraucht (Anzeige „∞“).
+Der Zustand bleibt begrenzt. Bisher gibt es einen Auftrag; weitere Missionen für Karriere und Söldner sind offen.
 
 ## Geld
 Gilt nur im Modus **Söldner**. Währung: Credits (Cr). Alle Werte stehen in `World.MONEY`;

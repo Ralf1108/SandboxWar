@@ -31,7 +31,7 @@
   W.ORDER = ['bomb', 'cluster', 'rockets', 'agm', 'arm', 'aam', 'abomb', 'hbomb', 'fbomb'];
   W.TANK = { fuel: 1100 }; // kg je Zusatztank
   W.fuelCap = (stations) => TF.Flight.P.fuelMax + stations.filter((t) => t === 'tank').length * W.TANK.fuel;
-  W.HEAVY = [3, 4]; // nur die inneren Stationen tragen Kernwaffen // Reihenfolge beim Waffenwechsel
+  W.HEAVY = [1, 2, 3, 4, 5, 6]; // Kernwaffen an jeder Station unter dem Fluegel (nicht an den Spitzen)
   W.GUN = { full: 1100, roundMass: 0.7, rate: 30, perShot: 2, speed: 1000, life: 2.2, damage: 7, spread: 0.004 };
   W.BOMB = { radius: 45, damage: 400 };
   W.BOMBLET = { radius: 18, damage: 130, count: 24, burstHeight: 140, spread: 40 }; // spread: Trefferradius am Boden fuer die Anzeige (Streuung ~22 m + Sprengradius 18 m)
@@ -98,7 +98,7 @@
   W.MODES = {
     karriere: { name: 'Karriere', info: 'Auftrag erfüllen. Vorräte sind begrenzt, Geld spielt keine Rolle.' },
     soeldner: { name: 'Söldner', info: 'Auftrag mit Geld: Waffen, Treibstoff und Wartung kaufen, Prämien verdienen.', money: true },
-    frei:     { name: 'Freies Spiel', info: 'Nur zum Spaß: unendlich Munition an jeder Station und in der Kanone, kein Geld.', infinite: true },
+    frei:     { name: 'Freies Spiel', info: 'Nur zum Spaß: unendlich Munition und Treibstoff, kein Geld.', infinite: true },
   };
 
   W.inService = function (x, z) {
@@ -536,7 +536,7 @@
       p.shotDown = p.shotDown || 'Abgeschossen';
       return { pitch: -0.25, roll: 0.7, yaw: 0, throttle: 0 };
     }
-    p.fuel = Math.max(0, p.fuel - (W.FUEL.idle + (W.FUEL.full - W.FUEL.idle) * ac.throttle) * dt);
+    if (!p.infinite) p.fuel = Math.max(0, p.fuel - (W.FUEL.idle + (W.FUEL.full - W.FUEL.idle) * ac.throttle) * dt);
     if (p.fuel <= 0) {
       if (!p.dry) { p.dry = true; world.events.push({ type: 'message', owner: p.id, text: 'Treibstoff leer – Triebwerke aus!' }); }
       inp = Object.assign({}, inp, { throttle: 0 });

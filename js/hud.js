@@ -130,7 +130,7 @@
     for (let q = 1; q < 4; q++) { const yy = top + 3 + (hgt - 6) * (1 - q / 4); g.fillStyle = 'rgba(232,236,232,.75)'; g.fillRect(x - bw / 2, yy - 0.5, bw * 0.3, 1); }
     if (mainFrac) { const yy = top + 3 + (hgt - 6) * (1 - mainFrac); g.fillStyle = '#ffcf5a'; g.fillRect(x - bw / 2, yy - 1, bw, 2); }
     text('V', x, top + 11, 'rgba(232,236,232,.65)', Math.max(8, R * 0.2), 'center'); text('L', x, top + hgt - 4, 'rgba(232,236,232,.65)', Math.max(8, R * 0.2), 'center');
-    caption(x, y, R, Math.ceil(pct * 100) + ' %', (kg / 1000).toFixed(1).replace('.', ',') + ' t', pct < 0.15 ? RED : GREEN, small);
+    caption(x, y, R, kg === Infinity ? '∞' : Math.ceil(pct * 100) + ' %', kg === Infinity ? 'Tank' : (kg / 1000).toFixed(1).replace('.', ',') + ' t', pct < 0.15 ? RED : GREEN, small);
   }
   // Waffenfeld: Bild der gewaehlten Waffe, gleich hoch wie die Rundinstrumente
   function gaugeWeapon(x, y, R, img, p, small) {
@@ -325,7 +325,7 @@
       if (cockpit.lever) gaugeLever(cockpit.lever, gy, R, ac.throttle, small);
       gaugeSpeed(cockpit.speed, gy, R, ac.speed * 3.6, small);
       gaugePlane(cockpit.hp, gy, R, p.hp, small);
-      gaugeFuel(cockpit.fuel, gy, R, fuelPct, p.fuel, (p.fuelMax || 0) > TF.Flight.P.fuelMax ? TF.Flight.P.fuelMax / p.fuelMax : 0, small);
+      gaugeFuel(cockpit.fuel, gy, R, fuelPct, p.infinite ? Infinity : p.fuel, (p.fuelMax || 0) > TF.Flight.P.fuelMax ? TF.Flight.P.fuelMax / p.fuelMax : 0, small);
       gaugeAlt(cockpit.alt, gy, R, Math.max(0, ac.pos.y), agl, ac.onGround, small);
       gaugeVario(cockpit.vario, gy, R, ac.vel.y, small);
       gaugeWeapon(cockpit.weapon, gy, R, wImg, p, small);

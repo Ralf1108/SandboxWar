@@ -136,7 +136,7 @@ require('../js/world.js');
       airborne(p3, j.x, j.y, j.z + 3000, 150, 0); p3.weapon = 'aam';
       for (let i = 0; i < 60 * 20 && j.alive; i++) W.step(w3, { a: Object.assign({}, idle, { release: i % 120 === 0 }) }, DT);
       ok(!j.alive, 'Sidewinder holt ein Jagdflugzeug ein (' + (2 - W.count(p3, 'aam')) + ' verschossen)');
-      ok(W.allowed(0).join() === 'none,aam' && W.allowed(7).join() === 'none,aam' && W.allowed(1).length === 8 && W.allowed(1).includes('tank'), 'Fluegelspitzen nehmen nur Sidewinder'); }
+      ok(W.allowed(0).join() === 'none,aam' && W.allowed(7).join() === 'none,aam' && W.allowed(1).length === 11 && W.allowed(1).includes('tank') && W.allowed(1).includes('fbomb'), 'Fluegelspitzen nehmen nur Sidewinder'); }
     const { w: w2, p: p2 } = fresh(); airborne(p2, 5000, 900, 5000, 130, 0); p2.q; p2.ac.q = M.fromEuler(Math.PI, 0, 0); p2.weapon = 'agm';
     W.step(w2, { a: Object.assign({}, idle, { release: true }) }, DT);
     ok(W.count(p2, 'agm') === 1 && w2.shots.some((s) => s.kind === 'missile' && s.target === null), 'ohne Erfassung startet die Lenkwaffe trotzdem und sucht selbst');
@@ -200,7 +200,7 @@ require('../js/world.js');
     ok(p2.hp === 50, 'auf der Bahn wird nicht repariert');
   }
   { // Kernwaffen: nur innere Stationen, Bremsschirm, Wirkung, Druckwelle, zivile Verluste
-    ok(W.allowed(3).includes('fbomb') && !W.allowed(1).includes('abomb') && !W.allowed(0).includes('hbomb'), 'Kernwaffen nur an den inneren Stationen');
+    ok(W.allowed(3).includes('fbomb') && W.allowed(1).includes('abomb') && W.allowed(6).includes('hbomb') && !W.allowed(0).includes('hbomb') && W.STORES.fbomb.n === 1, 'Kernwaffen an jeder Station unter dem Fluegel, je 1 Stueck, nicht an den Spitzen');
     const drop = (type, runSecs, alt) => {
       alt = alt || 1500;
       const w = W.create({ seed: 7, difficulty: 'aus' }); const p = W.addPlayer(w, 'a', { stations: ['none', 'none', 'none', type, 'none', 'none', 'none', 'none'], gunFull: false });
@@ -271,7 +271,7 @@ require('../js/world.js');
     airborne(p, 0, 900, 0, 150);
     let bombs = 0;
     for (let i = 0; i < 60 * 8; i++) { W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0.6, fire: true, release: i % 30 === 0 } }, DT); bombs += w.events.filter((e) => e.type === 'release').length; w.events.length = 0; }
-    ok(bombs > 4 && W.count(p, 'bomb') === 4 && p.gun === W.GUN.full && p.money === null, `freies Spiel: ${bombs} Bomben geworfen, Vorrat und Kanone bleiben voll`);
+    ok(bombs > 4 && W.count(p, 'bomb') === 4 && p.gun === W.GUN.full && p.money === null && p.fuel === p.fuelMax, `freies Spiel: ${bombs} Bomben geworfen, Vorrat und Kanone bleiben voll`);
   }
   { // Kolonne faehrt, Mission: alle Hauptziele weg -> Rueckflug -> Landung
     const { w, p } = fresh(); const tank = w.targets.find((q) => q.type === 'panzer'); const s0 = tank.s;
