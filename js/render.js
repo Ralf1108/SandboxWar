@@ -999,7 +999,7 @@
   // Truemmer: kleine dunkle Brocken fliegen im Bogen weg, ziehen Rauch und bleiben kurz liegen
   let debris = null; const debrisList = [], dM = new THREE.Matrix4(), dQ = new THREE.Quaternion(), dE = new THREE.Euler(), dP = new THREE.Vector3(), dS = new THREE.Vector3();
   const shockRings = [];
-  function spawnDebris(pos, size) {
+  function spawnDebris(pos, size, dir) { // dir: Flugrichtung der Rakete – die Truemmer werden mitgerissen
     if (!debris) {
       debris = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), 400);
       debris.instanceMatrix.setUsage(THREE.DynamicDrawUsage); debris.count = 0; debris.frustumCulled = false; scene.add(debris);
@@ -1008,7 +1008,8 @@
     const k = size / 45, n = Math.round(M.clamp(size / 1.5, 8, 36));
     for (let i = 0; i < n && debrisList.length < 400; i++) {
       const a = rr() * Math.PI * 2, out = (8 + rr() * 22) * k + 4, upv = (14 + rr() * 30) * Math.sqrt(k) + 6;
-      debrisList.push({ p: { x: pos.x, y: pos.y + 1, z: pos.z }, v: { x: Math.cos(a) * out, y: upv, z: Math.sin(a) * out }, r: { x: rr() * 6, y: rr() * 6, z: rr() * 6 },
+      const push = dir ? 45 + rr() * 70 : 0, air = pos.y - Te.surfaceAt(pos.x, pos.z) > 20; // Mitreissen; in der Luft kein Hochwurf
+      debrisList.push({ p: { x: pos.x, y: pos.y + 1, z: pos.z }, v: { x: Math.cos(a) * out * (dir ? 0.6 : 1) + (dir ? dir.x * push : 0), y: (air ? upv * 0.3 : upv) * (dir ? 0.7 : 1) + (dir ? dir.y * push : 0), z: Math.sin(a) * out * (dir ? 0.6 : 1) + (dir ? dir.z * push : 0) }, r: { x: rr() * 6, y: rr() * 6, z: rr() * 6 },
         w: { x: (rr() - 0.5) * 14, y: (rr() - 0.5) * 14, z: (rr() - 0.5) * 14 }, s: (0.5 + rr() * 1.4) * Math.min(2.4, 0.6 + k), life: 4 + rr() * 2, t: 0, smoke: rr() < 0.45, burn: rr() < 0.3 });
     }
   }
@@ -1047,6 +1048,7 @@
       if (d.t > d.life) { debrisList.splice(i, 1); continue; }
       const g = Te.surfaceAt(d.p.x, d.p.z);
       if (d.p.y > g + d.s * 0.4) {
+        const dr = Math.exp(-0.5 * dt); d.v.x *= dr; d.v.z *= dr; // Luftwiderstand: mitgerissene Truemmer werden langsamer
         d.v.y -= 9.81 * dt; d.p.x += d.v.x * dt; d.p.y += d.v.y * dt; d.p.z += d.v.z * dt;
         d.r.x += d.w.x * dt; d.r.y += d.w.y * dt; d.r.z += d.w.z * dt;
         if (d.smoke && rr() < dt * 22) fx.emit(d.p, { x: 0, y: 1.5, z: 0 }, 0.9 + rr() * 0.6, d.s * 1.5, d.s * 5, d.burn && d.t < 1.2 ? 0xff9a3a : 0x3a3530, d.burn && d.t < 1.2 ? 0.9 : 0.55, d.burn && d.t < 1.2);
@@ -1061,9 +1063,9 @@
       r.m.scale.setScalar(1 + q * r.R); r.m.material.opacity = 0.55 * (1 - q) * (1 - q);
     }
   }
-  function explosionFx(pos, size) {
+  function explosionFx(pos, size, dir) {
     const k = size / 45;
-    spawnDebris(pos, size);
+    spawnDebris(pos, size, dir);
     if (size >= 8) { // heller Blitzring, der sich am Boden ausbreitet
       const m = new THREE.Mesh(new THREE.RingGeometry(0.75, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
       m.position.set(pos.x, Math.max(pos.y, Te.surfaceAt(pos.x, pos.z)) + 0.6, pos.z); scene.add(m); shockRings.push({ m, t: 0, R: size * 2.2 });
@@ -1408,7 +1410,7 @@
       else if (e.type === 'nuke') nukeFx(e.pos, e.radius, e.sub);
       else if (e.type === 'puff') fx.emit(e.pos, { x: 0, y: 5, z: 0 }, 0.7, 2, 9, e.water ? 0xdfeef5 : 0x9a8a68, 0.7, false);
       else if (e.type === 'spark') fx.emit({ x: e.pos.x + (rr() - 0.5) * 3, y: e.pos.y + rr() * 2, z: e.pos.z + (rr() - 0.5) * 3 }, { x: 0, y: 4, z: 0 }, 0.2, 2, 5, 0xffe9a0, 1, true);
-      else if (e.type === 'destroyed') { explosionFx(e.pos, e.big ? 34 : 20); if (e.pos.y - Te.surfaceAt(e.pos.x, e.pos.z) < 20) emitters.push({ pos: e.pos, until: 40, fireEnd: 28, t: 0, size: e.big ? 16 : 9 }); } // in der Luft abgeschossen: nur die Explosion, kein stehendes Feuer und kein Rauch // Rauch 40 s, letzte 15 s duenner
+      else if (e.type === 'destroyed') { explosionFx(e.pos, e.big ? 34 : 20, e.dir); if (e.pos.y - Te.surfaceAt(e.pos.x, e.pos.z) < 20) emitters.push({ pos: e.pos, until: 40, fireEnd: 28, t: 0, size: e.big ? 16 : 9 }); } // in der Luft abgeschossen: nur die Explosion, kein stehendes Feuer und kein Rauch // Rauch 40 s, letzte 15 s duenner
       else if (e.type === 'crash') { // Feuerball, dann brennt das Wrack lange und raucht
         explosionFx(e.pos, 30);
         if (!Te.isWater(e.pos.x, e.pos.z)) emitters.push({ pos: { x: e.pos.x, y: Te.heightAt(e.pos.x, e.pos.z), z: e.pos.z }, until: 90, fireEnd: 50, t: 0, size: 10 });

@@ -801,10 +801,11 @@
         const o = world.players[owner], r = Math.round((W.MONEY.reward[t.type] || 0) * o.sk.bounty); o.kills++;
         if (o.money !== null) { o.money += r; o.earned += r; rew = r; }
       }
-      world.events.push({ type: 'destroyed', id: t.id, owner, name: W.TYPES[t.type].name, civil: !!W.TYPES[t.type].civil, reward: rew, pos: targetCenter(t), big: W.TYPES[t.type].r > 6 });
+      world.events.push({ type: 'destroyed', id: t.id, owner, name: W.TYPES[t.type].name, civil: !!W.TYPES[t.type].civil, reward: rew, pos: targetCenter(t), big: W.TYPES[t.type].r > 6, dir: hitVel ? M.norm(hitVel) : null });
       if (t.type === 'radar' && !W.radarUp(world)) world.events.push({ type: 'message', text: 'Radar tower destroyed – enemies now see only half as far' });
     }
   }
+  let hitVel = null; // Geschwindigkeit des treffenden Geschosses (nur waehrend stepShots)
   function explode(world, pos, spec, owner) {
     world.events.push({ type: 'explosion', pos, size: spec.radius });
     for (const t of world.targets) {
@@ -938,6 +939,7 @@
           c = { x: c.x, y: M.clamp((s.pos.y + next.y) / 2, lo, hi), z: c.z }; }
         if (segDist(s.pos, next, c) < fuse) { hit = t; break; }
       }
+      hitVel = s.kind === 'round' ? null : s.vel; // Flugrichtung des Treffers: Truemmer fliegen mit
       if (hit) {
         if (s.kind === 'round') { damage(world, hit, s.dmg || W.GUN.damage, s.owner); if (s.he) explode(world, targetCenter(hit), W.SHELL, s.owner); else world.events.push({ type: 'spark', owner: s.owner, pos: targetCenter(hit) }); }
         else if (s.kind === 'nuke') nukeExplode(world, targetCenter(hit), s.sub, s.owner);
@@ -948,6 +950,7 @@
         else if (s.kind === 'nuke') nukeExplode(world, p, s.sub, s.owner);
         else explode(world, p, specOf(s), s.owner);
       } else if (s.life > 0) { s.pos = next; keep.push(s); }
+      hitVel = null;
     }
     world.shots = keep.concat(spawned);
   }
