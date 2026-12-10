@@ -138,7 +138,13 @@
       `<rect x="56" y="30" width="34" height="11" rx="2" fill="#1f2a30" opacity=".85"/><text x="73" y="38.5" text-anchor="middle" font-size="7.5" font-family="monospace" font-weight="700" fill="#ffcf5a">+1100 kg</text>`);
     const out = storeBase(type), S = TF.World.STORES[type];
     if (!S || S.n < 2 || type === 'rockets') return out;
-    return out.replace(/<\/svg>$/, `<g><rect x="4" y="4" width="26" height="15" rx="4" fill="#ffcf5a" stroke="#1a1e20"/><text x="17" y="15.5" text-anchor="middle" font-size="10" font-family="system-ui,sans-serif" font-weight="800" fill="#1a1e20">${S.n}×</text></g></svg>`);
+    const m = out.match(/^(<svg[^>]*>)([\s\S]*)<\/svg>$/);
+    let pack = out;
+    if (m && S.n >= 3) { // 3er / 4er: Stuecke gestaffelt hintereinander, kleiner
+      const k = S.n === 4 ? 0.62 : 0.7, offs = S.n === 4 ? [[-10, -12], [14, -12], [-10, 12], [14, 12]] : [[-12, -10], [14, -10], [0, 12]];
+      pack = m[1] + offs.map(([dx, dy], i) => `<g transform="translate(${70 + dx} ${35 + dy}) scale(${k}) translate(-70 -35)" opacity="${i < offs.length - (S.n === 4 ? 2 : 1) ? 0.85 : 1}">${m[2]}</g>`).join('') + '</svg>';
+    }
+    return pack.replace(/<\/svg>$/, `<g><rect x="4" y="4" width="26" height="15" rx="4" fill="#ffcf5a" stroke="#1a1e20"/><text x="17" y="15.5" text-anchor="middle" font-size="10" font-family="system-ui,sans-serif" font-weight="800" fill="#1a1e20">${S.n}×</text></g></svg>`);
   };
 
   // Bordkanone: siebenlaeufige Drehkanone mit Muendungsfeuer und Munitionsgurt
@@ -208,7 +214,10 @@
         stores += fins(r + 3, '#2d3438') + `<circle cx="${x}" cy="${y + 18}" r="${r}" fill="url(#${s === 'hbomb' ? 'gSteel' : 'gDark'})" stroke="#0e1113"/><circle cx="${x}" cy="${y + 18}" r="${r * 0.5}" fill="#f2c230" stroke="#15191b"/><circle cx="${x}" cy="${y + 18}" r="${r * 0.18}" fill="#15191b"/>`;
       } else if (s === 'tank') stores += `<path d="M${x - 3} ${y + 30}l-8 8M${x + 3} ${y + 30}l8 8" stroke="#6c746e" stroke-width="2"/><circle cx="${x}" cy="${y + 18}" r="12" fill="url(#gSteel)" stroke="#1a1e20"/><circle cx="${x - 3}" cy="${y + 14}" r="3" fill="#fff" opacity=".4"/>`;
       else stores += `<circle cx="${x}" cy="${y + 16}" r="9" fill="none" stroke="#8fa0ad" stroke-dasharray="3 3" opacity=".5"/>`;
-      if (TF.World.STORES[s].n === 2) { const part = stores.slice(mark), tr = (dx) => `<g transform="translate(${x + dx} ${y + 16}) scale(.72) translate(${-x} ${-(y + 16)})">${part}</g>`; stores = stores.slice(0, mark) + tr(-8) + tr(8); }
+      { const n = TF.World.STORES[s].n, part = stores.slice(mark), tr = (dx, dy, k) => `<g transform="translate(${x + dx} ${y + 16 + dy}) scale(${k}) translate(${-x} ${-(y + 16)})">${part}</g>`; // Mehrfachtraeger sichtbar
+        if (n === 2) stores = stores.slice(0, mark) + tr(-8, 0, 0.72) + tr(8, 0, 0.72);
+        else if (n === 3) stores = stores.slice(0, mark) + tr(-8, -3, 0.6) + tr(8, -3, 0.6) + tr(0, 10, 0.6);
+        else if (n === 4) stores = stores.slice(0, mark) + tr(-8, -4, 0.56) + tr(8, -4, 0.56) + tr(-8, 11, 0.56) + tr(8, 11, 0.56); }
       stores += `<text x="${x}" y="${y + 46}" text-anchor="middle" font-size="11" font-family="monospace" fill="#b9c7d2">${TF.World.TIPS.includes(i) ? 'S' : i}</text></g>`;
     });
     const GX = [350 - 5.2 * 36, 350 + 5.2 * 36];
