@@ -619,10 +619,10 @@
     if (!paused && document.activeElement && document.activeElement.blur) document.activeElement.blur(); // nach Weiter: Fokus nicht auf dem Knopf lassen
     if (paused) {
       toggleHint(false);
-      screen.innerHTML = '<div class="panel small wide"><h1>Pause</h1><h2>Controls</h2><div class="keys help">' + controlsHtml() + '</div><div class="pausebtns"><button id="tomenu" class="st">End sortie<small>to the main menu</small></button><button id="cont" class="go">Resume</button><button id="quit" class="st">End sortie<small>to the hangar: new loadout, fly again</small></button></div>' + (W.canRearm(world.players[ME]) ? '<div class="pausebtns"><button id="rearm" class="st">Hangar: refuel · repair · rearm · change vehicle · skills</button></div>' : '') + '</div>';
+      const atBase = W.canRearm(world.players[ME]); // Hangar nur, wenn man am Platz steht
+      screen.innerHTML = '<div class="panel small wide"><h1>Pause</h1><div class="pausebtns"><button id="tomenu" class="st">‹ Main menu</button><button id="rearm" class="st back" ' + (atBase ? '' : 'disabled') + '>‹ Hangar' + (atBase ? '' : '<small>land at the airfield first</small>') + '</button><button id="cont" class="go">Resume</button></div><h2>Controls</h2><div class="keys help">' + controlsHtml() + '</div></div>';
       screen.hidden = false;
       screen.querySelector('#cont').addEventListener('click', togglePause);
-      screen.querySelector('#quit').addEventListener('click', () => { paused = false; world = null; showHangar(); }); // Einsatz beenden, im Hangar neu ausruesten
       screen.querySelector('#tomenu').addEventListener('click', () => { // erst nachfragen: das laufende Spiel geht verloren
         const box = screen.querySelector('.pausebtns');
         box.innerHTML = '<span class="ask">End the current game and go to the main menu?</span><button id="menuno" class="st">No, keep playing</button><button id="menuyes" class="go bad">Yes, end game</button>';
@@ -837,4 +837,5 @@
   } else if (params.get('screen') === 'loadout') { const dc = params.get('craft'); if (W.CRAFT[dc]) { loadout.craft = dc; loadout.gunType = W.gunFor(dc, loadout.gunType); loadout.stations = W.CRAFT[dc].demo.slice(); } showLoadout(); } else showMenu(); // Testhilfe: ?screen=loadout
   TF.Main = { get world() { return world; }, get paused() { return paused; }, ME }; // Testhilfe: Zugriff auf die laufende Welt
   requestAnimationFrame(frame);
+  if (params.get('pause') && params.get('debug')) setTimeout(() => { if (!paused) togglePause(); }, 1500); // Testhilfe: Pausenmenue zeigen
 })();

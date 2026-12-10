@@ -806,3 +806,4 @@ current vehicle (control class, `W.hudOf` for bombs and missiles, `DRIVE` table 
 - Skill screen: clicks put levels into a cart (green pips), the button becomes "Buy · total"; Space adds, Enter buys. Sell all refunds 50 %.
 - Player name and account in the top-right badge (`#cash`), removed from the Fly and Skills headers. `&mode=soeldner` test parameter for screens.
 - Safe zone: `W.safeAtBase(p)` (near the airfield or carrier and below 150 m AGL): no enemy fires at or hunts that player (hunter tanks still drive towards him). Rail gun range 4.2 → 3 km (half without radar).
+- Pause menu: one row at the top with ‹ Main menu (asks first), ‹ Hangar (only when standing at the airfield, else disabled with a hint; the sortie continues) and Resume; the End sortie buttons are gone. `&pause=1` (with `debug`) opens it for screenshots.

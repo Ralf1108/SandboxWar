@@ -512,3 +512,5 @@ body:has(#screen:not([hidden])) #coach { display: none; }
 @media (max-width: 520px) { .slotlist.shop .st { padding-right: 8px; padding-bottom: 46px; } .slotlist .buy { top: auto; bottom: 6px; transform: none; } }
 .pips i.add { background: #62d07a; border-color: #62d07a; } #screen #srefund small { display: block; font-size: 11px; font-weight: 400; opacity: .85; } .skillshop .foot a { color: #ffcf5a; }
 #cash { max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Pause: eine Zeile mit Hauptmenue, Hangar (nur am Platz) und Weiter */
+.pausebtns { grid-template-columns: 1fr 1fr 1.3fr; } .pausebtns #tomenu, .pausebtns #rearm { justify-self: stretch; min-width: 0; } #screen #rearm:disabled { opacity: .45; cursor: not-allowed; } #screen #rearm small { display: block; font-size: 11px; font-weight: 400; }
