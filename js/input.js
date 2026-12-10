@@ -42,7 +42,7 @@
   document.addEventListener('mouseleave', () => { I.mouse.inside = false; });
   window.addEventListener('pointerdown', (e) => {
     if (!I.active || (e.target.closest && e.target.closest('button, input, #screen, .stick, .slider'))) return;
-    if (e.pointerType === 'mouse' && I.mouse.on && !I.mouse.locked && !I.touch && !(TF.Hud && TF.Hud.hitTest && TF.Hud.hitTest(e.clientX, e.clientY))) { I.lock(); e.preventDefault(); return; } // erster Klick: Maus fangen
+    if (e.pointerType === 'mouse' && I.mouse.on && !I.mouse.locked && !I.touch && !(TF.Hud && TF.Hud.hitTest && TF.Hud.hitTest(e.clientX, e.clientY))) I.lock(); // Maus fangen; der Klick wirkt trotzdem sofort (verweigert der Browser den Lock, bleiben alle Tasten benutzbar)
     const hit = !I.mouse.locked && TF.Hud && TF.Hud.hitTest ? TF.Hud.hitTest(e.clientX, e.clientY) : null;
     const a = hit || (e.pointerType === 'mouse' ? ['fire', 'swap', 'secondary'][e.button] : null); // links Hauptwaffe, Mitte Rakete/Bombe wechseln, rechts Sekundaerwaffe
     if (a === 'swap') { cmds.push('swapgroup'); e.preventDefault(); } else if (a) { held[e.pointerId] = a; e.preventDefault(); }

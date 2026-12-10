@@ -857,6 +857,20 @@ require('../js/world.js');
       lost += 100 - p.hp; }
     ok(bursts > 0 && bursts >= shots - N * 2 && lost / N > 2 && lost / N < 20, `Flak: ${Math.round(shots / N)} Granaten je Ueberflug platzen in der Luft, im Schnitt ${(lost / N).toFixed(1)} % Schaden (vorher rund 24 %)`);
   }
+  { // Sternenfrachter: zwei Hauptwaffen mit eigenem Typ und Vorrat; Fahrzeugpreise
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'freighter', stations: W.CRAFT.freighter.demo.slice(), gunType: 'minigun', gunType2: 'railgun' }));
+    const ac = p.ac; ac.pos = { x: 0, y: 900, z: 0 }; ac.onGround = false; const g1 = p.gun, g2 = p.gun2, kinds = new Set();
+    for (let i = 0; i < 60 * 3; i++) { W.step(w, { a: Object.assign({}, idle, { fire: true }) }, DT); for (const e of w.events) if (e.type === 'gun') kinds.add(e.gun); w.events.length = 0; }
+    const j = W.addPlayer(W.create({ seed: 7, difficulty: 'aus' }), 'a');
+    ok(p.gunType === 'minigun' && p.gunType2 === 'railgun' && g2 === W.GUNS.railgun.full && p.gun < g1 && p.gun2 < g2 && kinds.has('minigun') && kinds.has('railgun') && !j.gunType2 && W.ammoByGun(p).railgun === p.gun2,
+      `Sternenfrachter: zwei Hauptwaffen feuern zusammen, jede aus eigenem Vorrat (Kanone ${g1} -> ${p.gun}, Railgun ${g2} -> ${p.gun2}); andere Fahrzeuge haben eine`);
+    ok(W.priceOf('jet') === 0 && Object.keys(W.CRAFT).every((k) => W.PRICES[k] !== undefined) && W.priceOf('ship') > W.priceOf('freighter') && W.priceOf('freighter') > W.priceOf('bike'), 'Fahrzeugpreise: jeder Eintrag hat einen Preis, der Erdkaempfer ist frei');
+  }
+  { // Mitteltaste wechselt auch dann, wenn der gemerkte Typ der anderen Gruppe gar nicht geladen ist
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { stations: ['agm', 'agm', 'cluster', 'cluster', 'cluster', 'cluster', 'agm', 'agm'], bay: 0 }));
+    W.step(w, { a: idle }, DT); const g0 = W.groupOf(p.weapon); W.command(w, 'a', 'swapgroup'); const w1 = p.weapon; W.command(w, 'a', 'swapgroup'); const w2 = p.weapon;
+    ok(W.groupOf(w1) !== g0 && W.groupOf(w2) === g0 && W.count(p, w1) > 0 && W.count(p, w2) > 0, `Mitteltaste: ohne Sidewinder und ohne normale Bomben wechselt sie zwischen ${w2} und ${w1}`);
+  }
   process.exitCode = failCountNow() ? 1 : 0;
 }
 function failCountNow() { return fail; }

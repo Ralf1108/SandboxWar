@@ -469,3 +469,10 @@ body:has(#screen:not([hidden])) #coach { display: none; }
 #screen #back:hover, #screen #menu:hover, #screen #sback:hover, #setclose:hover { background: #a8433a; }
 @media (max-width: 620px) { .stations.slots.skills { grid-template-columns: repeat(3, minmax(0, 1fr)); } .st.skill .icon { width: 34px; height: 34px; } .skillshop .foot .mass { display: none; } .loadout .stations.slots .st.skill small { display: block; } }
 @media (max-height: 430px) { .stations.slots.skills { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; } .st.skill .icon { width: 26px; height: 26px; } .loadout .stations.slots .st.skill { padding: 3px 2px; gap: 1px; } .loadout .stations .st.skill b { font-size: 10px; } .st.skill small { display: none; } .pips i { width: 4px; height: 6px; } .skillshop .foot .mass { display: none; } .mainbtns .ic .icon { width: 26px; height: 26px; } }
+.loadout .turrets button .art { display: block; max-height: 20px; width: 100%; margin: 0 auto 1px; } .loadout .turrets .noart { display: block; height: 20px; }
+.pickgrid .cost { display: block; font-size: 11.5px; color: #ffcf5a; font-weight: 600; } .pickgrid .cost.own { color: #62d07a; }
+.misgrid { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 10px; align-items: stretch; }
+.mislist { display: flex; flex-direction: column; gap: 6px; } .mislist .st { text-align: left; padding: 8px 10px; min-height: 0; } .mislist .st b { display: block; font-size: 14px; } .mislist .st small { display: block; font-size: 11px; opacity: .8; }
+.misgrid .briefing { margin: 0; }
+@media (max-width: 620px) { .misgrid { grid-template-columns: 1fr; } .mislist { flex-direction: row; flex-wrap: wrap; } .mislist .st { flex: 1 1 30%; } }
+@media (max-height: 430px) { .misgrid { grid-template-columns: 1fr; } .mislist { flex-direction: row; } .mislist .st { flex: 1; padding: 4px 8px; } .mislist .st small { display: none; } }

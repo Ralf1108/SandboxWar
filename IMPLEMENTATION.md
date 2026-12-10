@@ -762,3 +762,13 @@ current vehicle (control class, `W.hudOf` for bombs and missiles, `DRIVE` table 
   next level, hover shows now/next. `TF.Art.icon(id)` holds 48 px SVG icons for all skills and for the hangar buttons
   (`skills`, `vehicle`, `weapons`, `takeoff`). The old Quartermaster markup and `pixelIcon` are no longer used by the screen.
 - Back buttons (`#back`, `#menu`, `#sback`, `#setclose`, `.st.back`) are red in every menu.
+- Two main weapons (`guns: 2` in `W.CRAFT`, star freighter): `loadout.gunType2`, player fields `gunType2`, `gun2`, `gunTimer2`, `full.gun2`.
+  `shootMain(only)` fires one weapon from the given muzzles; for the second weapon the fields are swapped, fired and swapped back.
+  Cost, rearm, apron service, ammo skill and `W.ammoByGun` include it. Weapons step: two gun tiles (`data-gun="1|2"`, `&drop=gun2`).
+- Vehicle prices: `W.PRICES` / `W.priceOf(craft)`; `owns(c)` in main.js (always true outside Mercenary). The vehicle step shows the price on
+  every card and in the facts; an unowned vehicle turns "Next" into "Buy · price"; `startGame` sends an unowned vehicle back to that step.
+- Battlecruiser turret grid shows the gun image on every turret button.
+- Fly screen (`showSetup`): mode row, `.misgrid` with `.mislist` (all missions including the random island, with record) and the briefing, difficulty, Back / Hangar. The separate "Choose mission" button is gone.
+- Middle button (`swapgroup`): if the remembered type of the other group is missing or empty, the next loaded type of that group is taken.
+- Mouse buttons without pointer lock: a click requests the lock and acts at once. Before, a refused lock swallowed every click (no fire, no switching).
+  Checked with real mouse events through the DevTools protocol (headless Edge refuses the lock, so this case is reproducible there).

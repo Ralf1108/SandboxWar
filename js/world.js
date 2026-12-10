@@ -53,7 +53,7 @@
       x: [0, -0.8, -4.0, -2.6, 2.6, 4.0, 0.8, 0], slots: ['', 'Roof left', 'Left wing, outer', 'Left wing, inner', 'Right wing, inner', 'Right wing, outer', 'Roof right'],
       allowed: (i) => (i >= 2 && i <= 5 ? hung(true) : i === 1 || i === 6 ? GUIDED.concat('boost') : ['none']), // Dach: Lenkwaffen oder Booster
       view: { far: 40, up: 12, farCrash: 48, eye: [0.7, 5.9] }, demo: ['none', 'aam', 'rockets', 'bomb', 'bomb', 'rockets', 'boost', 'none'] },
-    freighter: { name: 'Star freighter', info: 'Fast armoured hauler, twin cannons', armor: 0.5, gunX: [-1.0, 1.0], muzzle: [-0.5, 9], railUp: -1.8, dropUp: -1.8, sel: 3,
+    freighter: { name: 'Star freighter', info: 'Fast armoured hauler, two main weapons', armor: 0.5, guns: 2, gunX: [-1.0, 1.0], muzzle: [-0.5, 9], railUp: -1.8, dropUp: -1.8, sel: 3,
       x: [0, -4.6, -3.1, -1.6, 1.6, 3.1, 4.6, 0], // sechs Stationen unter dem Tragrumpf
       allowed: (i) => (i >= 1 && i <= 6 ? hung(true) : ['none']), view: { far: 56, up: 16, farCrash: 60, eye: [1.3, 7.4] },
       demo: ['none', 'aam', 'agm', 'bomb', 'bomb', 'rockets', 'aam', 'none'] },
@@ -189,6 +189,14 @@
   W.TURRET = { cone: -0.15 };
   W.SHELL = { radius: 12, damage: 120 }; // Sprenggranate der Panzerkanone: Feuerball und Splitter im Umkreis
   W.gunsFor = (craft) => Object.keys(W.GUNS).filter((k) => (W.craftDef(craft).heavyGun ? k !== 'minigun' : !W.GUNS[k].tankOnly)); // Panzer: 120 mm statt Bordkanone
+  // Kaufpreise der Fahrzeuge (Soeldner: einmal kaufen, dann gehoert es dem Spieler; der Erdkaempfer ist frei)
+  W.PRICES = { jet: 0, bike: 15000, heli: 30000, tank: 40000, bus: 50000, star: 80000, freighter: 150000, ship: 400000 };
+  W.priceOf = (craft) => W.PRICES[W.craftOf(craft)] || 0;
+  // Zweite Hauptwaffe (Fahrzeuge mit guns: 2, z. B. Sternenfrachter): eigener Typ, eigener Vorrat, eigene Muendung
+  function setGun2(p, loadout) {
+    p.gunType2 = W.craftDef(p.craft).guns === 2 ? W.gunFor(p.craft, loadout.gunType2 || loadout.gunType) : null;
+    p.gun2 = p.gunType2 ? (loadout.gunFull ? 1 : 0.5) * W.GUNS[p.gunType2].full : 0; p.gunTimer2 = 0;
+  }
   W.gunFor = (craft, g) => (W.gunsFor(craft).includes(g) ? g : W.craftDef(craft).heavyGun ? 'tankgun' : 'minigun');
   W.gunReach = (G) => (G.range ? G.range : G.speed * G.life); // Kanone 2,2 km, Doppellaser 2,9 km, Beam-Laser 2,5 km, Railgun 4 km
   W.aimRange = (G) => Math.max(W.AUTOAIM.range, G.vis === 'rail' ? G.range : 0);
@@ -332,11 +340,11 @@
   }
   // Vorrat je Waffenart fuer die Anzeige: Bordwaffe und Tuerme derselben Art zusammen
   W.ammoByGun = function (p) {
-    const out = {}; out[p.gunType] = p.gun; if (p.pool) for (const k in p.pool) out[k] = (out[k] || 0) + p.pool[k];
+    const out = {}; out[p.gunType] = p.gun; if (p.gunType2) out[p.gunType2] = (out[p.gunType2] || 0) + p.gun2; if (p.pool) for (const k in p.pool) out[k] = (out[k] || 0) + p.pool[k];
     return out;
   };
   function skillScale(p) { // Munition, Schacht, Booster und Tempo nach den Skills (nach dem Beladen aufrufen)
-    const k = p.sk; p.gun = Math.round(p.gun * k.ammo); p.bay = Math.round(p.bay * k.ammo);
+    const k = p.sk; p.gun2 = Math.round((p.gun2 || 0) * k.ammo); p.gun = Math.round(p.gun * k.ammo); p.bay = Math.round(p.bay * k.ammo);
     p.boostMax *= k.booster; p.boost = p.boostMax; p.ac.spdK = k.speed; p.rescued = false; turretPool(p);
   }
   function hurt(world, p, amount) { // Schaden am Spieler: Panzerung (Skill) mindert, Notreparatur faengt einmal ab
@@ -361,6 +369,7 @@
   const roundsOf = (loadout) => (loadout.gunFull ? gunL(loadout).full : gunL(loadout).full / 2);
   W.loadoutCost = function (loadout) {
     let c = fuelOf(loadout) * W.MONEY.fuel + roundsOf(loadout) * gunL(loadout).price;
+    if (W.craftDef(loadout.craft).guns === 2) { const G2 = W.GUNS[W.gunFor(loadout.craft, loadout.gunType2 || loadout.gunType)]; c += (loadout.gunFull ? 1 : 0.5) * G2.full * G2.price; }
     for (const t of loadout.stations) c += W.MONEY.stores[t];
     c += (W.noBay(loadout.craft) ? 0 : loadout.bay || 0) * W.MONEY.small;
     return Math.round(c);
@@ -375,12 +384,12 @@
     }
     p.stations = loadout.stations.slice(); p.left = p.stations.map((t) => W.STORES[t].n);
     p.shipGuns = W.shipGunsOf(loadout);
-    p.gunType = W.gunFor(p.craft, loadout.gunType); p.gun = roundsOf(loadout); p.bay = W.noBay(p.craft) ? 0 : loadout.bay || 0;
+    setGun2(p, loadout); p.gunType = W.gunFor(p.craft, loadout.gunType); p.gun = roundsOf(loadout); p.bay = W.noBay(p.craft) ? 0 : loadout.bay || 0;
     p.boostMax = W.boostCap(p.stations); p.boost = p.boostMax;
     if (loadout.skills !== undefined) p.sk = W.skillSet(loadout.skills);
     skillScale(p);
     p.fuelMax = W.fuelCap(p.stations, p.craft) * p.sk.fuel; p.fuel = changed ? Math.min(1, fuelFrac) * p.fuelMax : Math.min(p.fuel, p.fuelMax); // Treibstoff bleibt; getankt wird mit "Tanken"
-    p.full = { left: p.left.slice(), gun: p.gun, bay: p.bay };
+    p.full = { left: p.left.slice(), gun: p.gun, gun2: p.gun2, bay: p.bay };
     pay(p, W.loadoutCost(loadout) - fuelOf(loadout) * W.MONEY.fuel);
     p.bombW = p.misW = null; W.fixSel(p); p.weapon = p.bombW || p.misW || 'bomb'; p.selSeen = p.weapon;
     W.updateMass(p);
@@ -541,8 +550,8 @@
       gunType: W.gunFor(craft, loadout.gunType), gun: roundsOf(loadout), weapon: 'bomb', bombW: 'bomb', misW: 'aam', gunTimer: 0, relTimer: 0, kills: 0,
       hp: 100, shipGuns: W.shipGunsOf(loadout), fuel: fuelOf(loadout), fuelMax: W.fuelCap(loadout.stations, craft), boost: W.boostCap(loadout.stations), boostMax: W.boostCap(loadout.stations), service: false, storeTimer: 0, money: null, earned: 0, spent: 0, infinite: !!loadout.infinite, bay: W.noBay(craft) ? 0 : loadout.bay || 0, bayOpen: 0 };
     if (typeof loadout.money === 'number') { p.money = loadout.money; pay(p, W.loadoutCost(loadout)); }
-    p.sk = W.skillSet(loadout.skills); skillScale(p); p.fuelMax *= p.sk.fuel; p.fuel *= p.sk.fuel;
-    p.full = { left: p.left.slice(), gun: p.gun, bay: p.bay }; // Sollzustand fuer die Wartung
+    p.sk = W.skillSet(loadout.skills); setGun2(p, loadout); skillScale(p); p.fuelMax *= p.sk.fuel; p.fuel *= p.sk.fuel;
+    p.full = { left: p.left.slice(), gun: p.gun, gun2: p.gun2, bay: p.bay }; // Sollzustand fuer die Wartung
     if (W.DIFFICULTY[world.difficulty].god) ac.invulnerable = true; // Unverwundbar: kein Schaden, kein Absturz
     if (p.infinite) ac.noCrash = true; // freies Spiel: Aufprall wirft das Flugzeug herum, Taste T richtet es wieder auf
     W.fixSel(p); p.weapon = p.bombW || p.misW || 'bomb';
@@ -628,7 +637,8 @@
     else if (cmd === 'weapon') W.nextWeapon(p, 'bomb'); // N: naechste Bombe
     else if (cmd === 'missile') W.nextWeapon(p, 'mis'); // Komma: naechste Rakete
     else if (cmd === 'wnext' || cmd === 'wprev') W.nextWeapon(p, null, cmd === 'wnext' ? 1 : -1); // Mausrad: Typ in der aktiven Gruppe
-    else if (cmd === 'swapgroup') { const o = W.groupOf(p.weapon) === 'mis' ? p.bombW : p.misW; if (o && W.count(p, o) > 0) p.weapon = o; } // Mitteltaste: Raketen <-> Bomben
+    else if (cmd === 'swapgroup') { const g = W.groupOf(p.weapon) === 'mis' ? 'bomb' : 'mis', o = g === 'mis' ? p.misW : p.bombW; // Mitteltaste: Raketen <-> Bomben
+      if (o && W.count(p, o) > 0) p.weapon = o; else W.nextWeapon(p, g); } // der gemerkte Typ fehlt oder ist leer: den naechsten vorhandenen der anderen Gruppe nehmen
     else if (cmd === 'upright' && (p.ac.noCrash || p.ac.invulnerable)) W.upright(p.ac);
   };
   // Aufrichten (freies Spiel, Unverwundbar): waagerecht, Kurs behalten, genug Hoehe und Fahrt
@@ -918,13 +928,14 @@
   function stepWeapons(world, p, inp, dt) {
     const ac = p.ac;
     if (p.craft === 'ship' && !ac.crashed) shipTurrets(world, p, inp, dt);
-    p.gunTimer -= dt; p.relTimer -= dt; p.bayOpen = Math.max(0, (p.bayOpen || 0) - dt);
+    p.gunTimer -= dt; p.gunTimer2 = (p.gunTimer2 || 0) - dt; p.relTimer -= dt; p.bayOpen = Math.max(0, (p.bayOpen || 0) - dt);
     if (ac.crashed) return;
     const f = M.rot(ac.q, { x: 0, y: 0, z: -1 }), u = M.rot(ac.q, { x: 0, y: 1, z: 0 }), r = M.rot(ac.q, { x: 1, y: 0, z: 0 });
     const mzU = W.craftDef(p.craft).muzzle[0], mzF = W.craftDef(p.craft).muzzle[1]; // Muendung: Panzer am Rohr ueber der Wanne, Schiff am Bug
     const fg = W.aimDir(p); // dorthin zielen Hauptwaffe und Raketen (Blickrichtung, soweit die Waffe schwenkt)
     if (p.sk.autofire && !inp.fire && p.gun > 0 && W.underAim(world, p, M.add(ac.pos, M.add(M.mul(f, mzF), M.mul(u, mzU))), fg)) inp = Object.assign({}, inp, { fire: true }); // Auto-Fire
     p.beamTo = null;
+    const shootMain = (only) => { // only: Muendungen dieser Waffe (zwei Hauptwaffen), sonst die des Fahrzeugs
     if (inp.fire && p.gun > 0 && W.gunOf(p).continuous) { // Strahllaser: trifft sofort entlang der Nase, verbraucht Energie
       const G = W.gunOf(p), from = M.add(ac.pos, M.add(M.mul(f, mzF), M.mul(u, mzU)));
       if (!p.infinite) p.gun = Math.max(0, p.gun - G.drain * dt);
@@ -942,7 +953,7 @@
     } else if (inp.fire && p.gun > 0 && p.gunTimer <= 0) {
       const G = W.gunOf(p);
       p.gunTimer = 1 / (G.rate * p.sk.firerate); if (!p.infinite) p.gun = Math.max(0, p.gun - G.perShot);
-      const CD = W.craftDef(p.craft), muzzles = CD.gunX || (G.twin ? [-CD.twinX, CD.twinX] : [0]); // Sternenjaeger: Kanonen an den Fluegelspitzen
+      const CD = W.craftDef(p.craft), muzzles = only || CD.gunX || (G.twin ? [-CD.twinX, CD.twinX] : [0]); // Sternenjaeger: Kanonen an den Fluegelspitzen
       const aa = W.autoAim(world, p, M.add(ac.pos, M.add(M.mul(f, mzF), M.mul(u, mzU))), fg); // Zielhilfe: Gegner im Kreis
       const gf = M.add(ac.pos, M.add(M.mul(f, mzF), M.mul(u, mzU))); // Muendung fuer die Anzeige
       const shotDir = aa ? (aa.aim ? M.norm(M.sub(aa.aim, gf)) : aa.dir) : fg; // Zielhilfe: Schuss geht sichtbar aufs Ziel
@@ -955,6 +966,11 @@
         world.shots.push({ id: world.nextId++, kind: 'round', owner: p.id, life: G.life, dmg: G.damage, beam: !!G.beam, vis: G.vis, he: !!G.he, pos: from, vel: M.add(ac.vel, M.mul(dir, G.speed)) });
       }
       world.events.push({ type: 'gun', owner: p.id, gun: p.gunType, from: gf, dir: shotDir, len: aa && aa.aim ? M.len(M.sub(aa.aim, gf)) : null }); // len: Spur endet am Ziel
+    } };
+    if (!p.gunType2) shootMain(null);
+    else { // zwei Hauptwaffen: links die erste, rechts die zweite; jede mit eigenem Typ, Vorrat und Takt
+      const gx = W.craftDef(p.craft).gunX || [-1, 1], swap = () => { let t = p.gunType; p.gunType = p.gunType2; p.gunType2 = t; t = p.gun; p.gun = p.gun2; p.gun2 = t; t = p.gunTimer; p.gunTimer = p.gunTimer2; p.gunTimer2 = t; };
+      shootMain([gx[0]]); swap(); shootMain([gx[1]]); swap();
     }
     // Waffe von aussen gesetzt (Test, Debug): in ihre Gruppe uebernehmen
     if (p.weapon !== p.selSeen) { if (W.groupOf(p.weapon) === 'mis') p.misW = p.weapon; else p.bombW = p.weapon; }
@@ -1194,6 +1210,7 @@
       p.fuel += buy(Math.min(p.fuelMax - p.fuel, S.fuel * dt), G.fuel);
       p.boost = Math.min(p.boostMax, p.boost + dt * 2); // Schubduesen laden auf dem Vorfeld nach
       p.gun += buy(Math.min(p.full.gun - p.gun, S.gun * dt * W.gunOf(p).full / W.GUN.full), W.gunOf(p).price);
+      if (p.gunType2) p.gun2 += buy(Math.min(p.full.gun2 - p.gun2, S.gun * dt * W.GUNS[p.gunType2].full / W.GUN.full), W.GUNS[p.gunType2].price);
       if (p.pool) for (const k in p.pool) p.pool[k] += buy(Math.min(p.fullPool[k] - p.pool[k], S.gun * dt * W.GUNS[k].full / W.GUN.full), W.GUNS[k].price); // Turmmunition
       if (p.bay < p.full.bay) p.bay += Math.floor(buy(Math.min(p.full.bay - p.bay, Math.max(1, 30 * dt)), G.small));
       p.storeTimer -= dt;

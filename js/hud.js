@@ -425,7 +425,7 @@
       if (HU.missiles) wl.mis = W.MIS_ORDER.filter(has).map((t) => line(t, p.misW)); if (HU.bombs) wl.bomb = W.BOMB_ORDER.filter(has).map((t) => line(t, p.bombW));
     }
     wl.gun = []; // mehrere Hauptwaffen (Bordwaffe und Geschuetztuerme): je Waffenart eine Zeile mit dem gemeinsamen Vorrat
-    if (!touch && !ac.crashed && p.pool) { const am = W.ammoByGun(p); wl.gun = Object.keys(am).map((k) => ({ s: (k === p.gunType ? '▶ ' : '  ') + W.GUNS[k].short, n: p.infinite ? '∞' : String(Math.ceil(am[k])), c: am[k] > 0 || p.infinite ? (k === p.gunType ? AMBER : GREEN) : RED })); }
+    if (!touch && !ac.crashed && (p.pool || p.gunType2)) { const am = W.ammoByGun(p); wl.gun = Object.keys(am).map((k) => ({ s: (k === p.gunType ? '▶ ' : '  ') + W.GUNS[k].short, n: p.infinite ? '∞' : String(Math.ceil(am[k])), c: am[k] > 0 || p.infinite ? (k === p.gunType ? AMBER : GREEN) : RED })); }
     const listH = wl.gun.length * wl.lh + (wl.gun.length ? 4 : 0); // nur noch die Zeilen unter der Hauptwaffe (Schlachtkreuzer) brauchen Platz unter der Leiste
     const gy = portrait ? sbBottom + 10 + R : h - pad - R - (small ? 26 : 32) - listH; // beide Bilder auf gleicher Hoehe
     const items = []; // Breiten in Pixeln, von links nach rechts
