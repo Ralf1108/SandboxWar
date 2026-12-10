@@ -31,15 +31,22 @@
   window.addEventListener('resize', () => { TF.Render.resize(); TF.Hud.resize(); });
 
   // ---------- Steuerung (Startbildschirm, Pause und Hilfe mit H) ----------
+  // Jede Taste auf einer eigenen Zeile: links die Taste, rechts was sie tut
+  const keyRows = (rows) => '<div class="ktab">' + rows.map(([k, t]) => '<b>' + k + '</b><span>' + t + '</span>').join('') + '</div>';
   const controlsHtml = () => (TF.Input.touch
-    ? '<b>Linker Knüppel</b> nach unten ziehen = steigen, seitlich = rollen · <b>Schubregler</b> rechts<br>' +
-      '<b>Kanone</b> / <b>Abwurf</b> feuern · <b>Waffe</b> wechselt · <b>Schacht</b> wählt den Bombenteppich · <b>Aufrichten</b> nach Zusammenstoß · <b>Fahrw.</b>, <b>Klappen</b>, <b>Bremse</b>, <b>Sicht</b>, <b>Pause</b> oben rechts<br>' +
-      'Zum Start: Schub ganz hoch, bei etwa 230 km/h Knüppel nach unten ziehen.'
-    : '<b>W / S</b> Schub · <b>Pfeil runter / hoch</b> ziehen / drücken · <b>Pfeil links / rechts</b> rollen · <b>A / D</b> Seitenruder<br>' +
-      '<b>Leertaste</b> Kanone · <b>Enter</b> oder <b>B</b> Bombe / Rakete · <b>V</b> Waffe wechseln · <b>N</b> Bombenschacht<br>' +
-      '<b>G</b> Fahrwerk · <b>F</b> Klappen · <b>X</b> Bremse · <b>C</b> Sicht · <b>L</b> halten: nach hinten schauen · <b>M</b> Ton<br>' +
-      '<b>H</b> oder <b>F1</b> diese Hilfe · <b>P</b> / <b>Esc</b> Pause · <b>R</b> Neustart · <b>T</b> Aufrichten (freies Spiel, Unverwundbar)<br>' +
-      'Zum Start: W halten bis 100 % Schub, bei etwa 230 km/h Pfeil runter.');
+    ? keyRows([
+        ['Linker Knüppel', 'nach unten ziehen = steigen, seitlich = rollen'], ['Schubregler', 'rechts: Schub'],
+        ['Kanone', 'Hauptwaffe feuern'], ['Abwurf', 'Bombe, Rakete oder Lenkwaffe'], ['Waffe', 'Außenlast wechseln'],
+        ['Schacht', 'Bombenteppich wählen'], ['Fahrw.', 'Fahrwerk'], ['Klappen', 'Landeklappen'], ['Bremse', 'Luftbremse (halten)'],
+        ['Sicht', 'Außen- / Cockpitsicht'], ['Zurück', 'nach hinten schauen (halten)'], ['Aufrichten', 'nach Zusammenstoß (freies Spiel, Unverwundbar)'],
+        ['Ton', 'an / aus'], ['Hilfe / Pause / Neu', 'oben rechts']]) +
+      '<p class="kstart">Zum Start: Schub ganz hoch, bei etwa 230 km/h Knüppel nach unten ziehen.</p>'
+    : keyRows([
+        ['W / S', 'Schub mehr / weniger'], ['Pfeil runter / hoch', 'ziehen / drücken'], ['Pfeil links / rechts', 'rollen'], ['A / D', 'Seitenruder'],
+        ['Leertaste', 'Hauptwaffe feuern'], ['Enter oder B', 'Bombe, Rakete oder Lenkwaffe'], ['V', 'Außenlast wechseln'], ['N', 'Bombenschacht wählen'],
+        ['G', 'Fahrwerk'], ['F', 'Landeklappen'], ['X', 'Luftbremse (halten)'], ['C', 'Außen- / Cockpitsicht'], ['L', 'nach hinten schauen (halten)'],
+        ['T', 'Aufrichten (freies Spiel, Unverwundbar)'], ['M', 'Ton an / aus'], ['H oder F1', 'diese Hilfe'], ['P / Esc', 'Pause'], ['R', 'Neustart']]) +
+      '<p class="kstart">Zum Start: W halten bis 100 % Schub, bei etwa 230 km/h Pfeil runter.</p>');
 
   // ---------- Startmenue: Spielmodus, Schwierigkeit, Ton (spaeter ueber "Einstellungen" erreichbar) ----------
   function showMenu() {
@@ -131,7 +138,7 @@
   function toggleHint(show, secs) {
     show = show === undefined ? hint.hidden : show;
     clearTimeout(hintTimer);
-    hint.innerHTML = '<b class="t">Steuerung</b><span class="x">H blendet aus</span><p class="keys help">' + controlsHtml() + '</p>';
+    hint.innerHTML = '<b class="t">Steuerung</b><span class="x">H blendet aus</span><div class="keys help">' + controlsHtml() + '</div>';
     hint.hidden = !show;
     if (show && secs) hintTimer = setTimeout(() => { hint.hidden = true; }, secs * 1000);
   }
@@ -159,7 +166,7 @@
     paused = !paused;
     if (paused) {
       toggleHint(false);
-      screen.innerHTML = '<div class="panel small wide"><h1>Pause</h1><h2>Steuerung</h2><p class="keys help">' + controlsHtml() + '</p><button id="cont" class="go">Weiter</button> <button id="quit" class="st">Abbrechen</button></div>';
+      screen.innerHTML = '<div class="panel small wide"><h1>Pause</h1><h2>Steuerung</h2><div class="keys help">' + controlsHtml() + '</div><button id="cont" class="go">Weiter</button> <button id="quit" class="st">Abbrechen</button></div>';
       screen.hidden = false;
       screen.querySelector('#cont').addEventListener('click', togglePause);
       screen.querySelector('#quit').addEventListener('click', () => { paused = false; world = null; showLoadout(); });
