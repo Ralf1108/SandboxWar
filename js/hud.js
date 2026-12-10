@@ -212,7 +212,7 @@
       // Horizontlinie in der Cockpitsicht
       if (camMode === 'cockpit' && HU.marks.includes('horizon')) {
         g.save(); g.translate(w / 2, h / 2); g.rotate(e.roll);
-        const ppd = h / 62; // Pixel pro Grad (Bildwinkel 62 Grad)
+        const ppd = h / (62 / (TF.Render.zoom || 1)); // Pixel pro Grad (Bildwinkel 62 Grad, mit Fernglas enger)
         for (let d = -30; d <= 30; d += 10) {
           const y = (e.pitch * 180 / Math.PI - d) * ppd; if (Math.abs(y) > h * 0.4) continue;
           g.beginPath(); const half = d === 0 ? w * 0.3 : 46; g.moveTo(-half, y); g.lineTo(-22, y); g.moveTo(22, y); g.lineTo(half, y); stroke(GREEN, 1.2);
@@ -409,7 +409,9 @@
       const line = (t, sel) => ({ s: (t === sel ? '▶ ' : '  ') + (t === 'carpet' ? 'Carpet' : W.STORES[t].short), n: p.infinite ? '∞' : String(W.count(p, t)), c: t === sel ? AMBER : W.count(p, t) ? GREEN : 'rgba(125,255,154,.45)' });
       if (HU.missiles) wl.mis = W.MIS_ORDER.filter(has).map((t) => line(t, p.misW)); if (HU.bombs) wl.bomb = W.BOMB_ORDER.filter(has).map((t) => line(t, p.bombW));
     }
-    const listH = Math.max(wl.mis.length, wl.bomb.length) * wl.lh + (wl.mis.length || wl.bomb.length ? 4 : 0);
+    wl.gun = []; // mehrere Hauptwaffen (Bordwaffe und Geschuetztuerme): je Waffenart eine Zeile mit dem gemeinsamen Vorrat
+    if (!touch && !ac.crashed && p.pool) { const am = W.ammoByGun(p); wl.gun = Object.keys(am).map((k) => ({ s: (k === p.gunType ? '▶ ' : '  ') + W.GUNS[k].short, n: p.infinite ? '∞' : String(Math.ceil(am[k])), c: am[k] > 0 || p.infinite ? (k === p.gunType ? AMBER : GREEN) : RED })); }
+    const listH = Math.max(wl.mis.length, wl.bomb.length, wl.gun.length) * wl.lh + (wl.mis.length || wl.bomb.length || wl.gun.length ? 4 : 0);
     const gy = portrait ? sbBottom + 10 + R : h - pad - R - (small ? 26 : 32) - listH; // beide Bilder auf gleicher Hoehe
     const items = []; // Breiten in Pixeln, von links nach rechts
     const GW = { lever: 0.6, fuel: 1.2 }; // Breite in R; alle anderen Instrumente 2 R
@@ -471,7 +473,8 @@
         text(l.s, cx - 1.25 * R, ly0 + i * wl.lh, l.c, wl.ws, 'left');
         text(l.n, cx + 1.25 * R, ly0 + i * wl.lh, l.c, wl.ws, 'right');
       });
-      if (cockpit.weapon) col(wl.mis, cockpit.weapon); if (cockpit.weapon2) col(wl.bomb, cockpit.weapon2);
+      if (cockpit.weapon) col(wl.mis, cockpit.weapon); if (cockpit.weapon2) col(wl.bomb, cockpit.weapon2); col(wl.gun, cockpit.gun);
+      if ((TF.Render.zoom || 1) > 1) text('BINOCULARS ×' + TF.Render.zoom, w / 2, h * 0.62, AMBER, small ? 11 : 13, 'center', true);
     }
 
     // Karte oben links

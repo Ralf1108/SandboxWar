@@ -286,6 +286,8 @@
     bounty: ['....aaaa....', '..aaoooaaa..', '.aaoaaaaoaa.', '.aoaaooaaoa.', '.aoaoaaaaoa.', '.aoaaooaaoa.', '.aoaaaaoaoa.', '.aoaaooaaoa.', '.aaoaaaaoaa.', '..aaoooaaa..', '....aaaa....', '............'],
     autoaim: ['.....gg.....', '.....gg.....', '...gggggg...', '..gg....gg..', '..g......g..', 'ggg..rr..ggg', 'ggg..rr..ggg', '..g......g..', '..gg....gg..', '...gggggg...', '.....gg.....', '.....gg.....'],
     autofire: ['a..a..a.....', 'a..a..a.....', '............', '...rrrrrr...', '..rr....rr..', '..r..aa..r..', '..r..aa..r..', '..rr....rr..', '...rrrrrr...', '............', '.....a..a..a', '.....a..a..a'],
+    range: ['.........aaa', '.......aaaa.', '......aaa.a.', '.....sss....', '....sss.....', '...sss......', '..sss.......', '.sss........', 'ddd.........', 'dd..........', '............', 'a.a.a.a.a.a.'],
+    sniper: ['............', '.ddd....ddd.', 'dbbbd..dbbbd', 'dbwbd..dbwbd', 'dbbbd..dbbbd', 'dbbbdssdbbbd', 'dbbbdssdbbbd', '.ddd....ddd.', '.ddd....ddd.', '.sss....sss.', '.sss....sss.', '............'],
     rescue: ['............', '.rrr....rrr.', 'rrrrr..rrrrr', 'rrrrrrrrrrrr', 'rrrrrwwrrrrr', 'rrrwwwwwwrrr', '.rrrrwwrrrr.', '..rrrwwrrr..', '...rrrrrr...', '....rrrr....', '.....rr.....', '............'],
   };
   A.pixelIcon = function (id) {

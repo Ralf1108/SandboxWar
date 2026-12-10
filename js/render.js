@@ -1337,6 +1337,7 @@
     if (R.seaTex) { R.seaTex.offset.x += dt * 0.004; R.seaTex.offset.y += dt * 0.0025; }
   }
   R.frame = function (world, localId, dt, camMode) {
+    { const fov = 62 / (R.zoom || 1); if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); } } // Fernglas (Skill): engerer Bildwinkel
     while (world.craters && craterViews < world.craters.length) showCrater(world.craters[craterViews++]);
     // Ziele
     for (const t of world.targets) {

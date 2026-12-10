@@ -95,7 +95,7 @@
       HU.missiles && HU.bombs && ['Middle button', 'switch between missiles and bombs'], ['Mouse wheel', 'choose the type of the selected weapon'],
       DRIVE[craft] || DRIVE[D.cls],
       plane && ['F', 'landing flaps'], ['X', plane ? 'air brake (hold)' : 'brake (hold)'], ['Shift', 'booster (hold)'], ['C', 'view: outside / cockpit / down / rear'], ['V', 'look back (hold)'], ['K', 'fire a weapon, the camera follows it (K again: back)'],
-      ['U', 'upright (free play, invulnerable)'], ['T', 'sound on / off'], ['H or F1', 'this help'], ['P / Esc', 'pause'], ['R R', 'abort the flight (press twice)']]).filter(Boolean);
+      skills.sniper && ['Z', 'binoculars: four-times zoom (hold)'], ['U', 'upright (free play, invulnerable)'], ['T', 'sound on / off'], ['H or F1', 'this help'], ['P / Esc', 'pause'], ['R R', 'abort the flight (press twice)']]).filter(Boolean);
     const start = plane ? (t ? 'Take-off: full throttle, ' + (invert ? 'push the stick up' : 'pull the stick down') + ' at about ' + kmh + ' km/h.' : 'Take-off: hold W until 100 % throttle, at about ' + kmh + ' km/h look up with the mouse. Landing: wheels down and not too fast (watch for TOO FAST) and you always touch down safely.')
       : D.cls === 'hover' ? (t ? 'Take-off: push the throttle slider up.' : 'Take-off: hold E. Landing: descend slowly with Q.') : '';
     return '<p class="kcraft">' + D.name + '</p>' + keyRows(rows) + (start ? '<p class="kstart">' + start + '</p>' : '');
@@ -322,7 +322,10 @@
         const c0 = loadout.craft || 'jet', D = W.craftDef(c0), CLS = { plane: 'Aircraft', hover: 'Hover', ground: 'Ground vehicle' }, nSt = loadout.stations.filter((_, i) => W.allowed(i, c0).length > 1).length, HU0 = W.hudOf(c0);
         const top = W.topSpeed(c0) * 3.6, bar = (v, max) => `<span class="sbar"><u style="width:${Math.min(100, Math.round(100 * v / max))}%"></u></span>`;
         const emptyTo = D.cls === 'plane' ? W.takeoff(Object.assign({}, loadout, { stations: loadout.stations.map(() => 'none'), bay: 0, skills })) : null;
-        const facts = [['Top speed', Math.round(top / 10) * 10 + ' km/h' + bar(top, 1200)], ['Energy', W.energyOf(c0) + ' points' + bar(Math.sqrt(W.energyOf(c0)), Math.sqrt(1700))], ['Class', CLS[D.cls]],
+        const K = W.skillSet(skills), up = (k, base) => (k > 1 ? ` <em class="up">${base} +${Math.round((k - 1) * 100)} %</em>` : ''), e0 = W.energyOf(c0); // Grundwert plus Skills des Spielers
+        const extra = Object.keys(W.SKILLS).filter((id) => !['speed', 'armor'].includes(id) && W.skillLevel(skills, id) > 0).map((id) => { const S = W.SKILLS[id], l = W.skillLevel(skills, id); return S.feature ? S.name : S.name + ' +' + l * S.per + (id === 'regen' ? ' %/10 s' : ' %'); });
+        const facts = [['Top speed', Math.round(top * K.speed / 10) * 10 + ' km/h' + up(K.speed, Math.round(top / 10) * 10) + bar(top * K.speed, 1200)], ['Energy', Math.round(e0 * K.armor) + ' points' + up(K.armor, e0) + bar(Math.sqrt(e0 * K.armor), Math.sqrt(1700))], ['Class', CLS[D.cls]],
+          ['Your skills', extra.length ? extra.join(' · ') : (K.speed > 1 || K.armor > 1 ? 'see above' : 'none yet – buy Skill upgrades in the main menu')],
           ['Take-off', to ? Math.round(to.speed * 3.6) + ' km/h, at least ' + to.time.toFixed(0) + ' s and ' + Math.round(to.dist / 10) * 10 + ' m with your load' + (emptyTo ? ' (empty: ' + emptyTo.time.toFixed(0) + ' s)' : '') : D.cls === 'hover' ? 'lifts off vertically, no runway' : D.cls === 'ground' ? 'stays on the ground' : 'too heavy with your load'],
           ['Main weapon', '1 slot: ' + W.gunsFor(c0).map((k) => W.GUNS[k].short).join(', ')],
           ['Stations', nSt + ' slots for ' + (HU0.bombs ? 'missiles and bombs' : 'missiles') + (c0 === 'ship' ? ' · 12 gun turrets' : '')], ['Bomb bay', D.bay ? 'up to ' + Math.max.apply(null, W.BAY.options) + ' small bombs' : 'none']];
@@ -425,7 +428,7 @@
       screen.querySelectorAll('#favnew').forEach((b) => b.addEventListener('click', () => { favNew = true; render(); const inp = [...screen.querySelectorAll('#favname')].find((i) => i.offsetParent); if (inp) { inp.focus(); inp.select(); } }));
       const doSave = () => {
         const inp = [...screen.querySelectorAll('#favname')].find((i) => i.offsetParent), f = loadFavs(), /* sichtbares Feld (Bild oder Kopf) */ name = ((inp && inp.value) || '').trim().slice(0, 18) || 'Setup ' + (f.length + 1);
-        const l = {}; for (const k of favKeys) l[k] = JSON.parse(JSON.stringify(loadout[k])); f.push({ name, l }); saveFavs(f.slice(-8)); favNew = false; render();
+        const l = {}; for (const k of favKeys) if (loadout[k] !== undefined) l[k] = JSON.parse(JSON.stringify(loadout[k])); /* ohne die Pruefung warf ein fehlender Wert (z. B. Tuerme) einen Fehler: Speichern tat nichts */ f.push({ name, l }); saveFavs(f.slice(-8)); favNew = false; render();
       };
       screen.querySelectorAll('#favsave').forEach((b) => b.addEventListener('click', doSave));
       screen.querySelectorAll('#favname').forEach((i) => i.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') doSave(); if (e.key === 'Escape') { favNew = false; render(); } }));
@@ -618,8 +621,8 @@
     if (!p || TF.Input.touch) return;
     const ac = p.ac;
     if (aim.of !== ac) { const e = M.toEuler(ac.q); aim.of = ac; aim.yaw = e.yaw + (+params.get('ay') || 0) / 57.3; aim.pitch = (+params.get('ap') || 0) / 57.3; TF.Input.takeLook(); } // neues Fahrzeug: Blick nach vorn (Testhilfe &ay=, &ap= in Grad)
-    const d = TF.Input.takeLook();
-    aim.yaw = wrapA(aim.yaw - d.dx * LOOK); aim.pitch = M.clamp(aim.pitch - d.dy * LOOK, -1.2, 1.2);
+    const d = TF.Input.takeLook(), zoom = inp.zoom && p.sk && p.sk.sniper && !p.ac.crashed ? 4 : 1, LK = LOOK / zoom; TF.Render.zoom = zoom; // Fernglas (Skill): Z halten
+    aim.yaw = wrapA(aim.yaw - d.dx * LK); aim.pitch = M.clamp(aim.pitch - d.dy * LK, -1.2, 1.2);
     W.control(p, inp, aim); TF.Render.aim = inp.aim; // Befehlssatz der Steuerklasse (world.js: W.CONTROLS)
   }
 

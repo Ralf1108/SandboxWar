@@ -230,7 +230,11 @@
     }
     return { target: best.t, dir: M.norm(M.sub(aim, from)), aim };
   };
-  W.gunOf = (o) => W.GUNS[(o && o.gunType) || 'minigun'] || W.GUN; // o: Spieler oder Beladung
+  const gunMemo = {};
+  W.gunOf = (o) => { // o: Spieler oder Beladung; beim Spieler mit dem Skill Reichweite (laengere Flugzeit bzw. Strahllaenge)
+    const k = (o && o.gunType) || 'minigun', G = W.GUNS[k] || W.GUN, r = o && o.sk ? o.sk.range : 1; if (!r || r === 1) return G;
+    const key = k + ':' + r; return gunMemo[key] || (gunMemo[key] = Object.assign({}, G, G.range ? { range: G.range * r } : {}, G.life ? { life: G.life * r } : {}));
+  };
   W.BOMB = { radius: 45, damage: 400 };
   W.BOMBLET = { radius: 18, damage: 130, count: 24, burstHeight: 140, spread: 40 }; // spread: Trefferradius am Boden fuer die Anzeige (Streuung ~22 m + Sprengradius 18 m)
   // Kernwaffen (zum Spass, Reichweiten auf die kleine Insel zugeschnitten). Fallen am Bremsschirm:
@@ -301,8 +305,10 @@
     firerate: { name: 'Fast loader',      per: 3,  max: 10, cost: 3000, text: '% rate of fire of the main weapon' },
     booster:  { name: 'Booster fuel',     per: 10, max: 10, cost: 1500, text: '% booster burn time' },
     bounty:   { name: 'Negotiator',       per: 5,  max: 10, cost: 2500, text: '% bounty for everything destroyed' },
+    range:    { name: 'Long barrels',     per: 4,  max: 10, cost: 2500, text: '% range of the main weapon' },
     autoaim:  { name: 'Auto-aim',         feature: true, cost: 15000, text: 'The main weapon aims by itself at the enemy inside the aiming circle. You pull the trigger.' },
     autofire: { name: 'Auto-fire',        feature: true, cost: 25000, text: 'The main weapon fires by itself as soon as an enemy is under the crosshair. With Auto-aim it aims and fires alone.' },
+    sniper:   { name: 'Binoculars',       feature: true, cost: 12000, text: 'Hold Z for a four-times zoom: aim calmly at targets far away. The mouse turns slower while you zoom.' },
     rescue:   { name: 'Emergency repair', feature: true, cost: 20000, text: 'Once per sortie: instead of being shot down you are patched up to 50 % health.' },
   };
   W.skillLevel = (skills, id) => { const S = W.SKILLS[id], n = Math.floor(+(skills && skills[id]) || 0); return S ? M.clamp(n, 0, S.feature ? 1 : S.max) : 0; };
@@ -315,9 +321,21 @@
     if (!skills) k.autoaim = true;
     return k;
   };
+  // Schlachtkreuzer: Munition der Geschuetztuerme je Waffenart (ein Vorrat fuer alle Tuerme dieser Art)
+  W.TURRET_STOCK = 0.25; // je Turm ein Viertel des Vorrats der Bordwaffe
+  function turretPool(p) {
+    p.pool = null; if (!W.SHIP_TURRETS.length || p.craft !== 'ship') return;
+    p.pool = {}; for (const k of p.shipGuns) if (k !== 'none') p.pool[k] = (p.pool[k] || 0) + Math.round(W.GUNS[k].full * W.TURRET_STOCK * p.sk.ammo);
+    p.fullPool = Object.assign({}, p.pool);
+  }
+  // Vorrat je Waffenart fuer die Anzeige: Bordwaffe und Tuerme derselben Art zusammen
+  W.ammoByGun = function (p) {
+    const out = {}; out[p.gunType] = p.gun; if (p.pool) for (const k in p.pool) out[k] = (out[k] || 0) + p.pool[k];
+    return out;
+  };
   function skillScale(p) { // Munition, Schacht, Booster und Tempo nach den Skills (nach dem Beladen aufrufen)
     const k = p.sk; p.gun = Math.round(p.gun * k.ammo); p.bay = Math.round(p.bay * k.ammo);
-    p.boostMax *= k.booster; p.boost = p.boostMax; p.ac.spdK = k.speed; p.rescued = false;
+    p.boostMax *= k.booster; p.boost = p.boostMax; p.ac.spdK = k.speed; p.rescued = false; turretPool(p);
   }
   function hurt(world, p, amount) { // Schaden am Spieler: Panzerung (Skill) mindert, Notreparatur faengt einmal ab
     if (p.ac.invulnerable) return;
@@ -836,6 +854,7 @@
     }
     W.SHIP_TURRETS.forEach((tu, i) => {
       const k = p.shipGuns[i]; if (k === 'none') return; const T = W.turretOf(k);
+      if (!p.infinite && p.pool && !(p.pool[k] > 0)) { p.turretT[i] = 1; return; } // Vorrat dieser Waffenart leer
       const onAim = !!manual && W.turretBears(tu, aL); if (onAim) p.turretsOnAim++;
       p.turretT[i] -= dt; if (p.turretT[i] > 0) return;
       const pos = M.add(ac.pos, M.rot(ac.q, tu)), n = M.rot(ac.q, tu.n);
@@ -856,6 +875,7 @@
         p.turretAim = p.turretAim || {}; p.turretAim[best.t.id] = { c: best.c, time: world.time }; }
       const aim = M.add(best.c, M.mul(M.sub(tv, ac.vel), bd / T.speed)), dir = M.norm(M.sub(aim, pos));
       world.shots.push({ id: world.nextId++, kind: 'round', owner: p.id, life: T.range / T.speed + 0.2, dmg: T.damage, beam: T.vis !== 'round', vis: T.vis, pos, vel: M.add(ac.vel, M.mul(dir, T.speed)) });
+      if (!p.infinite && p.pool) p.pool[k] = Math.max(0, p.pool[k] - (W.GUNS[k].perShot || 1));
       if (T.rail) world.events.push({ type: 'gun', owner: p.id, gun: 'railgun', from: pos, dir, len: bd, turret: true });
       p.turretT[i] = 1 / T.rate + rnd(world) * 0.15 / T.rate; fired = fired || k;
     });
@@ -1140,6 +1160,7 @@
       p.fuel += buy(Math.min(p.fuelMax - p.fuel, S.fuel * dt), G.fuel);
       p.boost = Math.min(p.boostMax, p.boost + dt * 2); // Schubduesen laden auf dem Vorfeld nach
       p.gun += buy(Math.min(p.full.gun - p.gun, S.gun * dt * W.gunOf(p).full / W.GUN.full), W.gunOf(p).price);
+      if (p.pool) for (const k in p.pool) p.pool[k] += buy(Math.min(p.fullPool[k] - p.pool[k], S.gun * dt * W.GUNS[k].full / W.GUN.full), W.GUNS[k].price); // Turmmunition
       if (p.bay < p.full.bay) p.bay += Math.floor(buy(Math.min(p.full.bay - p.bay, Math.max(1, 30 * dt)), G.small));
       p.storeTimer -= dt;
       let broke = !free && p.money < 1 && (p.hp < 100 || p.fuel < p.fuelMax || p.gun < p.full.gun || p.bay < p.full.bay);

@@ -819,6 +819,15 @@ require('../js/world.js');
       for (let i = 0; i < 30 && !a.crashed && !a.onGround; i++) W.step(q.w, { a: idle }, DT); return a.crashed; };
     ok(!land(-17) && /ground/.test(land(-24) || ''), `Sinkrate: Aufsetzen mit 17 m/s geht gut, mit 24 m/s ist es ein Absturz (Grenze ${F.LAND_SINK} m/s)`);
   }
+  { // Skill Reichweite, Fernglas als Faehigkeit, Turmmunition je Waffenart
+    const mk = (skills, craft) => { const w = W.create({ seed: 7, difficulty: 'aus' }); return { w, p: W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft: craft || 'jet', skills }, craft ? { stations: W.CRAFT[craft].demo.slice() } : {})) }; };
+    const a = mk({}).p, b = mk({ range: 10, sniper: 1 }).p;
+    ok(Math.abs(W.gunReach(W.gunOf(b)) / W.gunReach(W.gunOf(a)) - 1.4) < 1e-9 && b.sk.sniper && !a.sk.sniper && W.gunOf(a) === W.GUNS[a.gunType], `Skill Reichweite: Hauptwaffe ${Math.round(W.gunReach(W.gunOf(a)))} -> ${Math.round(W.gunReach(W.gunOf(b)))} m; Fernglas ist eine Faehigkeit`);
+    const { w, p } = mk({}, 'ship'), types = [...new Set(p.shipGuns.filter((k) => k !== 'none'))], am = W.ammoByGun(p), sum0 = Object.values(p.pool).reduce((x, y) => x + y, 0);
+    p.ac.pos = { x: -900, y: 400, z: -2200 }; p.ac.onGround = false; for (let i = 0; i < 60 * 12; i++) W.step(w, { a: idle }, DT);
+    const sum1 = Object.values(p.pool).reduce((x, y) => x + y, 0); for (const k in p.pool) p.pool[k] = 0; const n = w.nextId; for (let i = 0; i < 60 * 3; i++) W.step(w, { a: idle }, DT);
+    ok(types.length >= 1 && types.every((k) => p.fullPool[k] > 0) && am[p.gunType] >= p.gun && sum1 < sum0 && !w.shots.some((s) => s.id >= n && s.kind === 'round'), `Schlachtkreuzer: Turmmunition je Waffenart (${types.join(', ')}), Tuerme verbrauchen sie (${sum0} -> ${sum1}) und schweigen, wenn sie leer ist`);
+  }
   process.exitCode = failCountNow() ? 1 : 0;
 }
 function failCountNow() { return fail; }

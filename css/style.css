@@ -413,3 +413,4 @@ body:has(#screen:not([hidden])) #coach { display: none; }
 .sbar { display: inline-block; vertical-align: middle; width: 90px; height: 7px; margin-left: 8px; background: rgba(255,255,255,.12); border-radius: 4px; overflow: hidden; } .sbar u { display: block; height: 100%; background: #ffcf5a; }
 .arm .sbar { border-radius: 0; background: #14160f; border: 1px solid #4a4f3c; }
 @media (max-height: 430px) { .sbar { width: 50px; height: 5px; } }
+.up { font-style: normal; font-weight: 400; color: #9fe39f; font-size: 11.5px; margin-left: 4px; }
