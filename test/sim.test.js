@@ -780,6 +780,18 @@ require('../js/world.js');
     ok(full && light && light.time < full.time - 3 && light.speed < full.speed && full.time > 8 && full.time < 30, `Startlauf Jet: beladen ${full.time.toFixed(1)} s bis ${Math.round(full.speed * 3.6)} km/h (${Math.round(full.dist)} m), leer ${light.time.toFixed(1)} s`);
     ok(W.takeoff(L('heli')) === null && W.takeoff(L('tank')) === null && W.takeoff(L('bus')).time > 5, 'Startlauf: nur Flugzeuge haben einen (Hubschrauber und Panzer nicht)');
   }
+  { // Schutzzone: am Flugplatz (unter 150 m) schiesst niemand, auch nicht das Schienengeschuetz (Reichweite 3 km)
+    const w = W.create({ seed: 31, difficulty: 'mittel', mission: 'rails' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT));
+    const gun = w.targets.find((t) => t.type === 'kanonenwagen'); let shots = 0;
+    for (let i = 0; i < 60 * 30; i++) { gun.x = p.ac.pos.x + 1500; gun.z = p.ac.pos.z; W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0 } }, 1 / 60); shots += w.shots.filter((q) => q.kind === 'eround').length; w.shots = w.shots.filter((q) => q.kind !== 'eround'); }
+    ok(W.safeAtBase(p) && shots === 0 && p.hp === 100 && W.ENEMY_GUNS.kanonenwagen.range === 3000, `Schutzzone am Flugplatz: ${shots} Schuesse auf den stehenden Spieler, Schienengeschuetz 3 km`);
+  }
+  { // Gekaufte Slots: was schon bezahlt im Slot steckt, kostet beim Start nichts mehr
+    const L = Object.assign({}, W.DEFAULT_LOADOUT), P = Object.assign({}, L, { paid: L.stations.map((t) => (t === 'none' ? null : t)) }), Q = Object.assign({}, P, { stations: P.stations.slice() }); Q.stations[1] = 'none';
+    const start = (lo) => { const w = W.create({ seed: 7, difficulty: 'mittel' }); return W.addPlayer(w, 'a', Object.assign({}, lo, { money: 100000 })).money; };
+    const stores = L.stations.reduce((n, t) => n + W.MONEY.stores[t], 0);
+    ok(W.paidValue(P) === stores && W.paidValue(Q) === stores - W.MONEY.stores[L.stations[1]] && start(P) - start(L) === stores, `Gekaufte Slots: ${W.fmt(stores)} fuer die Stationen nicht noch einmal beim Start`);
+  }
   { // Panzerung: haelt beim Panzer 30 % jedes Treffers ab, das Motorrad hat keine
     const hit = (craft) => { const w = W.create({ seed: 7, difficulty: 'mittel' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft })); const before = p.hp; W._hurt(w, p, 10); return before - p.hp; };
     ok(W.protectOf('tank') === 30 && W.protectOf('bike') === 0 && Math.abs(hit('tank') - 7) < 1e-9 && Math.abs(hit('bike') - 10) < 1e-9, `Panzerung: Panzer verliert ${hit('tank')} statt 10, Motorrad ${hit('bike')}`);
@@ -801,7 +813,7 @@ require('../js/world.js');
       W.damageTarget(w, cars[0], 1e6, 'a'); run(w, 10);
       ok(moved && tr.cars.length === 0 && cars[1].rs === front && tr.speed === 0, 'Zug: zerstoerter Wagen kuppelt die hinteren ab, ohne Lok steht der Rest'); }
     { const { w, p } = mk('mittel'); p.ac.invulnerable = true; const j0 = w.targets.filter((t) => t.type === 'jet').length; let msg = 0;
-      for (let i = 0; i < 60 * 200; i++) { W.step(w, { a: idle }, DT); for (const e of w.events) if (e.type === 'message' && /Enemy base/.test(e.text)) msg++; w.events.length = 0; }
+      for (let i = 0; i < 60 * 200; i++) { W.step(w, { a: Object.assign({}, idle, { throttle: 0 }) }, DT); for (const e of w.events) if (e.type === 'message' && /Enemy base/.test(e.text)) msg++; w.events.length = 0; } // Spieler bleibt am Platz stehen
       const jets = w.targets.filter((t) => t.type === 'jet' && t.wave), hunters = w.targets.filter((t) => t.type === 'jagdpanzer'), d0 = Math.hypot(w.base.x - p.ac.pos.x, w.base.z - p.ac.pos.z);
       ok(msg === 2 && jets.length === W.BASE.jets && hunters.length === W.BASE.tanks && hunters.every((t) => Math.hypot(t.x - p.ac.pos.x, t.z - p.ac.pos.z) < d0 - 300) && w.mission.left === 9,
         `Militaerbasis: Wellen im Minutentakt, hoechstens ${jets.length} Jaeger und ${hunters.length} Jagdpanzer zugleich, die Panzer fahren auf den Spieler zu`);

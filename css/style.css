@@ -501,3 +501,14 @@ body:has(#screen:not([hidden])) #coach { display: none; }
 @media (max-height: 430px) { .fleet { grid-template-columns: repeat(8, minmax(0, 1fr)); } .fleet .st small { display: none; } .hangarsmall .st { min-height: 34px; font-size: 12px; } .hangarsmall .st small { display: none; } }
 .hangarsmall .st.ic { display: flex; align-items: center; justify-content: center; gap: 10px; text-align: left; padding: 6px 12px; }
 @media (max-height: 430px) { .hangarbtns #toarms { grid-column: 1 / 4; grid-row: 1; } .hangarsmall { margin: 4px 0; } }
+/* Waffenliste im Soeldner-Modus: Kaufknopf rechts, Erstattung der alten Waffe */
+.slotlist.shop .st { cursor: default; position: relative; padding-right: 150px; } .slotlist .refund { margin: 0 0 6px; font-size: 12.5px; color: #ffcf5a; }
+.slotlist .buy { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 6px; min-width: 128px; padding: 6px 10px; border-radius: 8px; border: 1px solid #62b877; background: #2f7a45; color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; text-align: left; }
+.slotlist .buy:hover:not(:disabled) { background: #3a9656; } .slotlist .buy:disabled { background: #5a3330; border-color: #a2554c; cursor: not-allowed; }
+.slotlist .buy .icon { width: 22px; height: 22px; flex: none; } .slotlist .buy small { display: block; font-size: 10.5px; font-weight: 400; opacity: .85; }
+.slotlist .buy.have { background: transparent; border-color: #ffcf5a; color: #ffcf5a; justify-content: center; cursor: default; }
+#hangarBtn { } .hangarbtns #toarms.warn small { color: #ff8a7a; font-weight: 700; } .hangarbtns #toarms.warn { border-color: #d9483a; } .hangarbtns #toarms small .icon { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
+#screen .go small { display: block; font-size: 11.5px; font-weight: 400; opacity: .85; }
+@media (max-width: 520px) { .slotlist.shop .st { padding-right: 8px; padding-bottom: 46px; } .slotlist .buy { top: auto; bottom: 6px; transform: none; } }
+.pips i.add { background: #62d07a; border-color: #62d07a; } #screen #srefund small { display: block; font-size: 11px; font-weight: 400; opacity: .85; } .skillshop .foot a { color: #ffcf5a; }
+#cash { max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

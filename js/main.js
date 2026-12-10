@@ -11,16 +11,16 @@
   // Favoriten: gespeicherte Bewaffnungen (Stationen, Bordwaffe, Munition, Schacht, Treibstoff) im Browser
   const favKeys = ['craft', 'stations', 'gunType', 'gunType2', 'gunFull', 'bay', 'fuel', 'shipGuns'];
   // Zuletzt geflogene Bewaffnung merken und beim naechsten Start wieder laden
-  const saveLast = () => { keepCraft(); try { const l = {}; for (const k of favKeys) if (loadout[k] !== undefined) l[k] = loadout[k]; localStorage.setItem('sandboxwar.lastLoadout', JSON.stringify(l)); } catch (e) { /* privater Modus */ } };
+  const saveLast = () => { keepCraft(); try { const l = {}; for (const k of favKeys.concat('paid')) if (loadout[k] !== undefined) l[k] = loadout[k]; localStorage.setItem('sandboxwar.lastLoadout', JSON.stringify(l)); } catch (e) { /* privater Modus */ } };
   try {
     const l = JSON.parse(localStorage.getItem('sandboxwar.lastLoadout') || 'null');
     if (l && Array.isArray(l.stations) && l.stations.length === loadout.stations.length && l.stations.every((t, i) => W.allowed(i).includes(t))) {
-      for (const k of favKeys) if (l[k] !== undefined) loadout[k] = l[k];
+      for (const k of favKeys.concat('paid')) if (l[k] !== undefined) loadout[k] = l[k];
       if (!W.GUNS[loadout.gunType]) delete loadout.gunType;
     }
   } catch (e) { /* kaputter Eintrag: Standard behalten */ }
   // Bewaffnung je Fahrzeug: beim Wechsel des Fahrzeugs kommt dessen letzte Bewaffnung zurueck
-  const craftKeys = ['stations', 'gunType', 'gunType2', 'gunFull', 'bay', 'fuel', 'shipGuns'];
+  const craftKeys = ['stations', 'gunType', 'gunType2', 'gunFull', 'bay', 'fuel', 'shipGuns', 'paid'];
   let perCraft = {}; try { const o = JSON.parse(localStorage.getItem('sandboxwar.loadouts') || '{}'); if (o && typeof o === 'object') perCraft = o; } catch (e) { /* kaputter Eintrag */ }
   const keepCraft = () => { const l = {}; for (const k of craftKeys) if (loadout[k] !== undefined) l[k] = JSON.parse(JSON.stringify(loadout[k])); perCraft[W.craftOf(loadout.craft)] = l; try { localStorage.setItem('sandboxwar.loadouts', JSON.stringify(perCraft)); } catch (e) { /* privater Modus */ } };
   const loadFavs = () => { try { const f = JSON.parse(localStorage.getItem('sandboxwar.favs') || '[]'); return Array.isArray(f) ? f : []; } catch (e) { return []; } };
@@ -112,7 +112,7 @@
       return `<div class="mrow ${r ? 'done' : ''}"><i>${r ? '✔' : '○'}</i><b>${MISSIONS[id].name}</b><span>${r ? 'completed ' + r.won + '× · best ' + clock(r.best) + ' · ' + r.diffs.map(diffName).join(', ') + (r.clean ? ' · no civilian damage' : '') : 'not completed yet'}</span></div>`; }).join('');
   let forceMission = null; // Quick start: Zufallsinsel, egal welcher Auftrag gewaehlt ist
   function showMenu() {
-    TF.Input.active = false; world = null; coach.hidden = true; coachSt = null;
+    settleUsed(world); TF.Input.active = false; world = null; coach.hidden = true; coachSt = null;
     if (!me) return showNewPlayer();
     if (levelSeed !== menuSeed()) { levelSeed = menuSeed(); idle = null; briefWorld = null; } // Menues zeigen die Insel des gewaehlten Auftrags
     const P = TF.Art.PORTRAITS[me.face] || TF.Art.PORTRAITS[0], st = me.stats, sl = Object.keys(W.SKILLS).reduce((n, id) => n + W.skillLevel(skills, id), 0);
@@ -141,18 +141,27 @@
     loadout.gunType = W.gunFor(loadout.craft, loadout.gunType);
     loadout.stations = loadout.stations.map((t, i) => (W.allowed(i, loadout.craft).includes(t) ? t : 'none'));
   }
+  // Gekaufte Waffen gelten, solange sie nicht verschossen sind: was im Einsatz (auch teilweise) abgefeuert wurde, muss neu gekauft werden
+  function settleUsed(w) {
+    if (!w || w.settled || !w.players[ME]) return; w.settled = true;
+    const p = w.players[ME]; if (!p.full || !loadout.paid) return;
+    loadout.paid = loadout.paid.map((t, i) => (t && p.stations[i] === t && p.left[i] < p.full.left[i] ? null : t)); saveLast();
+  }
+  const markPaid = () => { if (economy) { loadout.paid = loadout.stations.map((t) => (t === 'none' ? null : t)); saveLast(); } }; // beim Start ist alles bezahlt
   function showHangar() {
+    settleUsed(world);
     TF.Input.active = false; forceMission = null;
-    const D = W.CRAFT[W.craftOf(loadout.craft)], sl = Object.keys(W.SKILLS).reduce((n, id) => n + W.skillLevel(skills, id), 0);
+    const slots = loadout.stations.filter((_, i) => W.allowed(i, loadout.craft).length > 1), nSlots = slots.length, emptySlots = slots.filter((t) => t === 'none').length; // leere Slots: Hinweis im Waffenknopf
     screen.innerHTML = `<div class="panel menu">
       <div class="head"><h1>Hangar</h1><span class="tag">${W.MISSIONS[missionOk()].name} · ${W.MODES[mode].name} · ${diffName(loadout.difficulty)}</span></div>
       <h2>Your vehicles</h2>
       <div class="pickgrid fleet">${W.CRAFT_ORDER.filter((k) => owns(k)).map((k) => `<button data-c="${k}" class="st ${W.craftOf(loadout.craft) === k ? 'sel' : ''}"><span class="mini">${TF.Art.plane([], -1, k)}</span><b>${W.CRAFT[k].name}</b><small class="pts">${Math.round(W.topSpeed(k) * 3.6 / 10) * 10} km/h · ${W.energyOf(k)} health</small></button>`).join('')}</div>
-      <div class="hangarsmall">
-        <button id="toload" class="st ic">${TF.Art.icon('vehicle')}<span>Buy vehicle<small>${W.CRAFT_ORDER.filter((k) => !owns(k)).length} more for sale</small></span></button>
-        <button id="skills" class="st ic">${TF.Art.icon('skills')}<span>Skill upgrades<small>${sl} skill levels</small></span></button></div>
       <div class="mainbtns hangarbtns">
-        <button id="toarms" class="st ic">${TF.Art.icon('weapons')}<span>Choose weapons<small>${loadout.stations.filter((t) => t !== 'none').length} stations loaded · ${W.gunOf(loadout).short}</small></span></button>
+        <button id="toarms" class="st ic ${emptySlots ? 'warn' : ''}">${TF.Art.icon('weapons')}<span>Choose weapons<small>${emptySlots ? TF.Art.icon('warn') + emptySlots + ' of ' + nSlots + ' slots empty' : 'all ' + nSlots + ' slots loaded'} · ${W.gunOf(loadout).short}</small></span></button></div>
+      <div class="hangarsmall">
+        <button id="toload" class="st ic">${TF.Art.icon('vehicle')}<span>Buy vehicle</span></button>
+        <button id="skills" class="st ic">${TF.Art.icon('skills')}<span>Skill upgrades</span></button></div>
+      <div class="mainbtns hangarbtns">
         <button id="go" class="go ic">${TF.Art.icon('takeoff')}<span>Take off</span></button>
         <button id="back" class="st">‹ Back</button></div>
     </div>`;
@@ -171,7 +180,7 @@
       const row = (k) => { const T = W.MISSIONS[k], r = me.missions[k];
         return `<button data-m="${k}" class="st ${missionOk() === k ? 'sel' : ''}"><b>${r ? '✔ ' : ''}${T.name}</b><small>${T.random ? 'new island every time' : r ? 'completed ' + r.won + '× · best ' + clock(r.best) : 'not completed yet'}</small></button>`; };
       screen.innerHTML = `<div class="panel menu mis">
-        <div class="head"><h1>Fly</h1><span class="tag">${esc(me.name)} · ${W.fmt(account)}</span></div>
+        <div class="head"><h1>Fly</h1></div>
         <h2>Game mode</h2>
         <div class="diff">${Object.keys(W.MODES).map((k) => `<button data-e="${k}" class="st ${mode === k ? 'sel' : ''}">${W.MODES[k].name}</button>`).join('')}</div>
         <small class="modeinfo">${W.MODES[mode].info}</small>
@@ -207,7 +216,7 @@
   const gear = document.createElement('button'); gear.id = 'gear'; gear.title = 'Settings'; gear.textContent = '⚙'; gear.hidden = true; document.body.appendChild(gear);
   const setov = document.createElement('div'); setov.id = 'setov'; setov.hidden = true; document.body.appendChild(setov);
   const cash = document.createElement('div'); cash.id = 'cash'; cash.hidden = true; document.body.appendChild(cash); // Kontostand: in jedem Menue oben rechts neben dem Zahnrad
-  new MutationObserver(() => { gear.hidden = screen.hidden || !!world; if (gear.hidden) setov.hidden = true; cash.hidden = screen.hidden || !me; if (!cash.hidden) cash.textContent = W.fmt(world && world.players[ME] && typeof world.players[ME].money === 'number' ? world.players[ME].money : account); }).observe(screen, { attributes: true, childList: true });
+  new MutationObserver(() => { gear.hidden = screen.hidden || !!world; if (gear.hidden) setov.hidden = true; cash.hidden = screen.hidden || !me; if (!cash.hidden) cash.textContent = me.name + ' · ' + W.fmt(world && world.players[ME] && typeof world.players[ME].money === 'number' ? world.players[ME].money : account); }).observe(screen, { attributes: true, childList: true });
   function showSettings() {
     const render = () => {
       setov.innerHTML = `<div class="panel menu">
@@ -276,22 +285,26 @@
   let shopKeys = null;
   function showSkills(back) {
     TF.Input.active = false; world = null; coach.hidden = true; coachSt = null;
-    const ids = Object.keys(W.SKILLS); let sel = ids[0], note = '';
+    const ids = Object.keys(W.SKILLS); let sel = ids[0], note = '', cart = {}; // cart: vorgemerkte Stufen je Skill, gekauft wird erst mit "Buy"
+    const topOf = (id) => (W.SKILLS[id].feature ? 1 : W.SKILLS[id].max);
+    const cartCost = () => Object.keys(cart).reduce((sum, id) => { const l = W.skillLevel(skills, id); for (let k = 1; k <= cart[id]; k++) sum += W.skillCost(id, l + k); return sum; }, 0);
+    const pick = () => { const l = W.skillLevel(skills, sel) + (cart[sel] || 0); // Klick merkt die naechste Stufe vor
+      if (l >= topOf(sel)) note = 'Already at the top.'; else { cart[sel] = (cart[sel] || 0) + 1; note = ''; TF.Sound.play('click'); } render(); };
     const leave = () => { if (shopKeys) { window.removeEventListener('keydown', shopKeys); shopKeys = null; } back(); };
-    const buy = () => { const S = W.SKILLS[sel], l = W.skillLevel(skills, sel), c = W.skillCost(sel, l + 1);
-      if (l >= (S.feature ? 1 : S.max)) { note = 'Already at the top.'; }
-      else if (c > account) { note = 'Not enough cash: ' + W.fmt(c - account) + ' short.'; }
-      else { skills[sel] = l + 1; account -= c; saveProfile(); TF.Sound.play('click'); note = S.feature ? 'Sold. It is yours.' : 'Sold. Now level ' + (l + 1) + '.'; }
+    const buy = () => { const c = cartCost(); if (!c) return;
+      if (c > account) { note = 'Not enough cash: ' + W.fmt(c - account) + ' short.'; }
+      else { for (const id of Object.keys(cart)) skills[id] = W.skillLevel(skills, id) + cart[id]; account -= c; cart = {}; saveProfile(); TF.Sound.play('click'); note = 'Bought. Your upgrades are active.'; }
       render(); };
     const render = () => {
-      const tile = (id) => { const T = W.SKILLS[id], lv = W.skillLevel(skills, id), top = T.feature ? 1 : T.max, full = lv >= top, c = full ? 0 : W.skillCost(id, lv + 1), poor = !full && c > account;
+      const tile = (id) => { const T = W.SKILLS[id], lv = W.skillLevel(skills, id), add = cart[id] || 0, top = T.feature ? 1 : T.max, full = lv + add >= top, c = full ? 0 : W.skillCost(id, lv + add + 1), poor = !full && c > account;
         const tipTxt = T.feature ? T.text : (lv ? 'Now +' + lv * T.per + ' ' + T.text + '. ' : '') + (full ? 'Maximum reached.' : 'Next level: +' + (lv + 1) * T.per + ' ' + T.text + '.');
         return `<button data-sel="${id}" data-tip="${tipTxt.replace(/"/g, '')}" class="st skill ${id === sel ? 'active' : ''} ${full ? 'full' : ''} ${poor ? 'poor' : ''}">${TF.Art.icon(id)}<b>${T.name}</b>
-          ${T.feature ? `<span class="pips one"><i class="${lv ? 'on' : ''}"></i></span><small>${lv ? 'owned' : 'ability'}</small>` : `<span class="pips">${Array.from({ length: T.max }, (_, k) => `<i class="${k < lv ? 'on' : ''}"></i>`).join('')}</span><small>level ${lv} / ${T.max} · +${lv * T.per}${id === 'regen' ? ' %/10 s' : ' %'}</small>`}
-          <u>${full ? 'max' : W.fmt(c)}</u></button>`; };
+          ${T.feature ? `<span class="pips one"><i class="${lv ? 'on' : add ? 'add' : ''}"></i></span><small>${lv ? 'owned' : add ? 'in your cart' : 'ability'}</small>` : `<span class="pips">${Array.from({ length: T.max }, (_, k) => `<i class="${k < lv ? 'on' : k < lv + add ? 'add' : ''}"></i>`).join('')}</span><small>level ${lv}${add ? ' → ' + (lv + add) : ''} / ${T.max} · +${(lv + add) * T.per}${id === 'regen' ? ' %/10 s' : ' %'}</small>`}
+          <u>${full ? (add ? 'in cart' : 'max') : W.fmt(c)}</u></button>`; };
+      const cc = cartCost(), nCart = Object.keys(cart).reduce((n, id) => n + cart[id], 0), back = Math.floor(W.skillSpent(skills) / 2);
       const S = W.SKILLS[sel], l = W.skillLevel(skills, sel);
       screen.innerHTML = `<div class="panel loadout skillshop">
-        <div class="head"><h1>Skill upgrades</h1><span class="tag">${esc(me.name)} · account ${W.fmt(account)} · click a skill to buy its next level</span></div>
+        <div class="head"><h1>Skill upgrades</h1><span class="tag">Click skills to put levels in your cart, then Buy</span></div>
         <h3 class="step first">Base values · level 1 to 10</h3>
         <div class="stations slots skills">${ids.filter((id) => !W.SKILLS[id].feature).map(tile).join('')}</div>
         <h3 class="step">Abilities · buy once</h3>
@@ -299,18 +312,20 @@
         <p class="info slothint"><b>${S.name}:</b> ${note || (S.feature ? S.text : (l ? 'now +' + l * S.per + ' ' + S.text : 'not upgraded yet') + (l >= S.max ? ' (maximum)' : ' · next level ' + W.fmt(W.skillCost(sel, l + 1))))}</p>
         <div class="foot">
           <button id="sback" class="st back">‹ Back</button>
-          <span class="mass">Skills stay for good and work on every vehicle and in every mode. Credits are earned in Mercenary mode.</span>
-          <button id="srefund" class="st" ${W.skillSpent(skills) ? '' : 'disabled'}>Sell all · +${W.fmt(W.skillSpent(skills))}</button>
+          <span class="mass">${nCart ? nCart + ' level' + (nCart > 1 ? 's' : '') + ' in your cart · <a href="#" id="sclear">clear</a>' : 'Skills stay for good and work on every vehicle and in every mode. Selling gives back only 50 %.'}</span>
+          ${nCart ? `<button id="sbuy" class="go" ${cc > account ? 'disabled' : ''}>${cc > account ? 'Too expensive · ' + W.fmt(cc) : 'Buy · ' + W.fmt(cc)}</button>` : `<button id="srefund" class="st" ${back ? '' : 'disabled'} title="You get back half of what you paid">Sell all · +${W.fmt(back)}<small>50 % back</small></button>`}
         </div>
       </div>`;
-      screen.querySelectorAll('[data-sel]').forEach((b) => b.addEventListener('click', () => { sel = b.dataset.sel; buy(); }));
-      screen.querySelector('#srefund').addEventListener('click', () => { account += W.skillSpent(skills); skills = {}; saveProfile(); note = 'All skills sold back.'; render(); });
+      screen.querySelectorAll('[data-sel]').forEach((b) => b.addEventListener('click', () => { sel = b.dataset.sel; pick(); }));
+      const sb = screen.querySelector('#sbuy'); if (sb) sb.addEventListener('click', buy);
+      const sc = screen.querySelector('#sclear'); if (sc) sc.addEventListener('click', (e) => { e.preventDefault(); cart = {}; note = ''; render(); });
+      const sr = screen.querySelector('#srefund'); if (sr) sr.addEventListener('click', () => { account += back; skills = {}; saveProfile(); note = 'All skills sold for 50 % (' + W.fmt(back) + ').'; render(); });
       screen.querySelector('#sback').addEventListener('click', leave);
     };
     if (shopKeys) window.removeEventListener('keydown', shopKeys);
     shopKeys = (e) => { const k = ids.indexOf(sel);
       if (e.code === 'ArrowDown' || e.code === 'ArrowUp') { sel = ids[(k + (e.code === 'ArrowDown' ? 1 : ids.length - 1)) % ids.length]; note = ''; render(); e.preventDefault(); }
-      else if (e.code === 'Enter' || e.code === 'Space') { buy(); e.preventDefault(); }
+      else if (e.code === 'Space') { pick(); e.preventDefault(); } else if (e.code === 'Enter') { buy(); e.preventDefault(); }
       else if (e.code === 'Escape') { leave(); e.preventDefault(); } };
     window.addEventListener('keydown', shopKeys);
     screen.hidden = false; render();
@@ -354,27 +369,27 @@
     c.fillStyle = '#fff'; c.font = '700 15px "Segoe UI", system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('N', S - 20, 22); c.beginPath(); c.moveTo(S - 20, 26); c.lineTo(S - 25, 40); c.lineTo(S - 15, 40); c.closePath(); c.fill();
   }
   function showLoadout(result, keep, first) { // keep: laufende Welt (Neubewaffnen am Boden), sonst neuer Flug
-    TF.Input.active = false; world = null; toggleHint(false); coach.hidden = true; coachSt = null;
+    settleUsed(keep || world); TF.Input.active = false; world = null; toggleHint(false); coach.hidden = true; coachSt = null;
     const kp = keep && keep.players[ME]; if (kp && kp.money !== null) account = kp.money;
     let drop = params.get('drop') !== null && !keep ? (params.get('drop') === 'gun' ? 'gun' : +params.get('drop')) : null; // Testhilfe &drop=n; Station, deren Auswahlliste offen ist (Rechtsklick, am Handy Tipp)
     const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || params.get('touch') === '1';
     const sorted = (i) => W.allowed(i, loadout.craft).slice().sort((a, b) => (a === 'none' ? -1 : b === 'none' ? 1 : W.MONEY.stores[a] - W.MONEY.stores[b])); // leer zuerst, dann nach Preis
     // Kurzerklaerung fuer Tooltip und Liste: was die Waffe kann, Schaden, Radius, Gewicht
-    const tip = (t) => { if (t === 'none') return 'Nothing on this station'; const S = W.STORES[t], D = W.MISSILES[t] || W.NUKES[t] || (t === 'bomb' ? W.BOMB : t === 'cluster' ? W.BOMBLET : t === 'rockets' ? W.ROCKET : null);
+    const tip = (t) => { if (t === 'none') return 'Nothing in this slot'; const S = W.STORES[t], D = W.MISSILES[t] || W.NUKES[t] || (t === 'bomb' ? W.BOMB : t === 'cluster' ? W.BOMBLET : t === 'rockets' ? W.ROCKET : null);
       if (t === 'boost') { const g = W.boostGain(loadout.craft); return S.info + (g > 0.01 ? ' · about +' + Math.round(g * 20) * 5 + ' % top speed per booster on this vehicle' : ' · no effect on this vehicle') + ' · ' + S.rack + ' kg'; }
       return S.info + (D ? ' · damage ' + D.damage + (t === 'cluster' ? ' per bomblet' : '') + ', blast ' + (D.radius >= 1000 ? D.radius / 1000 + ' km' : D.radius + ' m') : '') + ' · ' + (S.n > 1 ? S.n + ' pieces, ' : '') + (S.rack + S.unit * S.n) + ' kg'; };
     const gunTip = (k) => { const Gk = W.GUNS[k]; return (Gk.rate >= 1 ? Gk.rate + ' shots per second' : 'one shot every ' + (1 / Gk.rate).toFixed(1) + ' s') + ' · damage ' + Gk.damage + ' · range ' + (W.gunReach(Gk) / 1000).toFixed(1) + ' km · ' + Gk.full + ' rounds'; };
-    const slotName = (i) => (W.TIPS.includes(i) ? (i ? 'Right' : 'Left') + ' wingtip' : W.craftDef(loadout.craft).slots ? W.craftDef(loadout.craft).slots[i] : 'Station ' + i);
+    const slotName = (i) => (W.TIPS.includes(i) ? (i ? 'Right' : 'Left') + ' wingtip' : W.craftDef(loadout.craft).slots ? W.craftDef(loadout.craft).slots[i] : 'Slot ' + i);
     let sel = W.craftDef(loadout.craft).sel, favOpen = false, favNew = false; // gewaehlte Station, Favoritenmenue
     let step = kp || result || first === 'arms' || params.get('step') === 'arms' ? 'arms' : 'craft'; // zwei Schritte: erst das Fahrzeug, dann die Waffen (am Boden und nach einem Flug gleich die Waffen)
     const setCraft = (c) => { switchCraft(c);
       if (W.allowed(sel, loadout.craft).length < 2) sel = Math.max(0, loadout.stations.findIndex((_, i) => W.allowed(i, loadout.craft).length > 1));
     };
     const render = () => {
-      const mass = W.loadoutMass(loadout), cost = W.loadoutCost(loadout) - (kp ? W.fuelCap(loadout.stations) * (loadout.fuel === undefined ? 1 : loadout.fuel) * W.MONEY.fuel : 0) /* Neubewaffnen: Tanken extra */, rest = account - cost, G = W.MONEY, price = (n) => (economy ? W.fmt(n) : '');
+      const mass = W.loadoutMass(loadout), cost = W.loadoutCost(loadout) - W.paidValue(loadout) - (kp ? W.fuelCap(loadout.stations) * (loadout.fuel === undefined ? 1 : loadout.fuel) * W.MONEY.fuel : 0) /* Neubewaffnen: Tanken extra */, rest = account - cost, G = W.MONEY, price = (n) => (economy ? W.fmt(n) : '');
       const S0 = W.STORES, to = W.takeoff(Object.assign({}, loadout, { skills }));
       const massLine = 'Take-off mass ' + (TF.Flight.of(loadout.craft).emptyMass + mass).toFixed(0) + ' kg' + (W.craftDef(loadout.craft).cls !== 'plane' ? '' : to ? ' · lifts off at ' + Math.round(to.speed * 3.6) + ' km/h after at least ' + to.time.toFixed(0) + ' s (' + Math.round(to.dist / 10) * 10 + ' m)' : ' · too heavy to lift off');
-      const goBtn = `<button id="go" class="go" ${economy && rest < 0 ? 'disabled' : ''}>${economy && rest < 0 ? 'Too expensive – ' + W.fmt(-rest) + ' short' : kp ? 'Continue flight' : 'Take off'}</button>`;
+      const goBtn = `<button id="go" class="go">${kp ? 'Continue flight' : 'Take off'}${economy && cost > 0 ? '<small>fuel, ammo and refills · ' + W.fmt(cost) + '</small>' : ''}</button>`;
       const service = kp ? `<div class="result good"><b>At the airfield:</b> the new loadout is fully loaded. Health ${Math.round(kp.hp)} % <button id="repair" class="st" ${kp.hp >= 100 ? 'disabled' : ''}>Repair${economy && kp.hp < 100 ? ' · ' + W.fmt(W.repairCost(kp)) : ''}</button> Fuel ${Math.round(100 * kp.fuel / kp.fuelMax)} % <button id="refuel" class="st" ${kp.fuel >= kp.fuelMax - 1 ? 'disabled' : ''}>Refuel${economy && kp.fuel < kp.fuelMax - 1 ? ' · ' + W.fmt(W.refuelCost(kp)) : ''}</button></div>` : '';
       if (step === 'craft') { // Schritt 1: Fahrzeug waehlen
         const c0 = loadout.craft || 'jet', D = W.craftDef(c0), CLS = { plane: 'Aircraft', hover: 'Hover', ground: 'Ground vehicle' }, nSt = loadout.stations.filter((_, i) => W.allowed(i, c0).length > 1).length, HU0 = W.hudOf(c0);
@@ -385,7 +400,7 @@
         const facts = [['Top speed', Math.round(top * K.speed / 10) * 10 + ' km/h' + up(K.speed, Math.round(top / 10) * 10) + bar(top * K.speed, 1200)], ['Health', Math.round(e0 * K.armor) + up(K.armor, e0) + bar(Math.sqrt(e0 * K.armor), Math.sqrt(1700))], ['Armour', W.protectOf(c0) + ' % less damage per hit' + bar(W.protectOf(c0), 40)], ['Class', CLS[D.cls]],
           ['Take-off', to ? Math.round(to.speed * 3.6) + ' km/h, at least ' + to.time.toFixed(0) + ' s and ' + Math.round(to.dist / 10) * 10 + ' m with your load' + (emptyTo ? ' (empty: ' + emptyTo.time.toFixed(0) + ' s)' : '') : D.cls === 'hover' ? 'lifts off vertically, no runway' : D.cls === 'ground' ? 'stays on the ground' : 'too heavy with your load'],
           ['Price', W.priceOf(c0) ? W.fmt(W.priceOf(c0)) + (W.MODES[mode].infinite ? ' · free in Free play' : owns(c0) ? ' · owned' : ' · not owned yet, buy it once') : 'free'],
-          ['Main weapon', (D.guns || 1) + (c0 === 'ship' ? ' · 12 gun turrets' : '')], ['Stations', nSt], ['Bomb bay', W.bayMax(c0) ? W.bayMax(c0) + ' small bombs' : 'none']];
+          ['Main weapon', (D.guns || 1) + (c0 === 'ship' ? ' · 12 gun turrets' : '')], ['Slots', nSt], ['Bomb bay', W.bayMax(c0) ? W.bayMax(c0) + ' small bombs' : 'none']];
         screen.innerHTML = `<div class="panel loadout pick">
           <div class="head"><h1>Choose your vehicle</h1><span class="tag">Step 1 of 2 · ${W.MODES[mode].name} · ${W.DIFFICULTY[loadout.difficulty].name}</span></div>
           <div class="pickgrid">${W.CRAFT_ORDER.map((k) => `<button data-c="${k}" class="st ${c0 === k ? 'sel' : ''} ${owns(k) ? '' : 'locked'}"><span class="mini">${TF.Art.plane([], -1, k)}</span><b>${W.CRAFT[k].name}</b><small class="tag2">${W.CRAFT[k].info}</small><small class="pts">${Math.round(W.topSpeed(k) * 3.6 / 10) * 10} km/h · ${W.energyOf(k)} health · ${W.protectOf(k)} % armour</small><small class="cost ${owns(k) ? 'own' : ''}">${W.priceOf(k) ? W.fmt(W.priceOf(k)) + (W.MODES[mode].infinite ? ' · free in Free play' : owns(k) ? ' · owned' : ' · not owned') : 'free'}</small></button>`).join('')}</div>
@@ -416,10 +431,9 @@
             <div class="diff fuel" ${W.noBay(loadout.craft) ? 'style="display:none"' : ''}><span>Bomb bay</span>${W.bayOptions(loadout.craft).map((n) => `<button data-b="${n}" class="st ${W.bayOf(loadout) === n ? 'sel' : ''}">${n ? n + ' pcs' : 'empty'}${economy && n ? '<small>' + price(n * G.small) + '</small>' : ''}</button>`).join('')}</div>
             <div class="diff fuel"><span>Fuel</span>${[0.5, 0.75, 1].map((f) => `<button data-f="${f}" class="st ${loadout.fuel === f ? 'sel' : ''}">${f * 100} %${economy ? '<small>' + price(W.fuelCap(loadout.stations) * f * G.fuel) + '</small>' : ''}</button>`).join('')}</div>
         </div>
-        <p class="info slothint"><b>${slotName(sel)}:</b> ${S0[loadout.stations[sel]].info || 'empty'} <em>${coarse ? 'Tap' : 'Click'} a station to choose its weapon.</em></p>
+        <p class="info slothint"><b>${slotName(sel)}:</b> ${S0[loadout.stations[sel]].info || 'empty'} <em>${coarse ? 'Tap' : 'Click'} a slot to choose its weapon.</em></p>
         <div class="foot">
-          ${economy ? `<div class="sum ${rest < 0 ? 'bad' : ''}"><span>Account <b>${W.fmt(account)}</b></span><span>Purchase <b>${W.fmt(-cost)}</b></span><span>Remaining <b>${W.fmt(rest)}</b></span>${account < 12000 ? '<button id="reset" class="st">New account</button>' : ''}</div>` : ''}
-          <button id="menu" class="st back">‹ Vehicle</button>
+          <button id="menu" class="st back">‹ ${kp ? 'Vehicle' : 'Hangar'}</button>
           <span class="mass">${massLine}</span>
           ${goBtn}
         </div>
@@ -430,9 +444,17 @@
         screen.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => { loadout[gk] = b.dataset.pick; drop = null; render(); }));
       } else
       if (drop !== null) { // Auswahlliste der Station: nach Preis sortiert
-        screen.insertAdjacentHTML('beforeend', `<div class="slotmenu"><div class="slotlist"><h2>${slotName(drop)}</h2>${sorted(drop).map((t) => { const S = S0[t]; return `<button data-pick="${t}" class="st ${loadout.stations[drop] === t ? 'sel' : ''}">${TF.Art.store(t)}<b>${t === 'none' ? 'empty' : S.short + (S.n > 1 ? ' · ' + S.n + '×' : '')}</b><u>${t === 'none' ? '–' : (S.rack + S.unit * S.n) + ' kg' + (economy ? ' · ' + W.fmt(G.stores[t]) : '')}</u><small>${tip(t)}</small></button>`; }).join('')}</div></div>`);
+        const cur = loadout.stations[drop], paidCur = cur !== 'none' && (loadout.paid || [])[drop] === cur, back = paidCur ? Math.round(G.stores[cur] / 2) : 0; // Erstattung: die Haelfte der gekauften Waffe im Slot
+        const act = (t) => { if (!economy) return ''; const S = S0[t], net = (t === 'none' ? 0 : G.stores[t]) - back;
+          if (t === cur && (paidCur || t === 'none')) return '<span class="buy have">In slot</span>';
+          if (t === 'none') return `<button data-buy="none" class="buy">Remove${back ? ' · +' + W.fmt(back) : ''}</button>`;
+          return `<button data-buy="${t}" class="buy" ${account < net ? 'disabled' : ''}>${TF.Art.icon('bounty')}<span>${account < net ? 'Too expensive' : 'Buy'} · ${W.fmt(net)}${back && t !== cur ? `<small>${W.fmt(G.stores[t])} − ${W.fmt(back)} back</small>` : ''}</span></button>`; };
+        screen.insertAdjacentHTML('beforeend', `<div class="slotmenu"><div class="slotlist ${economy ? 'shop' : ''}"><h2>${slotName(drop)}</h2>${economy && back ? `<p class="refund">The ${S0[cur].short} in this slot gives back half its price (${W.fmt(back)}) when you replace it.</p>` : ''}${sorted(drop).map((t) => { const S = S0[t]; return `<${economy ? 'div' : 'button'} data-pick="${t}" class="st ${cur === t ? 'sel' : ''}">${TF.Art.store(t)}<b>${t === 'none' ? 'empty' : S.short + (S.n > 1 ? ' · ' + S.n + '×' : '')}</b><u>${t === 'none' ? '–' : (S.rack + S.unit * S.n) + ' kg' + (economy ? ' · ' + W.fmt(G.stores[t]) : '')}</u><small>${tip(t)}</small>${act(t)}</${economy ? 'div' : 'button'}>`; }).join('')}</div></div>`);
+        screen.querySelectorAll('[data-buy]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const t = b.dataset.buy, net = (t === 'none' ? 0 : G.stores[t]) - back; if (account < net) return;
+          account -= net; loadout.stations[drop] = t; loadout.paid = loadout.stations.map((s, i) => (i === drop ? (t === 'none' ? null : t) : (loadout.paid || [])[i] || null));
+          if (kp && kp.money !== null) kp.money = account; saveProfile(); saveLast(); TF.Sound.play('click'); drop = null; render(); }));
         screen.querySelector('.slotmenu').addEventListener('click', (e) => { if (e.target.classList.contains('slotmenu')) { drop = null; render(); } });
-        screen.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => { loadout.stations[drop] = b.dataset.pick; drop = null; render(); }));
+        if (!economy) screen.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => { loadout.stations[drop] = b.dataset.pick; drop = null; render(); }));
       }
       screen.querySelectorAll('[data-tu]').forEach((b) => b.addEventListener('click', () => { // Turm: naechste Waffe
         const g = W.shipGunsOf(loadout), o = ['none'].concat(W.SHIP_GUNS), i = +b.dataset.tu; g[i] = o[(o.indexOf(g[i]) + 1) % o.length]; loadout.shipGuns = g; render(); }));
@@ -456,7 +478,7 @@
       screen.querySelectorAll('#favname').forEach((i) => i.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') doSave(); if (e.key === 'Escape') { favNew = false; render(); } }));
       screen.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { loadout.fuel = +b.dataset.f; render(); }));
       const rs = screen.querySelector('#reset'); if (rs) rs.addEventListener('click', () => { account = G.start; saveProfile(); render(); });
-      screen.querySelector('#menu').addEventListener('click', () => { step = 'craft'; render(); });
+      screen.querySelector('#menu').addEventListener('click', () => { if (kp) { step = 'craft'; render(); } else { saveLast(); showHangar(); } }); // zurueck geht immer in den Hangar (im Einsatz zur Fahrzeugwahl)
       screen.querySelector('#go').addEventListener('click', () => kp ? resumeRearmed(keep) : startGame());
       { const sb = screen.querySelector('#skillsBtn'); if (sb) sb.addEventListener('click', () => { if (kp && kp.money !== null) account = kp.money; // im Einsatz: Konto des Flugs
         showSkills(() => { if (kp && kp.money !== null) kp.money = account; if (kp) showLoadout(null, keep); else showLoadout(null, null, 'arms'); }); }); }
@@ -535,19 +557,19 @@
   }
   function resumeRearmed(keep) { // neue Bewaffnung uebernehmen und im selben Flug weitermachen
     saveLast();
-    W.rearm(keep, ME, Object.assign({}, loadout, { skills })); world = keep; if (world.players[ME].money !== null) account = world.players[ME].money;
+    W.rearm(keep, ME, Object.assign({}, loadout, { skills })); world = keep; keep.settled = false; markPaid(); if (world.players[ME].money !== null) account = world.players[ME].money;
     TF.Input.reset(); TF.Input.active = true; screen.hidden = true; screen.innerHTML = ''; TF.Input.setBoost(keep.players[ME].boostMax > 0);
     paused = false; acc = 0; if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     TF.Sound.play('service'); TF.Hud.say('Rearmed', 3);
   }
   function startGame() {
     if (!owns(loadout.craft) && !params.get('debug')) return showLoadout(); // Fahrzeug noch nicht gekauft: erst zur Fahrzeugwahl
-    if (!params.get('debug')) saveLast();
+    settleUsed(world); if (!params.get('debug')) saveLast();
     TF.Render.follow = null; shotCam = null; aim.of = null; const mid = W.MISSIONS[params.get('mission')] ? params.get('mission') : forceMission || missionOk(); levelSeed = W.MISSIONS[mid].random ? 100 + Math.floor(Math.random() * 9000) : W.MISSIONS[mid].seed || 7; if (+params.get('seed')) levelSeed = +params.get('seed');
     world = W.create({ seed: levelSeed, difficulty: loadout.difficulty, mission: mid });
     TF.Sound.start(); TF.Sound.play('click');
     W.addPlayer(world, ME, Object.assign({}, loadout, { skills, infinite: !!W.MODES[mode].infinite, money: !economy ? undefined : params.get('debug') ? W.MONEY.start : account }));
-    savedMoney = null;
+    savedMoney = null; if (!params.get('debug')) markPaid();
     TF.Render.reset(); TF.Input.reset(); TF.Input.active = true; TF.Input.setBoost(world.players[ME].boostMax > 0); { const a = world.players[ME].ac; TF.Input.setUpright(!!(a.noCrash || a.invulnerable)); }
     screen.hidden = true; screen.innerHTML = '';
     paused = false; endShown = false; crashAt = 0; acc = 0;
@@ -749,6 +771,7 @@
   // ---------- Testhilfen: ?debug=ground|fly|strafe|bomb, &cam=cockpit ----------
   { const found = players.find((q) => q.id === store.get('sandboxwar.player', '')) || players[0]; // aktiver Spieler; Testhilfen spielen mit einem Profil, das nicht gespeichert wird
     if (params.get('debug') || params.get('screen')) usePlayer(Object.assign(newPlayer('Test pilot', 0, account, skills), { temp: true })); else if (found) usePlayer(found); }
+    if (params.get('screen') && W.MODES[params.get('mode')]) { mode = params.get('mode'); economy = !!W.MODES[mode].money; } // Testhilfe &mode=soeldner
   const dbg = params.get('debug');
   if (params.get('cam') === 'cockpit' || params.get('cam') === 'down') camMode = params.get('cam');
   if (params.get('thr')) setTimeout(() => { if (world) { world.players[ME].ac.throttle = +params.get('thr'); world.players[ME].ac.boost = params.get('boost') ? 1 : 0; TF.Render.snapAnim = true; } }, 0); // Testhilfe: Schub setzen

@@ -301,6 +301,7 @@
     skills: '<path d="M24 5l5.5 12 13 1.5-9.7 8.8 2.8 12.7L24 33.5 12.4 40l2.8-12.7-9.7-8.8 13-1.5z" fill="#ffcf5a" stroke="#b5772a" stroke-width="2" stroke-linejoin="round"/>',
     vehicle: '<path d="M24 4c2 0 3 4 3 9v7l17 9v4l-17-4v8l5 4v3l-8-2-8 2v-3l5-4v-8L4 33v-4l17-9v-7c0-5 1-9 3-9z" fill="#b9c4cc" stroke="#e8ecf5" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 9c1 0 1.5 2 1.5 5h-3c0-3 .5-5 1.5-5z" fill="#3aa0d8"/>',
     weapons: '<path d="M6 42l4-10 22-22c3-3 8-5 11-5 0 3-2 8-5 11L16 38z" fill="#e8ecf5" stroke="#5f7f96" stroke-width="2" stroke-linejoin="round"/><path d="M32 10l6 6" stroke="#c9452f" stroke-width="4"/><path d="M12 30l-7-1 5-6zM18 36l1 7 6-5z" fill="#c9452f"/><path d="M6 42l4-10 6 6z" fill="#ffb040"/>',
+    warn: '<path d="M24 5L45 42H3z" fill="#d9483a" stroke="#ffd2c8" stroke-width="2" stroke-linejoin="round"/><rect x="22" y="17" width="4" height="14" rx="2" fill="#fff"/><circle cx="24" cy="36" r="2.6" fill="#fff"/>',
     takeoff: '<path d="M4 34l8-2 20-9c5-2 10-2 12 0-1 3-5 5-10 7l-22 8-7-1z" fill="#e8ecf5" stroke="#5f7f96" stroke-width="2" stroke-linejoin="round"/><path d="M20 28l-6-9 4-1 9 7z" fill="#b9c4cc" stroke="#5f7f96" stroke-width="1.5"/><path d="M4 43h40" stroke="#e8ecf5" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 5"/>',
   };
   A.icon = (id) => `<svg class="icon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">${IC[id] || IC.skills}</svg>`;

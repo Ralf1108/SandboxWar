@@ -153,7 +153,7 @@
     fbomb:   { name: 'Fusion bomb (giant)',     short: 'Fusion bomb', n: 1, unit: 1800, rack: 0, drag: 0.010, nuke: true },
   };
   // Kurzbeschreibung fuer die Waffenauswahl
-  const INFO = { none: 'Leave the station empty: less weight and drag', bomb: 'Four free-fall bombs, large blast radius', cluster: 'Opens into 24 bomblets, good against columns',
+  const INFO = { none: 'Leave the slot empty: less weight and drag', bomb: 'Four free-fall bombs, large blast radius', cluster: 'Opens into 24 bomblets, good against columns',
     rockets: 'Eleven unguided rockets, can be fired in a salvo', agm: 'Three guided missiles against ground targets, up to 8 km', arm: 'Two guided missiles, radar targets only, up to 9 km', aam: 'Four guided missiles, air targets only, up to 4 km', boost: 'Extra rocket engine: hold Shift for a burst of speed, burns 40 s, charge shown in percent', tank: 'More fuel (+1100 kg) for long missions, not a weapon',
     abomb: 'Nuclear fission. Destroys everything within 700 m', hbomb: 'Nuclear fusion. Destroys everything within 2 km', fbomb: 'The biggest fusion bomb. Radius 4.8 km – almost the whole island' };
   for (const k in INFO) W.STORES[k].info = INFO[k];
@@ -292,7 +292,7 @@
     heli:   { range: 1200, rate: 6,  dmg: 3, speed: 850, spread: 0.022 },
     jet:    { range: 900,  rate: 10, dmg: 4, speed: 950, spread: 0.015, cone: 0.25 },
     flakwagen: { range: 1700, rate: 5, dmg: 12, speed: 900, spread: 0.045, burst: 24, fuse: 0.16 },
-    kanonenwagen: { range: 4200, rate: 0.3, dmg: 40, speed: 750, spread: 0.012, burst: 32, fuse: 0.05 }, // Schienengeschuetz: weit, selten, schwer
+    kanonenwagen: { range: 3000, rate: 0.3, dmg: 40, speed: 750, spread: 0.012, burst: 32, fuse: 0.05 }, // Schienengeschuetz: weit, selten, schwer
     jagdpanzer: { range: 900, rate: 4, dmg: 2, speed: 800, spread: 0.030 },
   };
   // Feuerstoesse: so lange schiessen, so lange Pause
@@ -377,6 +377,8 @@
   const fuelOf = (loadout) => W.fuelCap(loadout.stations, loadout.craft) * (loadout.fuel === undefined ? 1 : loadout.fuel);
   const gunL = (loadout) => W.GUNS[W.gunFor(loadout.craft, loadout.gunType)]; // Bordwaffe passend zum Fahrzeug
   const roundsOf = (loadout) => (loadout.gunFull ? gunL(loadout).full : gunL(loadout).full / 2);
+  // Schon bezahlte Stationen (Kaufen in der Waffenliste): loadout.paid[i] = gekaufter Typ; solange er noch drin ist, kostet er beim Start nichts mehr
+  W.paidValue = (L) => (L.paid || []).reduce((s, t, i) => s + (t && t !== 'none' && L.stations[i] === t ? W.MONEY.stores[t] || 0 : 0), 0);
   W.loadoutCost = function (loadout) {
     let c = fuelOf(loadout) * W.MONEY.fuel + roundsOf(loadout) * gunL(loadout).price;
     if (W.craftDef(loadout.craft).guns === 2) { const G2 = W.GUNS[W.gunFor(loadout.craft, loadout.gunType2 || loadout.gunType)]; c += (loadout.gunFull ? 1 : 0.5) * G2.full * G2.price; }
@@ -400,7 +402,7 @@
     skillScale(p);
     p.fuelMax = W.fuelCap(p.stations, p.craft) * p.sk.fuel; p.fuel = changed ? Math.min(1, fuelFrac) * p.fuelMax : Math.min(p.fuel, p.fuelMax); // Treibstoff bleibt; getankt wird mit "Tanken"
     p.full = { left: p.left.slice(), gun: p.gun, gun2: p.gun2, bay: p.bay };
-    pay(p, W.loadoutCost(loadout) - fuelOf(loadout) * W.MONEY.fuel);
+    pay(p, W.loadoutCost(loadout) - W.paidValue(loadout) - fuelOf(loadout) * W.MONEY.fuel);
     p.bombW = p.misW = null; W.fixSel(p); p.weapon = p.bombW || p.misW || 'bomb'; p.selSeen = p.weapon;
     W.updateMass(p);
   };
@@ -571,7 +573,7 @@
     const p = { id, ac, craft, stations: loadout.stations.slice(), left: loadout.stations.map((t) => W.STORES[t].n),
       gunType: W.gunFor(craft, loadout.gunType), gun: roundsOf(loadout), weapon: 'bomb', bombW: 'bomb', misW: 'aam', gunTimer: 0, relTimer: 0, kills: 0,
       hp: 100, shipGuns: W.shipGunsOf(loadout), fuel: fuelOf(loadout), fuelMax: W.fuelCap(loadout.stations, craft), boost: W.boostCap(loadout.stations), boostMax: W.boostCap(loadout.stations), service: false, storeTimer: 0, money: null, earned: 0, spent: 0, infinite: !!loadout.infinite, bay: W.noBay(craft) ? 0 : loadout.bay || 0, bayOpen: 0 };
-    if (typeof loadout.money === 'number') { p.money = loadout.money; pay(p, W.loadoutCost(loadout)); }
+    if (typeof loadout.money === 'number') { p.money = loadout.money; pay(p, W.loadoutCost(loadout) - W.paidValue(loadout)); }
     p.sk = W.skillSet(loadout.skills); setGun2(p, loadout); skillScale(p); p.fuelMax *= p.sk.fuel; p.fuel *= p.sk.fuel;
     p.full = { left: p.left.slice(), gun: p.gun, gun2: p.gun2, bay: p.bay }; // Sollzustand fuer die Wartung
     if (W.DIFFICULTY[world.difficulty].god) ac.invulnerable = true; // Unverwundbar: kein Schaden, kein Absturz
@@ -1134,7 +1136,7 @@
   function stepBase(world, dt) {
     const B = world.base, D = W.DIFFICULTY[world.difficulty], Te = TF.Terrain;
     if (!B || !D.rate) return;
-    const near = nearestPlayer(world, { x: B.x, y: 0, z: B.z }, 1e9, false);
+    const near = nearestPlayer(world, { x: B.x, y: 0, z: B.z }, 1e9, false, true); // Jagdpanzer fahren auch auf einen Spieler in der Schutzzone zu (schiessen aber nicht)
     for (const t of world.targets) { // Verstaerkung folgt dem Spieler
       if (!t.wave || !t.alive || !near) continue;
       const pp = near.p.ac.pos;
@@ -1158,11 +1160,13 @@
   }
 
   // Naechster fliegender, lebender Spieler in Reichweite
-  function nearestPlayer(world, pos, range, airborneOnly) {
+  // Schutzzone: am eigenen Flugplatz (oder Traeger) und tiefer als 150 m wird niemand beschossen oder verfolgt
+  W.safeAtBase = (p) => TF.Terrain.nearAirfield(p.ac.pos.x, p.ac.pos.z) && p.ac.pos.y - TF.Terrain.surfaceAt(p.ac.pos.x, p.ac.pos.z) < 150;
+  function nearestPlayer(world, pos, range, airborneOnly, evenSafe) {
     let best = null, bd = range;
     for (const id in world.players) {
       const p = world.players[id];
-      if (p.ac.crashed || p.hp <= 0 || (airborneOnly && p.ac.onGround)) continue;
+      if (p.ac.crashed || p.hp <= 0 || (airborneOnly && p.ac.onGround) || (!evenSafe && W.safeAtBase(p))) continue;
       const d = M.len(M.sub(p.ac.pos, pos));
       if (d < bd) { bd = d; best = p; }
     }
