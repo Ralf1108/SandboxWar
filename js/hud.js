@@ -366,6 +366,18 @@
         }
       }
       if (named) text(named.T.name + (named.prim ? ' ★' : '') + ' · ' + (named.d < 1000 ? Math.round(named.d / 10) * 10 + ' m' : (named.d / 1000).toFixed(1) + ' km'), named.s.x, named.s.y + named.r + 16, named.prim ? RED : AMBER, small ? 11 : 13, 'center', true);
+      if (named) { // darunter: ab welcher Entfernung Hauptwaffe und gewaehlte Waffe das Ziel erreichen
+        const km = (m) => (m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km'), rows = [], T = named.T, d = named.d;
+        const add = (name, range, wrong) => rows.push(wrong ? { s: name + ': ' + wrong, c: 'rgba(220,228,224,.75)' } : d <= range ? { s: name + ': in range (' + km(range) + ')', c: GREEN } : { s: name + ': ' + km(d - range) + ' closer (range ' + km(range) + ')', c: AMBER });
+        if (p.gun > 0 || p.infinite) add(W.gunOf(p).short, W.gunReach(W.gunOf(p)));
+        const wt = p.weapon, MS = W.MISSILES[wt];
+        if (wt && (W.count(p, wt) > 0 || p.infinite)) {
+          if (MS) add(W.STORES[wt].short, MS.range, MS.seek === 'air' ? (!T.air && 'air targets only') : MS.seek === 'radar' ? (!T.radar && 'radar targets only') : (T.air && 'ground targets only'));
+          else if (wt === 'rockets') add('Rockets', W.ROCKET.seek.range);
+          else rows.push({ s: (wt === 'carpet' ? 'Carpet' : W.STORES[wt].short) + ': use the bomb circle', c: 'rgba(220,228,224,.75)' });
+        }
+        rows.forEach((r, k) => text(r.s, named.s.x, named.s.y + named.r + 16 + (k + 1) * (small ? 13 : 15), r.c, small ? 10 : 12, 'center', true));
+      }
       // Kursband mit Zielpeilung
       const bw = Math.min(360, w * 0.5), bx = w / 2, by = top0 + 6;
       g.save(); g.beginPath(); g.rect(bx - bw / 2, by - 22, bw, 58); g.clip();

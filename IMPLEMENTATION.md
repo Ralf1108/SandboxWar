@@ -747,3 +747,8 @@ current vehicle (control class, `W.hudOf` for bombs and missiles, `DRIVE` table 
   inserted in the middle; click = next, right-click = list, `&drop=gun`), then ammo (full/half), bomb bay, fuel. `tip(t)` / `gunTip(k)`
   build the explanation used by the hover tooltip (`data-tip`, CSS only) and by the lists. The retro draft of the loadout was removed
   (the Quartermaster skill shop keeps its look).
+- Flak (`flak`, `flakwagen`, `kanonenwagen` in `W.ENEMY_GUNS`): shells carry `blast` and a time fuse (`fuse` = relative fuse error);
+  they burst at the end of the fuse (event `flakburst`: flash and dark puff, flak sound) and hurt everything within `blast` + hit
+  radius, falling off to the edge. Measured at Medium, pass at 150 m: 9.8 % damage instead of 23.5 %. Other guns still need a direct hit.
+- Range lines under the target label: main weapon and selected store show "in range (x km)" or "y closer (range x km)"; missiles
+  that cannot lock this target type say so ("air targets only" ...); bombs point to the bomb circle.
