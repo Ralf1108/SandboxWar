@@ -42,13 +42,13 @@
   W.boostCap = (stations) => stations.filter((t) => t === 'boost').length * W.BOOST.time;
   W.fuelCap = (stations) => TF.Flight.P.fuelMax + stations.filter((t) => t === 'tank').length * W.TANK.fuel;
   W.HEAVY = [1, 2, 3, 4, 5, 6]; // Kernwaffen an jeder Station unter dem Fluegel (nicht an den Spitzen)
-  W.GUN = { name: 'Bordkanone', short: 'Kanone', full: 1100, roundMass: 0.7, rate: 30, perShot: 2, speed: 1000, life: 2.2, damage: 7, spread: 0.004, price: 2, vis: 'round' };
+  W.GUN = { name: 'Bordkanone', short: 'Kanone', full: 1500, roundMass: 0.7, rate: 30, perShot: 2, speed: 1000, life: 2.2, damage: 7, spread: 0.004, price: 2, vis: 'round' };
   // Bordwaffen zur Wahl (zum Spass): beam = fliegt ohne Geschossfall, twin = feuert aus beiden Fluegelspitzen
   W.GUNS = {
     minigun: W.GUN,
     laser:   { name: 'Beam-Laser', short: 'Beam-Laser', full: 1000, roundMass: 0, drain: 80, dps: 110, range: 2500, speed: 3e5, price: 3, beam: true, continuous: true, vis: 'laser' }, // Dauerstrahl: full = Energie, drain je Sekunde
-    dlaser:  { name: 'Doppellaser', short: 'Doppellaser', full: 500, roundMass: 0, rate: 6, perShot: 2, speed: 2200, life: 1.3, damage: 24, spread: 0.0015, price: 6, beam: true, twin: true, vis: 'laser' },
-    railgun: { name: 'Railgun', short: 'Railgun', full: 24, roundMass: 6, rate: 0.7, perShot: 1, speed: 7000, life: 0.6, damage: 450, spread: 0, price: 150, beam: true, vis: 'rail' },
+    dlaser:  { name: 'Doppellaser', short: 'Doppellaser', full: 1000, roundMass: 0, rate: 6, perShot: 2, speed: 2200, life: 1.3, damage: 24, spread: 0.0015, price: 6, beam: true, twin: true, vis: 'laser' },
+    railgun: { name: 'Railgun', short: 'Railgun', full: 150, roundMass: 2, rate: 0.7, perShot: 1, speed: 7000, life: 0.6, damage: 450, spread: 0, price: 40, beam: true, vis: 'rail' },
   };
   // Zielhilfe der Hauptwaffe: liegt ein Gegner im Kreis um das Zielkreuz (Kegel um die Nase), zielt die Waffe selbst
   // auf ihn, mit Vorhalt fuer seine Bewegung, die eigene Fahrt und (bei Geschossen mit Fall) die Schwerkraft.

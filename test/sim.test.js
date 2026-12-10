@@ -246,12 +246,12 @@ require('../js/world.js');
   { // Geld: Einkauf, Praemien, Abzug fuer zivile Gebaeude, bezahlte Wartung
     const w = W.create({ seed: 7, difficulty: 'aus' }), L = Object.assign({}, W.DEFAULT_LOADOUT, { money: 70000 });
     const cost = W.loadoutCost(L), p = W.addPlayer(w, 'a', L);
-    ok(cost === 59000 && p.money === 11000, `Standardbeladung kostet ${cost}, vom Startgeld bleiben ${p.money}`);
-    ok(W.loadoutCost(Object.assign({}, L, { fuel: 0.5, gunFull: false })) === cost - 1400 - 1100 && W.addPlayer(W.create({ seed: 7 }), 'b', Object.assign({}, L, { fuel: 0.5 })).fuel === F.P.fuelMax / 2, 'halber Tank und halbe Munition sind billiger');
+    ok(cost === 59800 && p.money === 10200, `Standardbeladung kostet ${cost}, vom Startgeld bleiben ${p.money}`);
+    ok(W.loadoutCost(Object.assign({}, L, { fuel: 0.5, gunFull: false })) === cost - 1400 - 1500 && W.addPlayer(W.create({ seed: 7 }), 'b', Object.assign({}, L, { fuel: 0.5 })).fuel === F.P.fuelMax / 2, 'halber Tank und halbe Munition sind billiger');
     const tank = w.targets.find((t) => t.type === 'panzer'), haus = w.targets.find((t) => t.type === 'wohnhaus');
     w.shots.push({ id: 900, kind: 'bomb', owner: 'a', life: 9, pos: { x: tank.x, y: tank.y + 6, z: tank.z }, vel: { x: 0, y: -60, z: 0 } });
     for (let i = 0; i < 30; i++) W.step(w, {}, DT);
-    ok(!tank.alive && p.money >= 11000 + 6000 && p.earned >= 6000, `Panzer zerstoert: Praemie gutgeschrieben (Konto ${p.money})`);
+    ok(!tank.alive && p.money >= 10200 + 6000 && p.earned >= 6000, `Panzer zerstoert: Praemie gutgeschrieben (Konto ${p.money})`);
     const m0 = p.money;
     w.shots.push({ id: 901, kind: 'bomb', owner: 'a', life: 9, pos: { x: haus.x, y: haus.y + 8, z: haus.z }, vel: { x: 0, y: -60, z: 0 } });
     for (let i = 0; i < 30; i++) W.step(w, {}, DT);
@@ -325,7 +325,7 @@ require('../js/world.js');
     p.ac.vel = M.mul(M.rot(p.ac.q, { x: 0, y: 0, z: -1 }), 130); p.ac.onGround = false; p.ac.gear = false;
     const g0 = p.gun; W.step(w, { a: Object.assign({}, idle, { fire: true }) }, DT);
     for (let i = 0; i < 30; i++) W.step(w, { a: idle }, DT);
-    ok(p.gun === g0 - 1 && g0 === 24 && !t2.alive, 'Railgun: ein Schuss, Panzer zerstoert');
+    ok(p.gun === g0 - 1 && g0 === 150 && !t2.alive, 'Railgun: ein Schuss, Panzer zerstoert');
     const w2 = W.create({ seed: 7, difficulty: 'aus' }), p2 = W.addPlayer(w2, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { gunType: 'dlaser' }));
     airborne(p2, 0, 800, 0, 130, 0); W.step(w2, { a: Object.assign({}, idle, { fire: true }) }, DT);
     const beams = w2.shots.filter((s) => s.kind === 'round' && s.beam);
@@ -460,7 +460,7 @@ require('../js/world.js');
     p.ac.vel = M.mul(M.rot(p.ac.q, { x: 0, y: 0, z: -1 }), 130); p.ac.onGround = false; p.ac.gear = false;
     let secs = 0; for (let i = 0; i < 60 * 4 && t2.alive; i++, secs += DT) { W.step(w, { a: Object.assign({}, idle, { fire: true }) }, DT); }
     ok(p.gunType === 'laser' && !t2.alive && p.gun < 1000 && p.gun > 700 && !w.shots.some((s) => s.kind === 'round'), `Strahllaser: Panzer nach ${secs.toFixed(1)} s, Energie ${p.gun.toFixed(0)} von 1000 (reicht ${(1000 / W.GUNS.laser.drain).toFixed(1)} s)`);
-    ok(W.GUNS.dlaser.full === 500, 'Doppellaser: 500 Schuss');
+    ok(W.GUNS.dlaser.full === 1000, 'Doppellaser: 1000 Schuss');
   }
   process.exitCode = failCountNow() ? 1 : 0;
 }

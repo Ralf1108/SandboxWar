@@ -91,7 +91,7 @@ Die Liste ist nicht aus einem anderen Spiel übernommen.
 
 | Waffe | Stück je Station | Masse | Daten |
 |---|---|---|---|
-| Kanone 30 mm | – | 0,7 kg je Schuss | 1100 Schuss (halb: 550), 30 Geschosse/s zu je 2 Schuss, 1000 m/s, Schaden 7, Streuung ±0,004 rad |
+| Kanone 30 mm | – | 0,7 kg je Schuss | 1500 Schuss (halb: 750), 30 Geschosse/s zu je 2 Schuss, 1000 m/s, Schaden 7, Streuung ±0,004 rad |
 | Bomben 250 kg (4er-Träger) | 4 | 30 kg + 250 kg je Bombe | frei fallend, Sprengradius 45 m, Schaden 400 im Zentrum, linear abnehmend |
 | Streubombe | 1 | 240 kg | öffnet sich 140 m über Grund in 24 Kleinbomben (Radius 18 m, Schaden 130), Streukreis rund 40 m |
 | Raketenbehälter (11 Rohre: 1 Mitte, 10 im Ring) | 11 | 100 kg + 20 kg je Rakete | ungelenkt, 1,2 s Brenndauer mit 420 m/s², Sprengradius 14 m, Schaden 170 |
@@ -347,10 +347,13 @@ Mit gehaltenem V (Rückblick) und K folgt die Kamera trotzdem der Rakete; erst e
 
 | Waffe | Vorrat | Feuerrate | Geschoss | Schaden | Besonderheit |
 |---|---|---|---|---|---|
-| Kanone | 1100 Schuss | 30/s (2 Schuss je Takt) | 1000 m/s, fällt | 7 | Standard, 0,7 kg je Schuss |
+| Kanone | 1500 Schuss | 30/s (2 Schuss je Takt) | 1000 m/s, fällt | 7 | Standard, 0,7 kg je Schuss |
 | Beam-Laser (Dauerstrahl) | 1000 Energie (80 je Sekunde, reicht 12,5 s) | Dauerstrahl | sofort, bis 2,5 km | 110 je Sekunde | roter Dauerstrahl solange gedrückt, trifft das erste Ziel oder den Boden; Panzer in etwa 1 s |
-| Doppellaser | 500 (2 je Schuss) | 6/s | 2200 m/s, gerade | 24 je Strahl | feuert aus beiden Flügelspitzen, Strahlen treffen sich in 600 m |
-| Railgun | 24 | 0,7/s | 7000 m/s, gerade | 450 | ein Treffer zerstört einen Panzer, 6 kg je Geschoss; dicke blaue Spur, Ringe alle 4 m genau mittig auf der Strahlachse, bleibt 1,6 s stehen |
+| Doppellaser | 1000 (2 je Schuss) | 6/s | 2200 m/s, gerade | 24 je Strahl | feuert aus beiden Flügelspitzen, Strahlen treffen sich in 600 m |
+| Railgun | 150 | 0,7/s | 7000 m/s, gerade | 450 | ein Treffer zerstört einen Panzer, 2 kg je Geschoss, 40 Credits je Schuss; dicke blaue Spur, Ringe alle 4 m genau mittig auf der Strahlachse, bleibt 1,6 s stehen |
+
+Im Bewaffnungsbildschirm steht beim Bordwaffen-Knopf der Vorrat als Zahl mit ×, z. B. „Bordkanone: 1500×“; ein Klick
+schaltet auf halben Vorrat (750×).
 
   Der Vorhaltepunkt rechnet mit der Geschossgeschwindigkeit der gewählten Waffe (ohne Fall bei Laser und Railgun).
 
@@ -453,7 +456,7 @@ Gilt nur im Modus **Söldner**. Währung: Credits (Cr). Alle Werte stehen in `Wo
 | Auftrag erfüllt und gelandet | 20.000 |
 | Zerstörtes ziviles Gebäude (nur Söldner: alles Zerstörte bringt Geld) | Wohnhaus 1.000 · Kirche 2.000 · Hochhaus 3.000 |
 
-- **Startkonto 70.000.** Die Standardbeladung kostet 59.000 (mit 150 Bomben im Schacht). Der Einkauf (`World.loadoutCost`) wird beim
+- **Startkonto 70.000.** Die Standardbeladung kostet 59.800 (mit 150 Bomben im Schacht). Der Einkauf (`World.loadoutCost`) wird beim
   Start abgezogen; reicht das Konto nicht, ist „Start“ gesperrt. Gekauftes wird nicht erstattet,
   auch nicht nach Absturz oder Neustart.
 - **Wartung auf dem Vorfeld** kostet dieselben Preise und kauft nur, was das Konto hergibt (Reihenfolge:
