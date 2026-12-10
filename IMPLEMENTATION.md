@@ -755,3 +755,4 @@ current vehicle (control class, `W.hudOf` for bombs and missiles, `DRIVE` table 
 - Hangar during a sortie: `#hangarBtn` (key G, command `hangar`) shows while `W.canRearm(p)` (standing, on or around the airfield:
   `Te.nearAirfield`). `openHangar` pauses and opens `showLoadout(null, world)`: repair, refuel, reload, other weapons, other vehicle
   (‹ Vehicle) and now also Skills (the account is synchronised with `p.money` before and after the shop). "Continue flight" resumes.
+- Desktop weapon fields now come in pairs: list plus image (`wimgM`, `wimgB`) for missiles and for bombs; one 4 px amber frame encloses the active pair.

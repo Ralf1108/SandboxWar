@@ -167,7 +167,7 @@
     caption(x, y, R, kg === Infinity ? '∞' : Math.ceil(pct * 100) + ' %', 'Fuel', pct < 0.15 ? RED : GREEN, small);
   }
   // Waffenfeld: Bild der gewaehlten Waffe, gleich hoch wie die Rundinstrumente
-  function gaugeWeapon(x, y, R, type, group, p, small) {
+  function gaugeWeapon(x, y, R, type, group, p, small, noFrame) {
     const img = type && TF.Art ? TF.Art.storeImage(type) : null, active = type && p.weapon === type;
     const bw = 2.5 * R, top = y - R, n = type ? W.count(p, type) : 0, has = n > 0 || (p.infinite && !!type);
     g.fillStyle = has ? 'rgba(10,14,16,.72)' : 'rgba(150,22,18,.78)'; g.strokeStyle = has ? 'rgba(160,170,165,.85)' : '#ff6a5a'; g.lineWidth = 1.5; // leer: rot hinterlegt
@@ -175,8 +175,8 @@
     if (img && img.complete && img.naturalWidth) { g.globalAlpha = has ? 1 : 0.35; const iw = bw - 8, ih = iw / 2; g.drawImage(img, x - iw / 2, y - ih / 2 - R * 0.12, iw, ih); g.globalAlpha = 1; }
     text(p.infinite ? '∞' : n + ' pcs', x + bw / 2 - 6, top + 2 * R - 6, has ? AMBER : '#fff', Math.max(10, R * 0.32), 'right');
     if (!has) text('EMPTY', x, y + R * 0.15, '#fff', Math.max(12, R * 0.42), 'center');
-    if (active) { g.strokeStyle = AMBER; g.lineWidth = 2.5; g.beginPath(); g.roundRect(x - bw / 2 - 2, top - 2, bw + 4, 2 * R + 4, 9); g.stroke(); } // zuletzt benutzte Gruppe
-    caption(x, y, R, type ? W.STORES[type].short : (group === 'mis' ? 'no missile' : 'no bomb'), touch() ? (group === 'mis' ? 'Missile' : 'Bomb') : 'Right button', has ? AMBER : RED, small);
+    if (active && !noFrame) { g.strokeStyle = AMBER; g.lineWidth = 2.5; g.beginPath(); g.roundRect(x - bw / 2 - 2, top - 2, bw + 4, 2 * R + 4, 9); g.stroke(); } // zuletzt benutzte Gruppe
+    caption(x, y, R, type ? W.STORES[type].short : (group === 'mis' ? 'no missile' : 'no bomb'), touch() ? (group === 'mis' ? 'Missile' : 'Bomb') : W.groupOf(p.weapon) === group ? 'Right button' : 'Middle: switch', has ? AMBER : RED, small);
   }
 
   const touch = () => !!(TF.Input && TF.Input.touch);
@@ -432,8 +432,9 @@
     const GW = { lever: 0.6, fuel: 1.2 }; // Breite in R; alle anderen Instrumente 2 R
     items.push({ k: 'gun', w: 2.5 * R });
     for (const k of HU.gauges) if (k !== 'lever' || !touch) items.push({ k, w: (GW[k] || 2) * R }); // welche Instrumente: W.HUD je Steuerklasse
-    if (HU.missiles) items.push({ k: 'weapon', w: 2.5 * R }); if (HU.bombs) items.push({ k: 'weapon2', w: 2.5 * R }); // Raketen, daneben Bomben
-    if (!touch && (HU.missiles || HU.bombs)) items.push({ k: 'wimg', w: 2.5 * R }); // Desktop: rechts daneben das Bild der gewaehlten Waffe
+    // Raketen, daneben Bomben; am Desktop steht rechts neben jeder Liste das Bild des gewaehlten Typs
+    if (HU.missiles) { items.push({ k: 'weapon', w: 2.5 * R }); if (!touch) items.push({ k: 'wimgM', w: 2.5 * R }); }
+    if (HU.bombs) { items.push({ k: 'weapon2', w: 2.5 * R }); if (!touch) items.push({ k: 'wimgB', w: 2.5 * R }); }
     const total = items.reduce((n, it) => n + it.w, 0) + gp * (items.length - 1);
     let cx = w / 2 - total / 2;
     if (touch && !portrait) cx = M.clamp(cx, (small ? 150 : 190), w - (small ? 160 : 200) - total); // zwischen Knueppel und Feuerknoepfen
@@ -453,15 +454,17 @@
       if (cockpit.vario) gaugeVario(cockpit.vario, gy, R, ac.vel.y, small);
       if (touch) { if (cockpit.weapon) gaugeWeapon(cockpit.weapon, gy, R, p.misW, 'mis', p, small); if (cockpit.weapon2) gaugeWeapon(cockpit.weapon2, gy, R, p.bombW, 'bomb', p, small); }
       else { // Desktop: statt des Waffenbilds gleich die Auswahlliste im Feld (spart die Zeilen unter der Leiste)
-        const panel = (cx, list, grp, title) => { if (cx === undefined) return;
-          const bw = 2.5 * R, top = gy - R, ph = 2 * R + (small ? 24 : 30), act = W.groupOf(p.weapon) === grp && list.length;
-          g.fillStyle = 'rgba(10,14,16,.72)'; g.strokeStyle = act ? AMBER : 'rgba(160,170,165,.85)'; g.lineWidth = act ? 2.5 : 1.5; g.beginPath(); g.roundRect(cx - bw / 2, top, bw, ph, 8); g.fill(); g.stroke();
+        const bw = 2.5 * R, top = gy - R, ph = 2 * R + (small ? 24 : 30);
+        const panel = (cx, ix, list, grp, title, ty) => { if (cx === undefined) return;
+          const act = W.groupOf(p.weapon) === grp && list.length;
+          g.fillStyle = 'rgba(10,14,16,.72)'; g.strokeStyle = 'rgba(160,170,165,.85)'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(cx - bw / 2, top, bw, ph, 8); g.fill(); g.stroke();
           const lh = Math.min(wl.lh, (ph - 20) / Math.max(1, list.length));
           text(title, cx, top + 13, act ? AMBER : 'rgba(220,228,224,.8)', wl.ws, 'center');
           if (!list.length) text('none', cx, top + ph / 2 + 6, RED, wl.ws + 1, 'center');
-          list.forEach((l, i) => { const y = top + 15 + (i + 1) * lh; text(l.s, cx - bw / 2 + 6, y, l.c, wl.ws, 'left'); text(l.n, cx + bw / 2 - 6, y, l.c, wl.ws, 'right'); }); };
-        panel(cockpit.weapon, wl.mis, 'mis', 'Missiles'); panel(cockpit.weapon2, wl.bomb, 'bomb', 'Bombs');
-        if (cockpit.wimg !== undefined) { const grp = W.groupOf(p.weapon), ty = grp === 'mis' ? p.misW : p.bombW; gaugeWeapon(cockpit.wimg, gy, R, W.count(p, ty) > 0 || p.infinite ? ty : (ty || null), grp, p, small); } // wechselt mit Mitteltaste und Mausrad
+          list.forEach((l, i) => { const y = top + 15 + (i + 1) * lh; text(l.s, cx - bw / 2 + 6, y, l.c, wl.ws, 'left'); text(l.n, cx + bw / 2 - 6, y, l.c, wl.ws, 'right'); });
+          if (ix !== undefined) gaugeWeapon(ix, gy, R, ty || null, grp, p, small, true); // Bild des gewaehlten Typs dieser Gruppe
+          if (act) { g.strokeStyle = AMBER; g.lineWidth = 4; g.beginPath(); g.roundRect(cx - bw / 2 - 4, top - 4, (ix !== undefined ? ix - cx : 0) + bw + 8, ph + 8, 11); g.stroke(); } }; // ein Rahmen um Liste und Bild: das ist aktiv
+        panel(cockpit.weapon, cockpit.wimgM, wl.mis, 'mis', 'Missiles', p.misW); panel(cockpit.weapon2, cockpit.wimgB, wl.bomb, 'bomb', 'Bombs', p.bombW);
       }
       if (p.boostMax > 0) { // Ladebalken der Schubduesen ueber dem Kanonenfeld
         const bw = 2.5 * R, bx = cockpit.gun - bw / 2, bh = small ? 7 : 9, byy = portrait ? gy + R + 34 : gy - R - bh - (small ? 6 : 8);
