@@ -894,6 +894,14 @@ require('../js/world.js');
     for (let i = 0; i < 120; i++) W.step(w, { a: W.control(p, { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true, fire: i > 20, raw: { ws: 0, ad: 0, qe: 0, pg: 0 } }, aim) }, DT);
     ok(h.hp < W.TYPES.hochhaus.hp, `Motorrad vor dem Hochhaus: waagerechte Schuesse treffen das Erdgeschoss (${Math.round(h.hp)} von ${W.TYPES.hochhaus.hp})`);
   }
+  { // Hindernisse fuer Bodenfahrzeuge: am Stamm knapp vorbei geht, frontal bleibt man stehen, schraeg gleitet man vorbei
+    const tr = Te.trees().list.filter((t) => t.s > 1.2 && Math.abs(Te.heightAt(t.x, t.z + 40) - t.y) < 3 && Te.treesNear(t.x, t.z).filter((q) => Math.hypot(q.x - t.x, q.z - t.z) < 45).length === 1)[0];
+    const drive = (off) => { const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'bike', stations: W.DEFAULT_LOADOUT.stations.map(() => 'none'), bay: 0 }));
+      p.ac.pos.x = tr.x + off; p.ac.pos.z = tr.z + 30; p.ac.pos.y = Te.heightAt(p.ac.pos.x, p.ac.pos.z) + 1; const aim = { yaw: M.toEuler(p.ac.q).yaw, pitch: 0 };
+      for (let i = 0; i < 360; i++) W.step(w, { a: W.control(p, { pitch: 0, roll: 0, yaw: 0, throttle: 1, raw: { ws: 1, ad: 0, qe: 0, pg: 0 } }, aim) }, DT); return tr.z - p.ac.pos.z; };
+    const head = drive(0), graze = drive(1), near = drive(1.8);
+    ok(head < 0 && graze > 100 && near > 150, `Motorrad am Baum: frontal steht es (${head.toFixed(0)} m), 1 m daneben gleitet es vorbei (${graze.toFixed(0)} m), 1,8 m daneben frei (${near.toFixed(0)} m)`);
+  }
   process.exitCode = failCountNow() ? 1 : 0;
 }
 function failCountNow() { return fail; }

@@ -37,7 +37,7 @@
     star: { name: 'Star fighter', info: 'Very fast, short take-off', gunX: [-6.5, 6.5], // Kanonen an den Fluegelspitzen
       x: [0, -5.6, -4.3, -2.5, 2.5, 4.3, 5.6, 0], // 1 und 6 ganz aussen, 2 und 5 oben auf den Fluegeln (nur Raketen), 3 und 4 darunter
       allowed: (i) => (W.STAR_TOP.includes(i) ? GUIDED : W.STAR_ST.includes(i) ? hung(true) : ['none']) },
-    tank: { name: 'Main battle tank', info: 'Heavy armour, 120 mm gun', cls: 'ground', gimbal: 0, turret: true, armor: 0.4, bay: false, ground: true, fuelRate: 0.6, muzzle: [0.9, 9], railUp: 2.2, heavyGun: true, sel: 2,
+    tank: { name: 'Main battle tank', info: 'Heavy armour, 120 mm gun', cls: 'ground', body: 1.8, gimbal: 0, turret: true, armor: 0.4, bay: false, ground: true, fuelRate: 0.6, muzzle: [0.9, 9], railUp: 2.2, heavyGun: true, sel: 2,
       x: [0, 0, -2.3, -0.9, 0.9, 2.3, 0, 0], slots: ['', '', 'Left side', 'Turret left', 'Turret right', 'Right side'], storesTitle: 'Missiles and boosters',
       allowed: (i) => (i >= 2 && i <= 5 ? GUIDED.concat('boost') : ['none']), view: { far: 20, up: 6.5, farCrash: 48, eye: [1.25, 3.2] },
       demo: ['none', 'none', 'rockets', 'aam', 'agm', 'boost', 'none', 'none'] },
@@ -45,7 +45,7 @@
       x: [0, 0, 0, -14, 14, 0, 0, 0], // zwei Stationen unter dem Rumpf
       allowed: (i) => (i === 3 || i === 4 ? hung(true) : ['none']), view: { far: 330, up: 70, farCrash: 420, eye: [27, -8] },
       demo: ['none', 'none', 'none', 'none', 'none', 'none', 'none', 'none'] },
-    bike: { name: 'Combat motorbike', info: 'Tiny and very fast, two missile racks', hud: { speed: { max: 500, unit: 100 } }, cls: 'ground', gimbal: 0.6, armor: 1.6, bay: false, ground: true, fuelRate: 0.012, muzzle: [0.15, 1.7], railUp: 0.1, twinX: 0.3, sel: 3,
+    bike: { name: 'Combat motorbike', info: 'Tiny and very fast, two missile racks', body: 0.5, hud: { speed: { max: 500, unit: 100 } }, cls: 'ground', gimbal: 0.6, armor: 1.6, bay: false, ground: true, fuelRate: 0.012, muzzle: [0.15, 1.7], railUp: 0.1, twinX: 0.3, sel: 3,
       x: [0, 0, 0, -0.62, 0.62, 0, 0, 0], slots: ['', 'Rear rack', '', 'Left side', 'Right side'], storesTitle: 'Missiles and booster',
       allowed: (i) => (i === 3 || i === 4 ? GUIDED : i === 1 ? ['none', 'boost'] : ['none']), view: { far: 10, up: 3.2, farCrash: 30, eye: [0.75, 0.1] },
       demo: ['none', 'boost', 'none', 'rockets', 'agm', 'none', 'none', 'none'] },
@@ -679,14 +679,20 @@
   };
   // Zusammenstoss mit Baeumen und Gebaeuden: normal Absturz, im freien Spiel/Unverwundbar herumgeworfen
   // Kampfpanzer: Baeume und Gebaeude halten ihn auf (kein Absturz)
-  function tankBlock(world, p) {
-    const ac = p.ac, x = ac.pos.x, z = ac.pos.z; let hit = false;
-    for (const t of TF.Terrain.treesNear(x, z)) {
+  // Hindernisradien fuer Bodenfahrzeuge: Stamm statt Krone, Grundriss statt Trefferkugel; body = halbe Fahrzeugbreite (W.CRAFT.body)
+  W.treeFoot = (t) => 0.9 * t.s;
+  W.footOf = (T) => (T.foot !== undefined ? T.foot : T.building || T.civil ? T.r * 0.85 : T.r * 0.5);
+  function tankBlock(world, p) { // nicht festkleben: aus dem Hindernis schieben und daran entlanggleiten, nur frontal bleibt man stehen
+    const ac = p.ac, body = W.craftDef(p.craft).body || 1.5; let slow = 1;
+    const push = (ox, oz, R) => { const dx = ac.pos.x - ox, dz = ac.pos.z - oz, d = Math.hypot(dx, dz); if (d >= R) return;
+      const nx = d > 0.01 ? dx / d : 1, nz = d > 0.01 ? dz / d : 0; ac.pos.x = ox + nx * R; ac.pos.z = oz + nz * R;
+      const v = Math.hypot(ac.vel.x, ac.vel.z), into = v > 0.3 ? Math.max(0, -(ac.vel.x * nx + ac.vel.z * nz) / v) : 0; slow = Math.min(slow, into > 0.96 ? 0 : 1 - 0.04 * into); }; // nur frontal steht man; sonst rutscht man mit etwas Reibung vorbei
+    for (const t of TF.Terrain.treesNear(ac.pos.x, ac.pos.z)) {
       if (world.craters.some((c) => Math.hypot(t.x - c.x, t.z - c.z) < (c.blast || c.r * 4))) continue;
-      if (Math.hypot(x - t.x, z - t.z) < 1.2 * t.s + 2.5) { hit = true; break; }
+      push(t.x, t.z, W.treeFoot(t) + body);
     }
-    if (!hit) for (const t of world.targets) { const T = W.TYPES[t.type]; if (T.air || !t.alive) continue; if (Math.hypot(x - t.x, z - t.z) < T.r + 3) { hit = true; break; } }
-    if (hit && ac.prevPos) { ac.pos.x = ac.prevPos.x; ac.pos.z = ac.prevPos.z; ac.spd = 0; ac.vel = { x: 0, y: 0, z: 0 }; }
+    for (const t of world.targets) { const T = W.TYPES[t.type]; if (T.air || !t.alive || t.type === 'bruecke') continue; push(t.x, t.z, W.footOf(T) + body); }
+    if (slow < 1) { if (ac.spd !== undefined) ac.spd *= slow; ac.vel.x *= slow; ac.vel.z *= slow; }
   }
   function obstacles(world, p, dt) {
     const ac = p.ac; if (W.craftDef(p.craft).ground) { if (!ac.crashed) tankBlock(world, p); return; } // Bodenfahrzeuge: Hindernisse halten auf
@@ -697,12 +703,12 @@
     for (const t of TF.Terrain.treesNear(x, z)) {
       if (y > t.y + 15 * t.s) continue;
       if (world.craters.some((c) => Math.hypot(t.x - c.x, t.z - c.z) < (c.blast || c.r * 4))) continue; // im Kernwaffenradius umgeknickt
-      if (Math.hypot(x - t.x, z - t.z) < 3.5 * t.s + 4) { hit = t; what = 'a tree'; break; }
+      if (Math.hypot(x - t.x, z - t.z) < Math.max(1.2, 4.6 * (1 - (y - t.y) / (15 * t.s))) * t.s + 2) { hit = t; what = 'a tree'; break; } // Tanne: unten breit, oben spitz
     }
     if (!hit) for (const t of world.targets) {
       const T = W.TYPES[t.type]; if (T.air) continue;
       const top = t.y + (t.alive ? T.h * 2 + 1 : T.h * 0.6);
-      if (y - 1.5 > top || Math.hypot(x - t.x, z - t.z) > T.r + 4) continue;
+      if (y - 1.5 > top || Math.hypot(x - t.x, z - t.z) > W.footOf(T) + 3) continue;
       hit = t; what = T.name; if (t.alive) damage(world, t, 9999, p.id); break;
     }
     if (!hit) return;
