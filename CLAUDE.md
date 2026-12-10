@@ -13,7 +13,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
 
 ## Running and testing
 - Play: open `index.html` in the browser (works directly from disk, no server needed).
-- Test: `node test/sim.test.js` (190 simulation tests: flight, vehicles, weapons, mission, money; no browser).
+- Test: `node test/sim.test.js` (193 simulation tests: flight, vehicles, weapons, mission, money; no browser).
 - Screenshots: Edge headless on the GPU, **one at a time** (parallel software-rendered runs froze the PC):
   `msedge --headless=new --enable-gpu --use-angle=d3d11 --window-size=900,500 --virtual-time-budget=7000 --screenshot=out.png "file:///.../index.html?debug=..."`.
   Phone sizes via a helper page with an `<iframe>` (`&touch=1`); `?screen=loadout` opens the loadout screen. Debug parameters: see IMPLEMENTATION.md, section "Test helpers".
@@ -53,7 +53,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   climb and descend; one command set per control class (aircraft: throttle stays and the speed is held, S also sets the air brake, flies to the view; hover: stops and
   holds height when released; ground: slows down when released), see VEHICLES.md. Left button or Space fires the main weapon (K fires the selected missile with an action camera: flyby in slow motion, then chase),
   right button the selected missile or bomb, middle button: short press switches missiles/bombs, held it is the binoculars (skill), the wheel picks the type (M/B/N/Comma also work),
-  C view, V rear view, K action cam, arrow keys fly aircraft by hand.
+  C view, V rear view, K action cam (flyby, chase, countdown to impact), arrow keys fly aircraft by hand.
   Touch: stick, throttle slider, buttons, tap on the weapon panel. In-game help with F1.
 - **Players:** profiles in the browser (`sandboxwar.players`): account, skills, record (sorties, missions won, targets) and completed
   missions belong to the player. Loadouts and favourites are shared.
@@ -95,7 +95,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 - All user-facing text (game UI, README, docs) is in English.
 
 ## Status
-- Playable with eight vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control; 190 tests green.
+- Playable with eight vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control; 193 tests green.
 - Desktop renders real shadows; sea with waves and shallows; reworked helicopter and battlecruiser models; the tank smashes trees into wood splinters.
 - Checked by screenshot (desktop, phone landscape/portrait) and by simulation; mouse control via browser test helper.
 - Not checked: the random island by hand (only one screenshot and tests), the mission picker by screenshot, longer manual flying, a real touch device, frame rate on weak phones.

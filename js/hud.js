@@ -229,7 +229,7 @@
         if (M.dot(f, fa) < 0.9995) { const np = TF.Render.project(M.add(ac.pos, M.mul(f, 1200)));
           if (np.front) { g.beginPath(); g.moveTo(np.x - 9, np.y + 6); g.lineTo(np.x, np.y - 3); g.lineTo(np.x + 9, np.y + 6); stroke('rgba(160,255,170,.75)', 1.6); } } } }
       const aim = TF.Render.project(M.add(ac.pos, M.mul(fa, 1200)));
-      if (aim.front) {
+      if (aim.front && !TF.Render.follow) { // Action cam: kein Zielkreis
         // Zielhilfe-Kreis: so gross wie der Kegel der Zielhilfe; liegt ein Gegner darin, wird er rot und die Waffe zielt selbst
         const fu = M.rot(ac.q, { x: 0, y: 1, z: 0 }), ce = TF.Render.project(M.add(ac.pos, M.mul(M.add(M.mul(fa, Math.cos(W.AUTOAIM.cone)), M.mul(fu, Math.sin(W.AUTOAIM.cone))), 1200)));
         const rad = ce.front ? M.clamp(Math.hypot(ce.x - aim.x, ce.y - aim.y), 22, 90) : 36; H.ring = { x: aim.x, y: aim.y + rad }; // Unterkante des Kreises: dort stehen Zielname und Reichweiten
@@ -344,7 +344,7 @@
             text((inR ? 'LOCKED · ' : '') + W.TYPES[cand.type].name, s.x, hi ? s.y + r + 16 : s.y - r - 8, col, 12, 'center');
             text((dist / 1000).toFixed(1) + ' km · ' + (inR ? 'IN RANGE' : 'TOO FAR (max ' + (MS.range / 1000).toFixed(0) + ' km)'), s.x, s.y + r + (hi ? 31 : 16), col, 12, 'center');
           }
-        } else if (p.weapon === p.misW) text('NO TARGET ahead – seeker searches by itself after launch', w / 2, h * (small ? 0.62 : 0.66), AMBER, small ? 11 : 13, 'center');
+        } else if (p.weapon === p.misW && !TF.Render.follow) text('NO TARGET ahead – seeker searches by itself after launch', w / 2, h * (small ? 0.62 : 0.66), AMBER, small ? 11 : 13, 'center');
       }
       // Zielmarken; das Ziel, das dem Zielkreuz am naechsten liegt, bekommt Namen und Entfernung
       let nearest = null, named = null; const ch = TF.Render.project(M.add(ac.pos, M.mul(fa, 1200)));
@@ -364,6 +364,21 @@
         } else { // Bodenziele: Raute, rot Einheiten (Fahrzeuge), gelb Gebaeude
           g.beginPath(); g.moveTo(s.x, s.y - r); g.lineTo(s.x + r, s.y); g.lineTo(s.x, s.y + r); g.lineTo(s.x - r, s.y); g.closePath();
           stroke(T.building ? AMBER : RED, W.isPrimary(world, t) ? 1.8 : 1.2);
+        }
+      }
+      if (TF.Render.follow) { named = null; // Action cam: keine Zielinfo, dafuer ein Countdown bis zum Einschlag rechts der Mitte
+        const fo = TF.Render.follow, sh = world.shots.find((q) => q.id === fo.id);
+        if (sh) {
+          const v = Math.hypot(sh.vel.x, sh.vel.y, sh.vel.z), tg = sh.target && world.targets.find((q) => q.id === sh.target && q.alive);
+          let dist = null, eta = null;
+          if (tg) { const c = { x: tg.x, y: tg.y + W.TYPES[tg.type].h * 0.5, z: tg.z }; dist = Math.hypot(c.x - sh.pos.x, c.y - sh.pos.y, c.z - sh.pos.z); eta = dist / Math.max(v, 1); }
+          else { for (let k = 1; k <= 400; k++) { const t = k * 0.05, x = sh.pos.x + sh.vel.x * t, z = sh.pos.z + sh.vel.z * t, y = sh.pos.y + sh.vel.y * t - (sh.kind === 'missile' ? 0 : 4.9 * t * t);
+            if (y <= TF.Terrain.surfaceAt(x, z)) { eta = t; dist = v * t; break; } } }
+          const bx = w / 2 + Math.min(w * 0.22, 240), by = h * 0.42, big = small ? 30 : 46, hot = eta !== null && eta < 1.5, pulse = hot && Math.floor(performance.now() / 160) % 2;
+          g.save(); g.globalAlpha = 0.55; g.fillStyle = '#000'; g.fillRect(bx - 10, by - big * 1.35, (small ? 150 : 220), big * 2.3); g.restore();
+          text(tg ? 'IMPACT IN · ' + W.TYPES[tg.type].name : 'IMPACT IN', bx, by - big * 0.8, AMBER, small ? 10 : 13, 'left', true);
+          text(eta === null ? '--.-- s' : eta.toFixed(2) + ' s', bx, by + big * 0.25, pulse ? '#ffffff' : hot ? RED : AMBER, big, 'left', true);
+          if (dist !== null) text((dist < 1000 ? Math.round(dist) + ' m' : (dist / 1000).toFixed(2) + ' km') + ' · ' + Math.round(v * 3.6) + ' km/h', bx, by + big * 0.75, 'rgba(230,236,232,.9)', small ? 10 : 12, 'left', true);
         }
       }
       const lx = H.ring && ch.front ? H.ring.x : named && named.s.x, ly = H.ring && ch.front ? H.ring.y + 4 : named && named.s.y + named.r; // unter dem gruenen Kreis, damit das Ziel frei bleibt
