@@ -68,8 +68,8 @@
     if (beaming) eng.beam.o.frequency.value = 135 + Math.random() * 12; // Laser und Railgun haben eigene Einzeltoene
     set(eng.gun.g.gain, firing ? 0.5 : 0, 0.02); set(eng.gunOsc.g.gain, firing ? 0.22 : 0, 0.02);
     // Warntoene: Ueberziehen (schnelles Piepen), Zielerfassung (hoher Dauerton), wenig Treibstoff (langsames Piepen)
-    const now = performance.now(), stall = !ac.onGround && Math.abs(ac.alpha || 0) > TF.Flight.P.stall * 0.92;
-    const low = p.fuel > 0 && p.fuel / (p.fuelMax || TF.Flight.P.fuelMax) < 0.15;
+    const now = performance.now(), stall = !ac.onGround && Math.abs(ac.alpha || 0) > TF.Flight.Pof(ac).stall * 0.92;
+    const low = p.fuel > 0 && p.fuel / (p.fuelMax || TF.Flight.Pof(ac).fuelMax) < 0.15;
     let f = 0, vol = 0;
     if (stall) { f = 1250; vol = Math.floor(now / 110) % 2 ? 0.06 : 0; }
     else if (lock) { f = 1750; vol = Math.floor(now / 70) % 2 ? 0.03 : 0.012; }

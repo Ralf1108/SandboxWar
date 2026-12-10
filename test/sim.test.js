@@ -543,6 +543,13 @@ require('../js/world.js');
     const s = w.shots.find((q) => q.kind === 'rocket'), f = M.rot(ac.q, { x: 0, y: 0, z: -1 });
     ok(s && M.dot(M.norm(s.vel), f) > 0.99, `Rakete startet entlang der Nase (Abweichung ${s ? (Math.acos(Math.min(1, M.dot(M.norm(s.vel), f))) * 57.3).toFixed(1) : '?'} Grad)`);
   }
+  { // Sternenjaeger: vier Stationen mit Kernwaffen, kein Schacht, kurzer Start, schnell
+    const L = Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'star', stations: ['none', 'none', 'agm', 'rockets', 'abomb', 'agm', 'none', 'none'], bay: 150 });
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 's', L), ac = p.ac, z0 = ac.pos.z; let lift = null;
+    ok(ac.kind === 'star' && p.bay === 0 && W.allowed(3, 'star').includes('fbomb') && W.allowed(0, 'star').length === 1, 'Sternenjaeger: vier Stationen, Kernwaffen erlaubt, kein Schacht');
+    for (let i = 0; i < 60 * 30; i++) { const tt = i / 60; W.step(w, { s: { pitch: tt > 3 && tt < 8 ? 0.35 : 0, roll: 0, yaw: 0, throttle: 1 } }, 1 / 60); if (lift === null && !ac.onGround) lift = z0 - ac.pos.z; }
+    ok(lift !== null && lift < 250 && M.len(ac.vel) * 3.6 > 600 && !ac.crashed, `Sternenjaeger hebt nach ${Math.round(lift)} m ab, nach 30 s ${(M.len(ac.vel) * 3.6).toFixed(0)} km/h`);
+  }
   { // Strahllaser: Dauerstrahl mit 1000 Energie, trifft ohne Flugzeit
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { gunType: 'laser' }));
     const t2 = w.targets.find((q) => q.type === 'panzer'); t2.speed = 0;

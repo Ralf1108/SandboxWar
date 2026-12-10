@@ -162,7 +162,7 @@
     if (!p) return;
     const ac = p.ac, e = M.toEuler(ac.q), small = Math.min(w, h) < 480, fs = small ? 12 : 15, pad = small ? 8 : 16;
     const f = M.rot(ac.q, { x: 0, y: 0, z: -1 });
-    const agl = ac.pos.y - TF.Flight.P.gearHeight - Te.surfaceAt(ac.pos.x, ac.pos.z);
+    const agl = ac.pos.y - TF.Flight.Pof(ac).gearHeight - Te.surfaceAt(ac.pos.x, ac.pos.z);
     const heading = ((-e.yaw * 180) / Math.PI + 360) % 360;
 
     if (!ac.crashed) {
@@ -350,7 +350,7 @@
     const touch = TF.Input && TF.Input.touch;
     // ---------- Cockpitleiste: Schubhebel, Fahrt, Zustand, Treibstoff, Hoehe, Steigen, Waffe ----------
     // Desktop und Handy quer: unten mittig. Handy hoch: oben unter der Knopfleiste.
-    const fuelPct = p.fuel / (p.fuelMax || TF.Flight.P.fuelMax);
+    const fuelPct = p.fuel / (p.fuelMax || TF.Flight.Pof(ac).fuelMax);
     const portrait = touch && h > w * 1.2;
     const gp = small ? 6 : 10, R = Math.round(Math.min(M.clamp(Math.min(w * 0.032, h * 0.062), 24, 44), (w - (touch && !portrait ? 340 : 16) - gp * 8) / (touch ? 16.7 : 17.3))); // Leiste muss in die Breite passen
     const sbEl = portrait && document.getElementById('smallBtns'), sbBottom = sbEl ? sbEl.getBoundingClientRect().bottom : 116; // Hochformat: unter der Knopfleiste
@@ -379,7 +379,7 @@
       if (cockpit.lever) gaugeLever(cockpit.lever, gy, R, ac.throttle, small);
       gaugeSpeed(cockpit.speed, gy, R, ac.speed * 3.6, small);
       gaugePlane(cockpit.hp, gy, R, p.hp, small);
-      gaugeFuel(cockpit.fuel, gy, R, fuelPct, p.infinite ? Infinity : p.fuel, (p.fuelMax || 0) > TF.Flight.P.fuelMax ? TF.Flight.P.fuelMax / p.fuelMax : 0, small);
+      gaugeFuel(cockpit.fuel, gy, R, fuelPct, p.infinite ? Infinity : p.fuel, (p.fuelMax || 0) > TF.Flight.Pof(ac).fuelMax ? TF.Flight.Pof(ac).fuelMax / p.fuelMax : 0, small);
       gaugeAlt(cockpit.alt, gy, R, Math.max(0, ac.pos.y), agl, ac.onGround, small);
       gaugeVario(cockpit.vario, gy, R, ac.vel.y, small);
       gaugeWeapon(cockpit.weapon, gy, R, p.misW, 'mis', p, small);
@@ -406,9 +406,9 @@
     // Status unten links: Schub, Fahrwerk, Klappen
     const by2 = h - pad - (touch ? (small ? 150 : 170) : 0);
     if (!touch) {
-      if (ac.kind !== 'heli') text('Fahrwerk ' + (ac.gear ? 'AUS' : 'EIN'), pad, by2 - 6, ac.gear ? AMBER : GREEN, 12);
+      if (ac.kind === 'jet') text('Fahrwerk ' + (ac.gear ? 'AUS' : 'EIN'), pad, by2 - 6, ac.gear ? AMBER : GREEN, 12);
       if (ac.kind === 'heli' && (ac.rotor === undefined ? 1 : ac.rotor) < 0.97) text('ROTOR ' + Math.round((ac.rotor || 0) * 100) + ' %' + (ac.throttle < TF.Flight.H.rotorIdle ? ' – läuft aus, Schub geben!' : ' – dreht hoch'), pad, by2 - 6, ac.rotor < 0.6 ? RED : AMBER, 13);
-      if (ac.kind !== 'heli') text('Klappen ' + (ac.flaps ? 'AUS' : 'EIN'), pad, by2 - 24, ac.flaps ? AMBER : GREEN, 12);
+      if (ac.kind === 'jet') text('Klappen ' + (ac.flaps ? 'AUS' : 'EIN'), pad, by2 - 24, ac.flaps ? AMBER : GREEN, 12);
     } else {
       text((ac.gear ? 'FW ' : '') + (ac.flaps ? 'KL' : ''), pad + 64, h * (small ? 0.36 : 0.42) + 38, AMBER, 12, 'right');
     }

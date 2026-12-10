@@ -200,11 +200,11 @@
 
   // Frontansicht des Flugzeugs mit den gewaehlten Lasten an den sechs Stationen
   A.plane = function (stations, sel, craft) {
-    const heli = craft === 'heli', X = heli ? TF.World.HELI_X.map((m) => 350 + m * 50) : TF.World.STATION_X.map((m) => 350 + m * 36);
+    const heli = craft === 'heli', star = craft === 'star', X = heli ? TF.World.HELI_X.map((m) => 350 + m * 50) : star ? TF.World.STAR_X.map((m) => 350 + m * 42) : TF.World.STATION_X.map((m) => 350 + m * 36);
     let stores = '';
     stations.forEach((s, i) => {
-      if (heli && !TF.World.HELI_ST.includes(i)) return; // Hubschrauber: nur die Stummelfluegel
-      const x = X[i], y = heli ? 104 : 104 - Math.abs(x - 350) * 0.03;
+      if ((heli || star) && !TF.World.HELI_ST.includes(i)) return; // Hubschrauber: nur die Stummelfluegel
+      const x = X[i], y = heli ? 104 : star ? 96 : 104 - Math.abs(x - 350) * 0.03;
       stores += `<g class="hot" data-i="${i}"><rect x="${x - 20}" y="${y - 12}" width="40" height="64" rx="5" fill="${i === sel ? 'rgba(255,207,90,.16)' : 'transparent'}" stroke="${i === sel ? '#ffcf5a' : 'none'}" stroke-width="1.5"/>` +
         `<rect x="${x - 2.5}" y="${y - 4}" width="5" height="9" fill="#2d3438"/>`;
       const mark = stores.length;
@@ -229,6 +229,16 @@
         else if (n === 4) stores = stores.slice(0, mark) + tr(-8, -4, 0.56) + tr(8, -4, 0.56) + tr(-8, 11, 0.56) + tr(8, 11, 0.56); }
       stores += `<text x="${x}" y="${y + 46}" text-anchor="middle" font-size="11" font-family="monospace" fill="#b9c7d2">${TF.World.TIPS.includes(i) ? 'S' : i}</text></g>`;
     });
+    if (star) return svg(700, 176, // Sternenjaeger von vorn (eigener Entwurf)
+      `<ellipse cx="350" cy="166" rx="300" ry="6" fill="#000" opacity=".4" filter="url(#fSoft)"/>` +
+      `<path d="M70 82l280-6 280 6-8 8-272-4-272 4z" fill="#4a5563" stroke="#141a20" stroke-width="1.2"/><path d="M90 84l260-5 260 5" stroke="#38e0d0" stroke-width="1.5" fill="none"/>` +
+      [237, 463].map((x) => `<circle cx="${x}" cy="84" r="27" fill="#4a5563" stroke="#141a20" stroke-width="1.2"/><circle cx="${x}" cy="84" r="19" fill="#1b2026"/><circle cx="${x}" cy="84" r="12" fill="#66ccff" opacity=".85"/>`).join('') +
+      [77, 623].map((x) => `<circle cx="${x}" cy="84" r="7" fill="#1b2026" stroke="#a8b2bc" stroke-width="2"/><circle cx="${x}" cy="84" r="2.5" fill="#38e0d0"/>`).join('') +
+      `<path d="M350 22l7 44h-14z" fill="#4a5563" stroke="#141a20"/>` +
+      `<ellipse cx="350" cy="84" rx="32" ry="24" fill="#4a5563" stroke="#141a20" stroke-width="1.2"/><path d="M332 76c0-16 36-16 36 0 0 5-8 8-18 8s-18-3-18-8z" fill="url(#gGlass)" stroke="#0c2233"/>` +
+      `<rect x="300" y="106" width="4" height="40" fill="#8d979c"/><rect x="396" y="106" width="4" height="40" fill="#8d979c"/><rect x="348" y="106" width="4" height="40" fill="#8d979c"/>` +
+      [302, 398, 350].map((x) => `<rect x="${x - 6}" y="142" width="12" height="16" rx="4" fill="#15181a"/>`).join('') +
+      stores);
     if (heli) return svg(700, 176, // eigener Entwurf: schlanker Kampfhubschrauber von vorn
       `<ellipse cx="350" cy="166" rx="150" ry="6" fill="#000" opacity=".4" filter="url(#fSoft)"/>` +
       `<path d="M40 22q310-9 620 0" fill="none" stroke="#2a3034" stroke-width="5" stroke-linecap="round"/><path d="M40 22q310-9 620 0" fill="none" stroke="#8d979c" stroke-width="1.2" opacity=".6"/>` + // Rotorblaetter

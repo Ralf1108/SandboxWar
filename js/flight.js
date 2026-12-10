@@ -70,12 +70,19 @@
     rotorIdle: 0.12,    // unter diesem Schub laeuft der Rotor aus (freier Fall); darueber dreht er wieder hoch
     spinDown: 0.22, spinUp: 0.4, // Anteil Drehzahl je Sekunde
   };
-  F.Pof = (ac) => (ac && ac.kind === 'heli' ? F.H : F.P);
+  // Sternenjaeger (eigener Entwurf, nur zum Spass): Flugmodell des Flugzeugs mit viel Schub, wenig Widerstand, spaetem Abriss
+  F.S = Object.assign({}, F.P, {
+    emptyMass: 6500, fuelMax: 2200, wingArea: 40, thrust: 190000,
+    cl0: 0.35, clAlpha: 6.0, stall: 0.5, cd0: 0.032, k: 0.04, idleDrag: 0.18,
+    pitchRate: 2.7, rollRate: 4.2, yawRate: 0.6, gLimit: 9, gearHeight: 1.7,
+  });
+  F.of = (kind) => (kind === 'heli' ? F.H : kind === 'star' ? F.S : F.P);
+  F.Pof = (ac) => F.of(ac && ac.kind);
   const GRAV = 9.81;
 
   F.create = function (x, y, z, yaw, kind) {
-    const P = kind === 'heli' ? F.H : F.P;
-    return { kind: kind === 'heli' ? 'heli' : 'jet',
+    const P = F.of(kind);
+    return { kind: kind === 'heli' || kind === 'star' ? kind : 'jet',
       pos: { x, y, z }, vel: { x: 0, y: 0, z: 0 }, q: M.fromEuler(yaw || 0, 0, 0), w: { x: 0, y: 0, z: 0 },
       throttle: 0, gear: true, flaps: false, onGround: true, crashed: null,
       mass: P.emptyMass + P.fuelMax, storeDrag: 0,
@@ -87,7 +94,7 @@
   F.step = function (ac, inp, dt, Terrain) {
     if (ac.crashed) return;
     if (ac.kind === 'heli') return F.stepHeli(ac, inp, dt, Terrain);
-    const P = F.P;
+    const P = F.Pof(ac);
     ac.throttle = M.clamp(inp.throttle, 0, 1);
     const f = M.rot(ac.q, { x: 0, y: 0, z: -1 }), u = M.rot(ac.q, { x: 0, y: 1, z: 0 }), r = M.rot(ac.q, { x: 1, y: 0, z: 0 });
     const V = M.len(ac.vel);

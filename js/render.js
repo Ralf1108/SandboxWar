@@ -522,14 +522,45 @@
     Object.assign(g.userData, { legs: [], flaps: [], nozzles: [], elevators: [], ailerons: [], rudders: [], bayDoors: [], gear: new THREE.Group() });
   }
 
+  // Sternenjaeger, eigener Entwurf: Nadelrumpf, vorwaerts gepfeilte Flaechen mit zwei grossen Triebwerksgondeln,
+  // Rueckenflosse, Laserrohre an den Fluegelspitzen; dunkles Blaugrau mit tuerkisen Linien
+  function starBody(g, phong, add, lathe) {
+    const hull = phong({ color: 0x4a5563, shininess: 60, specular: 0x556677 }), dark = phong({ color: 0x1b2026, shininess: 40 });
+    const wingSide = phong({ color: 0x55606e, shininess: 60, specular: 0x556677, side: THREE.DoubleSide });
+    const trim = new THREE.MeshBasicMaterial({ color: 0x38e0d0 }), metal = phong({ color: 0xa8b2bc, shininess: 90, specular: 0x888888 });
+    const glass = new THREE.MeshPhongMaterial({ color: 0x102030, specular: 0xd0f0ff, shininess: 130, transparent: true, opacity: 0.9 });
+    const fus = add(lathe([[0.001, -9.5], [0.18, -9.0], [0.45, -7.2], [0.72, -4.5], [0.9, -1.5], [0.95, 1.5], [0.8, 4.0], [0.55, 5.6], [0.001, 5.9]], 20), hull);
+    fus.scale.set(1.1, 0.8, 1);
+    const can = add(new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), glass, 0, 0.45, -3.6); can.scale.set(0.55, 0.6, 1.8);
+    for (const sx of [-1, 1]) {
+      // vorwaerts gepfeilte Flaeche (Wurzel hinten, Spitze vorn)
+      const w = new THREE.Shape(); w.moveTo(0, 2.6); w.lineTo(0, -0.4); w.lineTo(sx * 6.4, -2.4); w.lineTo(sx * 6.6, -1.2); w.closePath();
+      const wg = new THREE.ExtrudeGeometry(w, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.08, bevelSegments: 2 }).rotateX(Math.PI / 2);
+      add(wg, wingSide, 0, 0.12, 0);
+      add(new THREE.BoxGeometry(5.6, 0.03, 0.08), trim, sx * 3.4, 0.12, 0.3).rotation.y = sx * 0.33; // Leuchtlinie
+      // Triebwerksgondel mit blauer Duese
+      const nac = add(lathe([[0.001, -2.6], [0.5, -2.3], [0.62, -1.2], [0.62, 1.8], [0.5, 2.4]], 16), hull, sx * 2.7, -0.05, 0.9);
+      add(new THREE.CircleGeometry(0.45, 16).translate(0, 0, 0).rotateY(0), new THREE.MeshBasicMaterial({ color: 0x66ccff }), sx * 2.7, -0.05, 3.32);
+      add(new THREE.RingGeometry(0.45, 0.52, 16), dark, sx * 2.7, -0.05, 3.31);
+      nac.userData = {};
+      // Laserrohr an der Fluegelspitze
+      add(new THREE.CylinderGeometry(0.09, 0.09, 4.2, 8).rotateX(Math.PI / 2), metal, sx * 6.5, 0.05, -3.4);
+      add(new THREE.CylinderGeometry(0.16, 0.16, 0.6, 8).rotateX(Math.PI / 2), dark, sx * 6.5, 0.05, -1.6);
+    }
+    const fin = new THREE.Shape(); fin.moveTo(-1.6, 0); fin.lineTo(1.2, 0); fin.lineTo(1.5, 2.0); fin.lineTo(0.4, 2.0); fin.closePath();
+    add(new THREE.ExtrudeGeometry(fin, { depth: 0.1, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(0.05, 0.5, 3.6), hull);
+    add(new THREE.BoxGeometry(0.06, 0.04, 2.4), trim, 0, 0.82, -1.2);
+    Object.assign(g.userData, { legs: [], flaps: [], nozzles: [], elevators: [], ailerons: [], rudders: [], bayDoors: [], gear: new THREE.Group() });
+  }
+
   function planeModel(craft) {
-    const g = new THREE.Group(), heli = craft === 'heli';
+    const g = new THREE.Group(), heli = craft === 'heli', star = craft === 'star';
     const phong = (o) => new THREE.MeshPhongMaterial(Object.assign({ shininess: 22, specular: 0x2a2f2c }, o));
     const body = phong({ map: skinTexture(3, 2) }), wingMat = phong({ map: skinTexture(0.22, 0.3) }) /* Extrude-UVs sind in Metern */, dark = phong({ color: 0x3a423f, shininess: 30 });
     const metal = phong({ color: 0x9aa2a0, shininess: 60, specular: 0x666666 }), black = phong({ color: 0x15181a, shininess: 10 });
     const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); g.add(m); return m; };
     const lathe = (prof, seg) => new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg || 24).rotateX(Math.PI / 2); // Achse nach z
-    if (heli) heliBody(g, phong, add, lathe); else {
+    if (heli) heliBody(g, phong, add, lathe); else if (star) starBody(g, phong, add, lathe); else {
     // Rumpf: gerundete Nase, schlanker Heckkonus, leicht hochoval
     const fus = add(lathe([[0.001, -8.7], [0.22, -8.55], [0.5, -8.0], [0.78, -7.0], [0.93, -5.6], [1.0, -3.5], [1.0, -0.5], [0.95, 1.8], [0.82, 3.8], [0.6, 5.6], [0.34, 6.9], [0.001, 7.1]], 28), body);
     fus.scale.set(0.92, 1.06, 1);
@@ -627,9 +658,9 @@
     const stores = (g.userData.stores = []);               // Aussenlasten an den Stationen
     const armedCore = new THREE.MeshBasicMaterial({ color: 0xff2a1a, fog: false }), armedGlow = new THREE.MeshBasicMaterial({ color: 0xff3020, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
     const pyl = phong({ color: 0x2c3236, shininess: 30 });
-    (heli ? TF.World.HELI_X : TF.World.STATION_X).forEach((x, si) => {
-      const wb = heli ? -0.05 : WING_BEND(x); // Fluegel ist hier etwas angehoben; Hubschrauber: Stummelfluegel
-      if (!heli || TF.World.HELI_ST.includes(si)) box(0.14, 0.35, 1.2, pyl, x, -0.55 + wb, -0.6, g); // Pylon
+    (heli ? TF.World.HELI_X : star ? TF.World.STAR_X : TF.World.STATION_X).forEach((x, si) => {
+      const wb = heli ? -0.05 : star ? 0.15 : WING_BEND(x); // Fluegel ist hier etwas angehoben; Hubschrauber: Stummelfluegel
+      if ((!heli && !star) || TF.World.HELI_ST.includes(si)) box(0.14, 0.35, 1.2, pyl, x, -0.55 + wb, -0.6, g); // Pylon
       const bomb = new THREE.Group(); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 2.2, 8), lambert(0x4f5a3e)); b.rotation.x = Math.PI / 2; bomb.add(b);
       const n = new THREE.Mesh(new THREE.ConeGeometry(0.27, 0.6, 8), lambert(0x4f5a3e)); n.rotation.x = -Math.PI / 2; n.position.z = -1.4; bomb.add(n);
       const pod = new THREE.Group(); { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 2.3, 14), lambert(0xa9aca4)); c.rotation.x = Math.PI / 2; pod.add(c);

@@ -362,6 +362,15 @@ Kufen.
 **Reichweite der Bordwaffen:** Kanone 2,2 km, Beam-Laser 2,5 km, Doppellaser 2,9 km, Railgun 4 km. Die Zielhilfe
 greift bis 1,8 km, bei der Railgun bis 4 km.
 
+## Sternenjäger
+Drittes Fluggerät, nur zum Spaß. Eigener Entwurf (kein Nachbau): Nadelrumpf, vorwärts gepfeilte Flächen mit zwei großen
+Triebwerksgondeln und blau leuchtenden Düsen, Rückenflosse, Laserrohre an den Flügelspitzen, dunkles Blaugrau mit
+türkisen Leuchtlinien.
+- **Flugmodell:** das des Flugzeugs mit eigenen Werten (`F.S`): 190 kN Schub, 6,5 t leer, wenig Widerstand, Abriss erst
+  bei rund 29°. Abheben nach gut 100 m, nach 30 s über 700 km/h.
+- **Lasten:** vier Stationen unter den Flügeln (2–5), alles einschließlich Kernwaffen; kein Bombenschacht. Treibstoff 2200 kg.
+- Testhilfe: `?debug=fly&craft=star`.
+
 ## Gegnermodelle
 Panzer: Kettenlaufwerk mit Laufrollen und Schürzen, schräge Bugplatte, Turm mit Blende, Rohr mit Mündungsbremse,
 Luke, MG, Antenne. Flakpanzer: Turm mit Zwillingskanonen und drehendem Suchradar. Lastwagen: sechs Räder, Fahrerhaus mit Scheibe und Scheinwerfern, Plane

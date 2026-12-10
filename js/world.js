@@ -9,7 +9,10 @@
   // ---------- Aussenlasten ----------
   W.STATIONS = 8;
   W.TIPS = [0, 7]; // Fluegelspitzen: nur leer oder Sidewinder
-  W.CRAFT = { jet: { name: 'Erdkampfflugzeug' }, heli: { name: 'Kampfhubschrauber' } };
+  W.CRAFT = { jet: { name: 'Erdkampfflugzeug' }, heli: { name: 'Kampfhubschrauber' }, star: { name: 'Sternenjäger' } };
+  W.craftOf = (c) => (W.CRAFT[c] ? c : 'jet');
+  W.noBay = (c) => c === 'heli' || c === 'star'; // Bombenschacht nur im Flugzeug
+  W.STAR_X = [0, 0, -4.3, -2.5, 2.5, 4.3, 0, 0]; // Sternenjaeger: Stationen 2..5 unter den Fluegeln
   W.HELI_ST = [2, 3, 4, 5]; // Hubschrauber: vier Stationen an den Stummelfluegeln, keine Kernwaffen, kein Schacht
   // kind = Waffenart beim Ausloesen, n = Stueck je Station, unit = Masse je Stueck, rack = Masse des Traegers
   W.STORES = {
@@ -43,7 +46,7 @@
   W.BOOST = { time: 10, thrust: 100000 }; // je Schubduese 100 kN; alle Duesen brennen gleichzeitig 10 s
   W.boostPods = (stations) => stations.filter((t) => t === 'boost').length;
   W.boostCap = (stations) => (W.boostPods(stations) ? W.BOOST.time : 0);
-  W.fuelCap = (stations, craft) => (craft === 'heli' ? TF.Flight.H : TF.Flight.P).fuelMax + stations.filter((t) => t === 'tank').length * W.TANK.fuel;
+  W.fuelCap = (stations, craft) => TF.Flight.of(craft).fuelMax + stations.filter((t) => t === 'tank').length * W.TANK.fuel;
   W.HEAVY = [1, 2, 3, 4, 5, 6]; // Kernwaffen an jeder Station unter dem Fluegel (nicht an den Spitzen)
   W.GUN = { name: 'Bordkanone', short: 'Kanone', full: 1500, roundMass: 0.7, rate: 30, perShot: 2, speed: 1000, life: 2.2, damage: 7, spread: 0.004, price: 2, vis: 'round' };
   // Bordwaffen zur Wahl (zum Spass): beam = fliegt ohne Geschossfall, twin = feuert aus beiden Fluegelspitzen
@@ -116,7 +119,7 @@
   };
   W.DEFAULT_LOADOUT = { stations: ['aam', 'agm', 'rockets', 'bomb', 'bomb', 'rockets', 'arm', 'aam'], gunFull: true, bay: 150, difficulty: 'mittel' };
   // Was an einer Station haengen darf
-  W.allowed = (i, craft) => (craft === 'heli' ? (W.HELI_ST.includes(i) ? ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay && !W.STORES[t].nuke), ['tank', 'boost']) : ['none']) : W.TIPS.includes(i) ? ['none', 'aam'] : ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay && (!W.STORES[t].nuke || W.HEAVY.includes(i))), ['tank', 'boost']));
+  W.allowed = (i, craft) => (craft === 'star' ? (W.HELI_ST.includes(i) ? ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay), ['tank', 'boost']) : ['none']) : craft === 'heli' ? (W.HELI_ST.includes(i) ? ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay && !W.STORES[t].nuke), ['tank', 'boost']) : ['none']) : W.TIPS.includes(i) ? ['none', 'aam'] : ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay && (!W.STORES[t].nuke || W.HEAVY.includes(i))), ['tank', 'boost']));
 
   // ---------- Gegnerfeuer, Schwierigkeit, Eigenes Flugzeug ----------
   // gun: Reichweite m, Schuss/s, Schaden je Treffer, Geschossgeschwindigkeit, Streuung rad; cone = nur nach vorn (Jagdflugzeug)
@@ -156,7 +159,7 @@
   W.loadoutCost = function (loadout) {
     let c = fuelOf(loadout) * W.MONEY.fuel + roundsOf(loadout) * W.gunOf(loadout).price;
     for (const t of loadout.stations) c += W.MONEY.stores[t];
-    c += (loadout.craft === 'heli' ? 0 : loadout.bay || 0) * W.MONEY.small;
+    c += (W.noBay(loadout.craft) ? 0 : loadout.bay || 0) * W.MONEY.small;
     return Math.round(c);
   };
   // Am Boden auf dem Flugplatz neu bewaffnen (Pause -> Bewaffnung aendern): neue Beladung voll, Kosten wie beim Start
@@ -164,7 +167,7 @@
   W.rearm = function (world, id, loadout) {
     const p = world.players[id];
     p.stations = loadout.stations.slice(); p.left = p.stations.map((t) => W.STORES[t].n);
-    p.gunType = W.GUNS[loadout.gunType] ? loadout.gunType : 'minigun'; p.gun = roundsOf(loadout); p.bay = p.craft === 'heli' ? 0 : loadout.bay || 0;
+    p.gunType = W.GUNS[loadout.gunType] ? loadout.gunType : 'minigun'; p.gun = roundsOf(loadout); p.bay = W.noBay(p.craft) ? 0 : loadout.bay || 0;
     p.boostMax = W.boostCap(p.stations); p.boost = p.boostMax;
     p.fuelMax = W.fuelCap(p.stations, p.craft); p.fuel = Math.min(p.fuel, p.fuelMax); // Treibstoff bleibt; getankt wird mit "Tanken"
     p.full = { left: p.left.slice(), gun: p.gun, bay: p.bay };
@@ -276,11 +279,11 @@
     const A = TF.Terrain.AIRFIELD;
     loadout = loadout || W.DEFAULT_LOADOUT;
     const slot = Object.keys(world.players).length; // mehrere Spieler stehen versetzt hintereinander
-    const craft = loadout.craft === 'heli' ? 'heli' : 'jet', CP = craft === 'heli' ? F.H : F.P;
+    const craft = W.craftOf(loadout.craft), CP = F.of(craft);
     const ac = F.create(A.x + (slot % 2 ? 9 : -9) * (slot > 0), A.elev + CP.gearHeight, A.z + A.halfLen - 80 + Math.floor(slot / 2) * 40, 0, craft);
     const p = { id, ac, craft, stations: loadout.stations.slice(), left: loadout.stations.map((t) => W.STORES[t].n),
       gunType: W.GUNS[loadout.gunType] ? loadout.gunType : 'minigun', gun: roundsOf(loadout), weapon: 'bomb', bombW: 'bomb', misW: 'aam', gunTimer: 0, relTimer: 0, kills: 0,
-      hp: 100, fuel: fuelOf(loadout), fuelMax: W.fuelCap(loadout.stations, craft), boost: W.boostCap(loadout.stations), boostMax: W.boostCap(loadout.stations), service: false, storeTimer: 0, money: null, earned: 0, spent: 0, fines: 0, infinite: !!loadout.infinite, bay: craft === 'heli' ? 0 : loadout.bay || 0, bayOpen: 0 };
+      hp: 100, fuel: fuelOf(loadout), fuelMax: W.fuelCap(loadout.stations, craft), boost: W.boostCap(loadout.stations), boostMax: W.boostCap(loadout.stations), service: false, storeTimer: 0, money: null, earned: 0, spent: 0, fines: 0, infinite: !!loadout.infinite, bay: W.noBay(craft) ? 0 : loadout.bay || 0, bayOpen: 0 };
     if (typeof loadout.money === 'number') { p.money = loadout.money; pay(p, W.loadoutCost(loadout)); }
     p.full = { left: p.left.slice(), gun: p.gun, bay: p.bay }; // Sollzustand fuer die Wartung
     if (W.DIFFICULTY[world.difficulty].god) ac.invulnerable = true; // Unverwundbar: kein Schaden, kein Absturz
@@ -317,7 +320,7 @@
   }
   W.STATION_X = [-8.75, -6.6, -4.0, -2.2, 2.2, 4.0, 6.6, 8.75]; // Lage der Stationen unter dem Fluegel (m)
   W.HELI_X = [0, 0, -3.0, -2.15, 2.15, 3.0, 0, 0];                 // Hubschrauber: Stationen 2..5 an den Stummelfluegeln
-  W.stationX = (p, i) => (p.craft === 'heli' ? W.HELI_X : W.STATION_X)[i];
+  W.stationX = (p, i) => (p.craft === 'heli' ? W.HELI_X : p.craft === 'star' ? W.STAR_X : W.STATION_X)[i];
   // Masse und Zusatzwiderstand aus den noch vorhandenen Lasten
   W.updateMass = function (p) {
     let m = TF.Flight.Pof(p.ac).emptyMass + p.fuel + p.gun * W.gunOf(p).roundMass + (p.bay || 0) * W.BAY.unit, d = 0;
@@ -325,7 +328,7 @@
     p.ac.mass = m; p.ac.storeDrag = d;
   };
   W.loadoutMass = function (loadout) {
-    let m = fuelOf(loadout) + roundsOf(loadout) * W.gunOf(loadout).roundMass + (loadout.craft === 'heli' ? 0 : loadout.bay || 0) * W.BAY.unit;
+    let m = fuelOf(loadout) + roundsOf(loadout) * W.gunOf(loadout).roundMass + (W.noBay(loadout.craft) ? 0 : loadout.bay || 0) * W.BAY.unit;
     for (const t of loadout.stations) m += W.STORES[t].rack + W.STORES[t].unit * W.STORES[t].n;
     return m;
   };
