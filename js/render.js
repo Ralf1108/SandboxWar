@@ -229,23 +229,23 @@
     scene.add(crown, trunk);
     trees = { list, crown, trunk, hurt: false };
   }
-  // Baum i neu setzen: state 0 = gesund, 1 = versengt, 2 = umgeknickt und verkohlt, 3 = weg
+  // Baum i neu setzen: state 0 = gesund, 1 = versengt, 2 = umgeknickt und verkohlt, 3 = weg, 4 = vom Panzer umgefahren (liegt, bleibt gruen)
   function setTree(i, state, cx, cz) {
     const t = trees.list[i], d = new THREE.Object3D(), c = new THREE.Color();
     t.state = state;
     const y = Te.heightAt(t.x, t.z);
     if (state === 3) { d.scale.setScalar(0.0001); d.updateMatrix(); trees.crown.setMatrixAt(i, d.matrix); trees.trunk.setMatrixAt(i, d.matrix); return; }
     // umgeknickt: vom Explosionszentrum weg kippen
-    const away = state === 2 ? Math.atan2(t.x - cx, t.z - cz) : 0, tilt = state === 2 ? 1.35 : 0;
+    const down = state === 2 || state === 4, away = down ? Math.atan2(t.x - cx, t.z - cz) : 0, tilt = state === 4 ? 1.48 : down ? 1.35 : 0;
     d.rotation.set(0, 0, 0); d.rotateY(away); d.rotateX(tilt); d.rotateY(i - away);
     d.scale.setScalar(t.s);
     const up = new THREE.Vector3(0, 1, 0).applyEuler(d.rotation);
     d.position.set(t.x + up.x * 9.5 * t.s, y + up.y * 9.5 * t.s, t.z + up.z * 9.5 * t.s);
     if (state === 2) d.scale.set(t.s * 0.45, t.s * 0.8, t.s * 0.45); // Krone verbrannt
     d.updateMatrix(); trees.crown.setMatrixAt(i, d.matrix);
-    trees.crown.setColorAt(i, c.setHex(state === 0 ? t.crownCol : state === 1 ? 0x4a3a22 : 0x15120f));
+    trees.crown.setColorAt(i, c.setHex(state === 0 || state === 4 ? t.crownCol : state === 1 ? 0x4a3a22 : 0x15120f));
     d.scale.setScalar(t.s); d.position.set(t.x + up.x * 2 * t.s, y + up.y * 2 * t.s, t.z + up.z * 2 * t.s); d.updateMatrix();
-    trees.trunk.setMatrixAt(i, d.matrix); trees.trunk.setColorAt(i, c.setHex(state === 0 ? 0xffffff : 0x333333));
+    trees.trunk.setMatrixAt(i, d.matrix); trees.trunk.setColorAt(i, c.setHex(state === 0 || state === 4 ? 0xffffff : 0x333333));
   }
   const treesDirty = () => { trees.crown.instanceMatrix.needsUpdate = trees.trunk.instanceMatrix.needsUpdate = true; trees.crown.instanceColor.needsUpdate = trees.trunk.instanceColor.needsUpdate = true; };
   function distSeg(x, z, a, b) {
@@ -1347,6 +1347,7 @@
     for (const e of events) {
       if (e.type === 'explosion') explosionFx(e.pos, e.size);
       else if (e.type === 'gun' && e.gun === 'railgun' && e.from) railTrail(e.from, e.dir, e.len);
+      else if (e.type === 'treefall') { if (trees && trees.list[e.i]) { const t = trees.list[e.i]; setTree(e.i, 4, e.from.x, e.from.z); trees.hurt = true; treesDirty(); fx.emit({ x: t.x, y: t.y + 2, z: t.z }, { x: 0, y: 2, z: 0 }, 0.8, 4, 5, 0x6b5a3a, 0.5, false); } }
       else if (e.type === 'flakburst') { const k = e.big ? 2.2 : 1; fx.emit(e.pos, { x: 0, y: 0, z: 0 }, 0.25 * k, 3, 30 * k, 0xffb040, 0.18, false); fx.emit(e.pos, { x: 0, y: 2, z: 0 }, 0.9 * k, 7, 9 * k, 0x2b2b2b, 1.6, false); } // Flak: kurzer Blitz, dunkle Sprengwolke
       else if (e.type === 'burst') fx.emit(e.pos, { x: 0, y: 0, z: 0 }, 0.5, 6, 26, 0xd8d8d8, 0.6, false);
       else if (e.type === 'hit') fx.emit({ x: e.pos.x + (rr() - 0.5) * 4, y: e.pos.y + rr() * 2, z: e.pos.z + (rr() - 0.5) * 4 }, { x: 0, y: 3, z: 0 }, 0.25, 2, 6, 0xffd070, 1, true);

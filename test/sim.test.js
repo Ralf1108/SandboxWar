@@ -910,6 +910,17 @@ require('../js/world.js');
     ok(W.radarRange(a.p) === 4000 && W.radarRange(b.p) === 6000, 'Radar: 4 km Grundreichweite, Stufe 10 bringt 6 km');
     ok(!!a.at(3500) && !a.at(5000) && !!b.at(5000) && !b.at(6500), 'Radar: die Maverick (8 km) erfasst nur innerhalb der Radarreichweite');
   }
+  { // Baum frontal: das Motorrad explodiert ueber 150 km/h, der Panzer faehrt ihn um und rollt weiter
+    const tr = Te.trees().list.filter((t) => t.s > 1.2 && Math.abs(Te.heightAt(t.x, t.z + 150) - t.y) < 6 && Te.treesNear(t.x, t.z).filter((q) => Math.hypot(q.x - t.x, q.z - t.z) < 45).length === 1)[0];
+    const drive = (craft, dist, secs) => { const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft, stations: W.DEFAULT_LOADOUT.stations.map(() => 'none'), bay: 0 }));
+      p.ac.pos.x = tr.x; p.ac.pos.z = tr.z + dist; p.ac.pos.y = Te.heightAt(tr.x, tr.z + dist) + 1; const aim = { yaw: M.toEuler(p.ac.q).yaw, pitch: 0 }; let fell = 0;
+      for (let i = 0; i < secs * 60; i++) { W.step(w, { a: W.control(p, { pitch: 0, roll: 0, yaw: 0, throttle: 1, raw: { ws: 1, ad: 0, qe: 0, pg: 0 } }, aim) }, DT); fell += w.events.filter((e) => e.type === 'treefall').length; w.events.length = 0; }
+      return { p, w, fell, past: tr.z - p.ac.pos.z }; };
+    const slow = drive('bike', 12, 4), fast = drive('bike', 150, 6), tank = drive('tank', 20, 6);
+    ok(!slow.p.ac.crashed && slow.past < 0, 'Motorrad langsam gegen den Baum: bleibt stehen, kein Absturz');
+    ok(/tree/.test(fast.p.ac.crashed || ''), `Motorrad schnell gegen den Baum: ${fast.p.ac.crashed}`);
+    ok(!tank.p.ac.crashed && tank.fell === 1 && tank.w.felled[tr.i] && tank.past > 20, `Panzer faehrt den Baum um und rollt weiter (${tank.past.toFixed(0)} m dahinter)`);
+  }
   process.exitCode = failCountNow() ? 1 : 0;
 }
 function failCountNow() { return fail; }

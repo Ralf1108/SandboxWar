@@ -37,7 +37,7 @@
     star: { name: 'Star fighter', info: 'Very fast, short take-off', gunX: [-6.5, 6.5], // Kanonen an den Fluegelspitzen
       x: [0, -5.6, -4.3, -2.5, 2.5, 4.3, 5.6, 0], // 1 und 6 ganz aussen, 2 und 5 oben auf den Fluegeln (nur Raketen), 3 und 4 darunter
       allowed: (i) => (W.STAR_TOP.includes(i) ? GUIDED : W.STAR_ST.includes(i) ? hung(true) : ['none']) },
-    tank: { name: 'Main battle tank', info: 'Heavy armour, 120 mm gun', cls: 'ground', body: 1.8, gimbal: 0, turret: true, armor: 0.4, bay: false, ground: true, fuelRate: 0.6, muzzle: [0.9, 9], railUp: 2.2, heavyGun: true, sel: 2,
+    tank: { name: 'Main battle tank', info: 'Heavy armour, 120 mm gun', cls: 'ground', body: 1.8, crush: true, gimbal: 0, turret: true, armor: 0.4, bay: false, ground: true, fuelRate: 0.6, muzzle: [0.9, 9], railUp: 2.2, heavyGun: true, sel: 2,
       x: [0, 0, -2.3, -0.9, 0.9, 2.3, 0, 0], slots: ['', '', 'Left side', 'Turret left', 'Turret right', 'Right side'], storesTitle: 'Missiles and boosters',
       allowed: (i) => (i >= 2 && i <= 5 ? GUIDED.concat('boost') : ['none']), view: { far: 20, up: 6.5, farCrash: 48, eye: [1.25, 3.2] },
       demo: ['none', 'none', 'rockets', 'aam', 'agm', 'boost', 'none', 'none'] },
@@ -45,7 +45,7 @@
       x: [0, 0, 0, -14, 14, 0, 0, 0], // zwei Stationen unter dem Rumpf
       allowed: (i) => (i === 3 || i === 4 ? hung(true) : ['none']), view: { far: 330, up: 70, farCrash: 420, eye: [27, -8] },
       demo: ['none', 'none', 'none', 'none', 'none', 'none', 'none', 'none'] },
-    bike: { name: 'Combat motorbike', info: 'Tiny and very fast, two missile racks', body: 0.5, hud: { speed: { max: 500, unit: 100 } }, cls: 'ground', gimbal: 0.6, armor: 1.6, bay: false, ground: true, fuelRate: 0.012, muzzle: [0.15, 1.7], railUp: 0.1, twinX: 0.3, sel: 3,
+    bike: { name: 'Combat motorbike', info: 'Tiny and very fast, two missile racks', body: 0.5, crashSpeed: 41.7, hud: { speed: { max: 500, unit: 100 } }, cls: 'ground', gimbal: 0.6, armor: 1.6, bay: false, ground: true, fuelRate: 0.012, muzzle: [0.15, 1.7], railUp: 0.1, twinX: 0.3, sel: 3,
       x: [0, 0, 0, -0.62, 0.62, 0, 0, 0], slots: ['', 'Rear rack', '', 'Left side', 'Right side'], storesTitle: 'Missiles and booster',
       allowed: (i) => (i === 3 || i === 4 ? GUIDED : i === 1 ? ['none', 'boost'] : ['none']), view: { far: 10, up: 3.2, farCrash: 30, eye: [0.75, 0.1] },
       demo: ['none', 'boost', 'none', 'rockets', 'agm', 'none', 'none', 'none'] },
@@ -479,7 +479,7 @@
     const layout = opts.layout || MI0.layout || (MI0.random ? ['classic', 'twin'][seed % 2] : 'classic'); // Zufallsinsel: Grundriss aus dem Startwert
     if (Te.key !== seed + ':' + layout) Te.init(seed, layout);
     Te.resetCraters();
-    const world = { craters: [], seed: Te.seed, layout, difficulty: W.DIFFICULTY[opts.difficulty] ? opts.difficulty : 'mittel', time: 0, rng: Te.seed * 7919, nextId: 1, players: {}, targets: [], shots: [], events: [], mission: { state: 'fly', left: 0, civil: 0, id: W.MISSIONS[opts.mission] ? opts.mission : 'strike', primary: [] } };
+    const world = { craters: [], felled: {}, seed: Te.seed, layout, difficulty: W.DIFFICULTY[opts.difficulty] ? opts.difficulty : 'mittel', time: 0, rng: Te.seed * 7919, nextId: 1, players: {}, targets: [], shots: [], events: [], mission: { state: 'fly', left: 0, civil: 0, id: W.MISSIONS[opts.mission] ? opts.mission : 'strike', primary: [] } };
     const MI = W.MISSIONS[world.mission.id];
     const add = (type, x, z, heading, extra) => {
       const T = W.TYPES[type];
@@ -694,9 +694,16 @@
     const push = (ox, oz, R) => { const dx = ac.pos.x - ox, dz = ac.pos.z - oz, d = Math.hypot(dx, dz); if (d >= R) return;
       const nx = d > 0.01 ? dx / d : 1, nz = d > 0.01 ? dz / d : 0; ac.pos.x = ox + nx * R; ac.pos.z = oz + nz * R;
       const v = Math.hypot(ac.vel.x, ac.vel.z), into = v > 0.3 ? Math.max(0, -(ac.vel.x * nx + ac.vel.z * nz) / v) : 0; slow = Math.min(slow, into > 0.96 ? 0 : 1 - 0.04 * into); }; // nur frontal steht man; sonst rutscht man mit etwas Reibung vorbei
+    const D = W.craftDef(p.craft), v0 = Math.hypot(ac.vel.x, ac.vel.z);
     for (const t of TF.Terrain.treesNear(ac.pos.x, ac.pos.z)) {
-      if (world.craters.some((c) => Math.hypot(t.x - c.x, t.z - c.z) < (c.blast || c.r * 4))) continue;
-      push(t.x, t.z, W.treeFoot(t) + body);
+      if (world.felled[t.i] || world.craters.some((c) => Math.hypot(t.x - c.x, t.z - c.z) < (c.blast || c.r * 4))) continue;
+      const R = W.treeFoot(t) + body, dx = ac.pos.x - t.x, dz = ac.pos.z - t.z, d = Math.hypot(dx, dz); if (d >= R) continue;
+      if (D.crush) { // Panzer: faehrt den Baum um, er knickt in Fahrtrichtung und bleibt liegen
+        world.felled[t.i] = true; world.events.push({ type: 'treefall', i: t.i, from: { x: ac.pos.x - ac.vel.x, z: ac.pos.z - ac.vel.z } }); if (ac.spd !== undefined) ac.spd *= 0.93; continue; }
+      const into = v0 > 0.3 && d > 0.01 ? Math.max(0, -(ac.vel.x * dx + ac.vel.z * dz) / (v0 * d)) : 0;
+      if (D.crashSpeed && v0 * into > D.crashSpeed && !ac.noCrash && !ac.invulnerable) { // Motorrad: schneller als 150 km/h gegen den Stamm
+        world.events.push({ type: 'explosion', pos: Object.assign({}, ac.pos), size: 8 }); ac.crashed = 'Hit a tree at ' + Math.round(v0 * 3.6) + ' km/h'; ac.vel = { x: 0, y: 0, z: 0 }; ac.spd = 0; ac.throttle = 0; return; }
+      push(t.x, t.z, R);
     }
     for (const t of world.targets) { const T = W.TYPES[t.type]; if (T.air || !t.alive || t.type === 'bruecke') continue; push(t.x, t.z, W.footOf(T) + body); }
     if (slow < 1) { if (ac.spd !== undefined) ac.spd *= slow; ac.vel.x *= slow; ac.vel.z *= slow; }
@@ -708,7 +715,7 @@
     const x = ac.pos.x, z = ac.pos.z, y = ac.pos.y;
     let hit = null, what = '';
     for (const t of TF.Terrain.treesNear(x, z)) {
-      if (y > t.y + 15 * t.s) continue;
+      if (y > t.y + 15 * t.s || world.felled[t.i]) continue;
       if (world.craters.some((c) => Math.hypot(t.x - c.x, t.z - c.z) < (c.blast || c.r * 4))) continue; // im Kernwaffenradius umgeknickt
       if (Math.hypot(x - t.x, z - t.z) < Math.max(1.2, 4.6 * (1 - (y - t.y) / (15 * t.s))) * t.s + 2) { hit = t; what = 'a tree'; break; } // Tanne: unten breit, oben spitz
     }

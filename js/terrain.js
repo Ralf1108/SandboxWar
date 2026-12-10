@@ -155,7 +155,7 @@
       if (Te.SITES.some((q) => Math.hypot(x - q.x, z - q.z) < q.r)) continue;
       if (Te.ROAD.some((p, k) => k && seg(x, z, Te.ROAD[k - 1], p) < 28)) continue;
       if (Te.RAIL.some((p, k) => seg(x, z, p, Te.RAIL[(k + 1) % Te.RAIL.length]) < 30)) continue;
-      const t = { x, y: h, z, s: 0.7 + r() * 0.8 }; list.push(t);
+      const t = { i: list.length, x, y: h, z, s: 0.7 + r() * 0.8 }; list.push(t); // i: Nummer des Baums (umgefahrene Baeume stehen im Weltzustand)
       const key = Math.floor(x / 100) + ',' + Math.floor(z / 100); if (!grid.has(key)) grid.set(key, []); grid.get(key).push(t);
     }
     return (Te._trees = { list, grid });
