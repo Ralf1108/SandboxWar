@@ -60,7 +60,7 @@ Press **H** in the game for the full key list.
   runs in Node.
 - Tests: `node test/sim.test.js` (flight, vehicles, weapons, mission and money, no browser needed).
 - Every push to `main` runs the tests and deploys the game to GitHub Pages.
-- Architecture and technical notes (in German): [CLAUDE.md](CLAUDE.md), [IMPLEMENTATION.md](IMPLEMENTATION.md).
+- Architecture and technical notes: [CLAUDE.md](CLAUDE.md), [IMPLEMENTATION.md](IMPLEMENTATION.md).
 
 ## License
 MIT, see [LICENSE](LICENSE). All vehicles, the island and the mission are original designs.
