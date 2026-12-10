@@ -19,6 +19,7 @@
   // ---------- Bewaffnungsbildschirm ----------
   function showLoadout() {
     TF.Input.active = false;
+    let sel = 1; // gewaehlte Station
     const render = () => {
       const mass = W.loadoutMass(loadout);
       screen.innerHTML = `<div class="panel">
@@ -27,9 +28,11 @@
         Zerstöre alle Panzer, die drei Depothallen und die zwei Treibstofftanks. Kehre danach zum Flugplatz zurück und lande.
         Hubschrauber, zwei Jagdflugzeuge, Panzer und radargeführte Flakpanzer schießen zurück. Treibstoff und Zustand sind begrenzt:
         Auf dem gelb markierten Vorfeld vor den Hallen wird repariert, getankt und aufmunitioniert, sobald das Flugzeug dort steht.</p>
-        <h2>Bewaffnung <small>– Station antippen zum Wechseln</small></h2>
-        <div class="hangar">${TF.Art.plane(loadout.stations)}</div>
-        <div class="stations">${loadout.stations.map((s, i) => `<button data-i="${i}" class="st ${s}">${TF.Art.store(s)}<small>${W.TIPS.includes(i) ? 'Flügelspitze' : 'Station ' + i}</small>${W.STORES[s].name}</button>`).join('')}</div>
+        <h2>Bewaffnung <small>– Station wählen, dann unten die Waffe dafür aussuchen</small></h2>
+        <div class="hangar">${TF.Art.plane(loadout.stations, sel)}</div>
+        <div class="stations">${loadout.stations.map((s, i) => `<button data-i="${i}" class="st ${s} ${i === sel ? 'active' : ''}">${TF.Art.store(s)}<small>${W.TIPS.includes(i) ? 'Flügelspitze' : 'Station ' + i}</small>${W.STORES[s].name}</button>`).join('')}</div>
+        <h2>${W.TIPS.includes(sel) ? 'Flügelspitze ' + (sel ? 'rechts' : 'links') : 'Station ' + sel} bestücken mit</h2>
+        <div class="palette">${W.allowed(sel).map((t) => { const S = W.STORES[t]; return `<button data-t="${t}" class="st ${t} ${loadout.stations[sel] === t ? 'sel' : ''}">${TF.Art.store(t)}<b>${S.name}</b><small>${S.info}${t === 'none' ? '' : ' · ' + (S.rack + S.unit * S.n) + ' kg'}</small></button>`; }).join('')}</div>
         <button id="gun" class="st gun">${TF.Art.gun(loadout.gunFull)}<span>${loadout.gunFull ? 'Kanone: volle Munition (' + W.GUN.full + ')' : 'Kanone: halbe Munition (' + W.GUN.full / 2 + ')'}</span></button>
         <h2>Schwierigkeit</h2>
         <div class="diff">${['leicht', 'mittel', 'schwer', 'aus'].map((d) => `<button data-d="${d}" class="st ${loadout.difficulty === d ? 'sel' : ''}">${W.DIFFICULTY[d].name}</button>`).join('')}</div>
@@ -44,9 +47,10 @@
             'Zum Start: W halten bis 100 % Schub, bei etwa 230 km/h Pfeil runter.'}</p></details>
       </div>`;
       screen.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => {
-        const i = +b.dataset.i, order = W.allowed(i); loadout.stations[i] = order[(order.indexOf(loadout.stations[i]) + 1) % order.length]; render();
+        sel = +b.dataset.i; render();
       }));
       screen.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => { loadout.difficulty = b.dataset.d; render(); }));
+      screen.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => { loadout.stations[sel] = b.dataset.t; render(); }));
       screen.querySelector('#gun').addEventListener('click', () => { loadout.gunFull = !loadout.gunFull; render(); });
       screen.querySelector('#go').addEventListener('click', startGame);
     };

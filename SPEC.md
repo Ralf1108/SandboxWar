@@ -6,12 +6,19 @@ bekämpft Bodenziele mit Bordkanone, Bomben und Raketen und landet wieder. Name,
 alle Modelle sind eigene Entwürfe; es werden keine Inhalte eines anderen Spiels verwendet.
 
 ## Ablauf
-1. **Bewaffnungsbildschirm:** Auftrag lesen, acht Stationen per Klick durchschalten
-   (leer → Bombe → Streubombe → Raketenbehälter → Maverick → HARM → Sidewinder), Kanonenmunition voll oder halb, Schwierigkeit wählen, dann „Start“.
-   Oben zeigt eine Frontansicht des Flugzeugs die gewählten Lasten an den Stationen (auch dort
-   anklickbar), darunter hat jede Station ein Bild ihrer Last, die Kanone ein Bild mit Munitionsgurt
-   (voll: 15 Patronen, halb: 8). Jede der sieben Lastarten hat ein eigenes Bild. Alle Bilder sind eigene SVG-Zeichnungen aus `js/art.js` mit
-   gemeinsamen Verläufen (`TF.Art.DEFS`). Im Handy-Querformat entfällt die Frontansicht aus Platzgründen.
+1. **Bewaffnungsbildschirm:** Auftrag lesen, Stationen bestücken, Kanonenmunition voll oder halb,
+   Schwierigkeit wählen, dann „Start“.
+   - Oben zeigt eine Frontansicht des Flugzeugs die gewählten Lasten an den acht Stationen.
+   - **Station wählen:** Klick auf eine Station in der Frontansicht oder in der Reihe darunter. Die
+     gewählte Station ist gelb umrandet.
+   - **Waffe aussuchen:** Darunter erscheint die Palette aller für diese Station erlaubten Lasten
+     (`World.allowed(i)`), jeweils mit Bild, Name, Kurzbeschreibung (`STORES[..].info`) und Masse.
+     Ein Klick hängt die Last an die gewählte Station; die aktuelle Last ist hervorgehoben.
+     Unterflügelstationen: leer, Bombe, Streubombe, Raketenbehälter, Maverick, HARM, Sidewinder.
+     Flügelspitzen: leer oder Sidewinder.
+   - Alle Bilder sind eigene SVG-Zeichnungen aus `js/art.js` mit gemeinsamen Verläufen
+     (`TF.Art.DEFS`); jede Lastart hat ein eigenes Bild, die Kanone eines mit Munitionsgurt
+     (voll: 15 Patronen, halb: 8). Im Handy-Querformat entfällt die Frontansicht aus Platzgründen.
 2. **Einsatz:** Das Flugzeug steht am Südende der Bahn mit Blick nach Norden.
 3. **Ende:** „Abgestürzt“ (2 s nach dem Aufschlag) oder „Einsatz erfolgreich“; von dort zurück zur Bewaffnung.
 

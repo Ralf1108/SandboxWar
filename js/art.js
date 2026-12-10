@@ -114,12 +114,12 @@
   };
 
   // Frontansicht des Flugzeugs mit den gewaehlten Lasten an den sechs Stationen
-  A.plane = function (stations) {
+  A.plane = function (stations, sel) {
     const X = TF.World.STATION_X.map((m) => 350 + m * 36);
     let stores = '';
     stations.forEach((s, i) => {
       const x = X[i], y = 104 - Math.abs(x - 350) * 0.03;
-      stores += `<g class="hot" data-i="${i}"><rect x="${x - 20}" y="${y - 12}" width="40" height="54" fill="transparent"/>` +
+      stores += `<g class="hot" data-i="${i}"><rect x="${x - 20}" y="${y - 12}" width="40" height="64" rx="5" fill="${i === sel ? 'rgba(255,207,90,.16)' : 'transparent'}" stroke="${i === sel ? '#ffcf5a' : 'none'}" stroke-width="1.5"/>` +
         `<rect x="${x - 2.5}" y="${y - 4}" width="5" height="9" fill="#2d3438"/>`;
       const fins = (r, c) => `<path d="M${x - r} ${y + 16 - r}l${2 * r} ${2 * r}M${x + r} ${y + 16 - r}l${-2 * r} ${2 * r}" stroke="${c}" stroke-width="2.2"/>`;
       if (s === 'bomb') stores += fins(13, '#3a4226') + `<circle cx="${x}" cy="${y + 16}" r="10.5" fill="url(#gBall)" stroke="#161a0d"/><circle cx="${x}" cy="${y + 16}" r="3" fill="url(#gSteel)"/>`;

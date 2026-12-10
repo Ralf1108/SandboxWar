@@ -73,3 +73,13 @@ summary { cursor: pointer; font-size: 13px; margin-top: 10px; color: #b9c7d2; }
 .diff { display: flex; gap: 6px; flex-wrap: wrap; }
 .diff .st { flex: 1 1 110px; min-height: 36px; }
 .st.sel { background: #7a5a16; border-color: #ffcf5a; font-weight: 700; }
+
+/* Stationen bestuecken: gewaehlte Station und Waffenpalette */
+.st.active { outline: 2px solid #ffcf5a; outline-offset: 1px; }
+.palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; margin-bottom: 8px; }
+.palette .st { padding: 6px 6px 8px; text-align: center; }
+.palette .st b { display: block; font-size: 12px; font-weight: 600; }
+.palette .st small { font-size: 10px; line-height: 1.25; opacity: .8; margin-top: 2px; }
+.palette .st.sel { background: #7a5a16; border-color: #ffcf5a; }
+@media (max-width: 620px) { .palette { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); } }
+@media (max-height: 430px) { .palette .st small { display: none; } .palette .st .art { max-height: 34px; } .palette { grid-template-columns: repeat(7, minmax(0, 1fr)); } }

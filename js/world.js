@@ -19,6 +19,10 @@
     arm:     { name: 'HARM (Anti-Radar)',       short: 'HARM',       n: 1, unit: 360, rack: 20, drag: 0.004, guided: true },
     aam:     { name: 'Sidewinder (Luft-Luft)',  short: 'Sidewinder', n: 1, unit: 85,  rack: 15, drag: 0.002, guided: true },
   };
+  // Kurzbeschreibung fuer die Waffenauswahl
+  const INFO = { none: 'Station bleibt frei: weniger Gewicht und Widerstand', bomb: 'Frei fallend, großer Sprengradius', cluster: 'Öffnet sich in 24 Kleinbomben, gegen Kolonnen',
+    rockets: 'Sieben ungelenkte Raketen, in Reihe abfeuerbar', agm: 'Gelenkt gegen Bodenziele, bis 8 km', arm: 'Gelenkt, nur gegen Radarziele, bis 9 km', aam: 'Gelenkt, nur gegen Luftziele, bis 7 km' };
+  for (const k in INFO) W.STORES[k].info = INFO[k];
   W.ORDER = ['bomb', 'cluster', 'rockets', 'agm', 'arm', 'aam']; // Reihenfolge beim Waffenwechsel
   W.GUN = { full: 1100, roundMass: 0.7, rate: 30, perShot: 2, speed: 1000, life: 2.2, damage: 7, spread: 0.004 };
   W.BOMB = { radius: 45, damage: 400 };
