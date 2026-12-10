@@ -1,4 +1,4 @@
-# Tiefflug – Implementierung
+# Sandbox War – Implementierung
 
 Technische Details zu allen Teilen des Spiels. Überblick, Starten und Arbeitsregeln: [CLAUDE.md](CLAUDE.md).
 

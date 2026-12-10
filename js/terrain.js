@@ -1,4 +1,4 @@
-// Tiefflug – Gelaende: Hoehenkarte einer erfundenen Insel, aus einem Startwert berechnet.
+// Sandbox War – Gelaende: Hoehenkarte einer erfundenen Insel, aus einem Startwert berechnet.
 // Laeuft in Browser und Node. Gleicher Startwert = gleiche Welt (wichtig fuer Mehrspieler).
 (function (G) {
   'use strict';

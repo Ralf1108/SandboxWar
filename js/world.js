@@ -1,4 +1,4 @@
-// Tiefflug – Weltzustand: Spieler, Ziele, Geschosse, Mission. Laeuft in Browser und Node.
+// Sandbox War – Weltzustand: Spieler, Ziele, Geschosse, Mission. Laeuft in Browser und Node.
 // Der gesamte Zustand besteht aus einfachen Daten (JSON-faehig) -> Snapshot fuer Mehrspieler.
 (function (G) {
   'use strict';

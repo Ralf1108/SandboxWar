@@ -1,4 +1,4 @@
-// Tiefflug – Vektorrechnung und einfaches Flugmodell. Laeuft in Browser und Node.
+// Sandbox War – Vektorrechnung und einfaches Flugmodell. Laeuft in Browser und Node.
 (function (G) {
   'use strict';
   const TF = (G.TF = G.TF || {});

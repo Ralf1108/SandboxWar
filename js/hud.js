@@ -1,4 +1,4 @@
-// Tiefflug – Anzeigen auf einem 2D-Canvas ueber dem 3D-Bild
+// Sandbox War – Anzeigen auf einem 2D-Canvas ueber dem 3D-Bild
 (function () {
   'use strict';
   const TF = window.TF, M = TF.M, Te = TF.Terrain, W = TF.World;

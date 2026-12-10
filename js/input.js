@@ -1,4 +1,4 @@
-// Tiefflug – Eingabe: Tastatur und Touch. Liefert pro Bild einen Steuerzustand und einmalige Befehle.
+// Sandbox War – Eingabe: Tastatur und Touch. Liefert pro Bild einen Steuerzustand und einmalige Befehle.
 (function () {
   'use strict';
   const TF = window.TF, M = TF.M;

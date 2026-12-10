@@ -1,4 +1,4 @@
-// Tiefflug – Ablauf: Bewaffnungsbildschirm, Spielschleife, Ende
+// Sandbox War – Ablauf: Bewaffnungsbildschirm, Spielschleife, Ende
 (function () {
   'use strict';
   const TF = window.TF, W = TF.World, M = TF.M;
@@ -64,8 +64,8 @@
     TF.Input.active = false; world = null;
     const render = () => {
       screen.innerHTML = `<div class="panel menu">
-        <h1>Tiefflug</h1>
-        <p class="brief">Erdkampf über einer Insel: vom Flugplatz starten, Kolonne und Depot zerstören, zurückkehren und landen.</p>
+        <h1>Sandbox War</h1>
+        <p class="brief">Eine Insel, fünf Fahrzeuge, viel zu viele Waffen: Flugzeug, Hubschrauber, Panzer, Sternenjäger oder Schlachtkreuzer wählen, ausrüsten und Sachen kaputt machen.</p>
         <h2>Spielmodus</h2>
         <div class="diff">${Object.keys(W.MODES).map((k) => `<button data-e="${k}" class="st ${mode === k ? 'sel' : ''}">${W.MODES[k].name}</button>`).join('')}</div>
         <small class="modeinfo">${W.MODES[mode].info}</small>

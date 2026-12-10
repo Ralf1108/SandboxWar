@@ -1,4 +1,4 @@
-// Tiefflug – Bilder fuer die Waffenauswahl: eigene Vektorzeichnungen, im Code erzeugt (keine Bilddateien)
+// Sandbox War – Bilder fuer die Waffenauswahl: eigene Vektorzeichnungen, im Code erzeugt (keine Bilddateien)
 (function () {
   'use strict';
   const TF = window.TF;

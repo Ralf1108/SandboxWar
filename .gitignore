@@ -1,2 +1,28 @@
+# Abhaengigkeiten und Build
 node_modules/
+dist/
+build/
+coverage/
+
+# Logs und Temporaeres
 *.log
+npm-debug.log*
+*.tmp
+*.bak
+*.swp
+
+# Umgebung und Geheimnisse
+.env
+.env.*
+
+# Betriebssystem
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editoren
+.vscode/
+.idea/
+
+# Lokale Claude-Code-Einstellungen
+.claude/settings.local.json

@@ -1,4 +1,4 @@
-// Tiefflug – Darstellung mit Three.js. Liest den Weltzustand nur, veraendert ihn nie.
+// Sandbox War – Darstellung mit Three.js. Liest den Weltzustand nur, veraendert ihn nie.
 (function () {
   'use strict';
   const TF = window.TF, M = TF.M, Te = TF.Terrain;

@@ -1,4 +1,4 @@
-# Tiefflug
+# Sandbox War
 
 Eigenständiger 3D-Kampfsimulator für den Browser (Three.js, ohne Build, ohne Server). Eigener Name, erfundene Insel,
 eigene Mission, alle Modelle und Bilder sind eigene Entwürfe im Code. **Kein Nachbau eines bestehenden Spiels und keine
@@ -6,6 +6,7 @@ geschützten Designs** (der Ordnername `A10-Cuba` ist nur der Projektordner; Wü
 Serien werden als eigene Entwürfe umgesetzt).
 
 Alle technischen Details (Werte, Formeln, Funktionsnamen, Testhilfen): **[IMPLEMENTATION.md](IMPLEMENTATION.md)**.
+Für Besucher: [README.md](README.md) mit Screenshots in `docs/`. GitHub: https://github.com/Ralf1108/SandboxWar
 
 ## Starten und Testen
 - Spielen: `index.html` im Browser öffnen (geht direkt von der Festplatte, kein Server nötig).
