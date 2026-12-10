@@ -406,8 +406,8 @@
     // Status unten links: Schub, Fahrwerk, Klappen
     const by2 = h - pad - (touch ? (small ? 150 : 170) : 0);
     if (!touch) {
-      text('Fahrwerk ' + (ac.gear ? 'AUS' : 'EIN'), pad, by2 - 6, ac.gear ? AMBER : GREEN, 12);
-      text('Klappen ' + (ac.flaps ? 'AUS' : 'EIN'), pad, by2 - 24, ac.flaps ? AMBER : GREEN, 12);
+      if (ac.kind !== 'heli') text('Fahrwerk ' + (ac.gear ? 'AUS' : 'EIN'), pad, by2 - 6, ac.gear ? AMBER : GREEN, 12);
+      if (ac.kind !== 'heli') text('Klappen ' + (ac.flaps ? 'AUS' : 'EIN'), pad, by2 - 24, ac.flaps ? AMBER : GREEN, 12);
     } else {
       text((ac.gear ? 'FW ' : '') + (ac.flaps ? 'KL' : ''), pad + 64, h * (small ? 0.36 : 0.42) + 38, AMBER, 12, 'right');
     }

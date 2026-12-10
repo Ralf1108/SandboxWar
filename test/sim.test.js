@@ -484,6 +484,22 @@ require('../js/world.js');
     const dead = tanks.filter((t) => !t.alive).length;
     ok(n0 - W.count(p, 'rockets') === 3 && new Set(ids).size === 3 && !ids.includes(null) && dead === 3, `Raketen: 3 Schuss auf 3 verschiedene Panzer, ${dead} zerstoert`);
   }
+  { // Hubschrauber: hebt senkrecht ab, schwebt, fliegt vorwaerts, dreht auf der Stelle, landet neben der Bahn
+    const L = Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'heli', stations: ['none', 'none', 'rockets', 'agm', 'agm', 'rockets', 'none', 'none'], bay: 150 });
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'h', L), ac = p.ac;
+    const run = (s, inp) => { for (let i = 0; i < s * 60; i++) W.step(w, { h: Object.assign({ pitch: 0, roll: 0, yaw: 0, throttle: 0 }, inp) }, 1 / 60); };
+    const agl = () => ac.pos.y - TF.Terrain.surfaceAt(ac.pos.x, ac.pos.z);
+    ok(p.bay === 0 && W.allowed(1, 'heli').length === 1 && !W.allowed(3, 'heli').includes('abomb') && W.allowed(3, 'heli').includes('agm'), 'Hubschrauber: vier Stationen, keine Kernwaffen, kein Schacht');
+    const z0 = ac.pos.z; run(8, { throttle: 0.85 });
+    ok(agl() > 40 && Math.abs(ac.pos.z - z0) < 30 && !ac.crashed, `Hubschrauber steigt senkrecht: ${agl().toFixed(0)} m in 8 s`);
+    run(20, { throttle: 0.8, pitch: -1 });
+    ok(M.len(ac.vel) * 3.6 > 180 && !ac.crashed, `Hubschrauber vorwaerts: ${(M.len(ac.vel) * 3.6).toFixed(0)} km/h`);
+    run(12, { throttle: 0.6, pitch: 0.5 }); const y0 = M.toEuler(ac.q).yaw; run(3, { throttle: 0.58, rudder: 1 });
+    ok(Math.abs(M.toEuler(ac.q).yaw - y0) > 1, 'Hubschrauber dreht mit dem Seitenruder auf der Stelle');
+    ac.pos.y = TF.Terrain.surfaceAt(ac.pos.x, ac.pos.z) + 25; ac.vel = { x: 0, y: 0, z: 0 }; ac.q = M.fromEuler(0, 0, 0);
+    run(30, { throttle: 0.5 });
+    ok(ac.onGround && !ac.crashed, 'Hubschrauber setzt mit wenig Schub sanft auf');
+  }
   { // Strahllaser: Dauerstrahl mit 1000 Energie, trifft ohne Flugzeit
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { gunType: 'laser' }));
     const t2 = w.targets.find((q) => q.type === 'panzer'); t2.speed = 0;

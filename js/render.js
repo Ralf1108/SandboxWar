@@ -485,13 +485,51 @@
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   }
 
-  function planeModel() {
-    const g = new THREE.Group();
+  // Kampfhubschrauber, eigener Entwurf: schlanker Rumpf mit Tandemkanzel, Stummelfluegel, Rotor mit fuenf Blaettern
+  function heliBody(g, phong, add, lathe) {
+    const hull = phong({ color: 0x3b4238, shininess: 28, map: skinTexture(2, 1) }), belly = phong({ color: 0x8a9289, shininess: 20 });
+    const dark = phong({ color: 0x1c2124, shininess: 30 }), metal = phong({ color: 0x8d969a, shininess: 70, specular: 0x777777 });
+    const glass = new THREE.MeshPhongMaterial({ color: 0x14262f, specular: 0xc8e2f0, shininess: 120, transparent: true, opacity: 0.88 });
+    const fus = add(lathe([[0.001, -6.2], [0.3, -6.0], [0.62, -5.3], [0.82, -4.0], [0.9, -2.0], [0.9, 0.8], [0.7, 2.6], [0.38, 4.2], [0.26, 8.6], [0.001, 8.9]], 22), hull);
+    fus.scale.set(0.82, 1.15, 1);
+    const keel = add(new THREE.BoxGeometry(1.2, 0.4, 7.4), belly, 0, -0.95, -0.9); keel.scale.set(1, 1, 1);
+    const can = add(new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), glass, 0, 0.62, -3.6); can.scale.set(0.62, 0.7, 2.1); // Tandemkanzel
+    add(new THREE.BoxGeometry(0.05, 0.62, 0.08), dark, 0, 1.0, -3.4);
+    add(new THREE.BoxGeometry(1.5, 0.8, 3.2), hull, 0, 1.25, 0.6);                                     // Triebwerksbuckel
+    for (const sx of [-1, 1]) { add(new THREE.CylinderGeometry(0.32, 0.32, 0.2, 14).rotateX(Math.PI / 2), dark, sx * 0.62, 1.25, -1.05);  // Einlaeufe
+      add(new THREE.CylinderGeometry(0.22, 0.3, 0.6, 12).rotateZ(sx * 1.2), dark, sx * 0.95, 1.4, 2.2); }   // Auspuff seitlich nach oben
+    const wing = add(new THREE.BoxGeometry(6.6, 0.16, 1.5), hull, 0, -0.42, -0.6); wing.rotation.z = 0; // Stummelfluegel
+    for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.1, 0.5, 1.3), dark, sx * 3.3, -0.3, -0.6);
+    // Kanone im Drehturm unter der Nase
+    add(new THREE.SphereGeometry(0.34, 12, 8), dark, 0, -1.05, -4.6); add(new THREE.CylinderGeometry(0.06, 0.06, 1.7, 8).rotateX(Math.PI / 2), metal, 0, -1.08, -5.4);
+    // Heck: Leitwerk mit Hoehenflosse, Heckrotor links
+    add(new THREE.BoxGeometry(0.1, 1.5, 0.9), hull, 0, 0.85, 8.35).rotation.x = -0.3; // Seitenflosse
+    add(new THREE.BoxGeometry(2.4, 0.08, 0.7), hull, 0, 0.15, 7.7);
+    const tr = new THREE.Group(); tr.position.set(-0.22, 1.25, 8.5); g.add(tr); g.userData.tailRotor = tr;
+    for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.4, 0.18), dark); b.rotation.x = (k * Math.PI) / 4; tr.add(b); }
+    // Hauptrotor: Mast, Kopf, fuenf Blaetter (dreht sich), dazu eine schwache Rotorscheibe fuer schnellen Lauf
+    add(new THREE.CylinderGeometry(0.16, 0.2, 0.9, 10), metal, 0, 2.05, 0);
+    const rot = new THREE.Group(); rot.position.set(0, 2.55, 0); g.add(rot); g.userData.rotor = rot;
+    rot.add(new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 12), dark));
+    for (let k = 0; k < 5; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 6.9).translate(0, 0, -3.55), dark); b.rotation.y = (k * 2 * Math.PI) / 5; rot.add(b); }
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(7.2, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1a1e20, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide }));
+    disc.position.y = 2.56; g.add(disc); g.userData.disc = disc;
+    // Kufen
+    for (const sx of [-1, 1]) { add(new THREE.CylinderGeometry(0.07, 0.07, 5.4, 8).rotateX(Math.PI / 2), dark, sx * 1.15, -1.75, -0.8);
+      for (const z of [-2.2, 0.6]) { const st = add(new THREE.CylinderGeometry(0.06, 0.06, 0.95, 6), dark, sx * 0.95, -1.35, z); st.rotation.z = sx * 0.45; } }
+    // Kennung: weisser Streifen am Heck (eigene Markierung)
+    add(new THREE.BoxGeometry(0.62, 0.62, 0.3), belly, 0, 0.12, 5.6);
+    Object.assign(g.userData, { legs: [], flaps: [], nozzles: [], elevators: [], ailerons: [], rudders: [], bayDoors: [], gear: new THREE.Group() });
+  }
+
+  function planeModel(craft) {
+    const g = new THREE.Group(), heli = craft === 'heli';
     const phong = (o) => new THREE.MeshPhongMaterial(Object.assign({ shininess: 22, specular: 0x2a2f2c }, o));
     const body = phong({ map: skinTexture(3, 2) }), wingMat = phong({ map: skinTexture(0.22, 0.3) }) /* Extrude-UVs sind in Metern */, dark = phong({ color: 0x3a423f, shininess: 30 });
     const metal = phong({ color: 0x9aa2a0, shininess: 60, specular: 0x666666 }), black = phong({ color: 0x15181a, shininess: 10 });
     const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); g.add(m); return m; };
     const lathe = (prof, seg) => new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg || 24).rotateX(Math.PI / 2); // Achse nach z
+    if (heli) heliBody(g, phong, add, lathe); else {
     // Rumpf: gerundete Nase, schlanker Heckkonus, leicht hochoval
     const fus = add(lathe([[0.001, -8.7], [0.22, -8.55], [0.5, -8.0], [0.78, -7.0], [0.93, -5.6], [1.0, -3.5], [1.0, -0.5], [0.95, 1.8], [0.82, 3.8], [0.6, 5.6], [0.34, 6.9], [0.001, 7.1]], 28), body);
     fus.scale.set(0.92, 1.06, 1);
@@ -585,11 +623,13 @@
       const Rd = new THREE.Group(); Rd.position.set(sx * 2.9 - 0.05, 0.1 + 1.35, 7.12); g.add(Rd); rudders.push(Rd);
       box(0.09, 2.3, 0.5, wingMat, 0, 0, 0.25, Rd); box(0.02, 2.3, 0.04, dark, 0.05, 0, 0.02, Rd);
     }
-    const stores = (g.userData.stores = []);               // Aussenlasten an 6 Stationen
+    } // Ende Flugzeugzelle
+    const stores = (g.userData.stores = []);               // Aussenlasten an den Stationen
     const armedCore = new THREE.MeshBasicMaterial({ color: 0xff2a1a, fog: false }), armedGlow = new THREE.MeshBasicMaterial({ color: 0xff3020, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
-    TF.World.STATION_X.forEach((x) => {
-      const wb = WING_BEND(x); // Fluegel ist hier etwas angehoben
-      box(0.14, 0.35, 1.2, dark, x, -0.55 + wb, -0.6, g); // Pylon
+    const pyl = phong({ color: 0x2c3236, shininess: 30 });
+    (heli ? TF.World.HELI_X : TF.World.STATION_X).forEach((x, si) => {
+      const wb = heli ? -0.05 : WING_BEND(x); // Fluegel ist hier etwas angehoben; Hubschrauber: Stummelfluegel
+      if (!heli || TF.World.HELI_ST.includes(si)) box(0.14, 0.35, 1.2, pyl, x, -0.55 + wb, -0.6, g); // Pylon
       const bomb = new THREE.Group(); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 2.2, 8), lambert(0x4f5a3e)); b.rotation.x = Math.PI / 2; bomb.add(b);
       const n = new THREE.Mesh(new THREE.ConeGeometry(0.27, 0.6, 8), lambert(0x4f5a3e)); n.rotation.x = -Math.PI / 2; n.position.z = -1.4; bomb.add(n);
       const pod = new THREE.Group(); { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 2.3, 14), lambert(0xa9aca4)); c.rotation.x = Math.PI / 2; pod.add(c);
@@ -1029,7 +1069,8 @@
     for (const id in world.players) {
       const p = world.players[id], ac = p.ac;
       let m = planes[id];
-      if (!m) { m = planes[id] = planeModel(); scene.add(m); }
+      if (m && m.userData.craft !== (p.craft || 'jet')) { scene.remove(m); m = null; } // Fluggeraet gewechselt
+      if (!m) { m = planes[id] = planeModel(p.craft); m.userData.craft = p.craft || 'jet'; scene.add(m); }
       m.position.set(ac.pos.x, ac.pos.y, ac.pos.z); m.quaternion.set(ac.q.x, ac.q.y, ac.q.z, ac.q.w);
       { // Fahrwerk und Klappen fahren sichtbar ein und aus
         const u = m.userData, step = (k, want, rate) => (k === undefined || R.snapAnim ? want : k + M.clamp(want - k, -rate * dt, rate * dt));
@@ -1057,6 +1098,8 @@
         u.rudders.forEach((Rd) => { Rd.rotation.y = u.yawK * 0.45; });                 // rechts treten: Hinterkante nach rechts
         u.bayK = step(u.bayK, p.bayOpen > 0 ? 1 : 0, 1 / 0.45); // Schachtklappen
         u.bayDoors.forEach((D, i) => { D.rotation.z = (i ? 1 : -1) * u.bayK * 1.45; });
+        if (u.rotor) { const rs = ac.crashed ? 0 : ac.onGround && ac.throttle < 0.05 ? 0.15 : 1; u.rotorW = (u.rotorW || 0) + (rs - (u.rotorW || 0)) * Math.min(1, dt); // Rotor laeuft mit dem Schub hoch
+          u.rotor.rotation.y -= u.rotorW * 28 * dt; u.tailRotor.rotation.x += u.rotorW * 60 * dt; u.disc.material.opacity = 0.14 * u.rotorW; }
       }
       m.userData.stores.forEach((s, i) => {
         const t = p.stations[i], has = p.left[i] > 0;

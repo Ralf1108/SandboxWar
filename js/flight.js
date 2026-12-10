@@ -57,13 +57,24 @@
     gLimit: 7.2,
     gearHeight: 2.2,    // Schwerpunkt ueber Boden, wenn das Flugzeug steht
   };
+  // Kampfhubschrauber (eigener Entwurf): Rotorschub ueber den Schubhebel (Kollektiv), Knueppel neigt die Zelle
+  F.H = {
+    emptyMass: 5200, fuelMax: 1300,
+    liftMax: 170000,    // N Rotorschub bei voller Leistung: Schweben bei gut der Haelfte
+    boostThrust: 100000,
+    dragH: 3.6, dragV: 40, damp: 0.9, // Luftwiderstand waagerecht / senkrecht (quadratisch) und lineare Daempfung je kg
+    tiltMax: 0.42, bankMax: 0.62, yawRate: 1.3, attRate: 3.2, // max. Neigung, Querlage (rad), Drehrate, Nachfuehren der Lage
+    gearHeight: 1.35, stall: 9,
+  };
+  F.Pof = (ac) => (ac && ac.kind === 'heli' ? F.H : F.P);
   const GRAV = 9.81;
 
-  F.create = function (x, y, z, yaw) {
-    return {
+  F.create = function (x, y, z, yaw, kind) {
+    const P = kind === 'heli' ? F.H : F.P;
+    return { kind: kind === 'heli' ? 'heli' : 'jet',
       pos: { x, y, z }, vel: { x: 0, y: 0, z: 0 }, q: M.fromEuler(yaw || 0, 0, 0), w: { x: 0, y: 0, z: 0 },
       throttle: 0, gear: true, flaps: false, onGround: true, crashed: null,
-      mass: F.P.emptyMass + F.P.fuelMax, storeDrag: 0,
+      mass: P.emptyMass + P.fuelMax, storeDrag: 0,
       alpha: 0, speed: 0, gload: 1,
     };
   };
@@ -71,6 +82,7 @@
   // inp: { pitch, roll, yaw: -1..1, throttle: 0..1, brake: bool, airbrake: bool }
   F.step = function (ac, inp, dt, Terrain) {
     if (ac.crashed) return;
+    if (ac.kind === 'heli') return F.stepHeli(ac, inp, dt, Terrain);
     const P = F.P;
     ac.throttle = M.clamp(inp.throttle, 0, 1);
     const f = M.rot(ac.q, { x: 0, y: 0, z: -1 }), u = M.rot(ac.q, { x: 0, y: 1, z: 0 }), r = M.rot(ac.q, { x: 1, y: 0, z: 0 });
@@ -164,11 +176,52 @@
     ac.alpha = alpha; ac.speed = V;
   };
 
+  // Hubschrauber: Schubhebel = Rotorschub, Knueppel vor/zurueck = Nase runter/hoch (fliegt dorthin), links/rechts = Querlage
+  // (seitwaerts, im Vorwaertsflug auch Kurve), Seitenruder = Drehen auf der Stelle. Ohne Eingabe richtet er sich gerade aus.
+  F.stepHeli = function (ac, inp, dt, Terrain) {
+    const P = F.H;
+    ac.throttle = M.clamp(inp.throttle, 0, 1);
+    const e = M.toEuler(ac.q), V = M.len(ac.vel);
+    const rho = 1.225 * Math.exp(-Math.max(0, ac.pos.y) / 9000);
+    const rud = inp.rudder !== undefined ? inp.rudder : inp.yaw || 0;
+    // Lage: Ziele aus dem Knueppel, weich nachgefuehrt
+    const k = Math.min(1, P.attRate * dt);
+    let pitch = e.pitch + (M.clamp(inp.pitch, -1, 1) * P.tiltMax - e.pitch) * k;
+    let roll = e.roll + (-M.clamp(inp.roll, -1, 1) * P.bankMax - e.roll) * k;
+    const fwd = Math.max(0, -(ac.vel.x * Math.sin(e.yaw) + ac.vel.z * Math.cos(e.yaw))); // Vorwaertsfahrt
+    let yaw = e.yaw + (-rud * P.yawRate + roll * 0.9 * Math.min(1, fwd / 30)) * dt;        // im Vorwaertsflug: Kurve aus der Querlage
+    ac.q = M.fromEuler(yaw, pitch, roll);
+    ac.w = { x: 0, y: 0, z: 0 };
+    // Kraefte: Rotorschub entlang der Rotorachse, Zusatz-Schubduesen nach vorn, Widerstand, Schwerkraft
+    const u = M.rot(ac.q, { x: 0, y: 1, z: 0 }), f = M.rot(ac.q, { x: 0, y: 0, z: -1 });
+    const lift = ac.throttle * P.liftMax * Math.pow(rho / 1.225, 0.8);
+    let force = M.mul(u, lift);
+    force = M.add(force, M.mul(f, (ac.boost || 0) * P.boostThrust));
+    const vh = Math.hypot(ac.vel.x, ac.vel.z);
+    force.x -= P.dragH * vh * ac.vel.x + P.damp * ac.mass * ac.vel.x * 0.05;
+    force.z -= P.dragH * vh * ac.vel.z + P.damp * ac.mass * ac.vel.z * 0.05;
+    force.y -= P.dragV * Math.abs(ac.vel.y) * ac.vel.y + P.damp * ac.mass * ac.vel.y * 0.3;
+    const acc = M.mul(force, 1 / ac.mass); acc.y -= GRAV;
+    ac.vel = M.add(ac.vel, M.mul(acc, dt));
+    ac.pos = M.add(ac.pos, M.mul(ac.vel, dt));
+    ac.gload = lift / (ac.mass * GRAV); ac.alpha = 0; ac.speed = M.len(ac.vel); ac.gear = true; ac.flaps = false;
+    // Boden: Kufen, landen ueberall, nur nicht zu hart oder zu schief; Wasser ist Absturz
+    const ground = Terrain.surfaceAt(ac.pos.x, ac.pos.z);
+    if (ac.pos.y <= ground + P.gearHeight) {
+      if (Terrain.isWater(ac.pos.x, ac.pos.z)) return F.crash(ac, 'Ins Meer gestürzt', ground);
+      if (!ac.onGround && (ac.vel.y < -7 || Math.abs(e.roll) > 0.45 || Math.abs(e.pitch) > 0.45 || vh > 25)) return F.crash(ac, ac.vel.y < -7 ? 'Zu hart aufgesetzt' : 'Rotor hat den Boden berührt', ground);
+      ac.onGround = true; ac.pos.y = ground + P.gearHeight;
+      if (ac.vel.y < 0) ac.vel.y = 0;
+      const fr = Math.exp(-(inp.brake ? 6 : 3) * dt); ac.vel.x *= fr; ac.vel.z *= fr; // Kufen bremsen
+      ac.q = M.fromEuler(yaw, pitch * Math.exp(-8 * dt), roll * Math.exp(-8 * dt));
+    } else ac.onGround = false;
+  };
+
   F.crash = function (ac, reason, ground) {
     if (ac.invulnerable || ac.noCrash) { // Unverwundbar oder freies Spiel: statt Absturz vom Boden abprallen, waagerecht ausgerichtet
       const e = M.toEuler(ac.q);
       ac.q = M.fromEuler(e.yaw, 0.12, 0); ac.w = { x: 0, y: 0, z: 0 };
-      ac.pos.y = ground + F.P.gearHeight + 1.5; ac.vel.y = Math.max(6, Math.abs(ac.vel.y) * 0.3); ac.onGround = false;
+      ac.pos.y = ground + F.Pof(ac).gearHeight + 1.5; ac.vel.y = Math.max(6, Math.abs(ac.vel.y) * 0.3); ac.onGround = false;
       return;
     }
     ac.crashed = reason; ac.pos.y = ground + 1; ac.vel = { x: 0, y: 0, z: 0 }; ac.throttle = 0;

@@ -338,6 +338,20 @@ eine Rakete unterwegs; dazu „RAKETEN: n Ziele erfasst (bis 600 m)“.
   oder Taste R).
 - Testbild: `?debug=fly&cam=show&yaw=0.35&dist=13&thr=1&boost=1&booster=1`.
 
+## Kampfhubschrauber
+Im Bewaffnungsbildschirm unter „Fluggerät“ wählbar (wird mit der Bewaffnung gemerkt). Eigener Entwurf: schlanker
+Rumpf mit Tandemkanzel, Triebwerksbuckel, Stummelflügel, Kanonenturm unter der Nase, Rotor mit fünf Blättern, Heckrotor,
+Kufen.
+- **Lasten:** vier Stationen an den Stummelflügeln (2–5): alles außer Kernwaffen; kein Bombenschacht. Bordwaffen wie beim
+  Flugzeug. Leermasse 5,2 t, Treibstoff 1300 kg.
+- **Flugmodell** (`F.stepHeli` in `js/flight.js`): Schubhebel = Rotorschub (voll 170 kN; Schweben mit Standardlast bei
+  gut 55 %). Knüppel vor/zurück neigt die Nase (bis 24°), der Rotorschub zieht dann vorwärts bzw. bremst; links/rechts
+  legt ihn schräg (seitwärts, im Vorwärtsflug Kurve). Seitenruder dreht auf der Stelle. Ohne Eingabe richtet er sich gerade.
+  Höchstfahrt rund 230 km/h; Booster schieben nach vorn.
+- **Landen:** überall auf festem Boden, nicht zu hart (unter 7 m/s), nicht zu schief, nicht zu schnell; Wasser ist Absturz.
+  Kein Fahrwerk und keine Klappen.
+- Testhilfe: `?debug=fly&craft=heli`.
+
 ## Gegnermodelle
 Panzer: Kettenlaufwerk mit Laufrollen und Schürzen, schräge Bugplatte, Turm mit Blende, Rohr mit Mündungsbremse,
 Luke, MG, Antenne. Flakpanzer: Turm mit Zwillingskanonen und drehendem Suchradar. Lastwagen: sechs Räder, Fahrerhaus mit Scheibe und Scheinwerfern, Plane

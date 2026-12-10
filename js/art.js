@@ -199,11 +199,12 @@
   };
 
   // Frontansicht des Flugzeugs mit den gewaehlten Lasten an den sechs Stationen
-  A.plane = function (stations, sel) {
-    const X = TF.World.STATION_X.map((m) => 350 + m * 36);
+  A.plane = function (stations, sel, craft) {
+    const heli = craft === 'heli', X = heli ? TF.World.HELI_X.map((m) => 350 + m * 50) : TF.World.STATION_X.map((m) => 350 + m * 36);
     let stores = '';
     stations.forEach((s, i) => {
-      const x = X[i], y = 104 - Math.abs(x - 350) * 0.03;
+      if (heli && !TF.World.HELI_ST.includes(i)) return; // Hubschrauber: nur die Stummelfluegel
+      const x = X[i], y = heli ? 104 : 104 - Math.abs(x - 350) * 0.03;
       stores += `<g class="hot" data-i="${i}"><rect x="${x - 20}" y="${y - 12}" width="40" height="64" rx="5" fill="${i === sel ? 'rgba(255,207,90,.16)' : 'transparent'}" stroke="${i === sel ? '#ffcf5a' : 'none'}" stroke-width="1.5"/>` +
         `<rect x="${x - 2.5}" y="${y - 4}" width="5" height="9" fill="#2d3438"/>`;
       const mark = stores.length;
@@ -228,6 +229,19 @@
         else if (n === 4) stores = stores.slice(0, mark) + tr(-8, -4, 0.56) + tr(8, -4, 0.56) + tr(-8, 11, 0.56) + tr(8, 11, 0.56); }
       stores += `<text x="${x}" y="${y + 46}" text-anchor="middle" font-size="11" font-family="monospace" fill="#b9c7d2">${TF.World.TIPS.includes(i) ? 'S' : i}</text></g>`;
     });
+    if (heli) return svg(700, 176, // eigener Entwurf: schlanker Kampfhubschrauber von vorn
+      `<ellipse cx="350" cy="166" rx="150" ry="6" fill="#000" opacity=".4" filter="url(#fSoft)"/>` +
+      `<path d="M40 22q310-9 620 0" fill="none" stroke="#2a3034" stroke-width="5" stroke-linecap="round"/><path d="M40 22q310-9 620 0" fill="none" stroke="#8d979c" stroke-width="1.2" opacity=".6"/>` + // Rotorblaetter
+      `<rect x="343" y="16" width="14" height="10" rx="3" fill="url(#gSteel)"/><rect x="341" y="24" width="18" height="16" rx="4" fill="#20262a"/>` + // Rotorkopf und Mast
+      `<path d="M322 40q28-10 56 0l8 22-8 4h-56l-8-4z" fill="url(#gHull)" stroke="#11161a" stroke-width="1.2"/>` +  // Triebwerksbuckel
+      [318, 382].map((x) => `<circle cx="${x}" cy="56" r="9" fill="url(#gIntake)" stroke="#11161a"/>`).join('') +    // Lufteinlaeufe
+      `<rect x="232" y="98" width="236" height="9" rx="4" fill="url(#gHull)" stroke="#11161a" stroke-width="1.2"/>` + // Stummelfluegel
+      `<path d="M318 60q32-6 64 0l10 46q-2 22-42 30q-40-8-42-30z" fill="url(#gHull)" stroke="#11161a" stroke-width="1.2"/>` + // Rumpf, schmal
+      `<path d="M330 70q20-5 40 0l5 24q-25 6-50 0z" fill="url(#gGlass)" stroke="#0c2233" stroke-width="1.2"/><path d="M336 74q10-3 18-2" stroke="#fff" stroke-width="2" opacity=".6" fill="none" stroke-linecap="round"/>` +
+      `<path d="M330 94l40 0" stroke="#11161a" stroke-width="1.5"/>` +
+      `<circle cx="350" cy="134" r="8" fill="#20262a" stroke="#59636a" stroke-width="1.5"/><rect x="347" y="138" width="6" height="12" fill="#59636a"/>` + // Kanonenturm unter der Nase
+      `<path d="M318 136l-26 26M382 136l26 26" stroke="#3a4247" stroke-width="4"/><path d="M262 162h76M362 162h76" stroke="#2a3034" stroke-width="5" stroke-linecap="round"/>` + // Kufen
+      stores);
     const GX = [350 - 5.2 * 36, 350 + 5.2 * 36];
     return svg(700, 176,
       `<ellipse cx="350" cy="162" rx="320" ry="7" fill="#000" opacity=".4" filter="url(#fSoft)"/>` +
