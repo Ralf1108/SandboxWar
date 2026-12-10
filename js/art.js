@@ -239,6 +239,27 @@
     bus: (i) => (i === 1 || i === 6 ? [350 + (i === 1 ? -30 : 30), 0] : i >= 2 && i <= 5 ? [350 + TF.World.CRAFT.bus.x[i] * 40, 106] : null), // Dach und Stummelfluegel
     bike: (i) => (i === 1 ? [350, 4] : i === 3 ? [258, 88] : i === 4 ? [442, 88] : null), // Booster hinten (oben im Bild), Raketen links und rechts
   };
+  // Pixelbilder fuer den Skill-Laden (12 x 12, eigene Entwuerfe). Zeichen = Farbe aus PIX, Punkt = leer.
+  const PIX = { a: '#ffcf5a', o: '#d8662a', g: '#7fd67f', w: '#e8ecf5', s: '#8d979c', d: '#2a3034', r: '#e0483a', b: '#4f8fb5' };
+  const ICONS = {
+    speed: ['a....a......', 'aa...aa.....', '.aa...aa....', '..aa...aa...', '...aa...aa..', '....aa...aa.', '....aa...aa.', '...aa...aa..', '..aa...aa...', '.aa...aa....', 'aa...aa.....', 'a....a......'],
+    armor: ['..ssssssss..', '.swwwwwwwws.', '.swssssssws.', '.swssaassws.', '.swssaassws.', '.swaaaaaaws.', '.swaaaaaaws.', '.swssaassws.', '..swsaasws..', '..swwsswws..', '...swwwws...', '....ssss....'],
+    ammo: ['..a...a...a.', '.aaa.aaa.aaa', '.aaa.aaa.aaa', '.ooo.ooo.ooo', '.sss.sss.sss', '.sss.sss.sss', '.sss.sss.sss', '.sss.sss.sss', '.sss.sss.sss', '.sss.sss.sss', '.ddd.ddd.ddd', '.ddd.ddd.ddd'],
+    fuel: ['...dd.......', '..dddd..ss..', '.gggggggss..', '.gggggggggg.', '.ggwgggwggg.', '.gggwgwgggg.', '.ggggwggggg.', '.gggwgwgggg.', '.ggwgggwggg.', '.gggggggggg.', '.gggggggggg.', '.dddddddddd.'],
+    regen: ['............', '.wwwwwwwwww.', '.wwwwrrwwww.', '.wwwwrrwwww.', '.wwwwrrwwww.', '.wrrrrrrrrw.', '.wrrrrrrrrw.', '.wwwwrrwwww.', '.wwwwrrwwww.', '.wwwwrrwwww.', '.wwwwwwwwww.', '............'],
+    firerate: ['..........a.', '........a...', 'sssssssss.aa', 'sdddddddsaaa', 'sssssssss.aa', '..ss....a...', '..ss......a.', '..ss........', '............', 'oo.oo.oo.oo.', 'oo.oo.oo.oo.', '............'],
+    booster: ['.....ww.....', '....wwww....', '....wbbw....', '....wbbw....', '....wwww....', '...swwwws...', '..sswwwwss..', '..ss.oo.ss..', '.....aa.....', '....aaaa....', '.....aa.....', '......a.....'],
+    bounty: ['....aaaa....', '..aaoooaaa..', '.aaoaaaaoaa.', '.aoaaooaaoa.', '.aoaoaaaaoa.', '.aoaaooaaoa.', '.aoaaaaoaoa.', '.aoaaooaaoa.', '.aaoaaaaoaa.', '..aaoooaaa..', '....aaaa....', '............'],
+    autoaim: ['.....gg.....', '.....gg.....', '...gggggg...', '..gg....gg..', '..g......g..', 'ggg..rr..ggg', 'ggg..rr..ggg', '..g......g..', '..gg....gg..', '...gggggg...', '.....gg.....', '.....gg.....'],
+    autofire: ['a..a..a.....', 'a..a..a.....', '............', '...rrrrrr...', '..rr....rr..', '..r..aa..r..', '..r..aa..r..', '..rr....rr..', '...rrrrrr...', '............', '.....a..a..a', '.....a..a..a'],
+    rescue: ['............', '.rrr....rrr.', 'rrrrr..rrrrr', 'rrrrrrrrrrrr', 'rrrrrwwrrrrr', 'rrrwwwwwwrrr', '.rrrrwwrrrr.', '..rrrwwrrr..', '...rrrrrr...', '....rrrr....', '.....rr.....', '............'],
+  };
+  A.pixelIcon = function (id) {
+    const rows = ICONS[id] || ICONS.speed; let out = '';
+    rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (PIX[row[x]]) out += `<rect x="${x}" y="${y}" width="1.03" height="1.03" fill="${PIX[row[x]]}"/>`; });
+    return `<svg class="pix" viewBox="-1 -1 14 14" shape-rendering="crispEdges" aria-hidden="true">${out}</svg>`;
+  };
+
   A.plane = function (stations, sel, craft) {
     const heli = craft === 'heli', star = craft === 'star', tank = craft === 'tank', ship = craft === 'ship', X = heli ? TF.World.HELI_X.map((m) => 350 + m * 50) : star ? TF.World.STAR_X.map((m) => 350 + m * 42) : TF.World.STATION_X.map((m) => 350 + m * 36);
     let stores = '';

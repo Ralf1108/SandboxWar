@@ -7,6 +7,12 @@ on every vehicle and in every game mode. Credits are earned in Mercenary mode. "
 Definition: `W.SKILLS` in `js/world.js`. `W.skillSet(skills)` turns the levels into factors on the player (`p.sk`).
 Without a `skills` field in the loadout (tests, old callers) everything is neutral and Auto-aim is on, as before.
 
+## The shop screen
+`showSkills()` in `js/main.js`: a nostalgic quartermaster catalogue (own design in the look of 16-bit era equipment
+screens): item list with stock and price on the left, pixel picture (`A.pixelIcon(id)` in `js/art.js`, 12 × 12 grids in
+`ICONS`), description, level crates and the Buy/Upgrade button on the right, cash display on top. Arrow keys select,
+Enter buys, Esc leaves. A new skill needs an `ICONS` entry with its id (otherwise the speed picture is shown).
+
 ## Base values (level 0 to 10, price = base price × level)
 
 | Skill | Per level | Base price | Where it acts |

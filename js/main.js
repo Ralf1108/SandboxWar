@@ -99,30 +99,52 @@
     screen.hidden = false; render();
   }
 
-  // ---------- Skills: Grundwerte in Stufen und Faehigkeiten, bezahlt vom Konto (W.SKILLS) ----------
+  // ---------- Skills: Laden im Stil alter Ausruestungskataloge (eigener Entwurf). Liste links, Artikel rechts. ----------
+  let shopKeys = null;
   function showSkills(back) {
     TF.Input.active = false; world = null; coach.hidden = true; coachSt = null;
-    const ids = Object.keys(W.SKILLS), stats = ids.filter((id) => !W.SKILLS[id].feature), feats = ids.filter((id) => W.SKILLS[id].feature);
+    const ids = Object.keys(W.SKILLS); let sel = ids[0], note = '';
+    const leave = () => { if (shopKeys) { window.removeEventListener('keydown', shopKeys); shopKeys = null; } back(); };
+    const buy = () => { const S = W.SKILLS[sel], l = W.skillLevel(skills, sel), c = W.skillCost(sel, l + 1);
+      if (l >= (S.feature ? 1 : S.max)) { note = 'Already at the top.'; }
+      else if (c > account) { note = 'Not enough cash: ' + W.fmt(c - account) + ' short.'; }
+      else { skills[sel] = l + 1; account -= c; store.set('sandboxwar.skills', JSON.stringify(skills)); store.set('sandboxwar.money', account); TF.Sound.play('click'); note = S.feature ? 'Sold. It is yours.' : 'Sold. Now level ' + (l + 1) + '.'; }
+      render(); };
     const render = () => {
-      const row = (id) => { const S = W.SKILLS[id], l = W.skillLevel(skills, id), max = l >= S.max, c = max ? 0 : W.skillCost(id, l + 1);
-        return `<div class="skill"><div class="sname"><b>${S.name}</b><small>${l ? '+' + l * S.per + ' ' + S.text : 'per level +' + S.per + ' ' + S.text}</small></div>
-          <div class="pips" title="Level ${l} of ${S.max}">${Array.from({ length: S.max }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}<span>${l} / ${S.max}</span></div>
-          <button data-buy="${id}" class="st" ${max || c > account ? 'disabled' : ''}>${max ? 'Maximum' : 'Level ' + (l + 1) + ' · ' + W.fmt(c)}</button></div>`; };
-      const card = (id) => { const S = W.SKILLS[id], own = W.skillLevel(skills, id) > 0;
-        return `<div class="feat ${own ? 'own' : ''}"><b>${S.name}</b><small>${S.text}</small><button data-buy="${id}" class="st" ${own || S.cost > account ? 'disabled' : ''}>${own ? 'Owned' : 'Buy · ' + W.fmt(S.cost)}</button></div>`; };
-      screen.innerHTML = `<div class="panel skills">
-        <div class="head"><h1>Skills</h1><span class="tag">Account <b>${W.fmt(account)}</b></span><button id="sback" class="st">Back</button></div>
-        <small class="modeinfo">Skills stay for good and work on every vehicle and in every game mode. You earn credits in Mercenary mode.</small>
-        <h3 class="step">Base values · level 1 to 10</h3><div class="skillrows">${stats.map(row).join('')}</div>
-        <h3 class="step">Abilities</h3><div class="feats">${feats.map(card).join('')}</div>
-        <div class="skillfoot"><button id="srefund" class="st" ${W.skillSpent(skills) ? '' : 'disabled'}>Sell all skills · +${W.fmt(W.skillSpent(skills))}</button></div>
-      </div>`;
-      screen.querySelectorAll('[data-buy]').forEach((b) => b.addEventListener('click', () => { const id = b.dataset.buy, l = W.skillLevel(skills, id), S = W.SKILLS[id], c = W.skillCost(id, l + 1);
-        if (l >= (S.feature ? 1 : S.max) || c > account) return;
-        skills[id] = l + 1; account -= c; store.set('sandboxwar.skills', JSON.stringify(skills)); store.set('sandboxwar.money', account); TF.Sound.play('click'); render(); }));
-      screen.querySelector('#srefund').addEventListener('click', () => { account += W.skillSpent(skills); skills = {}; store.set('sandboxwar.skills', '{}'); store.set('sandboxwar.money', account); render(); });
-      screen.querySelector('#sback').addEventListener('click', back);
+      const S = W.SKILLS[sel], l = W.skillLevel(skills, sel), top = S.feature ? 1 : S.max, max = l >= top, c = max ? 0 : W.skillCost(sel, l + 1);
+      const line = (id, n) => { const T = W.SKILLS[id], lv = W.skillLevel(skills, id), full = lv >= (T.feature ? 1 : T.max);
+        return `<button data-sel="${id}" class="${id === sel ? 'cur' : ''}"><i>${String(n + 1).padStart(2, '0')}</i><b>${T.name}</b><em>${T.feature ? (lv ? 'owned' : '–') : 'lv ' + lv + '/' + T.max}</em><u>${full ? '···' : W.fmt(W.skillCost(id, lv + 1)).replace(' Cr', '')}</u></button>`; };
+      const now = S.feature ? (l ? 'Installed.' : 'Not installed.') : 'Now: ' + (l ? '+' + l * S.per + ' ' + S.text : 'standard'), next = S.feature ? S.text : max ? 'Maximum reached.' : 'Next level: +' + (l + 1) * S.per + ' ' + S.text;
+      screen.innerHTML = `<div class="panel shop"><div class="shopin">
+        <div class="shophead"><span class="shoptitle">Quartermaster<small>upgrade catalogue</small></span><span class="cash"><small>cash</small><b>${W.fmt(account).replace(' Cr', '')}</b><small>Cr</small></span></div>
+        <div class="shopbody">
+          <div class="shoplist"><div class="lhead"><i>No</i><b>Item</b><em>Stock</em><u>Price</u></div>
+            <div class="lcap">Base values</div>${ids.filter((id) => !W.SKILLS[id].feature).map((id) => line(id, ids.indexOf(id))).join('')}
+            <div class="lcap">Abilities</div>${ids.filter((id) => W.SKILLS[id].feature).map((id) => line(id, ids.indexOf(id))).join('')}</div>
+          <div class="shopitem">
+            <div class="plate">${TF.Art.pixelIcon(sel)}<span>No ${String(ids.indexOf(sel) + 1).padStart(2, '0')}</span></div>
+            <div class="idesc"><h2>${S.name}</h2>
+              ${S.feature ? '' : `<div class="crates">${Array.from({ length: S.max }, (_, k) => `<i class="${k < l ? 'on' : ''}"></i>`).join('')}<span>level ${l} / ${S.max}</span></div>`}
+              <p>${now}</p><p class="nx">${next}</p>
+              <div class="buyrow"><button id="sbuy" class="${max || c > account ? 'off' : ''}">${max ? (S.feature ? 'Owned' : 'Maximum') : (S.feature ? 'Buy' : l ? 'Upgrade' : 'Buy') + ' · ' + W.fmt(c)}</button></div>
+              <div class="ticker">${note || (TF.Input.touch ? 'Tap an item, then Buy.' : 'Pick an item (or arrow keys), Enter buys, Esc leaves.')}</div></div>
+          </div>
+        </div>
+        <div class="shopfoot"><span>Skills stay for good and work on every vehicle and in every mode. Credits are earned in Mercenary mode.</span>
+          <button id="srefund" ${W.skillSpent(skills) ? '' : 'disabled'}>Sell all · +${W.fmt(W.skillSpent(skills))}</button><button id="sback">Leave shop</button></div>
+      </div></div>`;
+      screen.querySelectorAll('[data-sel]').forEach((b) => b.addEventListener('click', () => { sel = b.dataset.sel; note = ''; render(); }));
+      screen.querySelector('#sbuy').addEventListener('click', buy);
+      screen.querySelector('#srefund').addEventListener('click', () => { account += W.skillSpent(skills); skills = {}; store.set('sandboxwar.skills', '{}'); store.set('sandboxwar.money', account); note = 'All skills sold back.'; render(); });
+      screen.querySelector('#sback').addEventListener('click', leave);
+      const cur = screen.querySelector('.shoplist .cur'); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
     };
+    if (shopKeys) window.removeEventListener('keydown', shopKeys);
+    shopKeys = (e) => { const k = ids.indexOf(sel);
+      if (e.code === 'ArrowDown' || e.code === 'ArrowUp') { sel = ids[(k + (e.code === 'ArrowDown' ? 1 : ids.length - 1)) % ids.length]; note = ''; render(); e.preventDefault(); }
+      else if (e.code === 'Enter' || e.code === 'Space') { buy(); e.preventDefault(); }
+      else if (e.code === 'Escape') { leave(); e.preventDefault(); } };
+    window.addEventListener('keydown', shopKeys);
     screen.hidden = false; render();
   }
 
