@@ -221,6 +221,8 @@ kreist langsam um die Absturzstelle, bis der Endbildschirm kommt. Debug: `?debug
   In 6 s ohne Schub von 504 auf rund 380 km/h.
 - **Hauptwaffe** liegt immer auf der Leertaste (Touch: „Kanone“) und hat links in der Cockpitleiste ein eigenes Feld
   mit Bild und Vorrat. **V** wechselt nur die Außenlasten (Bomben, Raketen, Lenkwaffen), **N** wählt den Bombenschacht.
+- **Waffen am Boden:** Bomben, Raketen, Lenkwaffen und der Bombenschacht lassen sich auch im Stand oder beim Rollen
+  auslösen (eine Bombe am Boden explodiert direkt unter dem Flugzeug).
 - **Rückblick:** **L** halten (Knopf „Zurück“) zeigt die Sicht von vorn nach hinten: Einschläge und Verfolger.
 - **Zusammenstoß** mit Bäumen und Gebäuden (Bäume stehen jetzt in der Simulation, `Terrain.trees()`): normal Absturz,
   ein getroffenes Gebäude wird zerstört. Im freien Spiel und bei Unverwundbar wird das Flugzeug herumgeworfen

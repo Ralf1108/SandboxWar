@@ -480,8 +480,8 @@
       }
       world.events.push({ type: 'gun', owner: p.id, gun: p.gunType, from: M.add(ac.pos, M.add(M.mul(f, 9), M.mul(u, -0.6))), dir: f });
     }
-    if (p.weapon === 'carpet' && p.bay > 0 && !ac.onGround) p.bayOpen = Math.max(p.bayOpen, 0.6); // Bombenteppich gewaehlt: Klappen stehen offen, Abwurf faellt sofort
-    if (p.weapon === 'carpet' && inp.release && !ac.onGround && p.bay > 0 && p.bayOpen > 0.45) { // Bombenteppich (nach kurzem Oeffnen der Klappen)
+    if (p.weapon === 'carpet' && p.bay > 0) p.bayOpen = Math.max(p.bayOpen, 0.6); // Bombenteppich gewaehlt: Klappen stehen offen, Abwurf faellt sofort
+    if (p.weapon === 'carpet' && inp.release && p.bay > 0 && p.bayOpen > 0.45) { // Bombenteppich (nach kurzem Oeffnen der Klappen)
       p.carpetT = (p.carpetT || 0) + dt;
       while (p.carpetT >= 1 / W.BAY.rate && p.bay > 0) {
         p.carpetT -= 1 / W.BAY.rate; p.bayN = (p.bayN || 0) + 1; p.bayOpen = 1.2;
@@ -493,7 +493,7 @@
       }
       if (!p.bay) W.nextWeapon(p);
     } else p.carpetT = 0;
-    if (p.weapon !== 'carpet' && inp.release && p.relTimer <= 0 && !ac.onGround && W.count(p, p.weapon) > 0) {
+    if (p.weapon !== 'carpet' && inp.release && p.relTimer <= 0 && W.count(p, p.weapon) > 0) {
       const type = p.weapon, spec = W.MISSILES[type];
       const lock = spec ? W.findLock(world, p, type) : null;
       { // Lenkwaffen starten auch ohne Erfassung: ihr Suchkopf schaltet im Flug selbst auf

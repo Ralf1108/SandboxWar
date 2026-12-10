@@ -354,6 +354,13 @@ require('../js/world.js');
     const e = M.toEuler(pf.ac.q);
     ok(Math.abs(e.roll) < 0.01 && pf.ac.pos.y > TF.Terrain.surfaceAt(pf.ac.pos.x, pf.ac.pos.z) + 140 && M.len(pf.ac.vel) >= 119, 'Taste T richtet auf: waagerecht, 150 m ueber Grund, Fahrt');
   }
+  { // Im Stand am Boden: Raketen, Bomben und Schacht lassen sich ausloesen
+    const { w, p } = fresh(); const r0 = W.count(p, 'rockets'), b0 = W.count(p, 'bomb'), s0 = p.bay;
+    p.weapon = 'rockets'; for (let i = 0; i < 30; i++) W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true, release: i < 5 } }, DT);
+    p.weapon = 'bomb'; for (let i = 0; i < 30; i++) W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true, release: i < 5 } }, DT);
+    p.weapon = 'carpet'; for (let i = 0; i < 60; i++) W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true, release: true } }, DT);
+    ok(p.ac.onGround && W.count(p, 'rockets') < r0 && W.count(p, 'bomb') < b0 && p.bay < s0, `am Boden ausgeloest: ${r0 - W.count(p, 'rockets')} Raketen, ${b0 - W.count(p, 'bomb')} Bombe, ${s0 - p.bay} aus dem Schacht`);
+  }
   { // Strahllaser: Dauerstrahl mit 1000 Energie, trifft ohne Flugzeit
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { gunType: 'laser' }));
     const t2 = w.targets.find((q) => q.type === 'panzer'); t2.speed = 0;
