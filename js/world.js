@@ -273,6 +273,7 @@
     }
     return out.sort((a, b) => a.ang - b.ang);
   };
+  W.MIS_ARC = 0.3; // Anteil der Wendigkeit auf Entfernung (ueber 2 km): Lenkwaffen fliegen weite Boegen
   // Lenkwaffen: seek = welche Ziele, cone = Erfassungswinkel (rad), turn = Wendigkeit (rad/s)
   W.MISSILES = {
     agm: { seek: 'ground', range: 8000, cone: 0.45, speed: 320, accel: 180, turn: 0.9, radius: 12, damage: 330, life: 40 },
@@ -870,10 +871,11 @@
           } else s.tp = { id: t.id, pos: Object.assign({}, aim) };
           if (spec.seek !== 'air') { // Bodenziele von oben anfliegen, damit kein Huegel im Weg ist
             const flat = Math.hypot(aim.x - s.pos.x, aim.z - s.pos.z);
-            aim.y += Math.min(260, Math.max(0, flat - 250) * 0.14);
+            aim.y += Math.min(420, Math.max(0, flat - 250) * 0.2); // hoher Bogen: steigen, dann von oben einstechen
           }
           const want = M.norm(M.sub(aim, s.pos));
-          const ang = Math.acos(M.clamp(M.dot(dir, want), -1, 1)), max = spec.turn * dt;
+          const togo = M.len(M.sub(aim, s.pos)), near = M.clamp(1 - (togo - 300) / 1700, 0, 1); // weit weg traege (grosser Bogen), nah am Ziel volle Wendigkeit (trifft trotzdem)
+          const ang = Math.acos(M.clamp(M.dot(dir, want), -1, 1)), max = spec.turn * (W.MIS_ARC + (1 - W.MIS_ARC) * near) * dt;
           if (ang <= max) dir = want;
           else { // echte Drehung um die Achse dir x want (Ziel hinten: waagerechte Kehre, nicht in den Boden)
             let ax = M.cross(dir, want);
