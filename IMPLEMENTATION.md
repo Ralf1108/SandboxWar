@@ -649,6 +649,11 @@ horizon ladder in the cockpit view.
 and while flying), `record()` updates the record when the debrief appears (not in debug runs). The first player created takes over an old
 `sandboxwar.money` / `sandboxwar.skills`. Portraits: `A.PORTRAITS` and `A.portrait(i)` in art.js (SVG, original designs). Missions are listed in `MISSIONS`.
 
+### Loadout in two steps
+`showLoadout()` has `step`: `craft` (vehicle cards and the facts of the selected vehicle) and `arms` (weapons). Rearming on the ground and
+the screen after a flight open at `arms`; "‹ Vehicle" goes back to step 1. `&step=arms` opens step 2 directly.
+`W.topSpeed(craft)` gives the top speed without stores (ground and hover from the model, aircraft measured in a 90 s run, memoised).
+
 ### Take-off run and help
 `W.takeoff(loadout)` simulates full throttle with the view 12° up until the wheels leave the ground: `{ time, speed, dist }`, `null` for vehicles
 that are not aircraft; results are memoised. The loadout screen shows it next to the take-off mass. `controlsHtml()` lists only the keys of the

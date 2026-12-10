@@ -529,6 +529,20 @@
       if (!p.ac.onGround) { res = { time: (i + 1) / 60, speed: p.ac.speed, dist: Math.hypot(p.ac.pos.x - x0, p.ac.pos.z - z0) }; break; } }
     return (takeoffMemo[key] = res);
   };
+  // Hoechsttempo eines Fahrzeugs ohne Aussenlasten in m/s: Boden und Schweber aus dem Fahrmodell, Flugzeuge gemessen
+  // (Start, dann 70 s Vollgas im flachen Steigflug). Wird gemerkt.
+  const topMemo = {};
+  W.topSpeed = function (craft) {
+    craft = W.craftOf(craft); if (craft in topMemo) return topMemo[craft];
+    const P = F.of(craft); let top = P.speedMax || 0;
+    if (W.craftDef(craft).cls === 'plane') {
+      const w = W.create({ seed: 1, difficulty: 'gott' }), p = W.addPlayer(w, 't', Object.assign({}, W.DEFAULT_LOADOUT, { craft, stations: W.DEFAULT_LOADOUT.stations.map(() => 'none'), bay: 0, fuel: 0.5, gunType: W.gunFor(craft, 'minigun') }));
+      for (const t of w.targets) t.alive = false;
+      const aim = { yaw: M.toEuler(p.ac.q).yaw, pitch: 0.21 }, raw = { pitch: 0, roll: 0, yaw: 0, rudder: 0, throttle: 1, raw: { ws: 1, ad: 0, qe: 0, pg: 0 } };
+      for (let i = 0; i < 60 * 90 && !p.ac.crashed; i++) { if (!p.ac.onGround && p.ac.pos.y > 150) aim.pitch = 0.01; W.step(w, { t: W.control(p, raw, aim) }, 1 / 60); top = Math.max(top, p.ac.speed); }
+    }
+    return (topMemo[craft] = top);
+  };
   W.loadoutMass = function (loadout) {
     let m = fuelOf(loadout) + roundsOf(loadout) * gunL(loadout).roundMass + (W.noBay(loadout.craft) ? 0 : loadout.bay || 0) * W.BAY.unit;
     for (const t of loadout.stations) m += W.STORES[t].rack + W.STORES[t].unit * W.STORES[t].n;
