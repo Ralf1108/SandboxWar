@@ -6,20 +6,16 @@ bekämpft Bodenziele mit Bordkanone, Bomben und Raketen und landet wieder. Name,
 alle Modelle sind eigene Entwürfe; es werden keine Inhalte eines anderen Spiels verwendet.
 
 ## Ablauf
-1. **Bewaffnungsbildschirm:** Auftrag lesen, Stationen bestücken, Kanonenmunition voll oder halb,
-   Schwierigkeit wählen, dann „Start“.
-   - Oben zeigt eine Frontansicht des Flugzeugs die gewählten Lasten an den acht Stationen.
-   - **Station wählen:** Klick auf eine Station in der Frontansicht oder in der Reihe darunter. Die
-     gewählte Station ist gelb umrandet.
-   - **Waffe aussuchen:** Darunter erscheint die Palette aller für diese Station erlaubten Lasten
-     (`World.allowed(i)`), jeweils mit Bild, Name, Kurzbeschreibung (`STORES[..].info`) und Masse.
-     Ein Klick hängt die Last an die gewählte Station; die aktuelle Last ist hervorgehoben.
-     Unterflügelstationen: leer, Bombe, Streubombe, Raketenbehälter, Maverick, HARM, Sidewinder.
-     Die beiden inneren Stationen (3 und 4) tragen zusätzlich die drei Kernwaffen.
-     Flügelspitzen: leer oder Sidewinder.
-   - Alle Bilder sind eigene SVG-Zeichnungen aus `js/art.js` mit gemeinsamen Verläufen
-     (`TF.Art.DEFS`); jede Lastart hat ein eigenes Bild, die Kanone eines mit Munitionsgurt
-     (voll: 15 Patronen, halb: 8). Im Handy-Querformat entfällt die Frontansicht aus Platzgründen.
+1. **Startmenü** (beim Laden der Seite, später über „Einstellungen“): Spielmodus, Schwierigkeit, Ton an/aus,
+   dann „Weiter zur Bewaffnung“. Alles bleibt in `localStorage` gespeichert (`tiefflug.mode`, `tiefflug.diff`,
+   `tiefflug.sound`).
+   **Bewaffnungsbildschirm** – alles auf einer Seite, ohne Scrollen (Desktop, Handy quer und hochkant):
+   oben Kopf mit Modus, Schwierigkeit und Knopf „Einstellungen“, ein Satz zum Auftrag; links Frontansicht,
+   acht Stationen, Kanone, Treibstoff; rechts die Waffenpalette der gewählten Station mit Masse (und Preis
+   im Söldner-Modus), darunter die Beschreibung der gewählten Last; unten Konto (Söldner), Startmasse, Start.
+   Nach Absturz oder erfülltem Auftrag kommt man automatisch hierher zurück; ein farbiger Streifen oben
+   zeigt das Ergebnis (zerstörte Ziele, Prämien, Konto). Die Bewaffnung bleibt erhalten, „Start“ fliegt sofort.
+   Die Steuerung steht nicht mehr hier, sondern wird zu Beginn jedes Flugs 12 s eingeblendet (H schaltet).
 2. **Einsatz:** Das Flugzeug steht am Südende der Bahn mit Blick nach Norden.
 3. **Ende:** „Abgestürzt“ (2 s nach dem Aufschlag) oder „Einsatz erfolgreich“; von dort zurück zur Bewaffnung.
 
@@ -118,7 +114,16 @@ Die Liste ist nicht aus einem anderen Spiel übernommen.
   Fahrt) oder grün „Abwurf sicher – danach geradeaus weg“. Am Boden nennt sie die nötige Höhe.
   Debug: `?debug=nukehud&w=hbomb&h=1200`.
 - Darstellung: Lichtblitz über den ganzen Bildschirm, wachsender Feuerball, Druckwellenring am Boden,
-  Pilzwolke (steigt etwa 25 s, verblasst nach 110 s), bleibende verbrannte Fläche.
+  Pilzwolke (steigt etwa 25 s, verblasst nach 110 s).
+- **Krater:** Ausser im Meer reisst jede Kernwaffe einen Krater ins Höhenraster (`Terrain.applyCrater`,
+  Schüssel mit Wall): Atombombe 150 m Radius / 35 m tief, Wasserstoffbombe 350 / 70, Fusionsbombe 700 / 120.
+  Er gilt für Physik und Bild, gehört zum Weltzustand (`world.craters`, auch im Snapshot) und verschwindet
+  mit einer neuen Welt. Bodenziele im Bereich sinken mit ein, Wracks im Krater verschwinden.
+- **Zerstörte Kulisse:** Im Wirkradius wird die Erde schwarz (innen) bis braun (aussen). Bäume knicken bis
+  75 % des Radius verkohlt vom Zentrum weg um, weiter aussen sind sie versengt, im Krater verschwinden sie.
+  Hallen, Turm und Tanks des Flugplatzes werden zu Ruinen, Straßen folgen dem Krater.
+- **Trümmer:** Zerstörte Gebäude (auch durch normale Waffen) werden zu Trümmerhaufen mit Mauerresten,
+  Fahrzeuge zu verkohlten, schiefen Wracks.
 
 - **Acht Stationen** (`World.STATION_X`): sechs unter dem Flügel bei ±2,2 / ±4,0 / ±6,6 m und zwei an den
   Flügelspitzen bei ±8,75 m. Die Spitzen (`World.TIPS`) nehmen nur „leer“ oder Sidewinder
@@ -127,9 +132,12 @@ Die Liste ist nicht aus einem anderen Spiel übernommen.
 - Masse und Zusatzwiderstand der Lasten gehen in das Flugmodell ein und sinken beim Abwurf.
   Abwurf nur in der Luft. Ist eine Waffenart leer, schaltet die Auswahl zur nächsten vorhandenen.
 - **Lenkwaffen** erfassen beim Auslösen das Ziel mit dem kleinsten Winkel zur Flugzeugnase
-  (`World.findLock`). Ohne Erfassung bleibt die Waffe am Flugzeug („Kein Ziel erfasst“). Die Anzeige
-  rahmt das erfasste Ziel rot ein. Im Flug drehen sie mit begrenzter Drehrate auf das Ziel; Bodenziele
-  werden von oben angeflogen, damit kein Hügel im Weg ist. Ist das Ziel schon zerstört, fliegen sie geradeaus weiter.
+  (`World.findLock`); die Anzeige rahmt es rot ein. Ohne Erfassung starten sie trotzdem: Ihr Suchkopf
+  sucht im Flug selbst vor sich (Kegel 1,25 × Erfassungskegel, volle Reichweite ab der Rakete) und schaltet
+  auf das erste passende Ziel auf (Ereignis `seekerlock`). Ist das Ziel zerstört, sucht er weiter. Im Flug
+  drehen sie mit begrenzter Drehrate auf das Ziel und verfolgen es, auch wenn es sich bewegt; Bodenziele
+  werden von oben angeflogen, damit kein Hügel im Weg ist. Die Anzeige meldet „KEIN ZIEL – Suchkopf sucht
+  nach dem Start selbst“, solange nichts erfasst ist.
 - Standard: Sidewinder an beiden Spitzen; innen Maverick, Raketen, 2 Bomben, Raketen, HARM.
 
 ## Ziele
@@ -191,9 +199,9 @@ Es brennt 2 Minuten und raucht 4 Minuten. Im Wasser treiben nur einige Teile in 
 kreist langsam um die Absturzstelle, bis der Endbildschirm kommt. Debug: `?debug=crash&t=4`.
 
 ## Hilfe zur Steuerung
-Die Tastenbelegung steht auf dem Startbildschirm und im Pausenbildschirm. Im Flug öffnet **H** oder **F1**
-die Pause mit der Steuerung (ebenso **P** und **Esc**); auf dem Handy zeigt der Knopf **Pause** die
-Touch-Bedienung. Der Text steht an einer Stelle (`controlsHtml` in `js/main.js`).
+Zu Beginn jedes Flugs blendet das Spiel die Steuerung 12 s lang oben ein, ohne anzuhalten. **H**, **F1**
+oder der Knopf „Hilfe“ blenden sie jederzeit ein und aus. Der Pausenbildschirm (**P**, **Esc**, Knopf
+„Pause“) zeigt sie ebenfalls. Der Text steht an einer Stelle (`controlsHtml` in `js/main.js`).
 
 **Knopfleiste oben rechts** (Desktop und Handy gleich): Waffe, Fahrwerk, Klappen, Bremse (halten), Sicht,
 Ton, Hilfe, Pause, Neu. Am Desktop steht die Taste klein dahinter, die Knöpfe sind mit der Maus bedienbar.
@@ -207,7 +215,7 @@ keine Tondateien. Der Ton startet mit dem Klick auf „Start“ (Browser verlang
   Fahrt), Kanone (Schnarren, solange gefeuert wird).
 - **Warntöne:** Überziehen (schnelles Piepen), Zielerfassung einer Lenkwaffe (hoher Ton), unter 15 %
   Treibstoff (langsames Piepen).
-- **Ereignisse:** Abwurf, Raketen- und Lenkwaffenstart, „kein Ziel“, Explosionen, Flak-Sprengwolken,
+- **Ereignisse:** Abwurf, Raketen- und Lenkwaffenstart, Explosionen, Flak-Sprengwolken,
   Kanoneneinschläge, Treffer am eigenen Flugzeug, Absturz, Fahrwerk, Klappen, Waffenwechsel, Wartung,
   Prämie, Abzug, Auftrag erfüllt, Kernexplosion mit langem Grollen.
 - **Fallende Bombe:** Nach dem Abwurf pfeift die Bombe bis zum Einschlag – hoch und leise beginnend, in der
@@ -280,7 +288,7 @@ Fahrt, Lastvielfaches, Höhe über Meer und Grund, Steigrate, Kursband mit Peilu
 Hauptziel (nach Auftragserfüllung zum Platz), Balken für Zustand und Treibstoff, roter Rand bei
 Treffern, Hinweis „Wartung läuft“, Zielkreuz der Kanone (Punkt 1200 m voraus),
 Flugrichtungsmarke, Bombenzielpunkt (vorausberechneter Einschlag, auch für die Streubombe),
-Erfassungsrahmen der gewählten Lenkwaffe, Zielmarken (rot = Hauptziel,
+Erfassungsrahmen der gewählten Lenkwaffe, Bild der gewählten Waffe links neben der Waffenliste, Zielmarken (rot = Hauptziel,
 gelb = Nebenziel), Karte, Waffenvorrat, Warnungen ÜBERZIEHEN / HOCHZIEHEN / FAHRWERK / TREIBSTOFF KNAPP,
 Horizontleiter in der Cockpitsicht.
 
@@ -316,7 +324,7 @@ Horizontleiter in der Cockpitsicht.
 ## Stand
 - Fertig: Plan-Schritte 1 bis 9 in einer ersten Fassung, dazu Lenkwaffen, Streubombe, Hubschrauber,
   Jagdflugzeuge und Flakpanzer, Gegnerfeuer mit Schwierigkeitsgraden, Zustand, Treibstoff und Wartung;
-  dazu Kernwaffen, Stadt und Hafenort; 57 Simulationstests grün.
+  dazu Kernwaffen, Stadt und Hafenort; 61 Simulationstests grün.
 - Geprüft per Screenshot: Desktop 1280 × 720, Handy quer 740 × 360, Handy hoch 360 × 726.
 - Nicht geprüft: echtes Fliegen von Hand über längere Zeit, echtes Touch-Gerät, Bildrate auf schwachen Handys.
 - Offen: Schadensfolgen am Flugverhalten, gegnerische Lenkwaffen, weitere Missionen, Mehrspieler.

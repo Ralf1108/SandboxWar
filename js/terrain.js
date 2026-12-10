@@ -79,8 +79,26 @@
       h += (A.elev - h) * k;                                // Flugplatz einebnen
       H[j * N + i] = h;
     }
+    Te.base = H.slice(); Te.craters = []; // unberuehrtes Gelaende fuer Neustart ohne Krater
     return Te;
   };
+
+  // Krater (Kernwaffen): Schuessel mit Wall, direkt ins Hoehenraster gerechnet. Gilt fuer Physik und Bild.
+  // c = { x, z, r, depth }. Liefert den betroffenen Rasterbereich fuer die Neuberechnung im Bild.
+  Te.craterShape = (q, depth) => (q < 1 ? -depth * (1 - q * q) : 0) + depth * 0.16 * Math.exp(-Math.pow((q - 1.02) / 0.2, 2));
+  Te.applyCrater = function (c) {
+    const N = Te.N, half = Te.SIZE / 2, H = Te.heights, reach = c.r * 1.5;
+    const i0 = Math.max(0, Math.floor((c.x - reach + half) / Te.CELL)), i1 = Math.min(N - 1, Math.ceil((c.x + reach + half) / Te.CELL));
+    const j0 = Math.max(0, Math.floor((c.z - reach + half) / Te.CELL)), j1 = Math.min(N - 1, Math.ceil((c.z + reach + half) / Te.CELL));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const q = Math.hypot(i * Te.CELL - half - c.x, j * Te.CELL - half - c.z) / c.r;
+      if (q < 1.5) H[j * N + i] += Te.craterShape(q, c.depth);
+    }
+    Te.craters.push(c);
+    return { i0, i1, j0, j1 };
+  };
+  Te.resetCraters = function () { if (Te.base && Te.craters.length) Te.heights.set(Te.base); Te.craters = []; };
+  Te.inCrater = (x, z, k) => Te.craters.some((c) => Math.hypot(x - c.x, z - c.z) < c.r * (k || 1));
 
   // Gelaendehoehe (bilinear aus dem Raster); ausserhalb der Karte Meeresgrund
   Te.heightAt = function (x, z) {

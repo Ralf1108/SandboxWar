@@ -9,6 +9,8 @@ Details zu Flugmodell, Waffen, Welt, Mission und Mehrspieler-Vorbereitung: siehe
 ## Starten und Testen
 - Spielen: `index.html` im Browser öffnen (kein Build, kein Server, kein Internet nötig).
 - Test: `node test/sim.test.js` (Flugphysik, Waffen, Mission; läuft ohne Browser).
+- Screenshots (Edge headless) mit kleinen Fenstern und kurzen Läufen: Software-Grafik ist langsam, lange
+  `t`-Werte belasten die CPU minutenlang. `?debug=nuke` spult deshalb in 30 grossen Schritten vor.
 - Screenshots (Edge headless): `msedge --headless --screenshot=out.png --window-size=1280,720 file:///.../index.html?debug=...`
   Headless-Fenster sind mindestens ~500 px breit; Smartphone-Größen über eine Hilfsseite mit `<iframe>` prüfen.
 
@@ -26,7 +28,7 @@ Alle Skripte hängen sich an `globalThis.TF` (klassische Skripte statt Module, d
 | `js/input.js` | Tastatur und Touch | – |
 | `js/art.js` | Bilder der Waffenauswahl als eigene SVG-Zeichnungen (keine Bilddateien) | – |
 | `js/sound.js` | Ton: Triebwerk, Fahrtwind, Waffen, Explosionen, Warntöne – im Browser erzeugt (Web Audio), keine Tondateien |
-| `js/main.js` | Bewaffnungsbildschirm, Spielschleife | – |
+| `js/main.js` | Startmenü, Bewaffnungsbildschirm, Steuerungshinweis, Spielschleife | – |
 
 ## Arbeitsregeln
 - Nach jedem Schritt committen; CLAUDE.md und SPEC.md aktuell halten.

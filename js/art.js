@@ -27,6 +27,16 @@
   const pylon = `<path d="M44 4h54l-6 13H50z" fill="url(#gDark)" stroke="#0e1113" stroke-width="1"/><rect x="40" y="0" width="62" height="5" rx="1.5" fill="#566067"/>`;
   const shadow = (cx, w) => `<ellipse cx="${cx}" cy="64" rx="${w}" ry="3.5" fill="#000" opacity=".45" filter="url(#fSoft)"/>`;
 
+  // Bild einer Last fuer das Canvas der Anzeige: eigenstaendiges SVG mit den Verlaeufen, als Image zwischengespeichert
+  const imgs = {};
+  A.storeImage = function (type) {
+    if (imgs[type]) return imgs[type];
+    const defs = A.DEFS.slice(A.DEFS.indexOf('<defs>'), A.DEFS.indexOf('</defs>') + 7);
+    const src = A.store(type).replace(/<svg class="art" viewBox="0 0 (\d+) (\d+)"/, '<svg width="$1" height="$2" viewBox="0 0 $1 $2"').replace(' aria-hidden="true">', '>' + defs);
+    const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src);
+    return (imgs[type] = im);
+  };
+
   // Seitenansichten der Aussenlasten (Flugrichtung nach links)
   A.store = function (type) {
     if (type === 'bomb') return svg(140, 70,

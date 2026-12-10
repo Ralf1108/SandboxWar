@@ -7,6 +7,8 @@
   const lambert = (hex, extra) => new THREE.MeshLambertMaterial(Object.assign({ color: hex }, extra));
   let renderer, scene, camera, sun;
   let fx, shotPools, planes = {}, targetViews = {}, shadow, camPos = null, emitters = [], nukes = [], scars = [], wrecks = {}, orbit = 0;
+  // Zerstoerbare Kulisse: Gelaende, Strassen, Baeume, Flugplatzbauten
+  let terrainGeo = null, baseColors = null, strips = [], statics = [], trees = null, craterViews = 0, scorched = false;
 
   function rng(seed) { let s = seed | 0; return () => ((s = (Math.imul(s, 1664525) + 1013904223) | 0) >>> 0) / 4294967296; }
 
@@ -74,6 +76,7 @@
     geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     geo.setIndex(new THREE.BufferAttribute(idx, 1));
     geo.computeVertexNormals();
+    terrainGeo = geo; baseColors = colr.slice();
     scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: noiseTexture() })));
 
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000), lambert(0x2f6f8f));
@@ -104,7 +107,7 @@
   }
 
   // Band, das dem Gelaende folgt (Strasse)
-  function strip(points, width, y0, mat) {
+  function strip(points, width, y0, mat, rebuild) {
     const pos = [], idx = [];
     const fine = [];
     for (let i = 0; i < points.length - 1; i++) {
@@ -122,6 +125,8 @@
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, mat); m.material.side = THREE.DoubleSide; scene.add(m);
+    if (!rebuild) strips.push({ points, width, y0, mat, mesh: m });
+    return m;
   }
 
   function box(w, h, d, mat, x, y, z, parent) {
@@ -136,7 +141,7 @@
 
   function buildAirfield() {
     const A = Te.AIRFIELD, y = A.elev;
-    const flat = (w, l, mat, x, z, dy) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l), mat); m.rotation.x = -Math.PI / 2; m.position.set(A.x + x, y + dy, A.z + z); scene.add(m); return m; };
+    const flat = (w, l, mat, x, z, dy) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l), mat); m.rotation.x = -Math.PI / 2; m.position.set(A.x + x, y + dy, A.z + z); scene.add(m); statics.push({ obj: m, x: A.x + x, z: A.z + z, flat: true, r: Math.max(w, l) / 2 }); return m; };
     const off = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
     flat(A.halfWid * 2, A.halfLen * 2, new THREE.MeshLambertMaterial(Object.assign({ map: runwayTexture() }, off)), 0, 0, 0.12);
     const tar = lambert(0x4a4c4d, off);
@@ -156,12 +161,15 @@
       const rf = new THREE.Mesh(new THREE.CylinderGeometry(23, 23, 60, 14, 1, false, 0, Math.PI), dark);
       rf.rotation.set(Math.PI / 2, 0, Math.PI / 2); rf.scale.set(1, 1, 0.3); rf.position.y = 9; g.add(rf);
       box(0.6, 8, 40, dark, 23.2, 4, 0, g);
+      statics.push({ obj: g, x: g.position.x, z: g.position.z, r: 30 });
     }
     const tw = new THREE.Group(); tw.position.set(A.x - 215, y, A.z - 130); scene.add(tw); // Kontrollturm
     box(9, 22, 9, wall, 0, 11, 0, tw); box(13, 4.5, 13, new THREE.MeshLambertMaterial({ color: 0x24445a, emissive: 0x0a1c26 }), 0, 24.2, 0, tw);
     box(14, 0.8, 14, dark, 0, 26.9, 0, tw); box(26, 6, 14, wall, 16, 3, 0, tw); box(27, 0.6, 15, red, 16, 6.3, 0, tw);
+    statics.push({ obj: tw, x: tw.position.x, z: tw.position.z, r: 15 });
     for (let i = 0; i < 4; i++) {                                 // Tanklager am Platz
       const c = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 8, 14), lambert(0xd9d9d2)); c.position.set(A.x - 290 + (i % 2) * 20, y + 4, A.z - 260 - Math.floor(i / 2) * 20); scene.add(c);
+      statics.push({ obj: c, x: c.position.x, z: c.position.z, r: 7 });
     }
     strip(Te.ROAD, 9, 0.5, lambert(0x6d675c, off));
     for (const town of Te.TOWNS) { // Strassenraster zwischen den Haeuserreihen
@@ -186,13 +194,34 @@
     const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.7, 0.9, 4, 5), lambert(0x4a3a28), list.length);
     const d = new THREE.Object3D(), c = new THREE.Color();
     list.forEach((t, i) => {
+      trunk.setColorAt(i, c.setHex(0xffffff)); t.crownCol = i % 4 ? 0x3d6a2c : 0x55782f;
       d.scale.setScalar(t.s); d.rotation.y = i;
       d.position.set(t.x, t.y + 9.5 * t.s, t.z); d.updateMatrix(); crown.setMatrixAt(i, d.matrix);
       crown.setColorAt(i, c.setHex(i % 4 ? 0x3d6a2c : 0x55782f).offsetHSL(0, 0, (t.s - 1.1) * 0.1));
       d.position.set(t.x, t.y + 2 * t.s, t.z); d.updateMatrix(); trunk.setMatrixAt(i, d.matrix);
     });
     scene.add(crown, trunk);
+    trees = { list, crown, trunk, hurt: false };
   }
+  // Baum i neu setzen: state 0 = gesund, 1 = versengt, 2 = umgeknickt und verkohlt, 3 = weg
+  function setTree(i, state, cx, cz) {
+    const t = trees.list[i], d = new THREE.Object3D(), c = new THREE.Color();
+    t.state = state;
+    const y = Te.heightAt(t.x, t.z);
+    if (state === 3) { d.scale.setScalar(0.0001); d.updateMatrix(); trees.crown.setMatrixAt(i, d.matrix); trees.trunk.setMatrixAt(i, d.matrix); return; }
+    // umgeknickt: vom Explosionszentrum weg kippen
+    const away = state === 2 ? Math.atan2(t.x - cx, t.z - cz) : 0, tilt = state === 2 ? 1.35 : 0;
+    d.rotation.set(0, 0, 0); d.rotateY(away); d.rotateX(tilt); d.rotateY(i - away);
+    d.scale.setScalar(t.s);
+    const up = new THREE.Vector3(0, 1, 0).applyEuler(d.rotation);
+    d.position.set(t.x + up.x * 9.5 * t.s, y + up.y * 9.5 * t.s, t.z + up.z * 9.5 * t.s);
+    if (state === 2) d.scale.set(t.s * 0.45, t.s * 0.8, t.s * 0.45); // Krone verbrannt
+    d.updateMatrix(); trees.crown.setMatrixAt(i, d.matrix);
+    trees.crown.setColorAt(i, c.setHex(state === 0 ? t.crownCol : state === 1 ? 0x4a3a22 : 0x15120f));
+    d.scale.setScalar(t.s); d.position.set(t.x + up.x * 2 * t.s, y + up.y * 2 * t.s, t.z + up.z * 2 * t.s); d.updateMatrix();
+    trees.trunk.setMatrixAt(i, d.matrix); trees.trunk.setColorAt(i, c.setHex(state === 0 ? 0xffffff : 0x333333));
+  }
+  const treesDirty = () => { trees.crown.instanceMatrix.needsUpdate = trees.trunk.instanceMatrix.needsUpdate = true; trees.crown.instanceColor.needsUpdate = trees.trunk.instanceColor.needsUpdate = true; };
   function distSeg(x, z, a, b) {
     const dx = b.x - a.x, dz = b.z - a.z, t = M.clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz), 0, 1);
     return Math.hypot(x - a.x - dx * t, z - a.z - dz * t);
@@ -208,6 +237,23 @@
       winTex = new THREE.CanvasTexture(c); winTex.wrapS = winTex.wrapT = THREE.RepeatWrapping; winTex.colorSpace = THREE.SRGBColorSpace;
     }
     return winTex.clone();
+  }
+  // Truemmerhaufen fuer zerstoerte Gebaeude: Groesse aus dem Zieltyp
+  function rubbleModel(type, seed) {
+    const g = new THREE.Group(), T = TF.World.TYPES[type], r = T.r, tall = type === 'hochhaus' ? 2.2 : type === 'kirche' ? 1.5 : 1;
+    let s = seed * 7919 + 17; const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+    const mats = [lambert(0x26231f), lambert(0x3b3631), lambert(0x57504a), lambert(0x1a1715)];
+    const heap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.95, r * 0.45 * tall, 7), mats[1]); heap.position.y = r * 0.2 * tall; heap.scale.z = 0.8; g.add(heap);
+    for (let i = 0; i < 14; i++) {
+      const w = r * (0.15 + rnd() * 0.35), b = new THREE.Mesh(new THREE.BoxGeometry(w, w * (0.2 + rnd() * 0.5), w * (0.4 + rnd())), mats[i % 4]);
+      const a = rnd() * 6.28, d = rnd() * r * 1.1; b.position.set(Math.cos(a) * d, w * 0.15 + rnd() * r * 0.25 * tall, Math.sin(a) * d);
+      b.rotation.set(rnd() * 0.8, rnd() * 3, rnd() * 0.8); g.add(b);
+    }
+    for (let i = 0; i < 2 + Math.floor(rnd() * 2); i++) { // stehengebliebene Mauerreste
+      const h = r * (0.4 + rnd() * 0.7) * tall, wall = new THREE.Mesh(new THREE.BoxGeometry(r * (0.5 + rnd() * 0.6), h, 0.6), mats[2]);
+      const a = rnd() * 6.28; wall.position.set(Math.cos(a) * r * 0.7, h / 2, Math.sin(a) * r * 0.7); wall.rotation.y = a + 1.57; wall.rotation.z = (rnd() - 0.5) * 0.25; g.add(wall);
+    }
+    return g;
   }
   function targetModel(type, seed) {
     const g = new THREE.Group(), olive = lambert(0x55603a), dk = lambert(0x2e3326), grey = lambert(0x8d8f86), rf = lambert(0x5f4f43);
@@ -383,6 +429,67 @@
       { x: (rr() - 0.5) * 22 * k, y: 8 + rr() * 22 * k, z: (rr() - 0.5) * 22 * k }, 2.5 + rr() * 2.5, size * 0.4, size * 1.9, i % 3 ? 0x2b2824 : 0x6b5a45, 0.8, false);
   }
 
+  // ---------- Zerstoerung der Kulisse durch Kernwaffen ----------
+  // Verbrannte Erde (Farben des Gelaendes), Baeume versengt / umgeknickt, Flugplatzbauten als Truemmer
+  function scorch(pos, R) {
+    scorched = true;
+    const N = Te.N, half = Te.SIZE / 2, col = terrainGeo.attributes.color, a = col.array, black = col3(0x17130f), brown = col3(0x4d3f2a);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const d = Math.hypot(i * Te.CELL - half - pos.x, j * Te.CELL - half - pos.z);
+      if (d > R) continue;
+      const k = (j * N + i) * 3, t = d / R, burn = t < 0.55 ? 0.92 : 0.92 * (1 - (t - 0.55) / 0.45);
+      const tgt = t < 0.55 ? black : brown;
+      for (let c = 0; c < 3; c++) a[k + c] += (tgt[c] - a[k + c]) * burn;
+    }
+    col.needsUpdate = true;
+    if (trees) {
+      trees.list.forEach((t, i) => {
+        const d = Math.hypot(t.x - pos.x, t.z - pos.z);
+        if (d < R * 0.75) setTree(i, 2, pos.x, pos.z); else if (d < R && (t.state || 0) < 1) setTree(i, 1, pos.x, pos.z);
+      });
+      trees.hurt = true; treesDirty();
+    }
+    for (const s of statics) if (!s.flat && !s.ruined && Math.hypot(s.x - pos.x, s.z - pos.z) < R * 0.9) { s.ruined = true; ruin(s.obj); }
+  }
+  const col3 = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
+  // Gebaeude zur Ruine: verkohlt, eingesackt, schief
+  function ruin(g) {
+    g.userData.orig = g.userData.orig || { sy: g.scale.y, rz: g.rotation.z, mats: [] };
+    g.traverse((o) => { if (o.material) { g.userData.orig.mats.push([o, o.material]); o.material = lambert(0x1e1b18); } });
+    g.scale.y *= 0.3; g.rotation.z += 0.06;
+  }
+  // Krater ins Gelaendebild uebernehmen: Hoehen aus dem Raster, Schuessel dunkel, Kulisse darin entfernen
+  function showCrater(c) {
+    const N = Te.N, half = Te.SIZE / 2, pos = terrainGeo.attributes.position, col = terrainGeo.attributes.color, reach = c.r * 1.5;
+    const pit = col3(0x2b231b), rim = col3(0x5a4a36);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const x = i * Te.CELL - half, z = j * Te.CELL - half, q = Math.hypot(x - c.x, z - c.z) / c.r;
+      if (q > 1.5) continue;
+      const k = j * N + i; pos.setY(k, Te.heights[k]);
+      const tgt = q < 1 ? pit : rim, f = q < 1 ? 0.85 : 0.7 * (1 - (q - 1) / 0.5);
+      for (let cc = 0; cc < 3; cc++) col.array[k * 3 + cc] += (tgt[cc] - col.array[k * 3 + cc]) * f;
+    }
+    pos.needsUpdate = col.needsUpdate = true; terrainGeo.computeVertexNormals();
+    // Strassen in Reichweite neu ans Gelaende legen
+    for (const s of strips) if (s.points.some((p) => Math.hypot(p.x - c.x, p.z - c.z) < reach + 800)) { scene.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh = strip(s.points, s.width, s.y0, s.mat, true); }
+    for (const s of statics) if (Math.hypot(s.x - c.x, s.z - c.z) < c.r * 1.25 + (s.r || 0) * 0.5) s.obj.visible = false;
+    if (trees) { trees.list.forEach((t, i) => { const q = Math.hypot(t.x - c.x, t.z - c.z) / c.r; if (q < 1.25) setTree(i, 3); else if (q < 1.6 && t.state) setTree(i, t.state, c.x, c.z); }); trees.hurt = true; treesDirty(); }
+  }
+  // Neue Welt: Gelaende, Strassen, Baeume und Bauten wieder heil
+  function healScenery() {
+    if (!terrainGeo || (!scorched && !craterViews)) return;
+    const pos = terrainGeo.attributes.position, col = terrainGeo.attributes.color;
+    for (let k = 0; k < Te.N * Te.N; k++) pos.setY(k, Te.heights[k]);
+    col.array.set(baseColors); pos.needsUpdate = col.needsUpdate = true; terrainGeo.computeVertexNormals();
+    if (craterViews) for (const s of strips) { scene.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh = strip(s.points, s.width, s.y0, s.mat, true); }
+    for (const s of statics) {
+      s.obj.visible = true;
+      if (s.ruined) { const o = s.obj.userData.orig; for (const [m, mat] of o.mats) m.material = mat; s.obj.scale.y = o.sy; s.obj.rotation.z = o.rz; o.mats = []; s.ruined = false; }
+    }
+    if (trees && trees.hurt) { trees.list.forEach((t, i) => { if (t.state) setTree(i, 0); }); trees.hurt = false; treesDirty(); }
+    scorched = false; craterViews = 0;
+  }
+
   // Kernexplosion: Feuerball, Druckwelle am Boden, Pilzwolke, verbrannte Flaeche
   function nukeFx(pos, R) {
     const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: 0xfff6d0, transparent: true, fog: false }));
@@ -395,8 +502,8 @@
     const scar = new THREE.Mesh(new THREE.CircleGeometry(R * 0.55, 40), new THREE.MeshBasicMaterial({ color: 0x15120f, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
     scar.rotation.x = -Math.PI / 2;
     const n = { pos, R, t: 0, ball, ring, stem, cap, skirt, scar };
-    for (const m of [ball, ring, stem, cap, skirt, scar]) { m.position.set(pos.x, pos.y + (m === scar ? 6 : m === ring ? 8 : 0), pos.z); scene.add(m); }
-    nukes.push(n); scars.push(scar);
+    for (const m of [ball, ring, stem, cap, skirt]) { m.position.set(pos.x, pos.y + (m === ring ? 8 : 0), pos.z); scene.add(m); }
+    nukes.push(n); scorch(pos, R);
     TF.Render.nukeFlash = performance.now(); // (R ist hier der Radius)
   }
   function stepNukes(dt) {
@@ -416,7 +523,6 @@
       n.skirt.scale.setScalar(R * 0.34 * (0.4 + 0.6 * up)); n.skirt.position.y = top - R * 0.1 * up;
       const fade = Math.max(0, Math.min(1, t / 3) * (1 - Math.max(0, t - 70) / 40));
       n.stem.material.opacity = fade * 0.92; n.stem.material.emissive.setHSL(0.06, 0.8, Math.max(0, 0.25 - t * 0.012));
-      n.scar.material.opacity = Math.min(0.72, t / 4);
       if (t > 110) for (const m of [n.ball, n.ring, n.stem, n.cap, n.skirt]) scene.remove(m);
     }
     nukes = nukes.filter((n) => n.t <= 110);
@@ -458,6 +564,7 @@
     for (const k in wrecks) scene.remove(wrecks[k]);
     for (const n of nukes) for (const m of [n.ball, n.ring, n.stem, n.cap, n.skirt]) scene.remove(m);
     for (const s of scars) scene.remove(s);
+    healScenery();
     targetViews = {}; planes = {}; wrecks = {}; orbit = 0; emitters = []; nukes = []; scars = []; camPos = null;
   };
 
@@ -487,6 +594,7 @@
   const W_AIR = (t) => TF.World.TYPES[t.type].air;
   const q3 = new THREE.Quaternion(), v3 = new THREE.Vector3(), look = new THREE.Vector3();
   R.frame = function (world, localId, dt, camMode) {
+    while (world.craters && craterViews < world.craters.length) showCrater(world.craters[craterViews++]);
     // Ziele
     for (const t of world.targets) {
       let v = targetViews[t.id];
@@ -495,10 +603,13 @@
       if ((t.type === 'radar' || t.type === 'flak') && t.alive) { const d = v.g.getObjectByName('dish'); if (d) d.rotation.y = world.time * (t.type === 'flak' ? 4 : 1.5); }
       if (t.type === 'heli') { const r = v.g.getObjectByName('rotor'); if (r && t.alive) r.rotation.y = world.time * 25; if (t.alive) v.g.rotation.z = 0.12; }
       if (t.type === 'jet' && t.alive) v.g.rotation.z = 0.35;
-      if (v.alive && !t.alive) { // Wrack: zusammengesackt und verkohlt
-        v.alive = false; if (W_AIR(t)) v.g.rotation.z = 0.7; else { v.g.scale.set(1.05, 0.35, 1.05); v.g.rotation.z = 0.08; }
-        v.g.traverse((o) => { if (o.material) o.material = lambert(0x1c1a18); });
+      if (v.alive && !t.alive) { // Wrack: Fahrzeuge verkohlt und schief, Gebaeude als Truemmerhaufen
+        v.alive = false;
+        if (W_AIR(t)) { v.g.rotation.z = 0.7; v.g.traverse((o) => { if (o.material) o.material = lambert(0x1c1a18); }); }
+        else if (['panzer', 'lkw', 'flak'].includes(t.type)) { v.g.rotation.z = 0.12; v.g.rotation.x = -0.06; v.g.traverse((o) => { if (o.material) o.material = lambert(0x1c1a18); }); const tur = v.g.getObjectByName('dish'); if (tur) tur.rotation.z = 0.5; }
+        else { scene.remove(v.g); v.g = rubbleModel(t.type, t.id); scene.add(v.g); v.g.position.set(t.x, t.y, t.z); v.g.rotation.y = t.heading; }
       }
+      if (!t.alive && !W_AIR(t)) v.g.visible = !Te.inCrater(t.x, t.z, 0.9);
     }
     // Flugzeuge
     for (const id in world.players) {

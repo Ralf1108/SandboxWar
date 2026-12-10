@@ -113,3 +113,82 @@ summary { cursor: pointer; font-size: 13px; margin-top: 10px; color: #b9c7d2; }
 
 /* Knopfleiste nur im Flug, nicht ueber Start-, Pausen- und Endbildschirm */
 body:has(#screen:not([hidden])) #touch.desk #smallBtns { display: none; }
+
+/* ---------- Startmenue ---------- */
+.panel.menu { width: min(520px, 100%); }
+.panel.menu .go { width: 100%; margin-top: 14px; }
+.panel.menu .modeinfo { display: block; margin-top: 6px; font-size: 13px; opacity: .85; }
+.diff.two { display: grid; }
+
+/* ---------- Bewaffnung auf einer Seite ---------- */
+.panel.loadout { width: min(1100px, 100%); padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; }
+.loadout .head { display: flex; align-items: center; gap: 12px; }
+.loadout .head h1 { margin: 0; font-size: 22px; }
+.loadout .head .tag { font-size: 13px; opacity: .75; flex: 1; }
+.loadout .head button { min-height: 34px; padding: 4px 12px; }
+.loadout .brief { margin: 0; font-size: 12.5px; opacity: .85; }
+.loadout .result { border-radius: 6px; padding: 6px 10px; font-size: 13px; }
+.loadout .result.good { background: rgba(60, 138, 78, .35); border: 1px solid #62b877; }
+.loadout .result.bad { background: rgba(160, 60, 50, .35); border: 1px solid #e2574c; }
+.loadout .cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px; }
+.loadout .left, .loadout .right { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.loadout h2 { margin: 0; font-size: 14px; }
+.loadout .hangar { margin: 0; }
+.loadout .hangar .art { max-height: 21vh; }
+.loadout .stations { margin: 0; gap: 4px; }
+.loadout .stations .st { padding: 3px 2px; min-height: 0; font-size: 11px; }
+.loadout .stations .st b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.loadout .stations .st .art { max-height: 30px; }
+.loadout .st.gun { min-height: 0; padding: 2px 10px; }
+.loadout .st.gun .art { width: min(190px, 45%); }
+.loadout .fuel { align-items: center; flex-wrap: nowrap; }
+.loadout .fuel > span { font-size: 13px; opacity: .8; margin-right: 4px; }
+.loadout .fuel .st { min-height: 32px; padding: 3px 4px; flex: 1 1 0; }
+.loadout .palette { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin: 0; }
+.loadout .palette .st { padding: 3px 3px 4px; min-height: 0; }
+.loadout .palette .st .art { max-height: 38px; }
+.loadout .palette .st small { font-size: 10px; margin: 0; }
+.loadout .info { margin: 0; font-size: 12px; opacity: .8; min-height: 2.4em; }
+.loadout .foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: flex-end; }
+.loadout .foot .sum { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; margin-right: auto; align-items: center; }
+.loadout .foot .sum.bad span:nth-child(3) b { color: #ff7a6e; }
+.loadout .foot .sum button { min-height: 30px; padding: 2px 10px; }
+.loadout .foot .go { margin: 0; min-width: 180px; }
+
+/* Handy hochkant: untereinander, Palette 4 Spalten */
+@media (max-width: 700px) {
+  .loadout .cols { grid-template-columns: 1fr; }
+  .loadout .palette { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .loadout .stations { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .loadout .stations .st small { display: none; }
+  .loadout .stations .st b { font-size: 9px; }
+  .loadout .palette .st small { display: none; }
+  .loadout .brief { display: none; }
+  .loadout .foot .go { flex: 1; }
+}
+/* Handy quer: ohne Frontansicht und Auftrag, alles kompakt */
+@media (max-height: 430px) {
+  .panel.loadout { padding: 6px 10px; gap: 4px; }
+  .loadout .brief, .loadout .hangar, .loadout .info { display: none; }
+  .loadout .head h1 { font-size: 17px; }
+  .loadout .palette { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .loadout .palette .st .art { max-height: 24px; }
+  .loadout .palette .st small { display: none; }
+  .loadout .stations .st .art { max-height: 22px; }
+  .loadout .stations .st small { display: none; }
+  .loadout .st.gun .art { width: 110px; }
+  .panel.menu h2 { margin: 6px 0 4px; }
+  .panel.menu .brief { display: none; }
+}
+
+/* ---------- Steuerungshinweis im Flug (zu Beginn eingeblendet, H schaltet) ---------- */
+#hint { position: fixed; left: 50%; top: 62px; transform: translateX(-50%); width: min(620px, 92vw); pointer-events: none;
+  background: rgba(14, 22, 30, .72); color: #e6e9e4; border: 1px solid rgba(255,255,255,.25); border-radius: 8px; padding: 8px 12px; z-index: 5; }
+#hint[hidden] { display: none; }
+#hint .t { color: #ffcf5a; font-size: 14px; }
+#hint .x { float: right; font-size: 11px; opacity: .7; }
+#hint .keys { margin: 4px 0 0; font-size: 12.5px; line-height: 1.6; }
+@media (max-height: 430px) { #hint { top: 46px; width: min(520px, 70vw); } #hint .keys { font-size: 11px; line-height: 1.4; } }
+
+/* Flugbedienung nur im Flug, nicht hinter Menue und Bewaffnung */
+body:has(#screen:not([hidden])) #touch { display: none; }

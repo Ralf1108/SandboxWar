@@ -139,7 +139,17 @@ require('../js/world.js');
       ok(W.allowed(0).join() === 'none,aam' && W.allowed(7).join() === 'none,aam' && W.allowed(1).length === 7, 'Fluegelspitzen nehmen nur Sidewinder'); }
     const { w: w2, p: p2 } = fresh(); airborne(p2, 5000, 900, 5000, 130, 0); p2.q; p2.ac.q = M.fromEuler(Math.PI, 0, 0); p2.weapon = 'agm';
     W.step(w2, { a: Object.assign({}, idle, { release: true }) }, DT);
-    ok(W.count(p2, 'agm') === 1 && w2.events.some((e) => e.type === 'nolock'), 'ohne Erfassung bleibt die Lenkwaffe am Flugzeug');
+    ok(W.count(p2, 'agm') === 0 && w2.shots.some((s) => s.kind === 'missile' && s.target === null), 'ohne Erfassung startet die Lenkwaffe trotzdem und sucht selbst');
+    { // Sidewinder ausserhalb der Erfassungsreichweite abgefeuert: Suchkopf schaltet im Flug auf und verfolgt
+      const w4 = W.create({ seed: 7, difficulty: 'aus' }), p4 = W.addPlayer(w4, 'a'), j = w4.targets.find((t) => t.type === 'jet');
+      for (let i = 0; i < 60; i++) W.step(w4, {}, DT);
+      const dx = j.x - 0, dz = j.z - 0, L = Math.hypot(dx, dz);
+      airborne(p4, j.x - dx / L * 9500, j.y, j.z - dz / L * 9500, 150, 0); p4.ac.q = M.fromEuler(Math.atan2(-dx, -dz), 0, 0); p4.ac.vel = M.mul(M.rot(p4.ac.q, { x: 0, y: 0, z: -1 }), 150);
+      p4.weapon = 'aam'; const noLock = !W.findLock(w4, p4, 'aam');
+      let locked = false;
+      for (let i = 0; i < 60 * 25 && !w4.targets.some((q) => W.TYPES[q.type].air && !q.alive); i++) { W.step(w4, { a: Object.assign({}, idle, { release: i === 0 }) }, DT); if (w4.events.some((e) => e.type === 'seekerlock')) locked = true; w4.events.length = 0; }
+      ok(noLock && locked && w4.targets.some((q) => W.TYPES[q.type].air && !q.alive), 'Sidewinder ohne Erfassung: Suchkopf schaltet im Flug selbst auf ein Luftziel, verfolgt und trifft es');
+    }
   }
   { // Streubombe zerlegt sich und trifft die geparkten Lastwagen
     const w = W.create({ seed: 7, difficulty: 'aus' }); const p = W.addPlayer(w, 'a', { stations: ['none', 'cluster', 'none', 'none', 'none', 'none', 'cluster', 'none'], gunFull: false });
@@ -211,6 +221,12 @@ require('../js/world.js');
     ok(!a.t.alive && a.w.targets.filter((q) => q.type === 'halle' && !q.alive).length === 3 && a.p.hp === 100, 'Atombombe zerstoert das Depot, Flugzeug bleibt heil');
     ok(a.w.mission.civil === 0, 'Atombombe aufs Depot: keine zivilen Gebaeude getroffen');
     const f = drop('fbomb', 120);
+    { const c = f.w.craters[0], h0 = Te.base[0] !== undefined;
+      const mid = Te.heightAt(c.x, c.z), rim = Te.heightAt(c.x + c.r * 1.02, c.z);
+      ok(c && c.r === 700 && mid < rim - 80 && f.w.targets.filter((q) => q.type === 'halle').every((q) => Math.abs(q.y - Te.heightAt(q.x, q.z)) < 0.01), `Fusionsbombe reisst einen Krater (Mitte ${mid.toFixed(0)} m, Wall ${rim.toFixed(0)} m), Ziele sinken mit ein`);
+      const snap = W.snapshot(f.w); W.create({ seed: 7 });
+      ok(Math.abs(Te.heightAt(c.x, c.z) - mid) > 80, 'neue Welt: Krater ist wieder weg');
+      W.restore(snap); ok(Math.abs(Te.heightAt(c.x, c.z) - mid) < 0.01, 'Snapshot stellt den Krater wieder her'); }
     ok(f.boom && f.w.mission.civil > 40 && f.w.mission.left === 0, `Fusionsbombe zerstoert alle Hauptziele und ${f.w.mission.civil} zivile Gebaeude`);
     ok(f.p.hp === 100, `aus 1500 m Hoehe entkommt das Flugzeug (Abstand ${(f.dist / 1000).toFixed(1)} km)`);
     { // Abwurfrechnung stimmt mit dem tatsaechlichen Ausgang ueberein

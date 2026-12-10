@@ -9,6 +9,7 @@
   let world = null, loadout = JSON.parse(JSON.stringify(W.DEFAULT_LOADOUT));
   // Konto und Geldoption bleiben im Browser gespeichert
   const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* privates Fenster */ } } };
+  loadout.difficulty = W.DIFFICULTY[store.get('tiefflug.diff', 'mittel')] ? store.get('tiefflug.diff', 'mittel') : 'mittel';
   let account = +store.get('tiefflug.money', W.MONEY.start), mode = store.get('tiefflug.mode', 'karriere'), economy = false, savedMoney = null;
   if (!W.MODES[mode]) mode = 'karriere';
   economy = !!W.MODES[mode].money;
@@ -35,58 +36,80 @@
       '<b>H</b> oder <b>F1</b> diese Hilfe · <b>P</b> / <b>Esc</b> Pause · <b>R</b> Neustart<br>' +
       'Zum Start: W halten bis 100 % Schub, bei etwa 230 km/h Pfeil runter.');
 
-  // ---------- Bewaffnungsbildschirm ----------
-  function showLoadout() {
-    TF.Input.active = false;
-    let sel = 1; // gewaehlte Station
+  // ---------- Startmenue: Spielmodus, Schwierigkeit, Ton (spaeter ueber "Einstellungen" erreichbar) ----------
+  function showMenu() {
+    TF.Input.active = false; world = null;
     const render = () => {
-      const mass = W.loadoutMass(loadout), cost = W.loadoutCost(loadout), rest = account - cost, G = W.MONEY, price = (n) => (economy ? ' · ' + W.fmt(n) : '');
-      screen.innerHTML = `<div class="panel">
+      screen.innerHTML = `<div class="panel menu">
         <h1>Tiefflug</h1>
-        <p class="brief"><b>Auftrag:</b> Eine Kolonne aus Panzern und Lastwagen rollt auf das Depot im Norden der Insel zu.
-        Zerstöre alle Panzer, die drei Depothallen und die zwei Treibstofftanks. Kehre danach zum Flugplatz zurück und lande.
-        Hubschrauber, zwei Jagdflugzeuge, Panzer und radargeführte Flakpanzer schießen zurück. Treibstoff und Zustand sind begrenzt:
-        Auf dem gelb markierten Vorfeld vor den Hallen wird repariert, getankt und aufmunitioniert, sobald das Flugzeug dort steht.
-        Die Stadt im Westen und der Hafenort im Osten sind zivil und keine Ziele.</p>
+        <p class="brief">Erdkampf über einer Insel: vom Flugplatz starten, Kolonne und Depot zerstören, zurückkehren und landen.</p>
         <h2>Spielmodus</h2>
-        <div class="bank ${economy && rest < 0 ? 'bad' : ''}">
-          <div class="diff">${Object.keys(W.MODES).map((k) => `<button data-e="${k}" class="st ${mode === k ? 'sel' : ''}">${W.MODES[k].name}</button>`).join('')}</div>
-          <small class="modeinfo">${W.MODES[mode].info}</small>
-          ${economy ? `<div class="sum"><span>Konto <b>${W.fmt(account)}</b></span><span>Einkauf <b>${W.fmt(-cost)}</b></span><span>Rest <b>${W.fmt(rest)}</b></span></div>
-          <small>Waffen, Munition, Treibstoff und Wartung kosten Geld. Zerstörte militärische Ziele bringen Prämien (Lastwagen ${W.fmt(G.reward.lkw)} bis Jagdflugzeug ${W.fmt(G.reward.jet)}), der erfüllte Auftrag ${W.fmt(G.won)}. Jedes zerstörte zivile Gebäude kostet ${W.fmt(G.civil)}. Gekauftes wird nicht erstattet.
-          ${account < 12000 ? '<button id="reset" class="st">Neues Konto (' + W.fmt(G.start) + ')</button>' : ''}</small>` : ''}
-        </div>
-        <h2>Bewaffnung <small>– Station wählen, dann unten die Waffe dafür aussuchen</small></h2>
-        <div class="hangar">${TF.Art.plane(loadout.stations, sel)}</div>
-        <div class="stations">${loadout.stations.map((s, i) => `<button data-i="${i}" class="st ${s} ${i === sel ? 'active' : ''}">${TF.Art.store(s)}<small>${W.TIPS.includes(i) ? 'Flügelspitze' : 'Station ' + i}</small>${W.STORES[s].name}</button>`).join('')}</div>
-        <h2>${W.TIPS.includes(sel) ? 'Flügelspitze ' + (sel ? 'rechts' : 'links') : 'Station ' + sel} bestücken mit</h2>
-        <div class="palette">${W.allowed(sel).map((t) => { const S = W.STORES[t]; return `<button data-t="${t}" class="st ${t} ${loadout.stations[sel] === t ? 'sel' : ''}">${TF.Art.store(t)}<b>${S.name}</b><small>${S.info}${t === 'none' ? '' : ' · ' + (S.rack + S.unit * S.n) + ' kg'}${t === 'none' ? '' : price(G.stores[t])}</small></button>`; }).join('')}</div>
-        <button id="gun" class="st gun">${TF.Art.gun(loadout.gunFull)}<span>${loadout.gunFull ? 'Kanone: volle Munition (' + W.GUN.full + ')' : 'Kanone: halbe Munition (' + W.GUN.full / 2 + ')'}${price((loadout.gunFull ? 1 : 0.5) * W.GUN.full * G.round)}</span></button>
-        <h2>Treibstoff</h2>
-        <div class="diff">${[0.5, 0.75, 1].map((f) => `<button data-f="${f}" class="st ${loadout.fuel === f ? 'sel' : ''}">${f * 100} % · ${(TF.Flight.P.fuelMax * f).toFixed(0)} kg${price(TF.Flight.P.fuelMax * f * G.fuel)}</button>`).join('')}</div>
+        <div class="diff">${Object.keys(W.MODES).map((k) => `<button data-e="${k}" class="st ${mode === k ? 'sel' : ''}">${W.MODES[k].name}</button>`).join('')}</div>
+        <small class="modeinfo">${W.MODES[mode].info}</small>
         <h2>Schwierigkeit</h2>
         <div class="diff">${['leicht', 'mittel', 'schwer', 'aus'].map((d) => `<button data-d="${d}" class="st ${loadout.difficulty === d ? 'sel' : ''}">${W.DIFFICULTY[d].name}</button>`).join('')}</div>
-        <p class="mass">Zuladung mit Treibstoff ${mass.toFixed(0)} kg · Startmasse ${(TF.Flight.P.emptyMass + mass).toFixed(0)} kg</p>
-        <button id="snd" class="st snd">${TF.Sound.on ? 'Ton: an' : 'Ton: aus'}</button>
-        <button id="go" class="go" ${economy && rest < 0 ? 'disabled' : ''}>${economy && rest < 0 ? 'Zu teuer – es fehlen ' + W.fmt(-rest) : 'Start'}</button>
-        <details ${TF.Input.touch ? '' : 'open'}><summary>Steuerung</summary>
-        <p class="keys">${controlsHtml()}</p></details>
+        <h2>Ton</h2>
+        <div class="diff two"><button data-s="1" class="st ${TF.Sound.on ? 'sel' : ''}">An</button><button data-s="0" class="st ${TF.Sound.on ? '' : 'sel'}">Aus</button></div>
+        <button id="go" class="go">Weiter zur Bewaffnung</button>
       </div>`;
-      screen.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => {
-        sel = +b.dataset.i; render();
-      }));
-      screen.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => { loadout.difficulty = b.dataset.d; render(); }));
+      screen.querySelectorAll('[data-e]').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.e; economy = !!W.MODES[mode].money; store.set('tiefflug.mode', mode); render(); }));
+      screen.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => { loadout.difficulty = b.dataset.d; store.set('tiefflug.diff', loadout.difficulty); render(); }));
+      screen.querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => { TF.Sound.start(); TF.Sound.set(b.dataset.s === '1'); TF.Sound.play('click'); render(); }));
+      screen.querySelector('#go').addEventListener('click', () => { TF.Sound.start(); showLoadout(); });
+    };
+    screen.hidden = false; render();
+  }
+
+  // ---------- Bewaffnungsbildschirm: alles auf einer Seite. result = Ergebnis des letzten Einsatzes ----------
+  function showLoadout(result) {
+    TF.Input.active = false; world = null; toggleHint(false);
+    let sel = 1; // gewaehlte Station
+    const render = () => {
+      const mass = W.loadoutMass(loadout), cost = W.loadoutCost(loadout), rest = account - cost, G = W.MONEY, price = (n) => (economy ? W.fmt(n) : '');
+      const S0 = W.STORES;
+      screen.innerHTML = `<div class="panel loadout">
+        <div class="head"><h1>Bewaffnung</h1><span class="tag">${W.MODES[mode].name} · ${W.DIFFICULTY[loadout.difficulty].name}</span><button id="menu" class="st">Einstellungen</button></div>
+        ${result ? `<div class="result ${result.good ? 'good' : 'bad'}"><b>${result.title}</b> ${result.text}</div>` : ''}
+        <p class="brief"><b>Auftrag:</b> Panzer der Kolonne, drei Depothallen und zwei Tanks im Norden zerstören, dann landen. Stadt (West) und Hafenort (Ost) sind zivil. Wartung auf dem gelben Vorfeld.</p>
+        <div class="cols">
+          <div class="left">
+            <div class="hangar">${TF.Art.plane(loadout.stations, sel)}</div>
+            <div class="stations">${loadout.stations.map((st, i) => `<button data-i="${i}" class="st ${st} ${i === sel ? 'active' : ''}">${TF.Art.store(st)}<small>${W.TIPS.includes(i) ? 'Spitze' : 'Station ' + i}</small><b>${S0[st].short || 'leer'}</b></button>`).join('')}</div>
+            <button id="gun" class="st gun">${TF.Art.gun(loadout.gunFull)}<span>Kanone: ${loadout.gunFull ? 'volle Munition (' + W.GUN.full + ')' : 'halbe Munition (' + W.GUN.full / 2 + ')'} ${price((loadout.gunFull ? 1 : 0.5) * W.GUN.full * G.round)}</span></button>
+            <div class="diff fuel"><span>Treibstoff</span>${[0.5, 0.75, 1].map((f) => `<button data-f="${f}" class="st ${loadout.fuel === f ? 'sel' : ''}">${f * 100} %${economy ? '<small>' + price(TF.Flight.P.fuelMax * f * G.fuel) + '</small>' : ''}</button>`).join('')}</div>
+          </div>
+          <div class="right">
+            <h2>${W.TIPS.includes(sel) ? 'Flügelspitze ' + (sel ? 'rechts' : 'links') : 'Station ' + sel} bestücken</h2>
+            <div class="palette">${W.allowed(sel).map((t) => { const S = S0[t]; return `<button data-t="${t}" title="${S.info}" class="st ${t} ${loadout.stations[sel] === t ? 'sel' : ''}">${TF.Art.store(t)}<b>${t === 'none' ? 'leer' : S.short}</b><small>${t === 'none' ? '–' : (S.rack + S.unit * S.n) + ' kg' + (economy ? ' · ' + price(G.stores[t]) : '')}</small></button>`; }).join('')}</div>
+            <p class="info">${S0[loadout.stations[sel]].info}</p>
+          </div>
+        </div>
+        <div class="foot">
+          ${economy ? `<div class="sum ${rest < 0 ? 'bad' : ''}"><span>Konto <b>${W.fmt(account)}</b></span><span>Einkauf <b>${W.fmt(-cost)}</b></span><span>Rest <b>${W.fmt(rest)}</b></span>${account < 12000 ? '<button id="reset" class="st">Neues Konto</button>' : ''}</div>` : ''}
+          <span class="mass">Startmasse ${(TF.Flight.P.emptyMass + mass).toFixed(0)} kg</span>
+          <button id="go" class="go" ${economy && rest < 0 ? 'disabled' : ''}>${economy && rest < 0 ? 'Zu teuer – es fehlen ' + W.fmt(-rest) : 'Start'}</button>
+        </div>
+      </div>`;
+      screen.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => { sel = +b.dataset.i; render(); }));
       screen.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => { loadout.stations[sel] = b.dataset.t; render(); }));
       screen.querySelector('#gun').addEventListener('click', () => { loadout.gunFull = !loadout.gunFull; render(); });
       screen.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { loadout.fuel = +b.dataset.f; render(); }));
-      screen.querySelectorAll('[data-e]').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.e; economy = !!W.MODES[mode].money; store.set('tiefflug.mode', mode); render(); }));
       const rs = screen.querySelector('#reset'); if (rs) rs.addEventListener('click', () => { account = G.start; store.set('tiefflug.money', account); render(); });
-      screen.querySelector('#snd').addEventListener('click', () => { TF.Sound.start(); TF.Sound.toggle(); TF.Sound.play('click'); render(); });
+      screen.querySelector('#menu').addEventListener('click', showMenu);
       screen.querySelector('#go').addEventListener('click', startGame);
     };
     screen.hidden = false; render();
   }
 
+  const hint = document.createElement('div'); hint.id = 'hint'; hint.hidden = true; document.body.appendChild(hint);
+  let hintTimer = 0;
+  function toggleHint(show, secs) {
+    show = show === undefined ? hint.hidden : show;
+    clearTimeout(hintTimer);
+    hint.innerHTML = '<b class="t">Steuerung</b><span class="x">H blendet aus</span><p class="keys help">' + controlsHtml() + '</p>';
+    hint.hidden = !show;
+    if (show && secs) hintTimer = setTimeout(() => { hint.hidden = true; }, secs * 1000);
+  }
   function startGame() {
     world = W.create({ seed: 7, difficulty: loadout.difficulty });
     TF.Sound.start(); TF.Sound.play('click');
@@ -96,21 +119,21 @@
     screen.hidden = true; screen.innerHTML = '';
     paused = false; endShown = false; crashAt = 0; acc = 0;
     TF.Hud.say('Schub geben und nach Norden starten', 6);
+    toggleHint(true, 12); // Steuerung zu Beginn jedes Flugs kurz einblenden
   }
 
-  function showEnd(title, textLine) {
+  function showEnd(title, textLine, good) {
     endShown = true; TF.Input.active = false;
     const p = world.players[ME];
-    screen.innerHTML = `<div class="panel small"><h1>${title}</h1><p>${textLine}</p><p>Zerstörte militärische Ziele: ${p.kills}<br>Zerstörte zivile Gebäude: ${world.mission.civil}</p>
-      ${p.money === null ? '' : `<p>Ausgaben: ${W.fmt(-p.spent)}<br>Prämien: +${W.fmt(p.earned)}<br>Abzüge: ${W.fmt(-p.fines)}<br><b>Konto: ${W.fmt(p.money)}</b></p>`}
-      <button id="again" class="go">Neuer Einsatz</button></div>`;
-    screen.hidden = false;
-    screen.querySelector('#again').addEventListener('click', showLoadout);
+    let txt = textLine + ' Zerstört: ' + p.kills + ' militärische Ziele' + (world.mission.civil ? ', ' + world.mission.civil + ' zivile Gebäude' : '') + '.';
+    if (p.money !== null) txt += ' Prämien +' + W.fmt(p.earned) + (p.fines ? ', Abzüge ' + W.fmt(-p.fines) : '') + ', Konto ' + W.fmt(p.money) + '.';
+    showLoadout({ title, text: txt, good });
   }
   function togglePause() {
     if (!world || endShown) return;
     paused = !paused;
     if (paused) {
+      toggleHint(false);
       screen.innerHTML = '<div class="panel small wide"><h1>Pause</h1><h2>Steuerung</h2><p class="keys help">' + controlsHtml() + '</p><button id="cont" class="go">Weiter</button> <button id="quit" class="st">Abbrechen</button></div>';
       screen.hidden = false;
       screen.querySelector('#cont').addEventListener('click', togglePause);
@@ -146,10 +169,11 @@
     requestAnimationFrame(frame);
     const dt = Math.min((now - last) / 1000 || 0, 0.1); last = now;
     for (const c of TF.Input.takeCommands()) {
-      if (c === 'pause' || c === 'help') togglePause();
+      if (c === 'pause') togglePause();
       else if (c === 'sound') TF.Hud.say(TF.Sound.toggle() ? 'Ton an' : 'Ton aus', 1.5);
       else if (world && !paused && ['gear', 'flaps', 'weapon'].includes(c)) { TF.Sound.play(c); W.command(world, ME, c); }
       else if (c === 'restart') { if (world) showLoadout(); }
+      else if (c === 'help' && world && !paused) { toggleHint(); continue; }
       else if (c === 'camera') camMode = camMode === 'chase' ? 'cockpit' : 'chase';
       else if (world && !paused) W.command(world, ME, c);
     }
@@ -177,10 +201,10 @@
       TF.Sound.update(p, inp, guided && !!W.findLock(world, p, p.weapon), paused || endShown);
       if (p.service && !p.serviceDone && !paused) TF.Sound.play('service'); }
     if (p.money !== null && !params.get('debug') && Math.round(p.money) !== savedMoney) { savedMoney = account = Math.round(p.money); store.set('tiefflug.money', account); } // Konto laufend sichern
-    if (!endShown && p.ac.crashed && world.time - crashAt > 2.2) showEnd('Abgestürzt', p.ac.crashed + '.');
+    if (!endShown && p.ac.crashed && world.time - crashAt > 2.2) showEnd('Abgestürzt:', p.ac.crashed + '.', false);
     if (!endShown && world.mission.state === 'won') {
-      if (world.mission.civil) showEnd('Auftrag erfüllt – mit zivilen Schäden', 'Alle Hauptziele zerstört und gelandet, aber zivile Gebäude wurden getroffen.');
-      else showEnd('Einsatz erfolgreich', 'Alle Hauptziele zerstört und sicher gelandet.');
+      if (world.mission.civil) showEnd('Auftrag erfüllt – mit zivilen Schäden.', 'Alle Hauptziele zerstört und gelandet.', true);
+      else showEnd('Einsatz erfolgreich!', 'Alle Hauptziele zerstört und sicher gelandet.', true);
     }
   }
   // Hinter dem Bewaffnungsbildschirm: das Flugzeug steht auf der Bahn
@@ -209,14 +233,14 @@
     if (dbg === 'crash') { ac.pos = { x: 600, y: TF.Terrain.heightAt(600, -400) + 60, z: -400 }; ac.q = M.fromEuler(0.4, -0.5, 0.3); ac.vel = M.mul(M.rot(ac.q, { x: 0, y: 0, z: -1 }), 120); ac.onGround = false; ac.gear = false;
       run(2, {}); for (let i = 0; i < (+params.get('t') || 4) * 30; i++) TF.Render.frame(world, ME, 1 / 30, camMode); }
     if (dbg === 'town') { const s = TF.Terrain.SITES[2]; ac.pos = { x: s.x - 150, y: s.elev + 170, z: s.z + 900 }; ac.q = M.fromEuler(0, -0.12, 0); ac.vel = { x: 0, y: -10, z: -110 }; ac.onGround = false; ac.gear = false; }
-    if (dbg === 'nuke') { const s = TF.Terrain.SITES[0]; p.stations[3] = params.get('w') || 'hbomb'; p.left[3] = 1; p.weapon = p.stations[3]; ac.pos = { x: s.x + 600, y: s.elev + 900, z: s.z + 5200 }; ac.q = M.fromEuler(0.1, 0, 0); ac.vel = { x: -13, y: 0, z: -130 }; ac.onGround = false; ac.gear = false;
-      world.shots.push({ id: 9999, kind: 'nuke', sub: p.weapon, owner: ME, life: 99, pos: { x: s.x, y: s.elev + 40, z: s.z }, vel: { x: 0, y: -30, z: 0 } }); run(2.5, {}); TF.Render.frame(world, ME, 0.016, camMode); for (let i = 0; i < (+params.get('t') || 14) * 30; i++) TF.Render.frame(world, ME, 1 / 30, camMode); TF.Render.nukeFlash = 0; }
+    if (dbg === 'nuke') { const s = TF.Terrain.SITES[0]; p.stations[3] = params.get('w') || 'hbomb'; p.left[3] = 1; p.weapon = p.stations[3]; ac.pos = { x: s.x + 600 + (+params.get('dx') || 0), y: s.elev + (+params.get('alt') || 900), z: s.z + 5200 + (+params.get('dz') || 0) }; ac.q = M.fromEuler(0.1, 0, 0); ac.vel = { x: -13, y: 0, z: -130 }; ac.onGround = false; ac.gear = false;
+      world.shots.push({ id: 9999, kind: 'nuke', sub: p.weapon, owner: ME, life: 99, pos: { x: s.x, y: s.elev + 40, z: s.z }, vel: { x: 0, y: -30, z: 0 } }); run(2.5, {}); TF.Render.frame(world, ME, 0.016, camMode); for (let i = 0; i < 30; i++) TF.Render.frame(world, ME, (+params.get('t') || 14) / 30, camMode); /* grosse Schritte: schont die CPU */ TF.Render.nukeFlash = 0; }
     if (dbg === 'service') { const A = TF.Terrain.AIRFIELD; ac.pos.x = A.x - 200; ac.pos.z = A.z + 200; p.hp = 35; p.fuel = 300; run(0.5, { throttle: 0, brake: true }); }
     if (dbg === 'flak') { const fl = world.targets.find((t) => t.type === 'flak'); ac.pos = { x: fl.x + 100, y: fl.y + 300, z: fl.z + 2300 }; ac.q = M.fromEuler(0, 0, 0); ac.vel = { x: 0, y: 0, z: -130 }; ac.onGround = false; ac.gear = false; run(+params.get('t') || 9, {}); }
     if (dbg === 'strafe') { for (const t of world.targets) if (t.s !== undefined) t.speed = 0; place(950, 230, 130); run(+params.get('t') || 1.1, { fire: true }); }
     if (dbg === 'bomb') { place(1500, 380, 130); ac.q = M.fromEuler(0, 0, 0); ac.vel = { x: 0, y: 0, z: -130 }; run(4.6, {}); run(0.9, { release: true }); run(+params.get('t') || 4.2, {}); }
     paused = dbg !== 'ground' && params.get('run') !== '1';
     window.TFDebug = { world };
-  } else showLoadout();
+  } else showMenu();
   requestAnimationFrame(frame);
 })();

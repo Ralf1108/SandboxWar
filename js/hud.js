@@ -74,6 +74,7 @@
           : need > 0 ? 'Noch ' + need + ' m steigen für sicheren Abwurf' : 'Zu nah am Einschlag – schneller fliegen';
         nukeLine = { msg, col: ac.onGround ? AMBER : ok2 ? GREEN : RED }; // wird ueber dem Zustandsbalken gezeichnet
       }
+      if (W.MISSILES[p.weapon] && W.count(p, p.weapon) > 0 && !ac.onGround && !W.findLock(world, p, p.weapon)) text('KEIN ZIEL – Suchkopf sucht nach dem Start selbst', w / 2, h * (small ? 0.66 : 0.7), AMBER, small ? 11 : 13, 'center');
       // Lenkwaffe: erfasstes Ziel einrahmen
       if (W.MISSILES[p.weapon] && W.count(p, p.weapon) > 0) {
         const lock = W.findLock(world, p, p.weapon);
@@ -184,7 +185,20 @@
     const types = W.ORDER.filter((t) => p.stations.includes(t) && (!touch || t === p.weapon || W.count(p, t) > 0)).filter((t) => !touch || t === p.weapon);
     const lines = types.map((t) => ({ s: (t === p.weapon ? '▶ ' : '') + W.STORES[t].short + ' ' + (p.infinite ? '∞' : W.count(p, t)), c: t === p.weapon ? AMBER : W.count(p, t) ? GREEN : 'rgba(125,255,154,.45)' }));
     lines.push({ s: 'Kanone ' + (p.infinite ? '∞' : p.gun), c: p.gun ? GREEN : RED });
-    lines.forEach((l, i) => text(l.s, wx, touch ? wy + i * lh : wy + 36 - (lines.length - 1 - i) * lh, l.c, ws, al));
+    // Bild der gewaehlten Waffe links neben der Liste (bei Touch links vor der Zeile)
+    const img = TF.Art && W.STORES[p.weapon] && p.weapon !== 'none' ? TF.Art.storeImage(p.weapon) : null, iw = small ? 56 : 92, ih = iw / 2;
+    let tx = wx;
+    if (img && img.complete && img.naturalWidth) {
+      g.font = `600 ${ws}px ui-monospace, Consolas, monospace`;
+      const widest = Math.max(...lines.map((l) => g.measureText(l.s).width));
+      const sel = types.indexOf(p.weapon), ly = touch ? wy : wy + 36 - (lines.length - 1 - Math.max(0, sel)) * lh;
+      const ix = touch ? wx : wx - widest - iw - 8, iy = ly - ws * 0.4 - ih / 2;
+      g.globalAlpha = W.count(p, p.weapon) || p.infinite ? 1 : 0.4;
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(ix - 3, iy - 2, iw + 6, ih + 4);
+      g.drawImage(img, ix, iy, iw, ih); g.globalAlpha = 1;
+      if (touch) tx = wx + iw + 8;
+    }
+    lines.forEach((l, i) => text(l.s, tx, touch ? wy + i * lh : wy + 36 - (lines.length - 1 - i) * lh, l.c, ws, al));
 
     // Karte oben links
     if (!map) buildMap();

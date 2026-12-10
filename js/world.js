@@ -35,9 +35,9 @@
   // Kernwaffen (zum Spass, Reichweiten auf die kleine Insel zugeschnitten). Fallen am Bremsschirm:
   // sink = Sinkgeschwindigkeit m/s, damit das Flugzeug wegkommt. self = Schaden am Flugzeug im Zentrum
   W.NUKES = {
-    abomb: { radius: 700,  damage: 4000, self: 260, sink: 32 },
-    hbomb: { radius: 2000, damage: 4000, self: 320, sink: 26 },
-    fbomb: { radius: 4800, damage: 4000, self: 400, sink: 22 },
+    abomb: { radius: 700,  damage: 4000, self: 260, sink: 32, crater: 150, depth: 35 },
+    hbomb: { radius: 2000, damage: 4000, self: 320, sink: 26, crater: 350, depth: 70 },
+    fbomb: { radius: 4800, damage: 4000, self: 400, sink: 22, crater: 700, depth: 120 },
   };
   W.ROCKET = { radius: 14, damage: 170, burn: 1.2, accel: 420, life: 7 };
   // Lenkwaffen: seek = welche Ziele, cone = Erfassungswinkel (rad), turn = Wendigkeit (rad/s)
@@ -141,7 +141,8 @@
     opts = opts || {};
     const Te = TF.Terrain;
     if (Te.seed !== (opts.seed || 7)) Te.init(opts.seed || 7);
-    const world = { seed: Te.seed, difficulty: W.DIFFICULTY[opts.difficulty] ? opts.difficulty : 'mittel', time: 0, rng: Te.seed * 7919, nextId: 1, players: {}, targets: [], shots: [], events: [], mission: { state: 'fly', left: 0, civil: 0 } };
+    Te.resetCraters();
+    const world = { craters: [], seed: Te.seed, difficulty: W.DIFFICULTY[opts.difficulty] ? opts.difficulty : 'mittel', time: 0, rng: Te.seed * 7919, nextId: 1, players: {}, targets: [], shots: [], events: [], mission: { state: 'fly', left: 0, civil: 0 } };
     const add = (type, x, z, heading, extra) => {
       const T = W.TYPES[type];
       world.targets.push(Object.assign({ id: world.nextId++, type, x, y: Te.heightAt(x, z), z, heading: heading || 0, hp: T.hp, alive: true }, extra));
@@ -233,16 +234,17 @@
   };
 
   // Welches Ziel wuerde die gewaehlte Lenkwaffe jetzt erfassen? (kleinster Winkel zur Flugzeugnase)
-  W.findLock = function (world, p, type) {
+  // Suchkopf: passendes Ziel mit dem kleinsten Winkel zur Blickrichtung f, gesehen von pos
+  W.findLock = function (world, p, type, from) {
     const spec = W.MISSILES[type]; if (!spec) return null;
-    const f = M.rot(p.ac.q, { x: 0, y: 0, z: -1 });
-    let best = null, bestAng = spec.cone;
+    const f = from ? from.dir : M.rot(p.ac.q, { x: 0, y: 0, z: -1 }), pos = from ? from.pos : p.ac.pos, minD = from ? 30 : 150;
+    let best = null, bestAng = spec.cone * (from ? 1.25 : 1);
     for (const t of world.targets) {
       const T = W.TYPES[t.type];
       if (!t.alive || T.civil) continue;
       if (spec.seek === 'air' ? !T.air : spec.seek === 'radar' ? !T.radar : T.air) continue;
-      const d = M.sub(targetCenter(t), p.ac.pos), dist = M.len(d);
-      if (dist > spec.range || dist < 150) continue;
+      const d = M.sub(targetCenter(t), pos), dist = M.len(d);
+      if (dist > spec.range || dist < minD) continue;
       const ang = Math.acos(M.clamp(M.dot(d, f) / dist, -1, 1));
       if (ang < bestAng) { bestAng = ang; best = t; }
     }
@@ -286,6 +288,13 @@
   function nukeExplode(world, pos, sub, owner) {
     const spec = W.NUKES[sub];
     world.events.push({ type: 'nuke', pos, radius: spec.radius, sub });
+    // Krater in den Boden reissen (nicht im Meer); Bodenziele und Flugzeuge am Boden sinken mit ein
+    if (!TF.Terrain.isWater(pos.x, pos.z)) {
+      const c = { x: pos.x, z: pos.z, r: spec.crater, depth: spec.depth };
+      world.craters.push(c); TF.Terrain.applyCrater(c);
+      world.events.push({ type: 'crater', crater: c });
+      for (const t of world.targets) if (!W.TYPES[t.type].air && Math.hypot(t.x - c.x, t.z - c.z) < c.r * 1.5) t.y = TF.Terrain.heightAt(t.x, t.z);
+    }
     for (const t of world.targets) {
       if (!t.alive) continue;
       const d = M.len(M.sub(targetCenter(t), pos));
@@ -316,8 +325,13 @@
         gravity = 2.5;
         if (s.burn > 0) { s.burn -= dt; s.vel = M.add(s.vel, M.mul(M.norm(s.vel), W.ROCKET.accel * dt)); }
       } else if (s.kind === 'missile') {
-        const spec = W.MISSILES[s.sub], t = world.targets.find((q) => q.id === s.target && q.alive);
+        const spec = W.MISSILES[s.sub];
         let v = M.len(s.vel), dir = M.mul(s.vel, 1 / (v || 1));
+        let t = s.target !== null && world.targets.find((q) => q.id === s.target && q.alive);
+        if (!t) { // kein oder zerstoertes Ziel: Suchkopf sucht selbst weiter vor sich
+          const found = W.findLock(world, null, s.sub, { pos: s.pos, dir });
+          if (found) { t = found; s.target = found.id; world.events.push({ type: 'seekerlock', owner: s.owner, missile: s.sub, target: found.id }); } else s.target = null;
+        }
         v = Math.min(spec.speed, v + spec.accel * dt);
         if (t) { // Richtung mit begrenzter Drehrate auf das Ziel nachfuehren
           gravity = 0;
@@ -393,9 +407,7 @@
     if (inp.release && p.relTimer <= 0 && !ac.onGround && W.count(p, p.weapon) > 0) {
       const type = p.weapon, spec = W.MISSILES[type];
       const lock = spec ? W.findLock(world, p, type) : null;
-      if (spec && !lock) {
-        p.relTimer = 0.6; world.events.push({ type: 'nolock', owner: p.id });
-      } else {
+      { // Lenkwaffen starten auch ohne Erfassung: ihr Suchkopf schaltet im Flug selbst auf
         const side = W.STATION_X[take(p, type)];
         const from = M.add(ac.pos, M.add(M.mul(u, -1.5), M.mul(r, side)));
         const shot = { id: world.nextId++, owner: p.id, pos: from };
@@ -409,8 +421,8 @@
           p.relTimer = 0.14; Object.assign(shot, { kind: 'rocket', life: W.ROCKET.life, burn: W.ROCKET.burn, pos: M.add(from, M.mul(f, 3)), vel: M.add(ac.vel, M.mul(f, 40)) });
           world.events.push({ type: 'launch', owner: p.id });
         } else {
-          p.relTimer = 0.8; Object.assign(shot, { kind: 'missile', sub: type, target: lock.id, life: spec.life, pos: M.add(from, M.mul(f, 3)), vel: M.add(ac.vel, M.mul(f, 30)) });
-          world.events.push({ type: 'launch', owner: p.id, missile: type, target: lock.id });
+          p.relTimer = 0.8; Object.assign(shot, { kind: 'missile', sub: type, target: lock ? lock.id : null, life: spec.life, pos: M.add(from, M.mul(f, 3)), vel: M.add(ac.vel, M.mul(f, 30)) });
+          world.events.push({ type: 'launch', owner: p.id, missile: type, target: lock ? lock.id : null });
         }
         world.shots.push(shot);
         if (!W.count(p, p.weapon)) W.nextWeapon(p);
@@ -621,6 +633,7 @@
   W.snapshot = (world) => JSON.parse(JSON.stringify(world));
   W.restore = function (snap) {
     if (TF.Terrain.seed !== snap.seed) TF.Terrain.init(snap.seed);
+    TF.Terrain.resetCraters(); for (const c of snap.craters || []) TF.Terrain.applyCrater(c); // Krater gehoeren zum Weltzustand
     return JSON.parse(JSON.stringify(snap));
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
