@@ -133,14 +133,25 @@
   }
   // Neues Spiel: Spielart und Schwierigkeit, dann zur Bewaffnung oder gleich starten
   // Hangar: nach der Wahl von Auftrag oder Spielart. Skills, Fahrzeug, Waffen, dann Start.
+  function switchCraft(c) { // Fluggeraet wechseln: Lasten, die es nicht tragen kann, fallen weg
+    keepCraft(); // bisheriges Fahrzeug merken
+    loadout.craft = W.craftOf(c);
+    const m = perCraft[loadout.craft]; // gemerkte Bewaffnung dieses Fahrzeugs
+    if (m && Array.isArray(m.stations) && m.stations.length === loadout.stations.length) for (const k of craftKeys) if (m[k] !== undefined) loadout[k] = JSON.parse(JSON.stringify(m[k]));
+    loadout.gunType = W.gunFor(loadout.craft, loadout.gunType);
+    loadout.stations = loadout.stations.map((t, i) => (W.allowed(i, loadout.craft).includes(t) ? t : 'none'));
+  }
   function showHangar() {
     TF.Input.active = false; forceMission = null;
     const D = W.CRAFT[W.craftOf(loadout.craft)], sl = Object.keys(W.SKILLS).reduce((n, id) => n + W.skillLevel(skills, id), 0);
     screen.innerHTML = `<div class="panel menu">
       <div class="head"><h1>Hangar</h1><span class="tag">${W.MISSIONS[missionOk()].name} · ${W.MODES[mode].name} · ${diffName(loadout.difficulty)}</span></div>
+      <h2>Your vehicles</h2>
+      <div class="pickgrid fleet">${W.CRAFT_ORDER.filter((k) => owns(k)).map((k) => `<button data-c="${k}" class="st ${W.craftOf(loadout.craft) === k ? 'sel' : ''}"><span class="mini">${TF.Art.plane([], -1, k)}</span><b>${W.CRAFT[k].name}</b><small class="pts">${Math.round(W.topSpeed(k) * 3.6 / 10) * 10} km/h · ${W.energyOf(k)} health</small></button>`).join('')}</div>
+      <div class="hangarsmall">
+        <button id="toload" class="st ic">${TF.Art.icon('vehicle')}<span>Buy vehicle<small>${W.CRAFT_ORDER.filter((k) => !owns(k)).length} more for sale</small></span></button>
+        <button id="skills" class="st ic">${TF.Art.icon('skills')}<span>Skill upgrades<small>${sl} skill levels</small></span></button></div>
       <div class="mainbtns hangarbtns">
-        <button id="skills" class="st ic">${TF.Art.icon('skills')}<span>Skill upgrades<small>${sl} skill levels · ${W.fmt(account)}</small></span></button>
-        <button id="toload" class="st ic">${TF.Art.icon('vehicle')}<span>Choose vehicle<small>${D.name}</small></span></button>
         <button id="toarms" class="st ic">${TF.Art.icon('weapons')}<span>Choose weapons<small>${loadout.stations.filter((t) => t !== 'none').length} stations loaded · ${W.gunOf(loadout).short}</small></span></button>
         <button id="go" class="go ic">${TF.Art.icon('takeoff')}<span>Take off</span></button>
         <button id="back" class="st">‹ Back</button></div>
@@ -148,6 +159,7 @@
     screen.querySelector('#skills').addEventListener('click', () => showSkills(showHangar));
     screen.querySelector('#toload').addEventListener('click', () => showLoadout());
     screen.querySelector('#toarms').addEventListener('click', () => showLoadout(null, null, 'arms'));
+    screen.querySelectorAll('.fleet [data-c]').forEach((b) => b.addEventListener('click', () => { switchCraft(b.dataset.c); TF.Sound.play('click'); showHangar(); }));
     screen.querySelector('#go').addEventListener('click', () => startGame());
     screen.querySelector('#back').addEventListener('click', showMenu);
     screen.hidden = false;
@@ -179,6 +191,10 @@
         <div class="menubtns"><button id="back" class="st">‹ Back</button><button id="gomis" class="go">Hangar ›</button></div>
       </div>`;
       drawBriefMap(screen.querySelector('#bmap'));
+      screen.querySelector('#bmap').addEventListener('click', () => { // Karte antippen: gross anzeigen, nochmal tippen schliesst
+        const ov = document.createElement('div'); ov.id = 'mapzoom'; ov.title = 'Click to close'; const S = Math.min(1100, Math.floor(Math.min(innerWidth, innerHeight) * 0.94));
+        ov.innerHTML = `<canvas width="${S}" height="${S}"></canvas><span>click to close</span>`; document.body.appendChild(ov); drawBriefMap(ov.querySelector('canvas'));
+        ov.addEventListener('click', () => ov.remove()); });
       screen.querySelectorAll('[data-e]').forEach((b) => b.addEventListener('click', () => { setMode(b.dataset.e); render(); }));
       screen.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => { loadout.difficulty = b.dataset.d; store.set('sandboxwar.diff', loadout.difficulty); render(); }));
       screen.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => { mission = b.dataset.m; store.set('sandboxwar.mission', mission); briefWorld = null; levelSeed = menuSeed(); idle = null; render(); }));
@@ -351,13 +367,7 @@
     const slotName = (i) => (W.TIPS.includes(i) ? (i ? 'Right' : 'Left') + ' wingtip' : W.craftDef(loadout.craft).slots ? W.craftDef(loadout.craft).slots[i] : 'Station ' + i);
     let sel = W.craftDef(loadout.craft).sel, favOpen = false, favNew = false; // gewaehlte Station, Favoritenmenue
     let step = kp || result || first === 'arms' || params.get('step') === 'arms' ? 'arms' : 'craft'; // zwei Schritte: erst das Fahrzeug, dann die Waffen (am Boden und nach einem Flug gleich die Waffen)
-    const setCraft = (c) => { // Fluggeraet wechseln: Lasten, die es nicht tragen kann, fallen weg
-      keepCraft(); // bisheriges Fahrzeug merken
-      loadout.craft = W.craftOf(c);
-      const m = perCraft[loadout.craft]; // gemerkte Bewaffnung dieses Fahrzeugs
-      if (m && Array.isArray(m.stations) && m.stations.length === loadout.stations.length) for (const k of craftKeys) if (m[k] !== undefined) loadout[k] = JSON.parse(JSON.stringify(m[k]));
-      loadout.gunType = W.gunFor(loadout.craft, loadout.gunType);
-      loadout.stations = loadout.stations.map((t, i) => (W.allowed(i, loadout.craft).includes(t) ? t : 'none'));
+    const setCraft = (c) => { switchCraft(c);
       if (W.allowed(sel, loadout.craft).length < 2) sel = Math.max(0, loadout.stations.findIndex((_, i) => W.allowed(i, loadout.craft).length > 1));
     };
     const render = () => {

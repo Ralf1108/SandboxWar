@@ -491,3 +491,13 @@ body:has(#screen:not([hidden])) #coach { display: none; }
 .pickgrid .st.locked { background: #4a2523; border-color: #a2554c; } .pickgrid .st.locked.sel { background: #6b2f2a; border-color: #ffcf5a; } .pickgrid .st.locked .cost { color: #ff9a8c; }
 #hangarBtn::after { content: 'H'; }
 @media (max-height: 430px), (max-width: 520px) { #cash { top: 12px; right: 58px; padding: 5px 10px; font-size: 13px; } }
+/* Hangar: eigene Fahrzeuge als Karten, darunter Kaufen und Skills klein nebeneinander */
+.fleet { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); } .fleet .st.sel { border-color: #ffcf5a; background: #4b4a2a; }
+.hangarsmall { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; } .hangarsmall .st { min-height: 40px; font-size: 14px; } .hangarsmall .st small { display: block; font-size: 11px; font-weight: 400; opacity: .8; }
+.hangarsmall .ic svg { width: 26px; height: 26px; }
+#bmap { cursor: zoom-in; }
+#mapzoom { position: fixed; inset: 0; z-index: 80; background: rgba(5, 10, 14, .82); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: zoom-out; }
+#mapzoom canvas { max-width: 96vw; max-height: 90vh; border-radius: 10px; border: 2px solid #55697a; } #mapzoom span { color: #e8ecf5; font-size: 13px; opacity: .8; }
+@media (max-height: 430px) { .fleet { grid-template-columns: repeat(8, minmax(0, 1fr)); } .fleet .st small { display: none; } .hangarsmall .st { min-height: 34px; font-size: 12px; } .hangarsmall .st small { display: none; } }
+.hangarsmall .st.ic { display: flex; align-items: center; justify-content: center; gap: 10px; text-align: left; padding: 6px 12px; }
+@media (max-height: 430px) { .hangarbtns #toarms { grid-column: 1 / 4; grid-row: 1; } .hangarsmall { margin: 4px 0; } }

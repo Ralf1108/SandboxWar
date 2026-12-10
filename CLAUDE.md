@@ -21,7 +21,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
 ## The game in brief
 - **Flow:** first visit: create a player (name, one of six funny portraits: pilots, captains, racing drivers). Main menu (player card with
   account and record, two buttons: Quick start = last loadout on a random island; Fly = game mode, mission list on the left (with random island)
-  and its map and description on the right, difficulty, then Back / Hangar) → Hangar (Skill upgrades, Choose vehicle, Choose weapons, Take off).
+  and its map and description on the right, difficulty, then Back / Hangar) → Hangar (your owned vehicles as cards to pick from, Buy vehicle and Skill upgrades side by side, Choose weapons, Take off). Clicking the mission map in the Fly screen shows it large.
   Settings: gear at the top right of every menu (overlay). → sortie
   from the airfield with step-by-step flight tips → debrief with numbers (fly again, change loadout, main menu). Standing at the airfield a "Hangar" button appears (key H; help is F1): refuel, repair, reload, change weapons,
   vehicle or skills, then continue the sortie. Esc: pause with Main menu (with confirmation), Abort and, at the airfield, the Hangar. Leaving the tab or window pauses.
