@@ -590,26 +590,26 @@
     const deck = phong({ color: 0x5d656e, shininess: 25 }), glow = new THREE.MeshBasicMaterial({ color: 0x6fc8ff });
     const lamp = new THREE.MeshBasicMaterial({ color: 0xffd27a });
     const L = (prof, m, x, y, z, sx, sy) => { const o = add(lathe(prof, 28), m, x, y, z); o.scale.set(sx || 1, sy || 1, 1); return o; };
-    L([[0.001, -140], [4, -132], [11, -110], [17, -70], [19, -20], [19, 50], [17, 100], [14, 125], [12, 132], [0.001, 133]], hull, 0, 0, 0, 1.15, 0.8); // Hauptrumpf
+    L([[0.001, -140], [4, -132], [11, -110], [17, -70], [19, -20], [19, 50], [17, 100], [14, 125], [12, 132], [0.001, 133]], hull, 0, 0, 0, 1.15, 0.4); // Hauptrumpf, flach
     for (const sx of [-1, 1]) {
-      L([[0.001, -70], [3, -64], [6.5, -40], [7, 30], [6, 70], [0.001, 74]], hull, sx * 25, -3, 20, 1, 0.9);           // Rumpfgondel
-      add(new THREE.BoxGeometry(8, 2.5, 50), deck, sx * 16, -2, 20);                                                   // Verbindung
-      for (let k = 0; k < 14; k++) add(new THREE.BoxGeometry(0.3, 0.6, 1.6), lamp, sx * 21.9, 2.5, -80 + k * 12);   // Fensterreihe
+      L([[0.001, -70], [3, -64], [6.5, -40], [7, 30], [6, 70], [0.001, 74]], hull, sx * 25, -1, 20, 1, 0.45);           // Rumpfgondel
+      add(new THREE.BoxGeometry(8, 1.6, 50), deck, sx * 16, -1, 20);                                                   // Verbindung
+      for (let k = 0; k < 14; k++) add(new THREE.BoxGeometry(0.3, 0.6, 1.6), lamp, sx * 21.6, 0.8, -80 + k * 12);   // Fensterreihe
     }
-    add(new THREE.BoxGeometry(14, 6, 90), deck, 0, 15, 10);                         // Deckaufbau
-    add(new THREE.BoxGeometry(9, 10, 26), deck, 0, 23, 25);                         // Kommandoturm
-    add(new THREE.BoxGeometry(9.2, 1.2, 4), lamp, 0, 26, 12.1);                     // Bruecke (Fensterband)
-    for (const [x, h, z] of [[-2.5, 16, 30], [2.5, 12, 34], [0, 22, 20]]) add(new THREE.CylinderGeometry(0.35, 0.5, h, 6), dark, x, 28 + h / 2, z); // Masten
-    add(new THREE.BoxGeometry(30, 22, 18), dark, 0, 0, 128);                        // Triebwerksblock
-    for (const [x, y] of [[-8, 5], [8, 5], [-8, -5], [8, -5]]) {
-      add(new THREE.CylinderGeometry(4.2, 4.6, 6, 20).rotateX(Math.PI / 2), hull, x, y, 138);
-      add(new THREE.CircleGeometry(3.6, 20), glow, x, y, 141.1);
+    add(new THREE.BoxGeometry(12, 3, 80), deck, 0, 8, 15);                          // Deckaufbau, flach
+    add(new THREE.BoxGeometry(9, 7, 22), deck, 0, 13, 35);                          // Kommandoturm
+    add(new THREE.BoxGeometry(9.2, 1.1, 4), lamp, 0, 15, 24.1);                     // Bruecke (Fensterband)
+    for (const [x, h, z] of [[-2.5, 12, 38], [2.5, 9, 42], [0, 16, 30]]) add(new THREE.CylinderGeometry(0.35, 0.5, h, 6), dark, x, 16.5 + h / 2, z); // Masten
+    add(new THREE.BoxGeometry(34, 11, 18), dark, 0, 0, 128);                        // Triebwerksblock, flach
+    for (const [x, y] of [[-12, 0], [-4, 0], [4, 0], [12, 0]]) {
+      add(new THREE.CylinderGeometry(3.4, 3.8, 6, 20).rotateX(Math.PI / 2), hull, x, y, 138);
+      add(new THREE.CircleGeometry(2.9, 20), glow, x, y, 141.1);
     }
     for (const tu of TF.World.SHIP_TURRETS) { // Geschuetzkuppel mit Zwillingsrohr, schaut nach aussen
       const t = new THREE.Group(); t.position.set(tu.x, tu.y, tu.z); g.add(t);
       t.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(tu.n.x, tu.n.y, tu.n.z));
-      t.add(new THREE.Mesh(new THREE.SphereGeometry(3, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), dark));
-      for (const bx of [-0.9, 0.9]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 7, 8).rotateX(Math.PI / 2), hull); b.position.set(bx, 1.5, -3.5); t.add(b); }
+      t.add(new THREE.Mesh(new THREE.SphereGeometry(2.6, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), dark));
+      for (const bx of [-0.8, 0.8]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 7, 8).rotateX(Math.PI / 2), hull); b.position.set(bx, 1.3, -3.5); t.add(b); }
     }
     Object.assign(g.userData, { legs: [], flaps: [], nozzles: [], elevators: [], ailerons: [], rudders: [], bayDoors: [], gear: new THREE.Group(), stores: [] });
   }
@@ -1304,7 +1304,7 @@
         }
         const fl = ac.crashed ? { x: -Math.sin(orbit), y: 0, z: -Math.cos(orbit) } : f;
         const far = ac.crashed ? (ac.kind === 'ship' ? 420 : 48) : ac.kind === 'tank' ? 20 : ac.kind === 'ship' ? 330 : 44; // Verfolgersicht weiter hinten und hoeher: mehr Boden und Lasten im Bild
-        const want = { x: ac.pos.x - fl.x * far, y: ac.pos.y - fl.y * far + (ac.crashed ? 16 : ac.kind === 'tank' ? 6.5 : ac.kind === 'ship' ? 95 : 13), z: ac.pos.z - fl.z * far };
+        const want = { x: ac.pos.x - fl.x * far, y: ac.pos.y - fl.y * far + (ac.crashed ? 16 : ac.kind === 'tank' ? 6.5 : ac.kind === 'ship' ? 70 : 13), z: ac.pos.z - fl.z * far };
         const k = camPos ? Math.min(1, 7 * dt) : 1;
         camPos = camPos || want;
         camPos = { x: camPos.x + (want.x - camPos.x) * k, y: camPos.y + (want.y - camPos.y) * k, z: camPos.z + (want.z - camPos.z) * k };

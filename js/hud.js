@@ -366,7 +366,7 @@
     const items = []; // Breiten in Pixeln, von links nach rechts
     items.push({ k: 'gun', w: 2.5 * R });
     if (!touch) items.push({ k: 'lever', w: R * 0.6 });
-    items.push({ k: 'speed', w: 2 * R }, { k: 'hp', w: 2 * R }, { k: 'fuel', w: R * 1.2 }, { k: 'alt', w: 2 * R }, { k: 'vario', w: 2 * R }); if (p.craft !== 'tank') items.push({ k: 'weapon', w: 2.5 * R }, { k: 'weapon2', w: 2.5 * R }); // Raketen, daneben Bomben
+    items.push({ k: 'speed', w: 2 * R }, { k: 'hp', w: 2 * R }, { k: 'fuel', w: R * 1.2 }, { k: 'alt', w: 2 * R }, { k: 'vario', w: 2 * R }); items.push({ k: 'weapon', w: 2.5 * R }, { k: 'weapon2', w: 2.5 * R }); // Raketen, daneben Bomben
     const total = items.reduce((n, it) => n + it.w, 0) + gp * (items.length - 1);
     let cx = w / 2 - total / 2;
     if (touch && !portrait) cx = M.clamp(cx, (small ? 150 : 190), w - (small ? 160 : 200) - total); // zwischen Knueppel und Feuerknoepfen
@@ -382,7 +382,7 @@
       gaugeFuel(cockpit.fuel, gy, R, fuelPct, p.infinite ? Infinity : p.fuel, (p.fuelMax || 0) > TF.Flight.Pof(ac).fuelMax ? TF.Flight.Pof(ac).fuelMax / p.fuelMax : 0, small);
       gaugeAlt(cockpit.alt, gy, R, Math.max(0, ac.pos.y), agl, ac.onGround, small);
       gaugeVario(cockpit.vario, gy, R, ac.vel.y, small);
-      if (p.craft !== 'tank') { gaugeWeapon(cockpit.weapon, gy, R, p.misW, 'mis', p, small); gaugeWeapon(cockpit.weapon2, gy, R, p.bombW, 'bomb', p, small); } // Panzer: keine Aussenlasten
+      gaugeWeapon(cockpit.weapon, gy, R, p.misW, 'mis', p, small); gaugeWeapon(cockpit.weapon2, gy, R, p.bombW, 'bomb', p, small);
       if (p.boostMax > 0) { // Ladebalken der Schubduesen ueber dem Kanonenfeld
         const bw = 2.5 * R, bx = cockpit.gun - bw / 2, bh = small ? 7 : 9, byy = portrait ? gy + R + (small ? 30 : 36) : gy - R - bh - (small ? 6 : 8);
         const k = p.infinite ? 1 : p.boost / p.boostMax, on = ac.boost > 0;

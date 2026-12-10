@@ -250,3 +250,13 @@ body:has(#screen:not([hidden])) #touch { display: none; }
 
 /* Bewaffnung: Schritte Fluggeraet, Hauptwaffe, Raketen und Bomben */
 .loadout h3.step { margin: 10px 0 4px; font-size: 12px; letter-spacing: .04em; color: #ffcf5a; text-transform: uppercase; }
+
+/* Energie in Punkten (ueber dem Bild) und auf den Fahrzeugknoepfen */
+.loadout .energy { position: relative; display: flex; gap: 6px; align-items: baseline; font-size: 12px; margin: 6px 0 4px; padding: 3px 8px; border-radius: 6px; background: rgba(255,255,255,.05); overflow: hidden; }
+.loadout .energy b { color: #8fe07a; z-index: 1; } .loadout .energy i { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(120,220,100,.18); }
+.loadout .craft button small { display: block; font-size: 10px; opacity: .75; font-weight: 400; }
+/* Schlachtkreuzer: 12 Waffentuerme */
+.loadout .turrets { display: grid; grid-template-columns: 44px repeat(6, 1fr); gap: 4px; margin: 3px 0; align-items: center; font-size: 11px; }
+.loadout .turrets.all { grid-template-columns: 44px repeat(5, 1fr); }
+.loadout .turrets button { padding: 3px 2px; font-size: 11px; line-height: 1.15; } .loadout .turrets button small { display: block; opacity: .7; font-size: 9.5px; }
+.loadout .turrets button.none { opacity: .55; }

@@ -88,7 +88,7 @@
   // links/rechts und Seitenruder = drehen, Schubhebel = Steigen/Sinken (50 % haelt die Hoehe). Setzt nie richtig auf.
   F.C = {
     emptyMass: 400000, fuelMax: 20000, gearHeight: 32, stall: 9,
-    speedMax: 42, backMax: 10, accel: 2.0, turnRate: 0.12, climbMax: 12, minAlt: 32,
+    speedMax: 95, backMax: 20, accel: 6, turnRate: 0.22, climbMax: 20, minAlt: 22, // bis 340 km/h
   };
   F.of = (kind) => (kind === 'heli' ? F.H : kind === 'star' ? F.S : kind === 'tank' ? F.T : kind === 'ship' ? F.C : F.P);
   F.Pof = (ac) => F.of(ac && ac.kind);
@@ -288,8 +288,9 @@
   F.stepTank = function (ac, inp, dt, Terrain) {
     const P = F.T;
     if (ac.hullYaw === undefined) { ac.hullYaw = M.toEuler(ac.q).yaw; ac.turret = 0; ac.spd = 0; }
-    const st = -M.clamp(inp.pitch, -1, 1), vCmd = st >= 0 ? st * P.speedMax : st * P.backMax;
-    const rate = inp.brake || Math.sign(vCmd) !== Math.sign(ac.spd) && Math.abs(ac.spd) > 0.3 ? P.brake : P.accel;
+    const bk = ac.boost ? 1 + 0.6 * ac.boost : 1; // Booster am Panzer: schneller und kraeftiger
+    const st = -M.clamp(inp.pitch, -1, 1), vCmd = st >= 0 ? st * P.speedMax * bk : st * P.backMax;
+    const rate = inp.brake || Math.sign(vCmd) !== Math.sign(ac.spd) && Math.abs(ac.spd) > 0.3 ? P.brake : P.accel * bk;
     ac.spd += M.clamp((inp.brake ? 0 : vCmd) - ac.spd, -rate * dt, rate * dt);
     const turn = -M.clamp(inp.roll, -1, 1) * P.turnRate * (Math.abs(ac.spd) > 0.5 ? 1 : 0.8);
     ac.hullYaw += turn * dt;

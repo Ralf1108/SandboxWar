@@ -553,7 +553,7 @@ require('../js/world.js');
   { // Kampfpanzer: faehrt, dreht Turm, bleibt am Boden, Kanone trifft einen Panzer
     const L = Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'tank', gunType: 'minigun', stations: W.DEFAULT_LOADOUT.stations.slice(), bay: 150 });
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'k', L), ac = p.ac;
-    ok(ac.kind === 'tank' && p.gunType === 'tankgun' && p.bay === 0 && W.allowed(3, 'tank').length === 1, 'Kampfpanzer: 120-mm-Kanone, keine Aussenlasten, kein Schacht');
+    ok(ac.kind === 'tank' && p.gunType === 'tankgun' && p.bay === 0 && W.allowed(3, 'tank').includes('aam') && !W.allowed(3, 'tank').includes('bomb') && W.allowed(5, 'tank').includes('boost') && W.allowed(1, 'tank').length === 1, 'Kampfpanzer: 120 mm, vier Slots fuer Raketen und Booster, keine Bomben, kein Schacht');
     const run = (s, inp) => { for (let i = 0; i < s * 60; i++) W.step(w, { k: Object.assign({ pitch: 0, roll: 0, yaw: 0, rudder: 0, throttle: 0.2 }, inp) }, 1 / 60); };
     const z0 = ac.pos.z; run(8, { pitch: -1 });
     ok(ac.onGround && ac.speed * 3.6 > 60 && z0 - ac.pos.z > 80, `Panzer faehrt: ${(ac.speed * 3.6).toFixed(0)} km/h, ${Math.round(z0 - ac.pos.z)} m`);
@@ -601,6 +601,15 @@ require('../js/world.js');
     ac.onGround = false; ac.gear = false; ac.pos.y += 1500; ac.q = M.fromEuler(0, 1.1, 0); ac.vel = M.rot(ac.q, { x: 0, y: 0, z: -45 }); ac.throttle = 1;
     let t = 0; while (M.toEuler(ac.q).pitch > 0 && t < 10) { W.step(w, { n: { pitch: -1, roll: 0, yaw: 0, throttle: 1 } }, 1 / 60); t += 1 / 60; }
     ok(t < 1.5, `Nase aus 63 Grad Steigflug bei 160 km/h in ${t.toFixed(1)} s waagerecht`);
+  }
+  { // Panzer: Sidewinder vom Turmdach trifft einen Hubschrauber
+    const L = Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'tank', gunType: 'tankgun', stations: ['none', 'none', 'none', 'aam', 'none', 'none', 'none', 'none'] });
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 't', L), ac = p.ac;
+    const h = w.targets.find((q) => q.type === 'heli'); for (const q of w.targets) if (W.TYPES[q.type].air && q !== h) { q.alive = false; q.hp = 0; }
+    const f = M.rot(ac.q, { x: 0, y: 0, z: -1 }); h.x = ac.pos.x + f.x * 1500; h.z = ac.pos.z + f.z * 1500; h.y = ac.pos.y + 150; h.speed = 0; delete h.s; h.orbit = null;
+    p.misW = 'aam'; let t = 0;
+    for (let i = 0; i < 60 * 12 && h.alive; i++) { W.step(w, { t: { pitch: 0, roll: 0, yaw: 0, throttle: 0.6, launch: i < 3 } }, 1 / 60); t = i / 60; }
+    ok(!h.alive && W.count(p, 'aam') === 3, `Panzer: Sidewinder vom Turmdach trifft Hubschrauber in 1,5 km (${t.toFixed(1)} s)`);
   }
   { // Strahllaser: Dauerstrahl mit 1000 Energie, trifft ohne Flugzeit
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { gunType: 'laser' }));

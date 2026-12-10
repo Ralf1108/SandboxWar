@@ -9,7 +9,7 @@
   let world = null, loadout = JSON.parse(JSON.stringify(W.DEFAULT_LOADOUT));
   loadout.gunType = loadout.gunType || 'minigun'; loadout.bay = loadout.bay === undefined ? 150 : loadout.bay;
   // Favoriten: gespeicherte Bewaffnungen (Stationen, Bordwaffe, Munition, Schacht, Treibstoff) im Browser
-  const favKeys = ['craft', 'stations', 'gunType', 'gunFull', 'bay', 'fuel'];
+  const favKeys = ['craft', 'stations', 'gunType', 'gunFull', 'bay', 'fuel', 'shipGuns'];
   // Zuletzt geflogene Bewaffnung merken und beim naechsten Start wieder laden
   const saveLast = () => { try { const l = {}; for (const k of favKeys) if (loadout[k] !== undefined) l[k] = loadout[k]; localStorage.setItem('tiefflug.lastLoadout', JSON.stringify(l)); } catch (e) { /* privater Modus */ } };
   try {
@@ -90,14 +90,19 @@
     </div>` : ''}</div>`;
 
   // ---------- Bewaffnungsbildschirm: alles auf einer Seite. result = Ergebnis des letzten Einsatzes ----------
+  const turretGrid = () => { // 12 Tuerme: oben und unten je vorn, Mitte, hinten, links und rechts; Klick wechselt die Waffe
+    const g = W.shipGunsOf(loadout), nm = (k) => (k === 'none' ? 'leer' : W.GUNS[k].short), pos = ['vorn l', 'vorn r', 'Mitte l', 'Mitte r', 'hinten l', 'hinten r'];
+    const row = (from, title) => `<div class="turrets"><span>${title}</span>${pos.map((p, j) => `<button data-tu="${from + j}" class="st ${g[from + j]}"><small>${p}</small><b>${nm(g[from + j])}</b></button>`).join('')}</div>`;
+    return row(0, 'oben') + row(6, 'unten') + `<div class="turrets all"><span>alle</span>${['none'].concat(W.SHIP_GUNS).map((k) => `<button data-tall="${k}" class="st">${nm(k)}</button>`).join('')}</div>`;
+  };
   function showLoadout(result, keep) { // keep: laufende Welt (Neubewaffnen am Boden), sonst neuer Flug
     TF.Input.active = false; world = null; toggleHint(false);
     const kp = keep && keep.players[ME]; if (kp && kp.money !== null) account = kp.money;
-    let sel = W.noBay(loadout.craft) ? 2 : 1, favOpen = false, favNew = false; // gewaehlte Station, Favoritenmenue
+    let sel = loadout.craft === 'ship' ? 3 : loadout.craft === 'tank' ? 2 : W.noBay(loadout.craft) ? 2 : 1, favOpen = false, favNew = false; // gewaehlte Station, Favoritenmenue
     const setCraft = (c) => { // Fluggeraet wechseln: Lasten, die es nicht tragen kann, fallen weg
       loadout.craft = W.craftOf(c); loadout.gunType = W.gunFor(loadout.craft, loadout.gunType);
       loadout.stations = loadout.stations.map((t, i) => (W.allowed(i, loadout.craft).includes(t) ? t : 'none'));
-      if (W.allowed(sel, loadout.craft).length < 2) sel = 2;
+      if (W.allowed(sel, loadout.craft).length < 2) sel = Math.max(0, loadout.stations.findIndex((_, i) => W.allowed(i, loadout.craft).length > 1));
     };
     const render = () => {
       const mass = W.loadoutMass(loadout), cost = W.loadoutCost(loadout) - (kp ? W.fuelCap(loadout.stations) * (loadout.fuel === undefined ? 1 : loadout.fuel) * W.MONEY.fuel : 0) /* Neubewaffnen: Tanken extra */, rest = account - cost, G = W.MONEY, price = (n) => (economy ? W.fmt(n) : '');
@@ -109,16 +114,17 @@
         <p class="brief"><b>Auftrag:</b> Panzer der Kolonne, drei Depothallen und zwei Tanks im Norden zerstören, dann landen. Stadt (West) und Hafenort (Ost) sind zivil. Wartung auf dem gelben Vorfeld.</p>
         <div class="cols">
           <div class="left">
-            <div class="craft diff"><span>1 · Fluggerät</span>${Object.keys(W.CRAFT).map((k) => `<button data-c="${k}" class="st ${(loadout.craft || 'jet') === k ? 'sel' : ''}">${W.CRAFT[k].name}</button>`).join('')}</div>
+            <div class="craft diff"><span>1 · Fluggerät</span>${Object.keys(W.CRAFT).map((k) => `<button data-c="${k}" class="st ${(loadout.craft || 'jet') === k ? 'sel' : ''}">${W.CRAFT[k].name}<small>${W.energyOf(k)} Energie</small></button>`).join('')}</div>
+            <div class="energy">Energie <b>${W.energyOf(loadout.craft || 'jet')} Punkte</b><i style="width:${Math.min(100, W.energyOf(loadout.craft || 'jet') / 17)}%"></i></div>
             <div class="hangar">${TF.Art.plane(loadout.stations, sel, loadout.craft)}${favMenu(favOpen, favNew)}</div>
-            <h3 class="step">2 · Hauptwaffe</h3><div class="gunrow"><button id="gun" class="st gun" title="Klick: volle oder halbe Munition">${TF.Art.gun(loadout.gunFull, loadout.gunType)}<span>${W.gunOf(loadout).name}: ${Math.round((loadout.gunFull ? 1 : 0.5) * W.gunOf(loadout).full)}× ${price((loadout.gunFull ? 1 : 0.5) * W.gunOf(loadout).full * W.gunOf(loadout).price)}</span></button>
+            <h3 class="step">2 · Hauptwaffe${loadout.craft === 'ship' ? ' am Bug (Leertaste) und 12 Waffentürme (feuern selbst)' : ''}</h3>${loadout.craft === 'ship' ? turretGrid() : ''}<div class="gunrow"><button id="gun" class="st gun" title="Klick: volle oder halbe Munition">${TF.Art.gun(loadout.gunFull, loadout.gunType)}<span>${W.gunOf(loadout).name}: ${Math.round((loadout.gunFull ? 1 : 0.5) * W.gunOf(loadout).full)}× ${price((loadout.gunFull ? 1 : 0.5) * W.gunOf(loadout).full * W.gunOf(loadout).price)}</span></button>
               <div class="guntypes">${W.gunsFor(loadout.craft).map((k) => `<button data-g="${k}" class="st ${loadout.gunType === k ? 'sel' : ''}">${W.GUNS[k].short}</button>`).join('')}</div></div>
-            ${loadout.craft === 'tank' || loadout.craft === 'ship' ? '' : '<h3 class="step">3 · Raketen und Bomben</h3>'}<div class="stations">${loadout.stations.map((st, i) => (W.allowed(i, loadout.craft).length < 2) ? '' : `<button data-i="${i}" class="st ${st} ${i === sel ? 'active' : ''}">${TF.Art.store(st)}<small>${W.TIPS.includes(i) ? 'Spitze' : 'Station ' + i}</small><b>${S0[st].short || 'leer'}</b></button>`).join('')}</div>
+            <h3 class="step">3 · ${loadout.craft === 'tank' ? 'Raketen und Booster' : 'Raketen und Bomben'}</h3><div class="stations">${loadout.stations.map((st, i) => (W.allowed(i, loadout.craft).length < 2) ? '' : `<button data-i="${i}" class="st ${st} ${i === sel ? 'active' : ''}">${TF.Art.store(st)}<small>${W.TIPS.includes(i) ? 'Spitze' : loadout.craft === 'tank' ? W.TANK_NAMES[i] : 'Station ' + i}</small><b>${S0[st].short || 'leer'}</b></button>`).join('')}</div>
             <div class="diff fuel" ${W.noBay(loadout.craft) ? 'style="display:none"' : ''}><span>Bombenschacht</span>${W.BAY.options.map((n) => `<button data-b="${n}" class="st ${loadout.bay === n ? 'sel' : ''}">${n ? n + ' Stück' : 'leer'}${economy && n ? '<small>' + price(n * G.small) + '</small>' : ''}</button>`).join('')}</div>
             <div class="diff fuel"><span>Treibstoff</span>${[0.5, 0.75, 1].map((f) => `<button data-f="${f}" class="st ${loadout.fuel === f ? 'sel' : ''}">${f * 100} %${economy ? '<small>' + price(W.fuelCap(loadout.stations) * f * G.fuel) + '</small>' : ''}</button>`).join('')}</div>
           </div>
-          <div class="right">${loadout.craft === 'ship' ? `<h2>Schlachtkreuzer</h2><p class="info">Rund 280 m lang, schwebt wie ein Luftschiff. Keine Außenlasten; 17 Geschütztürme oben, unten und an beiden Seiten feuern selbst auf Gegner bis 2,6 km. Die Bordwaffe (Leertaste) schießt am Bug, der Bombenschacht geht auch.<br><br><b>Fahren:</b> Pfeil hoch/runter vor und zurück (losgelassen: halt), Pfeil links/rechts oder A/D drehen.<br><b>Höhe:</b> Schub 50 % hält die Höhe, mehr steigt, weniger sinkt.<br>Dicke Panzerung: Treffer machen nur einen Bruchteil des Schadens.</p>` : loadout.craft === 'tank' ? `<h2>Kampfpanzer</h2><p class="info">Keine Außenlasten. Hauptwaffe ist die Kanone im Turm (Leertaste), Zielhilfe bis 1,8 km, 120 mm reicht 4,3 km.<br><br><b>Fahren:</b> Pfeil hoch/runter vor und zurück, Pfeil links/rechts Wanne drehen.<br><b>Turm:</b> A/D dreht den Turm, W/S hebt und senkt das Rohr.<br>Bäume, Gebäude, Wasser und steile Hänge halten ihn auf.</p>` : `
-            <h2>${W.TIPS.includes(sel) ? 'Flügelspitze ' + (sel ? 'rechts' : 'links') : 'Station ' + sel} bestücken</h2>
+          <div class="right">${false ? `<h2>Kampfpanzer</h2><p class="info">Hauptwaffe ist die Kanone im Turm (Leertaste), Zielhilfe bis 1,8 km, 120 mm reicht 4,3 km.<br><br><b>Fahren:</b> Pfeil hoch/runter vor und zurück, Pfeil links/rechts Wanne drehen.<br><b>Turm:</b> A/D dreht den Turm, W/S hebt und senkt das Rohr.<br>Bäume, Gebäude, Wasser und steile Hänge halten ihn auf.</p>` : `
+            <h2>${W.TIPS.includes(sel) ? 'Flügelspitze ' + (sel ? 'rechts' : 'links') : loadout.craft === 'tank' ? W.TANK_NAMES[sel] + ' bestücken' : 'Station ' + sel + ' bestücken'}</h2>
             <div class="palette">${W.allowed(sel, loadout.craft).map((t) => { const S = S0[t]; return `<button data-t="${t}" title="${S.info}" class="st ${t} ${loadout.stations[sel] === t ? 'sel' : ''}">${TF.Art.store(t)}<b>${t === 'none' ? 'leer' : S.short}</b><small>${t === 'none' ? '–' : (S.rack + S.unit * S.n) + ' kg' + (economy ? ' · ' + price(G.stores[t]) : '')}</small></button>`; }).join('')}</div>
             <p class="info">${S0[loadout.stations[sel]].info}</p>`}
           </div>
@@ -129,6 +135,9 @@
           <button id="go" class="go" ${economy && rest < 0 ? 'disabled' : ''}>${economy && rest < 0 ? 'Zu teuer – es fehlen ' + W.fmt(-rest) : kp ? 'Weiterfliegen' : 'Start'}</button>
         </div>
       </div>`;
+      screen.querySelectorAll('[data-tu]').forEach((b) => b.addEventListener('click', () => { // Turm: naechste Waffe
+        const g = W.shipGunsOf(loadout), o = ['none'].concat(W.SHIP_GUNS), i = +b.dataset.tu; g[i] = o[(o.indexOf(g[i]) + 1) % o.length]; loadout.shipGuns = g; render(); }));
+      screen.querySelectorAll('[data-tall]').forEach((b) => b.addEventListener('click', () => { loadout.shipGuns = W.SHIP_TURRETS.map(() => b.dataset.tall); render(); }));
       screen.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', () => { setCraft(b.dataset.c); render(); }));
       screen.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => { sel = +b.dataset.i; render(); }));
       screen.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => { loadout.stations[sel] = b.dataset.t; render(); }));
