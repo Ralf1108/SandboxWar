@@ -36,15 +36,15 @@
   const controlsHtml = () => (TF.Input.touch
     ? keyRows([
         ['Linker Knüppel', 'nach unten ziehen = steigen, seitlich = rollen'], ['Schubregler', 'rechts: Schub'],
-        ['Kanone', 'Hauptwaffe feuern'], ['Abwurf', 'Bombe, Rakete oder Lenkwaffe'], ['Waffe', 'Außenlast wechseln'],
-        ['Schacht', 'Bombenteppich wählen'], ['Fahrw.', 'Fahrwerk'], ['Klappen', 'Landeklappen'], ['Bremse', 'Luftbremse (halten)'],
+        ['Kanone', 'Hauptwaffe feuern'], ['Abwurf', 'Bombe, Rakete oder Lenkwaffe'], ['Waffe', 'Außenlast oder Bombenschacht wechseln'],
+        ['Fahrw.', 'Fahrwerk'], ['Klappen', 'Landeklappen'], ['Bremse', 'Luftbremse (halten)'],
         ['Sicht', 'Außen- / Cockpitsicht'], ['Zurück', 'nach hinten schauen (halten)'], ['Aufrichten', 'nach Zusammenstoß (freies Spiel, Unverwundbar)'],
         ['Ton', 'an / aus'], ['Hilfe / Pause / Neu', 'oben rechts']]) +
       '<p class="kstart">Zum Start: Schub ganz hoch, bei etwa 230 km/h Knüppel nach unten ziehen.</p>'
     : keyRows([
         ['W / S', 'Schub mehr / weniger'], ['Pfeil runter / hoch', 'ziehen / drücken'], ['Pfeil links / rechts', 'rollen'], ['A / D', 'Seitenruder'],
-        ['Leertaste', 'Hauptwaffe feuern'], ['Enter oder B', 'Bombe, Rakete oder Lenkwaffe'], ['V', 'Außenlast wechseln'], ['N', 'Bombenschacht wählen'],
-        ['G', 'Fahrwerk'], ['F', 'Landeklappen'], ['X', 'Luftbremse (halten)'], ['C', 'Außen- / Cockpitsicht'], ['L', 'nach hinten schauen (halten)'],
+        ['Leertaste', 'Hauptwaffe feuern'], ['Enter oder B', 'Bombe, Rakete oder Lenkwaffe'], ['N', 'Außenlast oder Bombenschacht wechseln'],
+        ['G', 'Fahrwerk'], ['F', 'Landeklappen'], ['X', 'Luftbremse (halten)'], ['C', 'Außen- / Cockpitsicht'], ['V', 'nach hinten schauen (halten)'],
         ['T', 'Aufrichten (freies Spiel, Unverwundbar)'], ['M', 'Ton an / aus'], ['H oder F1', 'diese Hilfe'], ['P / Esc', 'Pause'], ['R', 'Neustart']]) +
       '<p class="kstart">Zum Start: W halten bis 100 % Schub, bei etwa 230 km/h Pfeil runter.</p>');
 
@@ -205,7 +205,7 @@
     for (const c of TF.Input.takeCommands()) {
       if (c === 'pause') togglePause();
       else if (c === 'sound') TF.Hud.say(TF.Sound.toggle() ? 'Ton an' : 'Ton aus', 1.5);
-      else if (world && !paused && ['gear', 'flaps', 'weapon', 'bay'].includes(c)) { TF.Sound.play(c === 'bay' ? 'weapon' : c); W.command(world, ME, c); }
+      else if (world && !paused && ['gear', 'flaps', 'weapon'].includes(c)) { TF.Sound.play(c); W.command(world, ME, c); }
       else if (c === 'restart') { if (world) showLoadout(); }
       else if (c === 'help' && world && !paused) { toggleHint(); continue; }
       else if (c === 'camera') camMode = camMode === 'chase' ? 'cockpit' : 'chase';

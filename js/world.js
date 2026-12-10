@@ -249,7 +249,6 @@
     if (cmd === 'gear' && !p.ac.onGround) p.ac.gear = !p.ac.gear;
     else if (cmd === 'flaps') p.ac.flaps = !p.ac.flaps;
     else if (cmd === 'weapon') W.nextWeapon(p);
-    else if (cmd === 'bay' && W.count(p, 'carpet')) p.weapon = 'carpet';
     else if (cmd === 'upright' && (p.ac.noCrash || p.ac.invulnerable)) W.upright(p.ac);
   };
   // Aufrichten (freies Spiel, Unverwundbar): waagerecht, Kurs behalten, genug Hoehe und Fahrt

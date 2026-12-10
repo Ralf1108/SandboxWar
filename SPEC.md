@@ -28,7 +28,7 @@ alle Modelle sind eigene Entwürfe; es werden keine Inhalte eines anderen Spiels
 | Schub | W / S | Schieberegler rechts |
 | Kanone | Leertaste (halten) | „Kanone“ |
 | Bombe / Rakete | Enter oder B (halten = Reihe) | „Abwurf“ |
-| Waffe wechseln (nur vorhandene) | V | „Waffe“ |
+| Waffe wechseln (nur vorhandene) | N | „Waffe“ |
 | Fahrwerk, Klappen | G, F | „Fahrw.“, „Klappen“ |
 | Rad- und Luftbremse | X (halten) | „Bremse“ |
 | Sicht (Verfolger / Cockpit) | C | „Sicht“ |
@@ -220,10 +220,10 @@ kreist langsam um die Absturzstelle, bis der Endbildschirm kommt. Debug: `?debug
 - **Leerlauf bremst:** ohne Schub zusätzlicher Widerstand der Triebwerke (`idleDrag`), Luftbremse (X) stärker.
   In 6 s ohne Schub von 504 auf rund 380 km/h.
 - **Hauptwaffe** liegt immer auf der Leertaste (Touch: „Kanone“) und hat links in der Cockpitleiste ein eigenes Feld
-  mit Bild und Vorrat. **V** wechselt nur die Außenlasten (Bomben, Raketen, Lenkwaffen), **N** wählt den Bombenschacht.
+  mit Bild und Vorrat. **N** wechselt die Außenlasten und den Bombenschacht (Bomben, Raketen, Lenkwaffen, Bombenteppich).
 - **Waffen am Boden:** Bomben, Raketen, Lenkwaffen und der Bombenschacht lassen sich auch im Stand oder beim Rollen
   auslösen (eine Bombe am Boden explodiert direkt unter dem Flugzeug).
-- **Rückblick:** **L** halten (Knopf „Zurück“) zeigt die Sicht von vorn nach hinten: Einschläge und Verfolger.
+- **Rückblick:** **V** halten (Knopf „Zurück“) zeigt die Sicht von vorn nach hinten: Einschläge und Verfolger.
 - **Zusammenstoß** mit Bäumen und Gebäuden (Bäume stehen jetzt in der Simulation, `Terrain.trees()`): normal Absturz,
   ein getroffenes Gebäude wird zerstört. Im freien Spiel und bei Unverwundbar wird das Flugzeug herumgeworfen
   (Fahrt −45 %, Drehung) und stürzt nicht ab; **T** (Knopf „Aufrichten“) richtet es waagerecht aus, mindestens
@@ -238,7 +238,7 @@ der Reichweite sitzen blass am Rand. Darunter steht die Last in g.
 
 ## Bombenschacht und Bordwaffen
 - **Bombenschacht** im Rumpf (`World.BAY`): wählbar leer, 150 oder 300 Kleinbomben (je 8 kg, 40 Cr).
-  Als Waffe „Bombenteppich“ (mit V oder N wählbar): sobald gewählt, stehen die Klappen offen; Abwurf (B/Enter)
+  Als Waffe „Bombenteppich“ (mit N wie jede andere Waffe wählbar): sobald gewählt, stehen die Klappen offen; Abwurf (B/Enter)
   gedrückt halten, dann fallen 12 Bomben je Sekunde abwechselnd aus zwei Reihen mit leichter Streuung.
   Kleinbombe: Sprengradius 14 m, Schaden 120. Die Anzeige zeigt den Einschlagpunkt mit Ring („TEPPICH“).
   Die Klappen schließen nach einem Waffenwechsel. Der Schacht ist ab Werk mit 150 Bomben gefüllt. Die Wartung füllt den Schacht wieder auf.

@@ -140,7 +140,7 @@
     if (img && img.complete && img.naturalWidth) { g.globalAlpha = has ? 1 : 0.35; const iw = bw - 8, ih = iw / 2; g.drawImage(img, x - iw / 2, y - ih / 2 - R * 0.12, iw, ih); g.globalAlpha = 1; }
     text(p.infinite ? '∞' : n + ' Stk', x + bw / 2 - 6, top + 2 * R - 6, has ? AMBER : '#fff', Math.max(10, R * 0.32), 'right');
     if (!has) text('LEER', x, y + R * 0.15, '#fff', Math.max(12, R * 0.42), 'center');
-    caption(x, y, R, W.STORES[p.weapon] ? W.STORES[p.weapon].short : '–', touch() ? 'Abwurf' : 'Enter / B · V', has ? AMBER : RED, small);
+    caption(x, y, R, W.STORES[p.weapon] ? W.STORES[p.weapon].short : '–', touch() ? 'Abwurf' : 'Enter / B · N', has ? AMBER : RED, small);
   }
 
   const touch = () => !!(TF.Input && TF.Input.touch);
