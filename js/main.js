@@ -122,7 +122,7 @@
       <div class="hero">${TF.Art.hero()}<div class="herotxt"><h1>Sandbox War</h1><p>One island, ${Object.keys(W.CRAFT).length} vehicles, far too many weapons.</p></div></div>
       <div class="pcard"><div class="pface">${TF.Art.portrait(me.face)}</div>
         <div class="pinfo"><b>${esc(me.name)}</b><span>${P.role} · ${W.fmt(account)}</span>
-          <small>${st.sorties} sorties · ${st.won} missions won · ${st.kills} targets destroyed · ${sl} skill levels</small></div>
+          <small>${st.sorties} flights · ${st.won} missions won · ${st.kills} targets destroyed · ${sl} skill levels</small></div>
         <button id="mplayers" class="st">Change player</button></div>
       <div class="mainbtns"><button id="quick" class="go">Quick start<small>${W.CRAFT[W.craftOf(loadout.craft)].name} with your last loadout on a random island</small></button>
         <button id="fly" class="st">Fly<small>${W.MISSIONS[missionOk()].name} · ${W.MODES[mode].name} · ${diffName(loadout.difficulty)} – choose mission, mode and difficulty</small></button></div>
@@ -153,7 +153,7 @@
   function confirmEndGame() {
     if (document.getElementById('askov')) return;
     const ov = document.createElement('div'); ov.id = 'askov';
-    ov.innerHTML = '<div class="askbox"><h2>End the current game?</h2><p>Go to the main menu. This sortie is lost.</p><div class="askbtns"><button id="askno" class="st">No, keep playing</button><button id="askyes" class="go bad">Yes, end game</button></div></div>';
+    ov.innerHTML = '<div class="askbox"><h2>End the current game?</h2><p>Go to the main menu. This flight is lost.</p><div class="askbtns"><button id="askno" class="st">No, keep playing</button><button id="askyes" class="go bad">Yes, end game</button></div></div>';
     document.body.appendChild(ov);
     const close = () => ov.remove();
     ov.querySelector('#askno').addEventListener('click', close);
@@ -168,7 +168,7 @@
     TF.Input.active = false; forceMission = null;
     const slots = loadout.stations.filter((_, i) => W.allowed(i, loadout.craft).length > 1), nSlots = slots.length, emptySlots = slots.filter((t) => t === 'none').length; // leere Slots: Hinweis im Waffenknopf
     screen.innerHTML = `<div class="panel menu">
-      <div class="head"><h1>Hangar</h1><span class="tag">${kp ? 'Sortie in progress · ' : ''}${W.MISSIONS[missionOk()].name} · ${W.MODES[mode].name} · ${diffName(loadout.difficulty)}</span></div>
+      <div class="head"><h1>Hangar</h1><span class="tag">${kp ? 'Flight in progress · ' : ''}${W.MISSIONS[missionOk()].name} · ${W.MODES[mode].name} · ${diffName(loadout.difficulty)}</span></div>
       <h2>Your vehicles</h2>
       <div class="pickgrid fleet">${W.CRAFT_ORDER.filter((k) => owns(k)).map((k) => `<button data-c="${k}" class="st ${W.craftOf(loadout.craft) === k ? 'sel' : ''}"><span class="mini">${TF.Art.plane([], -1, k)}</span><b>${W.CRAFT[k].name}</b><small class="pts">${Math.round(W.topSpeed(k) * 3.6 / 10) * 10} km/h · ${W.energyOf(k)} health</small></button>`).join('')}</div>
       <div class="mainbtns hangarbtns">

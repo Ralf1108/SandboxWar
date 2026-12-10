@@ -18,7 +18,7 @@ browser: pick a vehicle, load it up, take off from the airfield (or an aircraft 
   in the browser.
 - Works on **desktop and phones** (touch stick, throttle slider and buttons).
 
-## Your first sortie in 60 seconds
+## Your first flight in 60 seconds
 1. Open the [game](https://ralf1108.github.io/SandboxWar/), type a name and pick a portrait.
 2. Press **Quick start**. You sit in the ground-attack jet on the runway.
 3. Hold **W** to throttle up. At take-off speed, look up with the mouse and the jet climbs.
@@ -40,7 +40,7 @@ action cam and watch your missile hit. **F1** shows all keys.
 
 ![Fly: game mode, mission list with map and description, difficulty](docs/fly.png)
 
-- **Hangar:** your vehicles, weapons, buying vehicles and skill upgrades. The same hangar opens during a sortie
+- **Hangar:** your vehicles, weapons, buying vehicles and skill upgrades. The same hangar opens during a flight
   when you stand at the airfield.
 
 ![Hangar: owned vehicles, weapons, buy vehicle, skills, take off](docs/hangar.png)

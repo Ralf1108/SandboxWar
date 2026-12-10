@@ -327,7 +327,7 @@
     autoaim:  { name: 'Auto-aim',         feature: true, cost: 15000, text: 'The main weapon aims by itself at the enemy inside the aiming circle. You pull the trigger.' },
     autofire: { name: 'Auto-fire',        feature: true, cost: 25000, text: 'The main weapon fires by itself as soon as an enemy is under the crosshair. With Auto-aim it aims and fires alone.' },
     sniper:   { name: 'Binoculars',       feature: true, cost: 12000, text: 'Hold the middle mouse button (or Z) for a four-times zoom: aim calmly at targets far away. The mouse turns slower while you zoom.' },
-    rescue:   { name: 'Emergency repair', feature: true, cost: 20000, text: 'Once per sortie: instead of being shot down you are patched up to 50 % health.' },
+    rescue:   { name: 'Emergency repair', feature: true, cost: 20000, text: 'Once per flight: instead of being shot down you are patched up to 50 % health.' },
   };
   W.RADAR = 4000; // Grundreichweite des Bordradars in m; ausserhalb gibt es keine Zielmarken, keine Erfassung, keine Zielhilfe
   W.radarRange = (p) => W.RADAR * ((p && p.sk && p.sk.radar) || 1);

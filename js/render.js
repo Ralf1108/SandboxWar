@@ -1574,16 +1574,17 @@
         const passed = fo.intro ? (fo.pos.x - fo.intro.x) * d.x + (fo.pos.y - fo.intro.y) * d.y + (fo.pos.z - fo.intro.z) * d.z : 1;
         if (fo.intro && !fo.swoop && (passed > 30 || fo.t > 2.2)) fo.swoop = fo.t; // vorbei: hinterher
         // Einschlag von aussen: kurz vor dem Ziel springt die Kamera neben das Ziel und kreist langsam darum (auch nach dem Einschlag)
-        if (fo.tgt && fo.swoop && !fo.hold && !fo.orbit && M.len(M.sub(fo.tgt, fo.pos)) / v < 0.8) {
-          const app = M.norm({ x: fo.tgt.x - fo.pos.x, y: 0, z: fo.tgt.z - fo.pos.z }), R0 = 30 + (fo.tgt.r || 6) * 2;
-          const c = { x: fo.tgt.x + app.z * R0 - app.x * R0 * 0.35, z: fo.tgt.z - app.x * R0 - app.z * R0 * 0.35 };
-          fo.orbit = { c: { x: fo.tgt.x, y: fo.tgt.y, z: fo.tgt.z }, a: Math.atan2(c.z - fo.tgt.z, c.x - fo.tgt.x), r: Math.hypot(c.x - fo.tgt.x, c.z - fo.tgt.z), h: 9 + (fo.tgt.r || 6) * 0.6, t0: fo.t, outro: true };
+        if (fo.tgt && fo.swoop && !fo.hold && !fo.orbit && M.len(M.sub(fo.tgt, fo.pos)) / v < 1.8) { // frueh genug, damit man die Rakete anfliegen sieht
+          const app = M.norm({ x: fo.tgt.x - fo.pos.x, y: 0, z: fo.tgt.z - fo.pos.z }), R0 = 70 + (fo.tgt.r || 6) * 3; // weit weg: Rakete und Ziel zugleich im Bild
+          const c = { x: fo.tgt.x + app.z * R0 * 0.75 + app.x * R0 * 0.65, z: fo.tgt.z - app.x * R0 * 0.75 + app.z * R0 * 0.65 }; // jenseits des Ziels und seitlich: die Rakete fliegt auf die Kamera zu
+          fo.orbit = { c: { x: fo.tgt.x, y: fo.tgt.y, z: fo.tgt.z }, a: Math.atan2(c.z - fo.tgt.z, c.x - fo.tgt.x), r: Math.hypot(c.x - fo.tgt.x, c.z - fo.tgt.z), h: 16 + (fo.tgt.r || 6), t0: fo.t, outro: true };
         }
         if (fo.hold && !fo.orbit) fo.orbit = { c: { x: fo.pos.x, y: fo.pos.y, z: fo.pos.z }, a: Math.atan2((fo.cam ? fo.cam.z : fo.pos.z + 1) - fo.pos.z, (fo.cam ? fo.cam.x : fo.pos.x) - fo.pos.x), r: 42, h: 14, t0: fo.t }; // ohne Ziel: um die Einschlagstelle kreisen
         R.timeScale = fo.orbit && fo.orbit.outro ? 1 : fo.intro && !fo.hold ? (!fo.swoop ? 0.1 : Math.min(1, 0.1 + (fo.t - fo.swoop) / 0.7)) : 1; // Zeitlupe beim Vorbeizischen und kurz vor dem Einschlag
         if (fo.orbit && fo.orbit.outro && fo.tgt && !fo.hold) fo.orbit.c = { x: fo.tgt.x, y: fo.tgt.y, z: fo.tgt.z }; // das Ziel faehrt weiter: Kamera kreist mit
         if (fo.orbit) { const o = fo.orbit, a = o.a + (fo.t - o.t0) * 0.35, x = o.c.x + Math.cos(a) * o.r, z = o.c.z + Math.sin(a) * o.r;
-          fo.cam = { x, y: Math.max(o.c.y + o.h, Te.surfaceAt(x, z) + 3), z }; camera.position.set(fo.cam.x, fo.cam.y, fo.cam.z); camera.up.set(0, 1, 0); camera.lookAt(o.c.x, o.c.y, o.c.z); camPos = null; }
+          fo.cam = { x, y: Math.max(o.c.y + o.h, Te.surfaceAt(x, z) + 3), z }; camera.position.set(fo.cam.x, fo.cam.y, fo.cam.z); camera.up.set(0, 1, 0);
+          if (o.outro && !fo.hold) camera.lookAt(o.c.x + (fo.pos.x - o.c.x) * 0.3, o.c.y + (fo.pos.y - o.c.y) * 0.3, o.c.z + (fo.pos.z - o.c.z) * 0.3); else camera.lookAt(o.c.x, o.c.y, o.c.z); camPos = null; } // vor dem Einschlag: Blick zwischen Ziel und anfliegender Rakete
         else if (fo.intro && !fo.swoop && !fo.hold) { // Start: die Kamera kreist langsam um die abschiessende Einheit, die Rakete zischt vorbei
           const a = fo.t * 0.35, dx = fo.intro.x - fo.origin.x, dz = fo.intro.z - fo.origin.z, ca = Math.cos(a), sa = Math.sin(a), c0 = ac.pos; // um die aktuelle Position der Einheit (sie faehrt/fliegt weiter)
           const x = c0.x + dx * ca - dz * sa, z = c0.z + dx * sa + dz * ca;

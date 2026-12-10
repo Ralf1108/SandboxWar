@@ -36,7 +36,7 @@ All ten levels of one base value cost 55 × its base price (speed: 165,000 Cr).
 | Auto-aim (`autoaim`) | 15,000 | The main weapon aims by itself at the enemy inside the aiming circle (`W.autoAim`); you fire. |
 | Auto-fire (`autofire`) | 25,000 | Fires by itself while an enemy is under the crosshair (`W.underAim`); with Auto-aim the aiming circle is enough. |
 | Binoculars (`sniper`) | 12,000 | Hold Z: four-times zoom (`TF.Render.zoom`), the mouse turns four times slower. |
-| Emergency repair (`rescue`) | 20,000 | Once per sortie, being shot down is turned into 50 % health. |
+| Emergency repair (`rescue`) | 20,000 | Once per flight, being shot down is turned into 50 % health. |
 
 The battlecruiser's turrets aim and fire by themselves regardless of skills.
 
