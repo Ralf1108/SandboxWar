@@ -428,8 +428,8 @@
   };
   // Auftraege: welche Zieltypen Hauptziele sind. random: zufaellige Insel mit zufaelliger Besatzung (nur freies Spiel).
   W.MISSIONS = {
-    strike: { name: 'Strike in the north', info: 'Destroy the tank column, the depot halls and the fuel tanks', primary: ['panzer', 'halle', 'tanklager'] },
-    rails:  { name: 'Iron road', info: 'Stop both trains (locomotives, rail gun and flak cars) and level the hangars of the air base', primary: ['lok', 'kanonenwagen', 'flakwagen', 'hangar'] },
+    strike: { name: 'Strike in the north', info: 'Destroy the tank column, the depot halls and the fuel tanks', primary: ['panzer', 'halle', 'tanklager'], seed: 7 },
+    rails:  { name: 'Iron road', info: 'Stop all three trains (locomotives, rail guns and flak cars) and level the hangars of the air base', primary: ['lok', 'kanonenwagen', 'flakwagen', 'hangar'], seed: 31, armoured: true }, // eigene Insel: bergiger (Gipfel 340 m), dritter Panzerzug, Flak an den Bahnhoefen
     random: { name: 'Random island', info: 'A new island with unknown defences every time. Scout it and destroy the main targets', primary: null, random: true },
   };
   W.isPrimary = (world, t) => world.mission.primary.includes(t.type);
@@ -502,7 +502,12 @@
     for (const st of Te.railStops()) if (st.house) { const p = Te.railPoint(st.s), nx = Math.cos(p.heading), nz = -Math.sin(p.heading); add('bahnhof', p.x + nx * 17, p.z + nz * 17, p.heading); }
     // Zuege auf dem Ring: Lok voraus, dahinter Wagen im Abstand W.TRAIN.gap
     world.trains = [];
-    [[0, ['lok', 'kanonenwagen', 'flakwagen', 'waggon', 'waggon', 'flakwagen', 'waggon']], [Te.railLength() / 2, ['lok', 'waggon', 'waggon', 'flakwagen', 'waggon', 'waggon']]].forEach(([s0, cars], k) => {
+    const TRAINS = [[0, ['lok', 'kanonenwagen', 'flakwagen', 'waggon', 'waggon', 'flakwagen', 'waggon']], [Te.railLength() / 2, ['lok', 'waggon', 'waggon', 'flakwagen', 'waggon', 'waggon']]];
+    if (MI.armoured) { // Iron road: ein dritter, schwer bewaffneter Zug und Flak an jedem Bahnhof
+      TRAINS.push([Te.railLength() * 0.78, ['lok', 'kanonenwagen', 'flakwagen', 'flakwagen', 'kanonenwagen']]);
+      for (const st of Te.railStops()) { const q = Te.railPoint(st.s); add('flak', q.x + Math.cos(q.heading) * 45 + 30, q.z + Math.sin(q.heading) * 45 + 30, rnd(world) * 6); }
+    }
+    TRAINS.forEach(([s0, cars], k) => {
       const tr = { s: s0, speed: 0, wait: W.TRAIN.wait * (k ? 0.5 : 1), last: -1, cars: [] };
       cars.forEach((type, i) => { const rs = s0 - i * W.TRAIN.gap, p = Te.railPoint(rs); add(type, p.x, p.z, p.heading, { rs, train: k }); tr.cars.push(world.targets[world.targets.length - 1].id); });
       world.trains.push(tr);

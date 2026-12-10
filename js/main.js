@@ -37,7 +37,8 @@
   let skills = {}; try { skills = JSON.parse(store.get('sandboxwar.skills', '{}')) || {}; } catch (e) { skills = {}; } // gekaufte Skills: { id: Stufe }
   // ---------- Spielerprofile: Name, Portraet, Konto, Skills, Bilanz und erledigte Auftraege (sandboxwar.players) ----------
   const MISSIONS = {}; for (const id in W.MISSIONS) if (!W.MISSIONS[id].random) MISSIONS[id] = W.MISSIONS[id]; // Auftraege mit Bilanz (ohne Zufallsinsel)
-  let mission = store.get('sandboxwar.mission', 'strike'), levelSeed = 7; // gewaehlter Auftrag; Startwert der Insel (7 = die feste Insel)
+  let mission = store.get('sandboxwar.mission', 'strike'), levelSeed = 7; // gewaehlter Auftrag; Startwert der Insel (jeder Auftrag hat seine eigene)
+  const menuSeed = () => W.MISSIONS[missionOk()].seed || 7; // Insel hinter den Menues: die des gewaehlten Auftrags
   const missionOk = () => { if (!W.MISSIONS[mission] || (W.MISSIONS[mission].random && mode === 'karriere')) mission = 'strike'; return mission; }; // Zufallsinsel nicht in der Karriere
   const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const clock = (sec) => Math.floor(sec / 60) + ':' + String(Math.round(sec) % 60).padStart(2, '0');
@@ -112,7 +113,7 @@
   function showMenu() {
     TF.Input.active = false; world = null; coach.hidden = true; coachSt = null;
     if (!me) return showNewPlayer();
-    if (levelSeed !== 7) { levelSeed = 7; idle = null; briefWorld = null; } // Menues zeigen wieder die feste Insel
+    if (levelSeed !== menuSeed()) { levelSeed = menuSeed(); idle = null; briefWorld = null; } // Menues zeigen die Insel des gewaehlten Auftrags
     const P = TF.Art.PORTRAITS[me.face] || TF.Art.PORTRAITS[0], st = me.stats, sl = Object.keys(W.SKILLS).reduce((n, id) => n + W.skillLevel(skills, id), 0);
     forceMission = null;
     screen.innerHTML = `<div class="panel menu main">
@@ -178,7 +179,7 @@
       drawBriefMap(screen.querySelector('#bmap'));
       screen.querySelectorAll('[data-e]').forEach((b) => b.addEventListener('click', () => { setMode(b.dataset.e); render(); }));
       screen.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => { loadout.difficulty = b.dataset.d; store.set('sandboxwar.diff', loadout.difficulty); render(); }));
-      screen.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => { mission = b.dataset.m; store.set('sandboxwar.mission', mission); briefWorld = null; render(); }));
+      screen.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => { mission = b.dataset.m; store.set('sandboxwar.mission', mission); briefWorld = null; levelSeed = menuSeed(); idle = null; render(); }));
       screen.querySelector('#gomis').addEventListener('click', showHangar);
       screen.querySelector('#back').addEventListener('click', showMenu);
     };
@@ -318,9 +319,9 @@
   function drawBriefMap(cv, keepWorld) {
     if (!cv) return;
     if (W.MISSIONS[missionOk()].random && !keepWorld) { const c = cv.getContext('2d'); c.fillStyle = '#14304a'; c.fillRect(0, 0, cv.width, cv.height); c.fillStyle = '#e8ecf5'; c.font = '700 150px sans-serif'; c.textAlign = 'center'; c.fillText('?', cv.width / 2, cv.height / 2 + 50); c.font = '600 20px sans-serif'; c.fillText('Unknown island', cv.width / 2, cv.height - 40); return; }
-    if (keepWorld) briefWorld = keepWorld; else if (!briefWorld || briefWorld.mission.id !== mission || briefWorld.seed !== 7) briefWorld = null;
+    if (keepWorld) briefWorld = keepWorld; else if (!briefWorld || briefWorld.mission.id !== mission || briefWorld.seed !== menuSeed()) briefWorld = null;
     const c = cv.getContext('2d'), S = cv.width, Te = TF.Terrain, P = (x, z) => [(x / Te.SIZE + 0.5) * S, (z / Te.SIZE + 0.5) * S];
-    briefWorld = briefWorld || W.create({ seed: 7, mission });
+    briefWorld = briefWorld || W.create({ seed: menuSeed(), mission });
     c.fillStyle = '#14304a'; c.fillRect(0, 0, S, S); c.drawImage(TF.Hud.mapImage(), 0, 0, S, S);
     const A = Te.AIRFIELD, [ax, az] = P(A.x, A.z - A.halfLen), [bx, bz] = P(A.x, A.z + A.halfLen);
     c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.moveTo(ax, az); c.lineTo(bx, bz); c.stroke();
@@ -534,7 +535,7 @@
   }
   function startGame() {
     if (!params.get('debug')) saveLast();
-    TF.Render.follow = null; shotCam = null; aim.of = null; const mid = forceMission || missionOk(); levelSeed = W.MISSIONS[mid].random ? 100 + Math.floor(Math.random() * 9000) : 7; if (+params.get('seed')) levelSeed = +params.get('seed');
+    TF.Render.follow = null; shotCam = null; aim.of = null; const mid = forceMission || missionOk(); levelSeed = W.MISSIONS[mid].random ? 100 + Math.floor(Math.random() * 9000) : W.MISSIONS[mid].seed || 7; if (+params.get('seed')) levelSeed = +params.get('seed');
     world = W.create({ seed: levelSeed, difficulty: loadout.difficulty, mission: params.get('mission') || mid });
     TF.Sound.start(); TF.Sound.play('click');
     W.addPlayer(world, ME, Object.assign({}, loadout, { skills, infinite: !!W.MODES[mode].infinite, money: !economy ? undefined : params.get('debug') ? W.MONEY.start : account }));

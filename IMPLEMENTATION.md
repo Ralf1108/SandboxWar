@@ -756,3 +756,4 @@ current vehicle (control class, `W.hudOf` for bombs and missiles, `DRIVE` table 
   `Te.nearAirfield`). `openHangar` pauses and opens `showLoadout(null, world)`: repair, refuel, reload, other weapons, other vehicle
   (‹ Vehicle) and now also Skills (the account is synchronised with `p.money` before and after the shop). "Continue flight" resumes.
 - Desktop weapon fields now come in pairs: list plus image (`wimgM`, `wimgB`) for missiles and for bombs; one 4 px amber frame encloses the active pair.
+- Missions carry their own island: `W.MISSIONS[id].seed` (strike 7, rails 31). `rails` has `armoured: true`: a third train (two rail guns, two flak cars) and one flak at each station, 14 main targets. Menus show the island of the selected mission (`menuSeed`).

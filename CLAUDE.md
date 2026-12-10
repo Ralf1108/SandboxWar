@@ -13,7 +13,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
 
 ## Running and testing
 - Play: open `index.html` in the browser (works directly from disk, no server needed).
-- Test: `node test/sim.test.js` (167 simulation tests: flight, vehicles, weapons, mission, money; no browser).
+- Test: `node test/sim.test.js` (168 simulation tests: flight, vehicles, weapons, mission, money; no browser).
 - Screenshots: Edge headless on the GPU, **one at a time** (parallel software-rendered runs froze the PC):
   `msedge --headless=new --enable-gpu --use-angle=d3d11 --window-size=900,500 --virtual-time-budget=7000 --screenshot=out.png "file:///.../index.html?debug=..."`.
   Phone sizes via a helper page with an `<iframe>` (`&touch=1`); `?screen=loadout` opens the loadout screen. Debug parameters: see IMPLEMENTATION.md, section "Test helpers".
@@ -28,7 +28,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
 - **Game modes:** Career (mission, limited supplies), Mercenary (everything costs, everything destroyed pays),
   Free play (unlimited ammunition and fuel). Difficulty: Easy, Medium, Hard, Invulnerable.
 - **Missions** (chosen under "Mission, game mode and difficulty", `W.MISSIONS`): "Strike in the north" (tank column, depot halls,
-  fuel tanks), "Iron road" (both trains and the hangars of the air base), and in Free play a "Random island" (level generator:
+  fuel tanks), "Iron road" (own, more mountainous island: three trains, flak at every station, the hangars of the air base), and in Free play a "Random island" (level generator:
   new terrain seed and random defences). Then land at or around the airfield (grass counts). Radar tower: while it
   stands, enemies see and shoot twice as far. Four towns are civilian.
 - **World:** a railway ring with two trains (locomotive, rail gun, flak cars, wagons) runs from station to station; the air base in
@@ -93,7 +93,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 - All user-facing text (game UI, README, docs) is in English.
 
 ## Status
-- Playable with eight vehicles, all weapons, three modes, two missions plus random islands, money, sound, mouse and touch control; 167 tests green.
+- Playable with eight vehicles, all weapons, three modes, two missions plus random islands, money, sound, mouse and touch control; 168 tests green.
 - Desktop renders real shadows; sea with waves and shallows; reworked helicopter and battlecruiser models.
 - Checked by screenshot (desktop, phone landscape/portrait) and by simulation; mouse control via browser test helper.
 - Not checked: the random island by hand (only one screenshot and tests), the mission picker by screenshot, longer manual flying, a real touch device, frame rate on weak phones.

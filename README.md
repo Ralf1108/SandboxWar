@@ -26,8 +26,8 @@ Works on desktop and on phones and tablets (touch controls).
   - *Mercenary:* everything costs money, everything you destroy pays.
   - *Free play:* unlimited ammo and fuel.
 - **Difficulty:** Easy, Medium, Hard and Invulnerable.
-- **Missions:** *Strike in the north* (tank column, depot halls, fuel tanks) and *Iron road* (stop both armoured
-  trains and level the air base), each followed by a landing. Free play also offers a *Random island*: new terrain
+- **Missions:** *Strike in the north* (tank column, depot halls, fuel tanks) and *Iron road* (stop three armoured
+  trains on its own, more mountainous island and level the air base), each followed by a landing. Free play also offers a *Random island*: new terrain
   and unknown defences every time. Take out the radar tower first, or the enemy will see and shoot twice as far.
 - **World:** an invented island with an airfield, four civilian towns, a harbour, a depot, a railway ring with two
   trains, flak, helicopters, fighter jets, a radar tower and an air base that keeps sending fighters and tanks.

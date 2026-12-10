@@ -830,13 +830,17 @@ require('../js/world.js');
   }
   { // Auftraege und Zufallsinsel
     const r = W.create({ seed: 7, difficulty: 'aus', mission: 'rails' }), s = W.create({ seed: 7, difficulty: 'aus' });
-    ok(r.mission.left === 9 && s.mission.left === 9 && s.mission.id === 'strike' && r.targets.filter((t) => W.isPrimary(r, t)).every((t) => ['lok', 'kanonenwagen', 'flakwagen', 'hangar'].includes(t.type)) && !W.isPrimary(r, r.targets.find((t) => t.type === 'panzer')),
-      'Auftrag Iron road: Hauptziele sind Loks, Schienengeschuetz, Flakwagen und Hangars (9), die Panzerkolonne nicht');
+    ok(r.mission.left === 14 && r.trains.length === 3 && s.trains.length === 2 && s.mission.left === 9 && s.mission.id === 'strike' && r.targets.filter((t) => W.isPrimary(r, t)).every((t) => ['lok', 'kanonenwagen', 'flakwagen', 'hangar'].includes(t.type)) && !W.isPrimary(r, r.targets.find((t) => t.type === 'panzer')),
+      'Auftrag Iron road: Hauptziele sind Loks, Schienengeschuetze, Flakwagen und Hangars (14, drei Zuege), die Panzerkolonne nicht');
     { const p = W.addPlayer(r, 'a'); for (const t of r.targets) if (W.isPrimary(r, t)) W.damageTarget(r, t, 1e6, 'a'); W.step(r, { a: idle }, DT); const st = r.mission.state; W.step(r, { a: idle }, DT);
       ok((st === 'rtb' || st === 'won') && r.mission.state === 'won', 'Auftrag Iron road: alle Hauptziele zerstoert und am Platz gelandet = gewonnen'); }
     const gen = (seed) => W.create({ seed, difficulty: 'mittel', mission: 'random' }), a = gen(4711), a2 = gen(4711), b = gen(815), key = (w) => w.targets.map((t) => t.type + Math.round(t.x)).join();
     const A = TF.Terrain.AIRFIELD, landB = b.targets.filter((t) => !W.TYPES[t.type].air).every((t) => t.y > 0.5), flatB = Math.abs(TF.Terrain.heightAt(A.x, A.z) - A.elev) < 0.01;
     ok(key(a) === key(a2) && key(a) !== key(b) && a.mission.left > 0 && b.mission.left > 0 && landB && flatB && b.seed === 815, `Zufallsinsel: gleicher Startwert = gleiche Insel, anderer = andere Besatzung (${a.targets.length} und ${b.targets.length} Ziele); alles steht an Land, der Flugplatz ist eben`);
+    { const R = W.create({ seed: W.MISSIONS.rails.seed, difficulty: 'mittel', mission: 'rails' }), Te2 = TF.Terrain; let steep = 0, low = 1e9;
+      for (let q = 0; q < Te2.railLength(); q += 40) { const p0 = Te2.railPoint(q), p1 = Te2.railPoint(q + 40); low = Math.min(low, Te2.heightAt(p0.x, p0.z)); steep = Math.max(steep, Math.abs(Te2.heightAt(p1.x, p1.z) - Te2.heightAt(p0.x, p0.z)) / 40); }
+      ok(W.MISSIONS.rails.seed !== W.MISSIONS.strike.seed && R.mission.left === 14 && R.targets.filter((t) => !W.TYPES[t.type].air).every((t) => !Te2.isWater(t.x, t.z)) && low > 3 && steep < 0.25,
+        `Iron road hat eine eigene Insel (Startwert ${W.MISSIONS.rails.seed}): alle Ziele an Land, Gleis ueber Wasser (tiefster Punkt ${low.toFixed(0)} m), Steigung hoechstens ${(steep * 100).toFixed(0)} %`); }
     W.create({ seed: 7 }); // feste Insel fuer die folgenden Tests
   }
   { // S nimmt Schub zurueck und setzt die Luftbremse
