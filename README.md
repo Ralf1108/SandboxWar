@@ -46,4 +46,4 @@ Die vollständige Belegung zeigt das Spiel mit **H**.
 - Aufbau und Arbeitsweise: [CLAUDE.md](CLAUDE.md), technische Details: [IMPLEMENTATION.md](IMPLEMENTATION.md).
 - Grafik: [Three.js](https://threejs.org) r159 (MIT-Lizenz) liegt in `vendor/`.
 
-Alle Fahrzeuge, die Insel und die Aufträge sind eigene Entwürfe.
+Alle Fahrzeuge, die Insel und die Aufträge sind eigene Entwürfe. Lizenz: MIT, siehe [LICENSE](LICENSE).
