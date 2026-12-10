@@ -12,7 +12,7 @@
   let stick = { pitch: 0, roll: 0 }, throttle = 0;
   const tstate = { x: 0, y: 0, fire: false, release: false, launch: false, brake: false, back: false, boost: false };
 
-  const ONCE = { KeyF: 'flaps', KeyN: 'weapon', Comma: 'missile', KeyC: 'camera', KeyP: 'pause', KeyT: 'sound', F1: 'help', KeyH: 'hangar', KeyR: 'restart', Escape: 'pause', KeyU: 'upright', KeyK: 'shotcam' };
+  const ONCE = { KeyN: 'weapon', Comma: 'missile', KeyC: 'camera', KeyP: 'pause', KeyT: 'sound', F1: 'help', KeyH: 'hangar', Escape: 'pause', KeyU: 'upright', KeyK: 'shotcam' };
   const USED = ['ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyB', 'KeyM', 'KeyZ', 'KeyX', 'KeyV', 'PageUp', 'PageDown'];
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -98,7 +98,7 @@
   const smallBtns = (keysShown) => {
     const k = (key) => (keysShown ? ' <kbd>' + key + '</kbd>' : '');
     if (keysShown) return '<div id="smallBtns"><button data-c="help">Help' + k('F1') + '</button><button data-c="pause">Pause' + k('Esc') + '</button></div>';
-    return '<div id="smallBtns"><button data-c="weapon">Bomb' + k('N') + '</button><button data-c="missile">Missile' + k(',') + '</button><button data-c="flaps">Flaps' + k('F') + '</button><button data-c="shotcam">Camera' + k('K') + '</button><button data-c="upright" class="upr">Upright' + k('U') + '</button>' +
+    return '<div id="smallBtns"><button data-c="weapon">Bomb' + k('N') + '</button><button data-c="missile">Missile' + k(',') + '</button><button data-c="shotcam">Camera' + k('K') + '</button><button data-c="upright" class="upr">Upright' + k('U') + '</button>' +
       '<button id="bBrake">Brake' + k('X') + '</button><button id="bBoost">Boost' + k('⇧') + '</button><button data-c="camera">View' + k('C') + '</button><button id="bBack">Back' + k('V') + '</button><button data-c="sound">Sound' + k('T') + '</button>' +
       '<button data-c="help">Help</button><button data-c="pause">Pause</button></div>';
   };

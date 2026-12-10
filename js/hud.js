@@ -510,9 +510,8 @@
       if (stt('gear')) text('Gear ' + (ac.gear ? 'DOWN' : 'UP'), pad, by2 - 6, ac.gear ? AMBER : GREEN, 12);
       if (stt('turrets') && TF.Render.aim && p.turretsOnAim !== undefined) text(p.turretsOnAim ? p.turretsOnAim + ' turrets follow your view' : 'No turret bears on your view', pad, by2 - 6, p.turretsOnAim ? AMBER : GREEN, 12);
       if (stt('rotor') && (ac.rotor === undefined ? 1 : ac.rotor) < 0.97) text('ROTOR ' + Math.round((ac.rotor || 0) * 100) + ' %' + (ac.throttle < TF.Flight.H.rotorIdle ? ' – spinning down, add throttle!' : ' – spinning up'), pad, by2 - 6, ac.rotor < 0.6 ? RED : AMBER, 13);
-      if (stt('flaps')) text('Flaps ' + (ac.flaps ? 'DOWN' : 'UP'), pad, by2 - 24, ac.flaps ? AMBER : GREEN, 12);
     } else {
-      if (HU.status.includes('gear')) text((ac.gear ? 'GEAR ' : '') + (ac.flaps ? 'FLAPS' : ''), radarInBar ? pad + ms + 10 : pad + rw + 8, radarInBar ? top0 + 14 : rcy + 4, AMBER, 12, 'left');
+      if (HU.status.includes('gear')) text(ac.gear ? 'GEAR' : '', radarInBar ? pad + ms + 10 : pad + rw + 8, radarInBar ? top0 + 14 : rcy + 4, AMBER, 12, 'left');
     }
     // Waffenlisten unter den beiden Waffenfeldern, linksbuendig an deren Kante
     if (wl.gun.length) {

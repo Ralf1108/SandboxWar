@@ -28,7 +28,7 @@
   // Konto und Geldoption bleiben im Browser gespeichert
   const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* privates Fenster */ } } };
   { const d0 = store.get('sandboxwar.diff', 'mittel'); loadout.difficulty = d0 === 'aus' ? 'gott' : W.DIFFICULTY[d0] ? d0 : 'mittel'; }
-  let lastLB = false, shotCam = null, restartAt = -1e9, invert = store.get('sandboxwar.invert', '0') === '1'; // invert: Pfeil hoch = steigen // K gedrueckt: wartet auf das ausgeloeste Geschoss
+  let lastLB = false, shotCam = null, invert = store.get('sandboxwar.invert', '0') === '1'; // invert: Pfeil hoch = steigen // K gedrueckt: wartet auf das ausgeloeste Geschoss
   const SHOTCAM_KINDS = { bomb: 'Bomb', cluster: 'Bomb', nuke: 'Bomb', small: 'Bomb', rocket: 'Rocket', missile: 'Missile' };
   let account = +store.get('sandboxwar.money', W.MONEY.start), mode = store.get('sandboxwar.mode', 'karriere'), economy = false, savedMoney = null;
   if (!W.MODES[mode]) mode = 'karriere';
@@ -90,7 +90,7 @@
     const rows = (t ? [
       ['Left stick', plane ? (invert ? 'push up' : 'pull down') + ' = climb, sideways = roll' : 'steer'], ['Throttle slider', plane ? 'right: throttle' : D.cls === 'hover' ? 'right: climb and speed' : 'right: drive'],
       ['Gun', 'fire main weapon'], HU.missiles && ['Missile', 'fire selected missile'], HU.missiles && ['Missile (top)', 'next missile'], HU.bombs && ['Bomb', 'drop selected bomb'], HU.bombs && ['Bomb (top)', 'next bomb'],
-      plane && ['Flaps', 'landing flaps'], ['Brake', plane ? 'air brake (hold)' : 'brake (hold)'], ['Boost', 'fire booster (hold)'],
+['Brake', plane ? 'air brake (hold)' : 'brake (hold)'], ['Boost', 'fire booster (hold)'],
       ['View', 'outside / cockpit / down / rear'], ['Back', 'look back (hold)'], ['Camera', 'fire a weapon, the camera follows it'], ['Upright', 'after a collision (free play, invulnerable)'],
       ['Sound', 'on / off'], ['Help / Pause', 'top right; abort the flight from the pause screen']]
     : [
@@ -98,7 +98,7 @@
       ['Mouse buttons', 'left main weapon, right the selected missile' + (HU.bombs ? ' or bomb (yellow frame)' : '') + ' (also Space' + (HU.missiles ? ' / M' : '') + (HU.bombs ? ' / B' : '') + ')'],
       HU.missiles && HU.bombs && ['Middle button', 'switch between missiles and bombs'], ['Mouse wheel', 'choose the type of the selected weapon'],
       DRIVE[craft] || DRIVE[D.cls],
-      plane && ['F', 'landing flaps'], !plane && ['X', 'brake (hold)'], ['Shift', 'booster (hold)'], ['C', 'view: outside / cockpit / down / rear'], ['V', 'look back (hold)'], ['K', 'action cam: fire the selected weapon and follow it (K again: back)'],
+      !plane && ['X', 'brake (hold)'], ['Shift', 'booster (hold)'], ['C', 'view: outside / cockpit / down / rear'], ['V', 'look back (hold)'], ['K', 'action cam: fire the selected weapon and follow it (K again: back)'],
       skills.sniper && ['Hold middle button', 'binoculars: four-times zoom (also Z)'], ['U', 'upright (free play, invulnerable)'], ['T', 'sound on / off'], ['F1', 'this help'], ['H', 'hangar (standing at the airfield)'], ['P / Esc', 'pause'], ['R R', 'abort the flight (press twice)']]).filter(Boolean);
     const start = plane ? (t ? 'Take-off: full throttle, ' + (invert ? 'push the stick up' : 'pull the stick down') + ' at about ' + kmh + ' km/h.' : 'Take-off: hold W until 100 % throttle, at about ' + kmh + ' km/h look up with the mouse. Landing: wheels down and not too fast (watch for TOO FAST) and you always touch down safely.')
       : D.cls === 'hover' ? (t ? 'Take-off: push the throttle slider up.' : 'Take-off: hold E. Landing: descend slowly with Q.') : '';
@@ -702,8 +702,7 @@
       if (c === 'pause') togglePause();
       if (c === 'hangar') openHangar();
       else if (c === 'sound') TF.Hud.say(TF.Sound.toggle() ? 'Sound on' : 'Sound off', 1.5);
-      else if (world && !paused && ['flaps', 'weapon', 'missile', 'wnext', 'wprev', 'swapgroup'].includes(c)) { TF.Sound.play(c === 'flaps' ? c : 'weapon'); W.command(world, ME, c); }
-      else if (c === 'restart') { if (world && !paused) { if (performance.now() - restartAt < 2500) showLoadout(); else { restartAt = performance.now(); TF.Hud.say('Press R again to abort the flight', 2.5); } } } // R zweimal: kein Abbruch aus Versehen
+      else if (world && !paused && ['weapon', 'missile', 'wnext', 'wprev', 'swapgroup'].includes(c)) { TF.Sound.play('weapon'); W.command(world, ME, c); }
       else if (c === 'help' && world && !paused) { toggleHint(); continue; }
       else if (c === 'lockpause') autoPause(); // Mauslock mit Esc geloest: Pause
       else if (c === 'camera') { if (TF.Render.follow || shotCam) { TF.Render.follow = null; shotCam = null; } else { camMode = camMode === 'chase' ? 'cockpit' : camMode === 'cockpit' ? 'down' : camMode === 'down' ? 'back' : 'chase'; TF.Input.backView = camMode === 'back'; TF.Hud.say({ chase: 'Outside view', cockpit: 'Cockpit view', down: 'Looking down', back: 'Rear view' }[camMode], 1.2); } } // C: Aussen -> Cockpit -> Rueckblick; beendet erst die Geschoss-Kamera
@@ -791,7 +790,7 @@
   const dbg = params.get('debug');
   if (params.get('cam') === 'cockpit' || params.get('cam') === 'down') camMode = params.get('cam');
   if (params.get('thr')) setTimeout(() => { if (world) { world.players[ME].ac.throttle = +params.get('thr'); world.players[ME].ac.boost = params.get('boost') ? 1 : 0; TF.Render.snapAnim = true; } }, 0); // Testhilfe: Schub setzen
-  if (params.get('flaps')) setTimeout(() => { if (!world) return; const a0 = world.players[ME].ac; a0.flaps = params.get('flaps') === '1'; if (params.get('gear')) a0.gear = params.get('gear') === '1'; TF.Render.snapAnim = true; }, 0); // Testhilfe: &flaps=1&gear=0
+  if (params.get('gear')) setTimeout(() => { if (!world) return; world.players[ME].ac.gear = params.get('gear') === '1'; TF.Render.snapAnim = true; }, 0); // Testhilfe: &gear=0
   if (params.get('keys')) setTimeout(() => { for (const c of params.get('keys').split(',')) window.dispatchEvent(new KeyboardEvent('keydown', { code: c, bubbles: true })); }, 0); // Testhilfe &keys=KeyW,ShiftLeft: Tasten gedrueckt halten
   if (params.get('cam') === 'show') { TF.Render.show = +(params.get('yaw') || 0.8); TF.Render.showDist = +(params.get('dist') || 19); TF.Render.showUp = +(params.get('up') || 3.5); }
   if (dbg) {

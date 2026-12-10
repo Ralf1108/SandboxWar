@@ -145,4 +145,4 @@ Defined in `W.HUD` (`js/world.js`), read by the HUD through `W.hudOf(craft)`. A 
 
 Everywhere: crosshair, target markers, compass band, map, radar, booster bar, FUEL LOW. The missile panel and the bomb
 panel appear only if the vehicle can carry such stores at all (tank and motorbike: no bomb panel).
-Overrides: jet adds the GEAR warning and the Gear/Flaps lines, helicopter the ROTOR line, battlecruiser the turret line.
+Overrides: jet adds the GEAR warning and the Gear line, helicopter the ROTOR line, battlecruiser the turret line.

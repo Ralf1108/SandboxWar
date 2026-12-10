@@ -49,7 +49,7 @@
     boostThrust: 200000, // N je brennender Zusatz-Schubduese (ac.boost = Anzahl)
     cl0: 0.30, clAlpha: 5.0, stall: 0.27, // Auftrieb; Abriss bei ~15,5 Grad
     cd0: 0.070, k: 0.055, vTop: 136.9,                 // Widerstand
-    gearDrag: 0.020, flapDrag: 0.035, flapLift: 0.35, brakeDrag: 0.5, // Luftbremse kraeftig
+    gearDrag: 0.020, brakeDrag: 0.5, // Luftbremse kraeftig
     idleDrag: 0.14,     // Leerlauf: Triebwerke bremsen mit, damit das Flugzeug ohne Schub spuerbar langsamer wird
     pitchRate: 2.16, rollRate: 3.04, yawRate: 0.48, // rad/s bei voller Wirkung (1,6-mal so wendig wie anfangs)
     pitchStab: 7.2, yawStab: 3.0,                 // Windfahnen-Stabilitaet
@@ -125,7 +125,7 @@
     const P = F.of(kind);
     return { kind: F.KINDS[kind] ? kind : 'jet',
       pos: { x, y, z }, vel: { x: 0, y: 0, z: 0 }, q: M.fromEuler(yaw || 0, 0, 0), w: { x: 0, y: 0, z: 0 },
-      throttle: 0, gear: true, flaps: false, onGround: true, crashed: null,
+      throttle: 0, gear: true, onGround: true, crashed: null,
       mass: P.emptyMass + P.fuelMax, storeDrag: 0,
       alpha: 0, speed: 0, gload: 1,
     };
@@ -146,14 +146,14 @@
     const qd = 0.5 * rho * V * V;
 
     // Auftriebsbeiwert mit weichem Stroemungsabriss
-    const cl0 = P.cl0 + (ac.flaps ? P.flapLift : 0);
+    const cl0 = P.cl0;
     let cl = cl0 + P.clAlpha * alpha;
     const aa = Math.abs(alpha);
     if (aa > P.stall) {
       const peak = cl0 * Math.sign(alpha || 1) * (alpha > 0 ? 1 : -1) + P.clAlpha * P.stall * Math.sign(alpha);
       cl = peak * Math.max(0.35, 1 - (aa - P.stall) * 2.2);
     }
-    const cd = P.cd0 + P.k * cl * cl + ac.storeDrag + (ac.gear ? P.gearDrag : 0) + (ac.flaps ? P.flapDrag : 0) +
+    const cd = P.cd0 + P.k * cl * cl + ac.storeDrag + (ac.gear ? P.gearDrag : 0) +
       (inp.airbrake ? P.brakeDrag : 0) + P.idleDrag * Math.pow(1 - ac.throttle, 3) + (aa > P.stall ? (aa - P.stall) * 1.5 : 0) +
       (P.vTop && !ac.boost ? P.cd0 * 2 * Math.pow(V / P.vTop, 24) : 0); // Wellenwiderstand: steigt kurz vor der Hoechstfahrt steil an (Flugverhalten darunter bleibt, Booster durchbricht die Grenze)
 
@@ -279,7 +279,7 @@
     const acc = M.mul(force, 1 / ac.mass); acc.y -= GRAV;
     ac.vel = M.add(ac.vel, M.mul(acc, dt));
     ac.pos = M.add(ac.pos, M.mul(ac.vel, dt));
-    ac.gload = lift / (ac.mass * GRAV); ac.alpha = 0; ac.speed = M.len(ac.vel); ac.gear = true; ac.flaps = false;
+    ac.gload = lift / (ac.mass * GRAV); ac.alpha = 0; ac.speed = M.len(ac.vel); ac.gear = true;
     // Boden: Kufen, landen ueberall, nur nicht zu hart oder zu schief; Wasser ist Absturz
     const ground = Terrain.surfaceAt(ac.pos.x, ac.pos.z);
     if (ac.pos.y <= ground + P.gearHeight) {
@@ -312,7 +312,7 @@
     if (ac.pos.y < floor + P.minAlt) { ac.pos.y = floor + P.minAlt; if (ac.vel.y < 0) ac.vel.y = 0; ac.onGround = Math.abs(ac.spd) < 3; }
     ac.vel = { x: hf.x * ac.spd, y: ac.vel.y, z: hf.z * ac.spd };
     ac.q = M.fromEuler(ac.shipYaw, M.clamp(ac.vel.y * 0.006, -0.06, 0.06), -ac.turnK * 0.5); // leichte Schraeglage in der Kurve
-    ac.gear = true; ac.flaps = false; ac.alpha = 0; ac.gload = 1; ac.speed = Math.abs(ac.spd); ac.w = { x: 0, y: ac.turnK, z: 0 };
+    ac.gear = true; ac.alpha = 0; ac.gload = 1; ac.speed = Math.abs(ac.spd); ac.w = { x: 0, y: ac.turnK, z: 0 };
   };
 
   F.stepTank = function (ac, inp, dt, Terrain) {
@@ -344,7 +344,7 @@
     const vy = (g + P.gearHeight - ac.pos.y) / Math.max(dt, 1e-3);
     ac.pos.y = g + P.gearHeight;
     ac.vel = { x: hf.x * ac.spd, y: M.clamp(vy, -20, 20), z: hf.z * ac.spd };
-    ac.onGround = true; ac.gear = true; ac.flaps = false; ac.alpha = 0; ac.gload = 1;
+    ac.onGround = true; ac.gear = true; ac.alpha = 0; ac.gload = 1;
     ac.speed = Math.abs(ac.spd); ac.throttle = Math.abs(ac.spd) / P.speedMax; ac.elev = elevW; ac.w = { x: 0, y: turn, z: 0 };
   };
 
@@ -372,7 +372,7 @@
     const vy = (g + P.gearHeight - ac.pos.y) / Math.max(dt, 1e-3);
     ac.pos.y = g + P.gearHeight;
     ac.vel = { x: hf.x * ac.spd, y: M.clamp(vy, -30, 30), z: hf.z * ac.spd };
-    ac.onGround = true; ac.gear = true; ac.flaps = false; ac.alpha = 0; ac.gload = 1;
+    ac.onGround = true; ac.gear = true; ac.alpha = 0; ac.gload = 1;
     ac.speed = v; ac.throttle = Math.min(1, v / P.speedMax); ac.w = { x: 0, y: turn, z: 0 };
   };
 

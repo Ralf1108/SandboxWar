@@ -127,7 +127,6 @@
     else if (name === 'flak') { if (every('fl', 0.08)) noise({ f0: 1200, f1: 150, a: 0.002, d: 0.3, vol: 0.6 * a.vol, delay: a.delay }); }
     else if (name === 'crash') { noise({ f0: 3000, f1: 80, a: 0.005, d: 2.2, vol: 1 }); tone({ f0: 90, f1: 28, a: 0.005, d: 1.5, vol: 0.9 }); }
     else if (name === 'gear') { tone({ wave: 'sawtooth', f0: 85, f1: 110, a: 0.05, d: 0.9, vol: 0.12 }); tone({ wave: 'square', f0: 120, f1: 60, a: 0.002, d: 0.09, vol: 0.25, delay: 0.95 }); }
-    else if (name === 'flaps') tone({ wave: 'sawtooth', f0: 140, f1: 170, a: 0.05, d: 0.5, vol: 0.08 });
     else if (name === 'weapon' || name === 'click') tone({ wave: 'square', f0: 900, a: 0.001, d: 0.04, vol: 0.08 });
     else if (name === 'reward') { tone({ wave: 'triangle', f0: 880, a: 0.005, d: 0.12, vol: 0.14 }); tone({ wave: 'triangle', f0: 1320, a: 0.005, d: 0.22, vol: 0.14, delay: 0.1 }); }
     else if (name === 'fine') { tone({ wave: 'sawtooth', f0: 220, f1: 150, a: 0.005, d: 0.35, vol: 0.14 }); }

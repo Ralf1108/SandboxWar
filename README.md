@@ -112,7 +112,7 @@ drives. Touch devices get a stick, a throttle slider and buttons.
 | Mouse wheel | Pick the missile or bomb type |
 | K | Action cam: fire and follow the missile to the target |
 | H | Hangar (at the airfield); H again: continue |
-| Shift, F | Booster, landing flaps |
+| Shift | Booster |
 | C, V | Change view, look back |
 | Arrow keys | Fly an aircraft by hand |
 | Esc | Pause (also releases the mouse) |

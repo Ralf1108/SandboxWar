@@ -1464,7 +1464,7 @@
       }
       { // Fahrwerk und Klappen fahren sichtbar ein und aus
         const u = m.userData, step = (k, want, rate) => (k === undefined || R.snapAnim ? want : k + M.clamp(want - k, -rate * dt, rate * dt));
-        u.gearK = step(u.gearK, ac.gear ? 1 : 0, 1 / 2.2); u.flapK = step(u.flapK, ac.flaps ? 1 : 0, 1 / 1.2);
+        u.gearK = step(u.gearK, ac.gear ? 1 : 0, 1 / 2.2); u.flapK = 0;
         const e = u.gearK * u.gearK * (3 - 2 * u.gearK); // weich anfahren und abbremsen
         u.legs.forEach((L, i) => { L.rotation.x = (1 - e) * (i === 0 ? 1.5 : 1.42); });
         u.flaps.forEach((F) => { F.rotation.x = u.flapK * 0.75; });

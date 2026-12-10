@@ -36,10 +36,9 @@ no content from any other game is used.
 | Switch rocket | , (Comma) | "Missile" (top) |
 | Sound on / off | T | "Sound" |
 | Right the aircraft (Free play, Invulnerable) | U | "Upright" |
-| Flaps (landing gear is automatic) | F | "Flaps" |
 | Wheel and air brake | X (hold) | "Brake" |
 | View (chase / cockpit) | C | View: outside → cockpit → down → rear. Down: view out of the fuselage, top of the image = flight direction; with a bomb selected it swings towards the predicted impact (up to 60° forward). Rear view: guided missiles lock targets behind you |
-| Pause, abort flight | P or Esc, R twice within 2.5 s | "Pause" |
+| Pause | P or Esc | "Pause" |
 
 Keys are digital, so the stick moves smoothly to its target and springs back. Without rudder input
 `yaw = roll × 0.5` applies, so you can steer on the ground with the arrow keys. Touch is enabled with
@@ -58,8 +57,8 @@ Simple, but computed from forces. Values in `TF.Flight.P`.
 | Empty mass | 8700 kg, plus up to 2800 kg fuel |
 | Wing area | 47 m² |
 | Thrust | 82 kN, decreases with air density |
-| Lift | CL = 0.30 + 5.0 · α; flaps +0.35; stall from 15.5° (soft drop to 35 %) |
-| Drag | CD = 0.070 + 0.055 · CL² + stores + gear 0.020 + flaps 0.035 + air brake 0.09 |
+| Lift | CL = 0.30 + 5.0 · α; stall from 15.5° (soft drop to 35 %) |
+| Drag | CD = 0.070 + 0.055 · CL² + stores + gear 0.020 + air brake 0.09 |
 | Rotation rates | pitch 1.35, roll 1.9, yaw 0.45 rad/s; effect grows with (V/75)² up to 1 |
 | Load limit | +6.5 g / −2.5 g |
 
@@ -216,7 +215,7 @@ rivet rows and fine noise as a canvas texture, gloss via Phong material.
 Test view: `?debug=fly&cam=show&yaw=0.7&dist=15&up=4`.
 Moving parts: the landing gear (three legs) swings forward into pods and fuselage in 2.2 s; the wheels
 stay half visible when retracted. The landing flaps on the inner trailing edge lower by 43° in 1.2 s.
-Test helper: `&flaps=1&gear=0` sets both immediately.
+Test helper: `&gear=0` sets the gear immediately. (Landing flaps were removed.)
 Chase view: 44 m behind and 13 m above the aircraft, looking slightly down so ground and stores
 are in view.
 
@@ -526,7 +525,7 @@ At take-off the flight tips appear (see "Onboarding"); the full key list is no l
 or the "Help" button show and hide them at any time. The pause screen (**P**, **Esc**, button
 "Pause") shows them as well. The text lives in one place (`controlsHtml` in `js/main.js`).
 
-**Buttons top right:** desktop only Help and Pause (everything else is on keys). Touch: Bomb, Missile, Flaps, Camera, Upright, Brake, Boost, View, Back,
+**Buttons top right:** desktop only Help and Pause (everything else is on keys). Touch: Bomb, Missile, Camera, Upright, Brake, Boost, View, Back,
 Sound, Help, Pause; in portrait as a strip across the full width (6 per row).
 On the start, pause and end screens the bar is hidden.
 
@@ -539,7 +538,7 @@ no sound files. Sound starts with the first click in the menu (browsers require 
 - **Warning tones:** stall (fast beeping), guided-missile lock (high tone), below 15 %
   fuel (slow beeping).
 - **Events:** release, rocket and missile launch, explosions, flak bursts,
-  cannon impacts, hits on your own aircraft, crash, landing gear, flaps, weapon change, service,
+  cannon impacts, hits on your own aircraft, crash, landing gear, weapon change, service,
   bounty, penalty, mission complete, nuclear explosion with long rumble.
 - **Falling bomb:** after release the bomb whistles until impact – starting high and quiet, falling in
   pitch and getting louder, with slight flutter and air noise. The duration comes from the
@@ -827,3 +826,4 @@ current vehicle (control class, `W.hudOf` for bombs and missiles, `DRIVE` table 
 - Action cam: at launch the camera slowly circles the shooter (0.35 rad/s around the launch point) while the missile passes; with a locked target, 0.8 s before impact it cuts to a spot beside the target (slow motion 0.3) and circles it through the impact; without a target it circles the impact point. All aim marks, lock boxes and the bomb circle are hidden while it runs.
 - Guided missiles fly wide arcs: turn rate is `W.MIS_ARC` (30 %) of `spec.turn` beyond 2 km and ramps to 100 % within 300 m of the target; ground-attack missiles loft higher (up to +420 m, 0.2 per m beyond 250 m). Measured: Maverick from 3 km still hits at 0–26° off-axis, peak deviation from the straight line 170 m instead of 120 m.
 - Action cam orbits follow moving units: the launch orbit circles the shooter's current position, the impact orbit the target's current position until impact.
+- Removed: landing flaps (key F, touch button, lift/drag terms, HUD line, sound) and the R-twice abort key; the pause menu ends a sortie.

@@ -28,7 +28,7 @@
   W.CRAFT_BASE = { protect: 0, cls: 'plane', gimbal: 0.1, turnToAim: false, turret: false, armor: 1, bay: 150, ground: false, fuelRate: 1, muzzle: [-0.6, 9], railUp: -1.5, dropUp: -1.3, hitR: 0, heavyGun: false, gunX: null, twinX: 8.4, sel: 1,
     slots: null, storesTitle: 'Missiles and bombs', view: { far: 44, up: 13, farCrash: 48, eye: [1.25, 3.2] }, demo: ['none', 'none', 'rockets', 'agm', 'agm', 'rockets', 'none', 'none'] };
   W.CRAFT = {
-    jet: { protect: 10, hud: { warn: ['stall', 'pullup', 'toofast', 'gear'], status: ['gear', 'flaps'] }, name: 'Ground-attack jet', info: 'Rugged all-rounder, biggest payload',
+    jet: { protect: 10, hud: { warn: ['stall', 'pullup', 'toofast', 'gear'], status: ['gear'] }, name: 'Ground-attack jet', info: 'Rugged all-rounder, biggest payload',
       x: [-8.75, -6.6, -4.0, -2.2, 2.2, 4.0, 6.6, 8.75], // Stationen unter dem Fluegel
       allowed: (i) => (W.TIPS.includes(i) ? ['none', 'aam'] : hung(W.HEAVY.includes(i))) },
     heli: { protect: 5, name: 'Attack helicopter', info: 'Hovers and strikes precisely', hud: { status: ['rotor'], speed: { max: 300, unit: 100 } }, cls: 'hover', gimbal: 0.9, turnToAim: true, armor: 1.25, bay: 50, sel: 2,
@@ -684,7 +684,6 @@
   // Einmalige Befehle (im Mehrspielermodus als Nachricht verschickt)
   W.command = function (world, id, cmd) {
     const p = world.players[id]; if (!p || p.ac.crashed) return;
-    else if (cmd === 'flaps') p.ac.flaps = !p.ac.flaps;
     else if (cmd === 'weapon') W.nextWeapon(p, 'bomb'); // N: naechste Bombe
     else if (cmd === 'missile') W.nextWeapon(p, 'mis'); // Komma: naechste Rakete
     else if (cmd === 'wnext' || cmd === 'wprev') W.nextWeapon(p, null, cmd === 'wnext' ? 1 : -1); // Mausrad: Typ in der aktiven Gruppe
