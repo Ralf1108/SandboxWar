@@ -46,7 +46,7 @@
     fuelMax: 2800,      // kg Treibstoff
     wingArea: 47,       // m^2
     thrust: 82000,      // N, beide Triebwerke
-    boostThrust: 50000, // N je brennender Zusatz-Schubduese (ac.boost = Anzahl)
+    boostThrust: 100000, // N je brennender Zusatz-Schubduese (ac.boost = Anzahl)
     cl0: 0.30, clAlpha: 5.0, stall: 0.27, // Auftrieb; Abriss bei ~15,5 Grad
     cd0: 0.070, k: 0.055,                 // Widerstand
     gearDrag: 0.020, flapDrag: 0.035, flapLift: 0.35, brakeDrag: 0.22,

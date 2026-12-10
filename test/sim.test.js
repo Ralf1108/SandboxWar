@@ -453,6 +453,23 @@ require('../js/world.js');
     ok(b.boostMax === 10 && M.len(b.ac.vel) > M.len(a.ac.vel) + 25 && pct === 40 && a.boost === 10,
       `Schubduese: 6 s Boost ${Math.round(M.len(a.ac.vel) * 3.6)} -> ${Math.round(M.len(b.ac.vel) * 3.6)} km/h, Ladung noch ${pct} %`);
   }
+  { // Radarturm: steht er, feuert die Flak auf 1,2 km; ist er zerstoert, nicht mehr (Reichweite 1700 x 0,55)
+    const run = (killRadar) => {
+      const w = W.create({ seed: 7, difficulty: 'mittel' }), p = W.addPlayer(w, 'a', W.DEFAULT_LOADOUT);
+      const f = w.targets.find((t) => t.type === 'flak');
+      for (const t of w.targets) if (t !== f && t.type !== 'radar') { t.alive = false; t.hp = 0; }
+      if (killRadar) for (const t of w.targets) if (t.type === 'radar') { t.alive = false; t.hp = 0; }
+      let fired = 0;
+      for (let i = 0; i < 60 * 15; i++) { // Spieler kreist in 1,2 km Abstand in 400 m Hoehe um die Flak
+        const a = i / 60 * 0.12; p.ac.pos = { x: f.x + Math.cos(a) * 1200, y: f.y + 400, z: f.z + Math.sin(a) * 1200 }; p.ac.vel = { x: -Math.sin(a) * 144, y: 0, z: Math.cos(a) * 144 };
+        p.ac.onGround = false; p.ac.gear = false; const n0 = w.shots.length; W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0.7 } }, DT);
+        fired += w.shots.filter((s) => s.kind === 'eround').length > 0 && w.shots.length > n0 ? 1 : 0;
+      }
+      return fired;
+    };
+    const up = run(false), down = run(true);
+    ok(up > 10 && down === 0, `Radar steht: Flak feuert auf 1,26 km (${up} Schuesse); Radar zerstoert: schweigt (${down})`);
+  }
   { // Strahllaser: Dauerstrahl mit 1000 Energie, trifft ohne Flugzeit
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { gunType: 'laser' }));
     const t2 = w.targets.find((q) => q.type === 'panzer'); t2.speed = 0;

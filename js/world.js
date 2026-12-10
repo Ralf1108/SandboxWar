@@ -27,7 +27,7 @@
   };
   // Kurzbeschreibung fuer die Waffenauswahl
   const INFO = { none: 'Station bleibt frei: weniger Gewicht und Widerstand', bomb: 'Vier frei fallende Bomben, großer Sprengradius', cluster: 'Öffnet sich in 24 Kleinbomben, gegen Kolonnen',
-    rockets: 'Elf ungelenkte Raketen, in Reihe abfeuerbar', agm: 'Drei Lenkwaffen gegen Bodenziele, bis 8 km', arm: 'Zwei Lenkwaffen, nur gegen Radarziele, bis 9 km', aam: 'Vier Lenkwaffen, nur gegen Luftziele, bis 4 km', boost: 'Zusatz-Schubdüse: Umschalt halten = 50 kN mehr Schub je Düse, 10 s, Ladung in Prozent', tank: 'Mehr Treibstoff (+1100 kg) für weite Einsätze, keine Waffe',
+    rockets: 'Elf ungelenkte Raketen, in Reihe abfeuerbar', agm: 'Drei Lenkwaffen gegen Bodenziele, bis 8 km', arm: 'Zwei Lenkwaffen, nur gegen Radarziele, bis 9 km', aam: 'Vier Lenkwaffen, nur gegen Luftziele, bis 4 km', boost: 'Zusatz-Schubdüse: Umschalt halten = 100 kN mehr Schub je Düse, 10 s, Ladung in Prozent', tank: 'Mehr Treibstoff (+1100 kg) für weite Einsätze, keine Waffe',
     abomb: 'Kernspaltung. Zerstört alles im Umkreis von 700 m', hbomb: 'Kernfusion. Zerstört alles im Umkreis von 2 km', fbomb: 'Größte Fusionsbombe. Umkreis 4,8 km – fast die ganze Insel' };
   for (const k in INFO) W.STORES[k].info = INFO[k];
   // Zwei Waffengruppen: Raketen (M feuert, Komma schaltet) und Bomben (B wirft ab, N schaltet), je nach Staerke geordnet
@@ -38,7 +38,7 @@
   // Bombenschacht im Rumpf: Vorrat waehlbar, bei gehaltenem Abwurf rate Bomben je Sekunde abwechselnd aus zwei Reihen
   W.BAY = { options: [0, 150, 300], unit: 8, rate: 12, radius: 14, damage: 120, spread: 2.5 };
   W.TANK = { fuel: 1100 }; // kg je Zusatztank
-  W.BOOST = { time: 10, thrust: 50000 }; // je Schubduese 50 kN; alle Duesen brennen gleichzeitig 10 s
+  W.BOOST = { time: 10, thrust: 100000 }; // je Schubduese 100 kN; alle Duesen brennen gleichzeitig 10 s
   W.boostPods = (stations) => stations.filter((t) => t === 'boost').length;
   W.boostCap = (stations) => (W.boostPods(stations) ? W.BOOST.time : 0);
   W.fuelCap = (stations) => TF.Flight.P.fuelMax + stations.filter((t) => t === 'tank').length * W.TANK.fuel;
@@ -396,6 +396,7 @@
         if (o.money !== null) { o.money += r; o.earned += r; world.events.push({ type: 'message', owner, text: W.TYPES[t.type].name + ' zerstört: +' + W.fmt(r) }); }
       }
       world.events.push({ type: 'destroyed', id: t.id, pos: targetCenter(t), big: W.TYPES[t.type].r > 6 });
+      if (t.type === 'radar' && !W.radarUp(world)) world.events.push({ type: 'message', text: 'Radar zerstört – Flak und Panzer sehen nur noch auf kurze Entfernung' });
     }
   }
   function explode(world, pos, spec, owner) {
@@ -672,13 +673,19 @@
       t.heading = Math.atan2(-Math.cos(t.a), -Math.sin(t.a));
     }
   }
+  // Radarturm: weist Flak und Panzern die Ziele zu. Ohne Radar sehen sie nur auf kurze Entfernung und schiessen ungenauer.
+  W.RADAR_DOWN = { range: 0.55, spread: 1.8 };
+  W.radarUp = (world) => world.targets.some((t) => t.type === 'radar' && t.alive);
   function stepEnemyFire(world, dt) {
     const D = W.DIFFICULTY[world.difficulty];
     if (!D.rate) return;
+    const radar = W.radarUp(world);
     for (const t of world.targets) {
       const gun = W.ENEMY_GUNS[t.type];
       if (!gun || !t.alive) continue;
-      const from = targetCenter(t), near = nearestPlayer(world, from, gun.range, false);
+      const blind = !radar && !W.TYPES[t.type].air; // Bodeneinheiten ohne Radarfuehrung
+      const range = gun.range * (blind ? W.RADAR_DOWN.range : 1);
+      const from = targetCenter(t), near = nearestPlayer(world, from, range, false);
       t.cool = (t.cool || 0) - dt; t.burst = (t.burst || 0) - dt;
       if (!near) continue;
       const ac = near.p.ac;
@@ -691,7 +698,7 @@
       t.cool = 1 / (gun.rate * D.rate);
       // Vorhalt: wo ist das Flugzeug, wenn das Geschoss ankommt? Dazu Streuung je nach Schwierigkeit
       const lead = M.add(ac.pos, M.mul(ac.vel, near.d / gun.speed));
-      const dir = M.norm(M.sub(lead, from)), sp = gun.spread * D.spread;
+      const dir = M.norm(M.sub(lead, from)), sp = gun.spread * D.spread * (blind ? W.RADAR_DOWN.spread : 1);
       dir.x += (rnd(world) - 0.5) * 2 * sp; dir.y += (rnd(world) - 0.5) * 2 * sp; dir.z += (rnd(world) - 0.5) * 2 * sp;
       world.shots.push({ id: world.nextId++, kind: 'eround', owner: 0, dmg: gun.dmg * D.dmg * W.ARMOR, life: (gun.range * 1.4) / gun.speed,
         pos: M.add(from, M.mul(dir, 8)), vel: M.mul(M.norm(dir), gun.speed) });

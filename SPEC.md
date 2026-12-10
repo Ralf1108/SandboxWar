@@ -176,6 +176,11 @@ lassen die Garben deshalb vorbeigehen. Ein Geschoss trifft im Umkreis von 6 m um
 | Jagdflugzeug | 900 m, nur 14° vor der Nase | 10 | 4 | 0,015 rad |
 | Panzer | 900 m | 4 | 2 | 0,030 rad |
 
+**Radarturm:** Er führt Flak und Panzer. Steht er, gelten die Reichweiten oben. Ist er zerstört (HARM, Bomben, Kanone),
+sehen Bodeneinheiten nur noch 55 % der Reichweite (Flak 935 m, Panzer 495 m) und streuen 1,8-mal so stark;
+Hubschrauber und Jäger sind nicht betroffen. Die Anzeige meldet „Radar zerstört“. Ziele der HARM sind alle Ziele mit
+Radar: der Radarturm und die Flakpanzer.
+
 Das eigene Flugzeug hält doppelt so viel aus: Schaden durch Gegnerfeuer wird halbiert (`W.ARMOR = 0.5`), zusätzlich zur
 Schwierigkeit.
 
@@ -311,17 +316,17 @@ Instrumentenleiste rückt so weit hoch, wie die längere Liste braucht, damit be
 - **Düsen glühen:** Die Triebwerksdüsen glühen mit dem Schub von dunkelrot über orange bis hellgelb, ab etwa 80 % Schub
   schaut eine kurze Flamme heraus.
 - **Booster:** Außenlast für jede Station unter dem Flügel (260 kg, 4.000 Credits). Umschalt halten (Handy: Knopf
-  „Boost“) gibt je Düse 50 kN Zusatzschub (die beiden Triebwerke: 82 kN), auch am Boden beim Startlauf. Alle Düsen
+  „Boost“) gibt je Düse 100 kN Zusatzschub (die beiden Triebwerke: 82 kN), auch am Boden beim Startlauf. Alle Düsen
   brennen gleichzeitig, zusammen 10 s; die Ladung steht in Prozent als blauer Balken über dem Kanonenfeld.
 
   | Düsen | Zusatzschub | Beschleunigung (≈14 t) | Startlauf bei Vollschub |
   |---|---|---|---|
   | 0 | – | – | 11,8 s, 385 m |
-  | 1 | 50 kN | 3,6 m/s² (0,36 g) | 7,3 s, 242 m |
-  | 2 | 100 kN | 7,0 m/s² (0,72 g) | 5,4 s, 182 m |
-  | 4 | 200 kN | 13,5 m/s² (1,4 g) | 3,6 s, 125 m |
+  | 1 | 100 kN | 7,1 m/s² (0,73 g) | 5,3 s, 177 m |
+  | 2 | 200 kN | 14,0 m/s² (1,4 g) | 3,5 s, 120 m |
+  | 4 | 400 kN | 27,1 m/s² (2,8 g) | 2,2 s, 77 m |
 
-  Im Flug mit zwei Düsen: 10 s ab 396 km/h ergeben 684 statt 520 km/h. Beim Brennen: blaue Flamme mit Stoßknoten am
+  Im Flug mit zwei Düsen: 10 s ab 396 km/h ergeben 845 statt 520 km/h. Beim Brennen: blaue Flamme mit Stoßknoten am
   Pod, Röhren im Ton. Auf dem Vorfeld laden die Düsen nach, beim Neubewaffnen sind sie voll; im freien Spiel unendlich.
 - **Knopfleiste:** „Boost“ erscheint nur mit geladenen Schubdüsen; dafür fällt „Neu“ weg (Neustart über Pause → Abbrechen
   oder Taste R).
