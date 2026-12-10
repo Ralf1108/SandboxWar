@@ -552,6 +552,28 @@
     return null;
   };
 
+  // Abwurfrechnung fuer Kernwaffen: Ueberlebt das Flugzeug, wenn es jetzt abwirft und geradeaus weiterfliegt?
+  // Liefert Fallzeit, Abstand bei der Zuendung, erwarteten Schaden und die Mindesthoehe ueber Grund fuer diese Fahrt.
+  W.nukeEscape = function (ac, type) {
+    const spec = W.NUKES[type]; if (!spec) return null;
+    const V = Math.hypot(ac.vel.x, ac.vel.z), ground = TF.Terrain.surfaceAt(ac.pos.x, ac.pos.z), agl = ac.pos.y - ground;
+    const out = { radius: spec.radius, agl, speed: V, time: 0, dist: 0, damage: 0, safe: false, minAgl: null };
+    const hit = W.predictBomb(ac, type);
+    if (hit) {
+      out.time = hit.time;
+      const then = M.add(ac.pos, M.mul(ac.vel, hit.time)); // Flugzeug bei der Zuendung (Geradeausflug)
+      out.dist = M.len(M.sub(then, hit));
+      out.damage = out.dist < spec.radius ? spec.self * (1 - out.dist / spec.radius) : 0;
+      out.safe = out.damage === 0;
+    }
+    // Mindesthoehe: Bombe sinkt mit spec.sink und bleibt nach etwa V/0,7 m waagerecht stehen
+    for (let h = 50; h <= 6000; h += 25) {
+      const T = h / spec.sink + 1.5;
+      if (Math.hypot(V * T - V / 0.7, h) >= spec.radius * 1.05) { out.minAgl = h; break; }
+    }
+    return out;
+  };
+
   // Snapshot fuer spaeter beitretende Mitspieler (reine Daten)
   W.snapshot = (world) => JSON.parse(JSON.stringify(world));
   W.restore = function (snap) {

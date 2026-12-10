@@ -143,6 +143,7 @@
     };
     const run = (secs, inp) => { for (let i = 0; i < secs * 60; i++) { W.step(world, { [ME]: Object.assign({ pitch: 0, roll: 0, yaw: 0, throttle: 0.5 }, inp) }, DT); TF.Render.handleEvents(world.events); world.events.length = 0; } };
     if (dbg === 'fly') place(2600, 420, 130);
+    if (dbg === 'nukehud') { const s = TF.Terrain.SITES[0]; p.stations[3] = params.get('w') || 'hbomb'; p.left[3] = 1; p.weapon = p.stations[3]; ac.pos = { x: s.x, y: s.elev + (+params.get('h') || 1200), z: s.z + 2500 }; ac.q = M.fromEuler(0, 0, 0); ac.vel = { x: 0, y: 0, z: -140 }; ac.onGround = false; ac.gear = false; run(0.1, {}); }
     if (dbg === 'town') { const s = TF.Terrain.SITES[2]; ac.pos = { x: s.x - 150, y: s.elev + 170, z: s.z + 900 }; ac.q = M.fromEuler(0, -0.12, 0); ac.vel = { x: 0, y: -10, z: -110 }; ac.onGround = false; ac.gear = false; }
     if (dbg === 'nuke') { const s = TF.Terrain.SITES[0]; p.stations[3] = params.get('w') || 'hbomb'; p.left[3] = 1; p.weapon = p.stations[3]; ac.pos = { x: s.x + 600, y: s.elev + 900, z: s.z + 5200 }; ac.q = M.fromEuler(0.1, 0, 0); ac.vel = { x: -13, y: 0, z: -130 }; ac.onGround = false; ac.gear = false;
       world.shots.push({ id: 9999, kind: 'nuke', sub: p.weapon, owner: ME, life: 99, pos: { x: s.x, y: s.elev + 40, z: s.z }, vel: { x: 0, y: -30, z: 0 } }); run(2.5, {}); TF.Render.frame(world, ME, 0.016, camMode); for (let i = 0; i < (+params.get('t') || 14) * 30; i++) TF.Render.frame(world, ME, 1 / 30, camMode); TF.Render.nukeFlash = 0; }

@@ -213,6 +213,15 @@ require('../js/world.js');
     const f = drop('fbomb', 120);
     ok(f.boom && f.w.mission.civil > 40 && f.w.mission.left === 0, `Fusionsbombe zerstoert alle Hauptziele und ${f.w.mission.civil} zivile Gebaeude`);
     ok(f.p.hp === 100, `aus 1500 m Hoehe entkommt das Flugzeug (Abstand ${(f.dist / 1000).toFixed(1)} km)`);
+    { // Abwurfrechnung stimmt mit dem tatsaechlichen Ausgang ueberein
+      const { p } = fresh();
+      airborne(p, -900, 144 + 1500, 300, 150); const hi = W.nukeEscape(p.ac, 'abomb');
+      airborne(p, -900, 144 + 200, 300, 150); const lo = W.nukeEscape(p.ac, 'hbomb');
+      ok(hi.safe && hi.damage === 0 && hi.dist > hi.radius && hi.time > 30, `Abwurfrechnung Atombombe aus 1500 m: sicher (Fallzeit ${hi.time.toFixed(0)} s, Abstand ${(hi.dist / 1000).toFixed(1)} km)`);
+      ok(!lo.safe && lo.damage > 20 && lo.minAgl > 200, `Abwurfrechnung H-Bombe aus 200 m: zu nah (Schaden ${lo.damage.toFixed(0)} %, Mindesthoehe ${lo.minAgl} m)`);
+      airborne(p, -900, 144 + lo.minAgl + 25, 300, 150);
+      ok(W.nukeEscape(p.ac, 'hbomb').safe, 'ab der genannten Mindesthoehe ist der Abwurf sicher');
+    }
     const h = drop('hbomb', 60, 200);
     ok(h.boom && h.p.hp < 100, `Tiefabwurf der H-Bombe: Druckwelle trifft das Flugzeug (Zustand ${h.p.hp.toFixed(0)} %, Abstand ${(h.dist / 1000).toFixed(1)} km)`);
   }

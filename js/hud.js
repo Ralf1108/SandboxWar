@@ -63,6 +63,25 @@
             text(W.NUKES[p.weapon] ? W.STORES[p.weapon].short.toUpperCase() + ' · ' + hit.time.toFixed(0) + ' s' : 'BOMBE', s.x, s.y + 30, AMBER, 11, 'center'); }
         }
       }
+      // Kernwaffe gewaehlt: Abwurfrechnung zum Ueberleben
+      if (W.NUKES[p.weapon] && W.count(p, p.weapon) > 0) {
+        const n = W.nukeEscape(ac, p.weapon), km = (m) => (m / 1000).toFixed(1).replace('.', ',') + ' km';
+        const bw3 = small ? 290 : 360, lh2 = small ? 14 : 17, x0 = w / 2 - bw3 / 2, y0 = h * (small ? 0.52 : 0.6), fs2 = small ? 11 : 13;
+        const fatal = n.damage >= p.hp, col2 = ac.onGround ? AMBER : n.safe ? GREEN : RED;
+        g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(x0, y0, bw3, lh2 * 5 + 10);
+        g.strokeStyle = col2; g.lineWidth = 1.5; g.strokeRect(x0 + 0.5, y0 + 0.5, bw3 - 1, lh2 * 5 + 9);
+        const row = (i, l, r, c) => { text(l, x0 + 8, y0 + 15 + i * lh2, c || GREEN, fs2); if (r) text(r, x0 + bw3 - 8, y0 + 15 + i * lh2, c || GREEN, fs2, 'right'); };
+        const mid = (i, t, c) => text(t, w / 2, y0 + 15 + i * lh2, c, fs2, 'center');
+        row(0, W.STORES[p.weapon].short.toUpperCase(), 'Wirkradius ' + km(n.radius), AMBER);
+        if (ac.onGround) { mid(2, 'Abwurf nur im Flug', AMBER); mid(3, 'Danach geradeaus weg, Vollschub', AMBER); }
+        else {
+          const hOk = n.minAgl !== null && n.agl >= n.minAgl;
+          row(1, 'Fallzeit ' + n.time.toFixed(0) + ' s', 'Abstand dann ' + km(n.dist));
+          row(2, 'Mindesthöhe ' + (n.minAgl === null ? '–' : n.minAgl + ' m'), 'jetzt ' + Math.max(0, n.agl).toFixed(0) + ' m', hOk ? GREEN : RED);
+          mid(3, n.safe ? 'ABWURF SICHER' : fatal ? 'TÖDLICH – NICHT ABWERFEN' : 'ZU NAH – Schaden ' + n.damage.toFixed(0) + ' %', col2);
+          mid(4, n.safe ? 'Danach geradeaus weg, Vollschub' : n.minAgl === null ? 'Schneller fliegen' : 'Höher oder schneller fliegen', col2);
+        }
+      }
       // Lenkwaffe: erfasstes Ziel einrahmen
       if (W.MISSILES[p.weapon] && W.count(p, p.weapon) > 0) {
         const lock = W.findLock(world, p, p.weapon);
