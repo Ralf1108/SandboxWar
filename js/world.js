@@ -141,7 +141,7 @@
     start: 70000,
     stores: { none: 0, bomb: 3000, cluster: 2500, rockets: 3000, agm: 12000, arm: 8000, aam: 8000, tank: 1500, boost: 4000, abomb: 60000, hbomb: 150000, fbomb: 400000 },
     round: 2, fuel: 1, hp: 150, small: 40, // je Schuss, je kg Treibstoff, je Prozent Reparatur, je Kleinbombe im Schacht
-    reward: { panzer: 6000, lkw: 2000, flak: 8000, halle: 5000, tanklager: 5000, baracke: 1500, radar: 7000, radarcar: 10000, heli: 9000, jet: 15000,
+    reward: { panzer: 6000, lkw: 2000, flak: 8000, halle: 5000, tanklager: 5000, baracke: 1500, radar: 10000, heli: 9000, jet: 15000,
               wohnhaus: 1000, kirche: 2000, hochhaus: 3000 }, // Soeldner: alles Zerstoerte bringt Geld, auch zivile Gebaeude
     civil: 0,                             // frueher Abzug je zivilem Gebaeude; Soeldner bekommen jetzt Geld dafuer
     won: 20000,                           // Praemie fuer den erfuellten Auftrag samt Landung
@@ -192,11 +192,10 @@
     panzer: { name: 'Panzer', hp: 100, r: 5, h: 1.6, primary: true },
     lkw:    { name: 'Lastwagen', hp: 40, r: 4.5, h: 1.6 },
     flak:   { name: 'Flakpanzer', hp: 70, r: 5, h: 2 },
-    radarcar: { name: 'Radarfahrzeug', hp: 60, r: 5, h: 2, radar: true }, // fuehrt alle Gegner; Ziel der HARM
     halle:  { name: 'Depothalle', hp: 220, r: 13, h: 5, primary: true, building: true },
     tanklager: { name: 'Treibstofftank', hp: 80, r: 7, h: 4, primary: true, building: true },
     baracke: { name: 'Baracke', hp: 120, r: 9, h: 3, building: true },
-    radar:  { name: 'Radarturm', hp: 90, r: 6, h: 8, building: true },
+    radar:  { name: 'Radarturm', hp: 90, r: 6, h: 8, radar: true, building: true }, // fuehrt alle Gegner; Ziel der HARM
     heli:   { name: 'Hubschrauber', hp: 45, r: 7, h: 0, air: true },
     wohnhaus: { name: 'Wohnhaus', hp: 60, r: 7, h: 3, civil: true },
     hochhaus: { name: 'Hochhaus', hp: 200, r: 10, h: 14, civil: true },
@@ -240,7 +239,6 @@
     for (let i = 0; i < 6; i++) add('baracke', post.x - 90 + (i % 3) * 70, post.z - 60 + Math.floor(i / 3) * 90, 0.15);
     add('radar', post.x + 150, post.z - 20);
     add('flak', depot.x + 120, depot.z - 60, 0.4); add('flak', post.x - 160, post.z + 60, 2.0);
-    add('radarcar', depot.x + 150, depot.z + 20, 1.1); add('radarcar', post.x - 200, post.z - 40, 2.4); // Radarfahrzeuge bei Depot und Stellung
     // Hubschrauber kreisen ueber Depot und Stellung
     add('heli', depot.x, depot.z, 0, { cx: depot.x, cz: depot.z, rad: 420, ang: 0, alt: depot.elev + 150 });
     add('heli', post.x, post.z, 0, { cx: post.x, cz: post.z, rad: 520, ang: 2.5, alt: post.elev + 190 });
@@ -411,7 +409,7 @@
         if (o.money !== null) { o.money += r; o.earned += r; world.events.push({ type: 'message', owner, text: W.TYPES[t.type].name + ' zerstört: +' + W.fmt(r) }); }
       }
       world.events.push({ type: 'destroyed', id: t.id, pos: targetCenter(t), big: W.TYPES[t.type].r > 6 });
-      if (t.type === 'radarcar' && !W.radarUp(world)) world.events.push({ type: 'message', text: 'Alle Radarfahrzeuge zerstört – Gegner sehen nur noch halb so weit' });
+      if (t.type === 'radar' && !W.radarUp(world)) world.events.push({ type: 'message', text: 'Radarturm zerstört – Gegner sehen nur noch halb so weit' });
     }
   }
   function explode(world, pos, spec, owner) {
@@ -695,10 +693,10 @@
       t.heading = Math.atan2(-Math.cos(t.a), -Math.sin(t.a));
     }
   }
-  // Radarfahrzeuge fuehren alle Gegner. Solange eins faehrt, gelten die vollen Reichweiten; sind alle zerstoert, halbieren
+  // Der Radarturm fuehrt alle Gegner. Solange er steht, gelten die vollen Reichweiten; ist er zerstoert, halbieren
   // sich Sicht und Reichweite aller Einheiten (Boden und Luft).
   W.RADAR_DOWN = { range: 0.5 };
-  W.radarUp = (world) => world.targets.some((t) => t.type === 'radarcar' && t.alive);
+  W.radarUp = (world) => world.targets.some((t) => t.type === 'radar' && t.alive);
   W.sight = (world) => (W.radarUp(world) ? 1 : W.RADAR_DOWN.range);
   function stepEnemyFire(world, dt) {
     const D = W.DIFFICULTY[world.difficulty];

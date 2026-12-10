@@ -75,7 +75,7 @@ require('../js/world.js');
 
   { const { w, p } = fresh();
     const mil = w.targets.filter((t) => !W.TYPES[t.type].civil), civ = w.targets.length - mil.length;
-    ok(mil.length === 28 && mil.filter((t) => W.TYPES[t.type].air).length === 4 && civ > 40 && w.targets.every((t) => t.y > 1), `28 militaerische Ziele (2 Radarfahrzeuge) (4 in der Luft), ${civ} zivile Gebaeude`);
+    ok(mil.length === 26 && mil.filter((t) => W.TYPES[t.type].air).length === 4 && civ > 40 && w.targets.every((t) => t.y > 1), `26 militaerische Ziele (4 in der Luft), ${civ} zivile Gebaeude`);
     ok(W.count(p, 'bomb') === 8 && W.count(p, 'rockets') === 22 && W.count(p, 'agm') === 3 && W.count(p, 'arm') === 2 && W.count(p, 'aam') === 8 && p.ac.mass > F.P.emptyMass + F.P.fuelMax + 2000,
       `Standardbeladung auf 8 Stationen, ${p.ac.mass.toFixed(0)} kg`); }
 
@@ -453,12 +453,12 @@ require('../js/world.js');
     ok(b.boostMax === 10 && M.len(b.ac.vel) > M.len(a.ac.vel) + 25 && pct === 40 && a.boost === 10,
       `Schubduese: 6 s Boost ${Math.round(M.len(a.ac.vel) * 3.6)} -> ${Math.round(M.len(b.ac.vel) * 3.6)} km/h, Ladung noch ${pct} %`);
   }
-  { // Radarfahrzeug: faehrt es, feuert die Flak auf 1,2 km; sind alle zerstoert, nicht mehr (Reichweite 1700 x 0,5)
+  { // Radarturm: steht er, feuert die Flak auf 1,2 km; ist er zerstoert, nicht mehr (Reichweite 1700 x 0,5)
     const run = (killRadar) => {
       const w = W.create({ seed: 7, difficulty: 'mittel' }), p = W.addPlayer(w, 'a', W.DEFAULT_LOADOUT);
       const f = w.targets.find((t) => t.type === 'flak');
-      for (const t of w.targets) if (t !== f && t.type !== 'radarcar') { t.alive = false; t.hp = 0; }
-      if (killRadar) for (const t of w.targets) if (t.type === 'radarcar') { t.alive = false; t.hp = 0; }
+      for (const t of w.targets) if (t !== f && t.type !== 'radar') { t.alive = false; t.hp = 0; }
+      if (killRadar) for (const t of w.targets) if (t.type === 'radar') { t.alive = false; t.hp = 0; }
       let fired = 0;
       for (let i = 0; i < 60 * 15; i++) { // Spieler kreist in 1,2 km Abstand in 400 m Hoehe um die Flak
         const a = i / 60 * 0.12; p.ac.pos = { x: f.x + Math.cos(a) * 1200, y: f.y + 400, z: f.z + Math.sin(a) * 1200 }; p.ac.vel = { x: -Math.sin(a) * 144, y: 0, z: Math.cos(a) * 144 };
@@ -468,7 +468,7 @@ require('../js/world.js');
       return fired;
     };
     const up = run(false), down = run(true);
-    ok(up > 10 && down === 0, `Radarfahrzeug faehrt: Flak feuert auf 1,26 km (${up} Schuesse); Radar zerstoert: schweigt (${down})`);
+    ok(up > 10 && down === 0, `Radarturm steht: Flak feuert auf 1,26 km (${up} Schuesse); Radar zerstoert: schweigt (${down})`);
   }
   { // Raketen: aus 500 m schraeg auf drei Panzer, jede Rakete nimmt ein anderes Ziel und trifft
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', W.DEFAULT_LOADOUT);

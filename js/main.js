@@ -337,7 +337,7 @@
     if (dbg === 'units') { // Testbild: alle Gegnertypen nebeneinander vor dem Cockpit
       ac.pos.y += 60; ac.onGround = false; ac.q = M.fromEuler(0, -0.05, 0); camMode = 'cockpit';
       const fw = M.rot(ac.q, { x: 0, y: 0, z: -1 }), rt = M.rot(ac.q, { x: 1, y: 0, z: 0 });
-      const list = params.get('air') ? ['heli', 'jet'] : ['panzer', 'flak', 'radarcar', 'lkw'];
+      const list = params.get('air') ? ['heli', 'jet'] : ['panzer', 'flak', 'lkw'];
       list.forEach((type, i) => {
         const t = world.targets.find((q) => q.type === type); if (!t) return;
         const d = 24, o = (i - (list.length - 1) / 2) * (params.get('air') ? 17 : 9.5);

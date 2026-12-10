@@ -176,11 +176,9 @@ lassen die Garben deshalb vorbeigehen. Ein Geschoss trifft im Umkreis von 6 m um
 | Jagdflugzeug | 900 m, nur 14° vor der Nase | 10 | 4 | 0,015 rad |
 | Panzer | 900 m | 4 | 2 | 0,030 rad |
 
-**Radarfahrzeuge:** Zwei Radarfahrzeuge (Kettenfahrgestell mit großer drehender Antenne, je eins bei Depot und Stellung)
-führen alle Gegner. Solange eins fährt, gelten die Reichweiten oben und die Jäger sehen 4,5 km weit. Sind beide zerstört,
-halbieren sich Sicht und Reichweite aller Einheiten, am Boden und in der Luft (Flak 850 m, Jäger sehen 2,25 km); die
-Anzeige meldet es. Die HARM erfasst nur Radarfahrzeuge. Prämie im Söldnermodus: 10.000. Der Radarturm ist ein normales
-Nebenziel ohne Wirkung.
+**Radarturm:** Er führt alle Gegner. Solange er steht, gelten die Reichweiten oben und die Jäger sehen 4,5 km weit. Ist er
+zerstört, halbieren sich Sicht und Reichweite aller Einheiten, am Boden und in der Luft (Flak 850 m, Jäger sehen 2,25 km);
+die Anzeige meldet es. Die HARM erfasst nur den Radarturm. Prämie im Söldnermodus: 10.000.
 
 Das eigene Flugzeug hält doppelt so viel aus: Schaden durch Gegnerfeuer wird halbiert (`W.ARMOR = 0.5`), zusätzlich zur
 Schwierigkeit.
@@ -342,8 +340,7 @@ eine Rakete unterwegs; dazu „RAKETEN: n Ziele erfasst (bis 600 m)“.
 
 ## Gegnermodelle
 Panzer: Kettenlaufwerk mit Laufrollen und Schürzen, schräge Bugplatte, Turm mit Blende, Rohr mit Mündungsbremse,
-Luke, MG, Antenne. Flakpanzer: Turm mit Zwillingskanonen und drehendem Suchradar. Radarfahrzeug: Kabine, Generator, Mast
-mit großer drehender Antenne und rotem Licht. Lastwagen: sechs Räder, Fahrerhaus mit Scheibe und Scheinwerfern, Plane
+Luke, MG, Antenne. Flakpanzer: Turm mit Zwillingskanonen und drehendem Suchradar. Lastwagen: sechs Räder, Fahrerhaus mit Scheibe und Scheinwerfern, Plane
 mit Spriegeln. Hubschrauber: Glaskanzel, vierblättriger Rotor, drehender Heckrotor, Stummelflügel mit Raketen, Kufen.
 Jagdflugzeug: Lufteinläufe, Deltaflügel, schräges Doppelleitwerk, zwei glühende Düsen. Tarnfarben je Fahrzeug leicht
 verschieden. Testbild: `?debug=units&cam=cockpit&nohud=1` (Boden) bzw. `&air=1` (Luft).
