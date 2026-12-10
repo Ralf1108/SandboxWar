@@ -214,9 +214,9 @@ Es brennt 2 Minuten und raucht 4 Minuten. Im Wasser treiben nur einige Teile in 
 kreist langsam um die Absturzstelle, bis der Endbildschirm kommt. Debug: `?debug=crash&t=4`.
 
 ## Steuerung (Ergänzungen)
-- **Wendigkeit:** Nick- und Rollrate doppelt so hoch wie anfangs (2,7 / 3,8 rad/s), Lastgrenze 9 g.
+- **Wendigkeit:** Nick- und Rollrate 1,6-mal so hoch wie anfangs (2,16 / 3,04 rad/s), Lastgrenze 7,2 g.
 - **Seitenruder (A/D, Q/E):** dreht die Nase und erzeugt Seitenkraft; ohne Querruder legt es das Flugzeug sanft auf
-  etwa 28° Schräglage, damit die Kurve sauber wird (rund 45° Kursänderung in 6 s).
+  etwa 28° Schräglage, damit die Kurve sauber wird (rund 35° Kursänderung in 6 s).
 - **Leerlauf bremst:** ohne Schub zusätzlicher Widerstand der Triebwerke (`idleDrag`), Luftbremse (X) stärker.
   In 6 s ohne Schub von 504 auf rund 380 km/h.
 - **Hauptwaffe** liegt immer auf der Leertaste (Touch: „Kanone“) und hat links in der Cockpitleiste ein eigenes Feld

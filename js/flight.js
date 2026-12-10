@@ -50,10 +50,10 @@
     cd0: 0.070, k: 0.055,                 // Widerstand
     gearDrag: 0.020, flapDrag: 0.035, flapLift: 0.35, brakeDrag: 0.22,
     idleDrag: 0.14,     // Leerlauf: Triebwerke bremsen mit, damit das Flugzeug ohne Schub spuerbar langsamer wird
-    pitchRate: 2.7, rollRate: 3.8, yawRate: 0.6, // rad/s bei voller Wirkung (doppelt so wendig wie anfangs)
-    pitchStab: 9.0, yawStab: 3.0,                 // Windfahnen-Stabilitaet
-    sideForce: 2.6,                               // Seitenkraft je Schiebewinkel: Seitenruder lenkt
-    gLimit: 9,
+    pitchRate: 2.16, rollRate: 3.04, yawRate: 0.48, // rad/s bei voller Wirkung (1,6-mal so wendig wie anfangs)
+    pitchStab: 7.2, yawStab: 3.0,                 // Windfahnen-Stabilitaet
+    sideForce: 2.1,                               // Seitenkraft je Schiebewinkel: Seitenruder lenkt
+    gLimit: 7.2,
     gearHeight: 2.2,    // Schwerpunkt ueber Boden, wenn das Flugzeug steht
   };
   const GRAV = 9.81;
