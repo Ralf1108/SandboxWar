@@ -12,18 +12,41 @@ landing gear of the jet) remain as small named special cases.
 | 2 | `js/world.js` | Entry in `W.CRAFT` (only what differs from `W.CRAFT_BASE`). |
 | 3 | `js/render.js` | Body function in `BODIES` and store mounting in `MOUNTS` (both inside `planeModel`). |
 | 4 | `js/art.js` | Station positions in `SLOTS` and the front view in `A.plane` (`if (craft === 'name')`). |
-| 5 | `js/main.js` | Flight tips in `COACH` (inside `coachSteps`), controls in `CONTROLS` if they differ from the jet. |
+| 5 | `js/main.js` | Flight tips in `COACH` (inside `coachSteps`). Controls come from the class (`cls`). |
 | 6 | `test/sim.test.js` | A simulation test. The registry test checks every entry automatically. |
 | 7 | Docs | Vehicle list in CLAUDE.md and README.md, section below. |
 
 The loadout screen, vehicle cards, per-vehicle loadouts, rearming with vehicle switch, the test helper
 `&craft=name` and the camera read everything from the registry; they need no change.
 
+## Control classes
+
+Every vehicle belongs to one control class (`cls`). On a PC the mouse always looks around and aims; the keyboard
+drives. The logic lives in `W.CONTROLS` (`js/world.js`) and is covered by simulation tests.
+
+| Class | Vehicles | W / S | A / D | E / Q | Released | Mouse |
+|---|---|---|---|---|---|---|
+| Aircraft (`plane`) | Jet, Star fighter, Rocket bus, Star freighter | throttle up / down, stays set | rudder | – | keeps its throttle | the aircraft flies to where you look |
+| Hover (`hover`) | Attack helicopter | forward / back | sideways | climb / descend | stops and holds its height | the nose turns to your view |
+| Hover (`hover`) | Battlecruiser | forward / back | turn | climb / descend | stops and holds its height | free look; bow gun follows the view |
+| Ground (`ground`) | Tank, Motorbike | drive / brake, reverse | steer | – | slows down | tank: turret and gun follow; bike: front weapon follows |
+
+- **Aircraft:** the autopilot banks towards the view (up to 72°), pulls, and levels out on the view direction; on the
+  ground the nose wheel steers and looking up lifts off. Arrow keys fly by hand; the view then follows the nose.
+- **Hover:** throttle 50 % holds the height, E/Q give 100 % / 0 %. `turnToAim` decides whether the hull turns to the view.
+- **Ground:** `turret: true` turns turret and gun to the view at their own rates.
+- **Weapons:** `gimbal` (rad) is how far main weapon, rockets and the missile seeker swivel from the nose to the view:
+  aircraft 0.1, helicopter 0.9, battlecruiser 1.2, motorbike 0.6, tank 0 (its turret is the aim).
+- A new vehicle only picks a class; a new kind of handling is a new entry in `W.CONTROLS`.
+
 ## `W.CRAFT` fields (`js/world.js`)
 
 | Field | Default | Meaning |
 |---|---|---|
 | `name`, `info` | – | Name and one-line description on the vehicle card |
+| `cls` | plane | Control class: `plane`, `hover` or `ground` |
+| `gimbal` | 0.1 | How far (rad) the weapons swivel from the nose to the view |
+| `turnToAim`, `turret` | false | Hull turns to the view (helicopter); turret and gun follow the view (tank) |
 | `armor` | 1 | Damage factor; energy in points = 100 / (0.5 × armor) |
 | `x` | – | Lateral position of the 8 stations in metres (unused stations: 0) |
 | `allowed(i)` | – | Stores that may hang on station `i`; always starts with `'none'`; `['none']` = station does not exist |
@@ -54,8 +77,7 @@ The loadout screen, vehicle cards, per-vehicle loadouts, rearming with vehicle s
   station, what it hangs on, whether a pylon is drawn. For small vehicles return a scaled group as `parent`.
 - **`SLOTS`** (`js/art.js`): `(i) => [x, y]` in the 700 × 176 front view, or nothing if the station does not exist.
 - **`COACH`** (`js/main.js`): list of steps `{ h: html, done(player, state) }`; `k(keyboard, touch, mouse)` picks the wording.
-- **`CONTROLS`** (`js/main.js`): `keys(inp, raw)` own key mapping, `mouse(inp, nx, ny, ac)` what the pointer steers,
-  `keepKeys` if the keys keep steering in mouse mode.
+- **`W.CONTROLS`** (`js/world.js`): one function per control class, `(inp, ac, craftDef, aim)`; see above.
 
 ## Combat motorbike (`bike`)
 
@@ -67,7 +89,7 @@ slopes steeper than 0.8 stop it; trees and targets block it like the tank. Energ
 - **Stations:** left and right side (Sidewinder, Maverick, HARM or rocket pod), rear rack (booster). No bombs, no bomb bay.
 - **Main weapon:** front slot under the headlight; all main weapons except the 120 mm gun.
 - **Fuel:** 30 kg, about 12 minutes at full speed.
-- **Controls:** W/S (or stick) throttle and brake, A/D or arrows steer; in mouse mode the pointer steers.
+- **Controls:** class `ground`; the front weapon swivels 34° to the view.
 - **Model:** stores hang in scaled groups (0.42, booster 0.4) on the side and rear racks; rider in orange.
 - Test helper: `?debug=ground&craft=bike`, `?screen=loadout&craft=bike`.
 

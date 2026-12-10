@@ -20,29 +20,32 @@
   //   gunX: feste Muendungen quer (m) · twinX: halber Abstand der Zwillingswaffe · heavyGun: 120 mm statt Bordkanone · sel: zuerst gewaehlte Station · slots: Namen der Stationen · storesTitle: Ueberschrift
   //   view: Verfolgerkamera (far hinter, up ueber dem Fahrzeug, farCrash nach Absturz) und Cockpit (eye [hoch, vor])
   //   demo: Beladung der Testhilfe &craft=...
+  //   cls: Steuerklasse 'plane' | 'hover' | 'ground' (Befehlssatz und Steuerlogik je Klasse, siehe main.js CLASSES)
+  //   gimbal: so weit (rad) schwenken Hauptwaffe und Lenkwaffen-Suchkopf von der Nase zur Blickrichtung (inp.aim)
+  //   turnToAim: der Rumpf dreht sich zur Blickrichtung (Hubschrauber) · turret: Turm und Rohr folgen dem Blick (Panzer)
   const hung = (nukes) => ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay && (nukes || !W.STORES[t].nuke)), ['tank', 'boost']);
   const GUIDED = ['none', 'aam', 'agm', 'arm', 'rockets'];
-  W.CRAFT_BASE = { armor: 1, bay: true, ground: false, fuelRate: 1, muzzle: [-0.6, 9], railUp: -1.5, dropUp: -1.3, hitR: 0, heavyGun: false, gunX: null, twinX: 8.4, sel: 1,
+  W.CRAFT_BASE = { cls: 'plane', gimbal: 0.1, turnToAim: false, turret: false, armor: 1, bay: true, ground: false, fuelRate: 1, muzzle: [-0.6, 9], railUp: -1.5, dropUp: -1.3, hitR: 0, heavyGun: false, gunX: null, twinX: 8.4, sel: 1,
     slots: null, storesTitle: 'Missiles and bombs', view: { far: 44, up: 13, farCrash: 48, eye: [1.25, 3.2] }, demo: ['none', 'none', 'rockets', 'agm', 'agm', 'rockets', 'none', 'none'] };
   W.CRAFT = {
     jet: { name: 'Ground-attack jet', info: 'Rugged all-rounder, biggest payload',
       x: [-8.75, -6.6, -4.0, -2.2, 2.2, 4.0, 6.6, 8.75], // Stationen unter dem Fluegel
       allowed: (i) => (W.TIPS.includes(i) ? ['none', 'aam'] : hung(W.HEAVY.includes(i))) },
-    heli: { name: 'Attack helicopter', info: 'Hovers and strikes precisely', armor: 1.25, bay: false, sel: 2,
+    heli: { name: 'Attack helicopter', info: 'Hovers and strikes precisely', cls: 'hover', gimbal: 0.9, turnToAim: true, armor: 1.25, bay: false, sel: 2,
       x: [0, 0, -3.0, -2.15, 2.15, 3.0, 0, 0], // Stationen 2..5 an den Stummelfluegeln
       allowed: (i) => (W.HELI_ST.includes(i) ? hung(false) : ['none']) },
     star: { name: 'Star fighter', info: 'Very fast, short take-off', gunX: [-6.5, 6.5], // Kanonen an den Fluegelspitzen
       x: [0, -5.6, -4.3, -2.5, 2.5, 4.3, 5.6, 0], // 1 und 6 ganz aussen, 2 und 5 oben auf den Fluegeln (nur Raketen), 3 und 4 darunter
       allowed: (i) => (W.STAR_TOP.includes(i) ? GUIDED : W.STAR_ST.includes(i) ? hung(true) : ['none']) },
-    tank: { name: 'Main battle tank', info: 'Heavy armour, 120 mm gun', armor: 0.4, bay: false, ground: true, fuelRate: 0.6, muzzle: [0.9, 9], railUp: 2.2, heavyGun: true, sel: 2,
+    tank: { name: 'Main battle tank', info: 'Heavy armour, 120 mm gun', cls: 'ground', gimbal: 0, turret: true, armor: 0.4, bay: false, ground: true, fuelRate: 0.6, muzzle: [0.9, 9], railUp: 2.2, heavyGun: true, sel: 2,
       x: [0, 0, -2.3, -0.9, 0.9, 2.3, 0, 0], slots: ['', '', 'Left side', 'Turret left', 'Turret right', 'Right side'], storesTitle: 'Missiles and boosters',
       allowed: (i) => (i >= 2 && i <= 5 ? GUIDED.concat('boost') : ['none']), view: { far: 20, up: 6.5, farCrash: 48, eye: [1.25, 3.2] },
       demo: ['none', 'none', 'rockets', 'aam', 'agm', 'boost', 'none', 'none'] },
-    ship: { name: 'Battlecruiser', info: 'Flying fortress, 12 turrets', armor: 0.12, muzzle: [-0.6, 140], railUp: -9, dropUp: -9, hitR: 60, sel: 3,
+    ship: { name: 'Battlecruiser', info: 'Flying fortress, 12 turrets', cls: 'hover', gimbal: 1.2, armor: 0.12, muzzle: [-0.6, 140], railUp: -9, dropUp: -9, hitR: 60, sel: 3,
       x: [0, 0, 0, -14, 14, 0, 0, 0], // zwei Stationen unter dem Rumpf
       allowed: (i) => (i === 3 || i === 4 ? hung(true) : ['none']), view: { far: 330, up: 70, farCrash: 420, eye: [27, -8] },
       demo: ['none', 'none', 'none', 'none', 'none', 'none', 'none', 'none'] },
-    bike: { name: 'Combat motorbike', info: 'Tiny and very fast, two missile racks', armor: 1.6, bay: false, ground: true, fuelRate: 0.012, muzzle: [0.15, 1.7], railUp: 0.1, twinX: 0.3, sel: 3,
+    bike: { name: 'Combat motorbike', info: 'Tiny and very fast, two missile racks', cls: 'ground', gimbal: 0.6, armor: 1.6, bay: false, ground: true, fuelRate: 0.012, muzzle: [0.15, 1.7], railUp: 0.1, twinX: 0.3, sel: 3,
       x: [0, 0, 0, -0.62, 0.62, 0, 0, 0], slots: ['', 'Rear rack', '', 'Left side', 'Right side'], storesTitle: 'Missiles and booster',
       allowed: (i) => (i === 3 || i === 4 ? GUIDED : i === 1 ? ['none', 'boost'] : ['none']), view: { far: 10, up: 3.2, farCrash: 30, eye: [0.75, 0.1] },
       demo: ['none', 'boost', 'none', 'rockets', 'agm', 'none', 'none', 'none'] },
@@ -57,6 +60,52 @@
   };
   for (const k of Object.keys(W.CRAFT)) W.CRAFT[k] = Object.assign({}, W.CRAFT_BASE, W.CRAFT[k]);
   W.craftDef = (c) => W.CRAFT[c] || W.CRAFT.jet;
+  // ---------- Steuerklassen (PC: Maus schaut und zielt, WASD faehrt) ----------
+  // aim = { yaw, pitch }: Blickrichtung in Weltwinkeln. inp.raw = { ws, ad, qe }: Tasten als -1 / 0 / 1.
+  // W.control uebersetzt beides in die Eingaben des Fahrmodells und gibt die Blickrichtung als inp.aim mit.
+  const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  W.aimVec = (aim) => ({ x: -Math.sin(aim.yaw) * Math.cos(aim.pitch), y: Math.sin(aim.pitch), z: -Math.cos(aim.yaw) * Math.cos(aim.pitch) });
+  W.CONTROLS = {
+    plane(inp, ac, C, aim) {
+      const e = M.toEuler(ac.q);
+      if (Math.abs(inp.pitch) > 0.05 || Math.abs(inp.roll) > 0.05) { aim.yaw = e.yaw; aim.pitch = M.clamp(e.pitch, -1.2, 1.2); return; } // Pfeiltasten: von Hand, der Blick folgt der Nase
+      const a = W.aimVec(aim), f = M.rot(ac.q, { x: 0, y: 0, z: -1 }), u = M.rot(ac.q, { x: 0, y: 1, z: 0 }), r = M.rot(ac.q, { x: 1, y: 0, z: 0 });
+      const lx = M.dot(a, r), ly = M.dot(a, u), lz = M.dot(a, f), yawE = Math.atan2(lx, lz), pitchE = Math.atan2(ly, Math.hypot(lx, lz)); // Blick im Flugzeugsystem
+      if (ac.onGround) { if (!inp.rudder) inp.yaw = M.clamp(yawE * 2, -1, 1); inp.pitch = M.clamp(pitchE * 3, -1, 1); return; } // am Boden: Bugrad lenkt, hochschauen hebt ab
+      const bank = Math.atan2(r.y, u.y), he = wrapA(e.yaw - aim.yaw); // he > 0: Blick liegt rechts
+      inp.roll = M.clamp((M.clamp(he * 4, -1.25, 1.25) + bank) * 2.5, -1, 1); if (!inp.rudder) inp.yaw = M.clamp(yawE * 2, -1, 1);           // in die Kurve legen
+      inp.pitch = M.clamp(pitchE * 4 + Math.min(0.6, Math.abs(he)) * Math.abs(Math.sin(bank)) * 0.8, -1, 1); // ziehen, in der Kurve mitziehen
+    },
+    hover(inp, ac, C, aim) {
+      const k = inp.raw;
+      if (k.ws) inp.pitch = -k.ws;                    // W vor, S zurueck; losgelassen: haelt an
+      inp.throttle = 0.5 + 0.5 * k.qe;                // E steigen, Q sinken; losgelassen: haelt die Hoehe
+      inp.rudder = 0; inp.yaw = 0;
+      if (C.turnToAim) { if (k.ad) inp.roll = k.ad; inp.rudder = inp.yaw = M.clamp(wrapA(M.toEuler(ac.q).yaw - aim.yaw) * 2.5, -1, 1); } // A/D seitlich, Nase zum Blick
+      else if (k.ad) inp.roll = k.ad;                 // grosses Schiff: A/D drehen, der Blick ist frei
+    },
+    ground(inp, ac, C, aim) {
+      const k = inp.raw; inp.drive = k.ws; inp.steer = k.ad; inp.rudder = 0; inp.yaw = 0;
+      if (C.turret) { inp.turret = M.clamp(wrapA((ac.hullYaw || 0) + (ac.turret || 0) - aim.yaw) * 5, -1, 1); inp.elev = M.clamp((aim.pitch - (ac.elev || 0)) * 5, -1, 1); } // Turm und Rohr zum Blick
+    },
+  };
+  W.control = function (p, inp, aim) {
+    const C = W.craftDef(p.craft);
+    (W.CONTROLS[C.cls] || W.CONTROLS.plane)(inp, p.ac, C, aim);
+    inp.aim = W.aimVec(aim);
+    return inp;
+  };
+
+  // Zielrichtung der Waffen: die Nase; wer eine Blickrichtung mitgibt (inp.aim, am PC die Maus), bekommt sie, soweit die
+  // Waffe schwenken kann (gimbal). Darueber hinaus bleibt sie am Rand des Schwenkbereichs stehen.
+  W.aimDir = function (p) {
+    const f = M.rot(p.ac.q, { x: 0, y: 0, z: -1 }), a = p.lastInput && p.lastInput.aim, g = W.craftDef(p.craft).gimbal;
+    if (!a || !g) return f;
+    const ang = Math.acos(M.clamp(M.dot(f, a), -1, 1));
+    if (ang <= g) return a;
+    const axis = M.norm(M.sub(a, M.mul(f, M.dot(f, a)))); // senkrecht zur Nase, in Richtung des Blicks
+    return M.add(M.mul(f, Math.cos(g)), M.mul(axis, Math.sin(g)));
+  };
   W.energyOf = (craft) => Math.round(100 / (W.ARMOR * (W.CRAFT[craft] || W.CRAFT.jet).armor)); // Energie in Punkten zum Vergleich
   W.craftOf = (c) => (W.CRAFT[c] ? c : 'jet');
   W.noBay = (c) => !W.craftDef(c).bay; // Bombenschacht im Flugzeug, Sternenjaeger und Schlachtkreuzer
@@ -165,7 +214,7 @@
   W.ROCKET = { radius: 14, damage: 170, burn: 1.2, accel: 420, life: 7, seek: { range: 600, cone: 0.6, turn: 3.5 } };
   // Raketen: Ziele bis 600 m vor der Nase; jede Rakete nimmt ein eigenes, noch nicht beschossenes Ziel
   W.rocketTargets = function (world, p) {
-    const ac = p.ac, f = M.rot(ac.q, { x: 0, y: 0, z: p.lastInput && p.lastInput.lookBack ? 1 : -1 }), S = W.ROCKET.seek, out = [];
+    const ac = p.ac, f = p.lastInput && p.lastInput.lookBack ? M.rot(ac.q, { x: 0, y: 0, z: 1 }) : W.aimDir(p), S = W.ROCKET.seek, out = [];
     const claimed = new Set(world.shots.filter((s) => s.kind === 'rocket' && s.owner === p.id && s.target !== null).map((s) => s.target));
     for (const t of world.targets) {
       if (!t.alive || W.TYPES[t.type].civil) continue;
@@ -464,7 +513,7 @@
     const spec = W.MISSILES[type]; if (!spec) return null;
     // Blickrichtung: Nase, im Rueckblick nach hinten (die Rakete startet nach vorn und dreht dann im Bogen auf das Ziel)
     const back = !from && p.lastInput && p.lastInput.lookBack;
-    const f = from ? from.dir : M.rot(p.ac.q, { x: 0, y: 0, z: back ? 1 : -1 }), pos = from ? from.pos : p.ac.pos, minD = from ? 30 : 150;
+    const f = from ? from.dir : back ? M.rot(p.ac.q, { x: 0, y: 0, z: 1 }) : W.aimDir(p), pos = from ? from.pos : p.ac.pos, minD = from ? 30 : 150;
     let best = null, bestAng = spec.cone * (from ? 1.25 : 1);
     // schon von einer eigenen Rakete verfolgte Ziele ueberspringen: jeder Druck nimmt das naechste Ziel
     const claimed = p ? new Set(world.shots.filter((s) => s.kind === 'missile' && s.owner === p.id && s.target !== null).map((s) => s.target)) : null;
@@ -671,11 +720,12 @@
     if (ac.crashed) return;
     const f = M.rot(ac.q, { x: 0, y: 0, z: -1 }), u = M.rot(ac.q, { x: 0, y: 1, z: 0 }), r = M.rot(ac.q, { x: 1, y: 0, z: 0 });
     const mzU = W.craftDef(p.craft).muzzle[0], mzF = W.craftDef(p.craft).muzzle[1]; // Muendung: Panzer am Rohr ueber der Wanne, Schiff am Bug
+    const fg = W.aimDir(p); // dorthin zielen Hauptwaffe und Raketen (Blickrichtung, soweit die Waffe schwenkt)
     p.beamTo = null;
     if (inp.fire && p.gun > 0 && W.gunOf(p).continuous) { // Strahllaser: trifft sofort entlang der Nase, verbraucht Energie
       const G = W.gunOf(p), from = M.add(ac.pos, M.add(M.mul(f, mzF), M.mul(u, mzU)));
       if (!p.infinite) p.gun = Math.max(0, p.gun - G.drain * dt);
-      const aaB = W.autoAim(world, p, from, f), bf = aaB ? aaB.dir : f; // Zielhilfe: Strahl auf das Ziel im Kreis
+      const aaB = W.autoAim(world, p, from, fg), bf = aaB ? aaB.dir : fg; // Zielhilfe: Strahl auf das Ziel im Kreis
       let hitT = null, len = G.range;
       for (const t of world.targets) {
         if (!t.alive) continue;
@@ -690,15 +740,15 @@
       const G = W.gunOf(p);
       p.gunTimer = 1 / G.rate; if (!p.infinite) p.gun = Math.max(0, p.gun - G.perShot);
       const CD = W.craftDef(p.craft), muzzles = CD.gunX || (G.twin ? [-CD.twinX, CD.twinX] : [0]); // Sternenjaeger: Kanonen an den Fluegelspitzen
-      const aa = W.autoAim(world, p, M.add(ac.pos, M.add(M.mul(f, mzF), M.mul(u, mzU))), f); // Zielhilfe: Gegner im Kreis
+      const aa = W.autoAim(world, p, M.add(ac.pos, M.add(M.mul(f, mzF), M.mul(u, mzU))), fg); // Zielhilfe: Gegner im Kreis
       const gf = M.add(ac.pos, M.add(M.mul(f, mzF), M.mul(u, mzU))); // Muendung fuer die Anzeige
-      const shotDir = aa ? (aa.aim ? M.norm(M.sub(aa.aim, gf)) : aa.dir) : f; // Zielhilfe: Schuss geht sichtbar aufs Ziel
+      const shotDir = aa ? (aa.aim ? M.norm(M.sub(aa.aim, gf)) : aa.dir) : fg; // Zielhilfe: Schuss geht sichtbar aufs Ziel
       for (const mx of muzzles) {
         const sx = (rnd(world) - 0.5) * 2 * G.spread, sy = (rnd(world) - 0.5) * 2 * G.spread;
         const from = M.add(ac.pos, M.add(M.mul(f, mx ? 1 : mzF), M.add(M.mul(u, mx ? -0.4 : mzU), M.mul(r, mx))));
-        const base = aa ? (aa.aim ? M.norm(M.sub(aa.aim, from)) : aa.dir) : f;
+        const base = aa ? (aa.aim ? M.norm(M.sub(aa.aim, from)) : aa.dir) : fg;
         let dir = M.norm(M.add(base, M.add(M.mul(r, sx), M.mul(u, sy))));
-        if (mx && !aa) dir = M.norm(M.sub(M.add(ac.pos, M.mul(f, 600)), from)); // Doppellaser: Strahlen treffen sich in 600 m
+        if (mx && !aa) dir = M.norm(M.sub(M.add(ac.pos, M.mul(fg, 600)), from)); // Doppellaser: Strahlen treffen sich in 600 m
         world.shots.push({ id: world.nextId++, kind: 'round', owner: p.id, life: G.life, dmg: G.damage, beam: !!G.beam, vis: G.vis, he: !!G.he, pos: from, vel: M.add(ac.vel, M.mul(dir, G.speed)) });
       }
       world.events.push({ type: 'gun', owner: p.id, gun: p.gunType, from: gf, dir: shotDir, len: aa && aa.aim ? M.len(M.sub(aa.aim, gf)) : null }); // len: Spur endet am Ziel
@@ -740,10 +790,10 @@
           world.events.push({ type: 'release', owner: p.id, store: type });
         } else if (type === 'rockets') {
           const rt = W.rocketTargets(world, p).find((c) => !c.claimed); // eine Rakete je Ziel
-          p.relTimer = 0.14; Object.assign(shot, { target: rt ? rt.t.id : null, kind: 'rocket', life: W.ROCKET.life, burn: W.ROCKET.burn, pos: M.add(from, M.mul(f, 3)), vel: M.mul(f, Math.max(0, M.dot(ac.vel, f)) + 40) }); // startet genau in Richtung der Nase (wohin du ziehst), nicht in Flugrichtung
+          p.relTimer = 0.14; Object.assign(shot, { target: rt ? rt.t.id : null, kind: 'rocket', life: W.ROCKET.life, burn: W.ROCKET.burn, pos: M.add(from, M.mul(f, 3)), vel: M.mul(fg, Math.max(0, M.dot(ac.vel, fg)) + 40) }); // startet genau in Richtung der Nase (wohin du ziehst), nicht in Flugrichtung
           world.events.push({ type: 'launch', owner: p.id });
         } else {
-          p.relTimer = 0.8; Object.assign(shot, { kind: 'missile', sub: type, target: lock ? lock.id : null, life: spec.life, pos: M.add(from, M.mul(f, 3)), vel: M.add(ac.vel, M.mul(f, 30)) });
+          p.relTimer = 0.8; Object.assign(shot, { kind: 'missile', sub: type, target: lock ? lock.id : null, life: spec.life, pos: M.add(from, M.mul(f, 3)), vel: M.add(ac.vel, M.mul(fg, 30)) });
           world.events.push({ type: 'launch', owner: p.id, missile: type, target: lock ? lock.id : null });
         }
         world.shots.push(shot);

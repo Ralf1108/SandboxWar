@@ -413,22 +413,22 @@ Every vehicle has 100 % condition; incoming enemy damage = damage × `W.ARMOR` (
 `W.energyOf(c)` converts this into energy points, shown on the loadout screen above the picture and on the
 vehicle buttons: jet 200, helicopter 160, star fighter 200, tank 500, battlecruiser 1667.
 
-## Mouse control (`js/input.js`, `mouseSteer` in `js/main.js`)
+## Mouse and control classes (`js/input.js`, `steer` in `js/main.js`, `W.CONTROLS` in `js/world.js`)
 - **Buttons:** left = main weapon, right = rocket, middle = bomb (context menu and middle-click scrolling are off in flight).
 - **Weapon panels:** clicking or tapping the cannon, rocket or bomb panel of the cockpit bar fires that weapon while
   held (`TF.Hud.hits`, `TF.Hud.hitTest`); also works on the phone.
-- **Either mouse or keyboard** (`mouseMode()`): O or "Steer with" in the start menu switches (`sandboxwar.mouse`). In mouse
-  mode the keyboard no longer steers (stick and rudder inputs are cleared); W/S still set the speed. Exception tank
-  (`keepKeys`): keys drive, the mouse aims. Help text and flight tips follow the mode; pitch inversion applies to keys only.
-- **Pointer:** distance from the screen centre (−1..1 at 35 % of window width/height, dead zone 6 %), per vehicle in
-  `CONTROLS`: jet and star fighter bank to `nx × 66°` and pull/push with `−ny × 1.4` (on the ground the nose wheel
-  steers and pointer up lifts off); helicopter and battlecruiser: pointer up = forward, down = backward, sideways = turn;
-  tank: turret with `nx`, barrel with `ny`; motorbike: steers with `nx`.
-- **Mouse lock:** the first click into the game captures the pointer (Pointer Lock); then only movement counts as a virtual
-  pointer (ring in the HUD). Esc releases the mouse and pauses; "Resume" captures it again.
-- Only active while the pointer is in the window and has been moved; off on touch devices.
-- Test helper: `?debug=fly&run=1&mx=850&my=200&rc=350` sets the pointer, right-clicks after `rc` ms and writes
-  attitude and Sidewinder count to `#dbgout` (`--dump-dom`).
+- **The mouse always looks and aims (PC):** mouse movement (`Input.takeLook`, 0.0024 rad per pixel) turns the view
+  direction `aim = { yaw, pitch }` in world angles (pitch ±69°). The chase and cockpit cameras look along it
+  (`Render.aim`), and it goes into the simulation as `inp.aim`. There is no mouse/keyboard switch any more.
+- **Command set per control class** (`W.control(p, inp, aim)`, table in VEHICLES.md): aircraft fly to the view, hover
+  craft stop and hold their height when the keys are released, ground vehicles slow down.
+- **Weapons follow the view** (`W.aimDir`): main weapon, rockets and the missile seeker point at `inp.aim` as far as the
+  weapon swivels (`gimbal` in `W.CRAFT`); beyond that they stay at the edge of the swivel range.
+- **HUD:** crosshair = where the weapons fire; small yellow ring = where the mouse looks; green angle = nose, shown when
+  it points elsewhere.
+- **Mouse lock:** the first click into the game captures the pointer (Pointer Lock). Esc releases the mouse and pauses;
+  "Resume" captures it again. Mouse movement during the pause is discarded. Touch devices have no `aim` and keep stick and slider.
+- Test helper: `&ay=-25&ap=6` turns the view by that many degrees (left positive, up positive) at the start.
 
 ## Landing and braking
 - **Nose down:** in the air the elevator is at least half effective; pushing always lowers the nose with at least 70 %

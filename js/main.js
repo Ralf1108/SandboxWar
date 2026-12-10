@@ -47,7 +47,6 @@
 
   // ---------- Steuerung (Startbildschirm, Pause und Hilfe mit H) ----------
   // Jede Taste auf einer eigenen Zeile: links die Taste, rechts was sie tut
-  const mouseMode = () => !TF.Input.touch && TF.Input.mouse.on; // Maussteuerung: Tastatur gibt nur Schub (Panzer: fahren)
   const keyRows = (rows) => '<div class="ktab">' + rows.map(([k, t]) => '<b>' + k + '</b><span>' + t + '</span>').join('') + '</div>';
   const controlsHtml = () => (TF.Input.touch
     ? keyRows([
@@ -57,21 +56,17 @@
         ['View', 'outside / cockpit / down / rear'], ['Back', 'look back (hold)'], ['Camera', 'release bomb/missile, camera follows'], ['Upright', 'after a collision (free play, invulnerable)'],
         ['Sound', 'on / off'], ['Help / Pause', 'top right; abort the flight from the pause screen']]) +
       '<p class="kstart">Take-off: full throttle, ' + (invert ? 'push the stick up' : 'pull the stick down') + ' at about 230 km/h.</p>'
-    : keyRows((mouseMode() ? [
-        ['Mouse', 'steers: jet and star fighter follow the pointer; helicopter and battlecruiser fly towards it (up = forward, sideways = turn)'],
-        ['W / S', 'throttle up / down (helicopter and battlecruiser: climb / descend)'],
-        ['Mouse buttons', 'left main weapon, right missile, middle bomb'], ['Space / M / B', 'main weapon / missile / bomb on the keyboard'],
-        ['Tank', 'W/S drive, A/D turn the hull, mouse aims turret and gun'], ['Motorbike', 'W/S throttle and brake, mouse steers'],
-        ['O', 'switch to keyboard steering (click into the game captures the mouse, Esc releases it)']]
-      : [
-        ['W / S', 'throttle up / down'], [invert ? 'Arrow up / down' : 'Arrow down / up', 'pull up / push down'], ['Arrow left / right', 'roll'], ['A / D', 'rudder'],
-        ['Space', 'fire main weapon'], ['B (or Enter)', 'drop bomb'], ['M', 'fire missile (Sidewinder, Maverick, HARM, rockets)'],
-        ['Tank', 'W/S or arrow up/down drive, A/D turn the hull, Q/E turret, Page Up/Down gun elevation'], ['Motorbike', 'W/S throttle and brake, A/D or arrows steer'],
-        ['O', 'switch to mouse steering']]).concat([
+    : keyRows([
+        ['Mouse', 'look around and aim: the crosshair shows where the weapons fire (click captures the mouse, Esc releases it)'],
+        ['Mouse buttons', 'left main weapon, right missile, middle bomb (also Space / M / B)'],
+        ['Aircraft', 'W / S set the throttle and it stays; the aircraft flies to where you look; A / D rudder; arrow keys fly by hand'],
+        ['Helicopter', 'W A S D fly forward, back and sideways; E / Q climb and descend; released it hovers and holds its height; the nose turns to your view'],
+        ['Battlecruiser', 'W / S move, A / D turn, E / Q climb and descend; released it stops and holds its height; the bow gun follows your view'],
+        ['Tank, motorbike', 'W / S drive, A / D steer; released they slow down; turret or front weapon follows your view'],
         ['N', 'next bomb (including carpet bombing)'], [',', 'next missile'],
         ['F', 'landing flaps'], ['X', 'air brake / brake (hold)'], ['Shift', 'booster (hold)'], ['C', 'view: outside / cockpit / down / rear'], ['V', 'look back (hold)'], ['K', 'release bomb/missile, camera follows (K again: back)'],
-        ['U', 'upright (free play, invulnerable)'], ['Weapon panel', 'click a weapon panel at the bottom to fire that weapon'], ['T', 'sound on / off'], ['H or F1', 'this help'], ['P / Esc', 'pause'], ['R R', 'abort the flight (press twice)']])) +
-      '<p class="kstart">Take-off: hold W until 100 % throttle, at about 230 km/h ' + (mouseMode() ? 'move the pointer up.' : 'press arrow ' + (invert ? 'up' : 'down') + '.') + '</p>');
+        ['U', 'upright (free play, invulnerable)'], ['Weapon panel', 'click a weapon panel at the bottom to fire that weapon'], ['T', 'sound on / off'], ['H or F1', 'this help'], ['P / Esc', 'pause'], ['R R', 'abort the flight (press twice)']]) +
+      '<p class="kstart">Take-off: hold W until 100 % throttle, at about 230 km/h look up with the mouse.</p>');
 
   // ---------- Startmenue: Spielmodus, Schwierigkeit, Ton (spaeter ueber "Einstellungen" erreichbar) ----------
   function showMenu() {
@@ -86,14 +81,12 @@
         <div class="diff">${['leicht', 'mittel', 'schwer', 'gott'].map((d) => `<button data-d="${d}" class="st ${loadout.difficulty === d ? 'sel' : ''}">${W.DIFFICULTY[d].name}</button>`).join('')}</div>
         <div class="opts">
           <div><h2>Sound</h2><div class="diff two"><button data-s="1" class="st ${TF.Sound.on ? 'sel' : ''}">On</button><button data-s="0" class="st ${TF.Sound.on ? '' : 'sel'}">Off</button></div></div>
-          ${TF.Input.touch ? '' : `<div><h2>Steer with</h2><div class="diff two"><button data-ms="1" class="st ${mouseMode() ? 'sel' : ''}">Mouse</button><button data-ms="0" class="st ${mouseMode() ? '' : 'sel'}">Keyboard</button></div></div>`}
-          ${mouseMode() ? '' : `<div><h2>Climb with</h2><div class="diff two"><button data-inv="0" class="st ${invert ? '' : 'sel'}">${TF.Input.touch ? 'Stick down' : 'Arrow down'}</button><button data-inv="1" class="st ${invert ? 'sel' : ''}">${TF.Input.touch ? 'Stick up' : 'Arrow up'}</button></div></div>`}
+          <div><h2>Climb with</h2><div class="diff two"><button data-inv="0" class="st ${invert ? '' : 'sel'}">${TF.Input.touch ? 'Stick down' : 'Arrow down'}</button><button data-inv="1" class="st ${invert ? 'sel' : ''}">${TF.Input.touch ? 'Stick up' : 'Arrow up'}</button></div></div>
         </div>
-        ${TF.Input.touch ? '' : `<small class="modeinfo">${mouseMode() ? 'Mouse: the pointer steers, W / S set the speed. The tank drives with W A S D and aims with the mouse.' : 'Keyboard: arrow keys steer, W / S set the speed. The mouse is not used.'} O switches in flight.</small>`}
+        ${TF.Input.touch ? '' : `<small class="modeinfo">The mouse looks and aims, W A S D drive, E / Q climb and descend. H shows all controls in the game.</small>`}
         <div class="menubtns"><button id="go" class="st">Choose vehicle and weapons</button><button id="quick" class="go">Quick start</button></div>
         <small class="modeinfo">Quick start takes off right away with the ${W.CRAFT[W.craftOf(loadout.craft)].name.toLowerCase()} and your last loadout.</small>
       </div>`;
-      screen.querySelectorAll('[data-ms]').forEach((b) => b.addEventListener('click', () => { if ((b.dataset.ms === '1') !== TF.Input.mouse.on) TF.Input.toggleMouse(); render(); }));
       screen.querySelectorAll('[data-inv]').forEach((b) => b.addEventListener('click', () => { invert = b.dataset.inv === '1'; store.set('sandboxwar.invert', invert ? '1' : '0'); render(); }));
       screen.querySelector('#quick').addEventListener('click', () => { TF.Sound.start(); startGame(); });
       screen.querySelectorAll('[data-e]').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.e; economy = !!W.MODES[mode].money; store.set('sandboxwar.mode', mode); render(); }));
@@ -230,7 +223,7 @@
   const coach = document.createElement('div'); coach.id = 'coach'; coach.hidden = true; document.body.appendChild(coach);
   let coachSt = null;
   function coachSteps(p) {
-    const t = TF.Input.touch, ms = mouseMode(), k = (a, b, c2) => (t ? b : ms && c2 ? c2 : a), c = p.craft, up = invert ? 'Arrow up' : 'Arrow down', fwd = invert ? 'Arrow down' : 'Arrow up';
+    const t = TF.Input.touch, k = (a, b) => (t ? b : a), c = p.craft, up = invert ? 'Arrow up' : 'Arrow down', fwd = invert ? 'Arrow down' : 'Arrow up';
     const fly = { h: 'Follow the red <b>▲</b> on the compass to the targets in the north. ' + k('<b>Arrow left / right</b> bank and turn.', 'Move the stick sideways to turn.', 'Move the pointer sideways to turn.'), done: (q, s) => s.t > 10 };
     const fire = { h: k('<b>Space</b> fires the main weapon, <b>M</b> a missile, <b>B</b> a bomb. Drop bombs when the circle on the ground turns red.', 'Tap <b>Gun</b>, <b>Missile</b> or <b>Bomb</b>. Drop bombs when the circle on the ground turns red.', '<b>Left mouse button</b> fires the main weapon, <b>right</b> a missile, <b>middle</b> a bomb (or Space / M / B). Drop bombs when the circle on the ground turns red.'), done: (q, s) => s.fired || s.t > 16 };
     const end = { h: 'Destroy all main targets, then land at the airfield. ' + k('<b>H</b> shows all controls, <b>Esc</b> pauses.', '<b>Help</b> shows all controls.'), done: (q, s) => s.t > 9 };
@@ -255,7 +248,18 @@
       { h: k('Hold <b>W</b> for full throttle.', 'Push the throttle slider (right) all the way up.'), done: (q) => q.ac.throttle > 0.9 },
       { h: k('At ' + kmh + ' km/h press <b>' + up + '</b> to lift off.', 'At ' + kmh + ' km/h ' + (invert ? 'push the stick up' : 'pull the stick down') + ' to lift off.', 'At ' + kmh + ' km/h move the pointer <b>up</b> to lift off.') + ' The landing gear retracts by itself.', done: (q) => !q.ac.onGround && q.ac.pos.y - TF.Terrain.surfaceAt(q.ac.pos.x, q.ac.pos.z) > 40 },
       fly, fire, end]; }
-    return (COACH[c] || COACH.jet)();
+    const steps = (COACH[c] || COACH.jet)();
+    if (!t) { // am PC: Texte der Steuerklasse (Maus schaut und zielt, WASD faehrt); null = Text bleibt
+      const fireD = '<b>Left mouse button</b> fires the main weapon at the crosshair, <b>right</b> a missile, <b>middle</b> a bomb (or Space / M / B). Drop bombs when the circle on the ground turns red.';
+      const kmh = { bus: 250, freighter: 190 }[c] || 230, cls = W.craftDef(c).cls;
+      const D = c === 'tank' ? ['<b>W / S</b> drive, <b>A / D</b> turn the hull. Let go and the tank rolls to a stop.', 'The turret follows your view. <b>Left mouse button</b> fires the 120 mm gun, <b>right</b> a missile.']
+        : c === 'bike' ? ['Hold <b>W</b> to accelerate, <b>S</b> brakes, <b>A / D</b> steer. Let go and the bike slows down.', 'The front weapon follows your view: <b>left mouse button</b> fires, <b>right</b> a missile. <b>Shift</b> lights the booster.']
+        : c === 'ship' ? ['Hold <b>E</b> to climb, <b>Q</b> descends; released, the ship holds its height. <b>W / S</b> move, <b>A / D</b> turn.', 'The 12 turrets fire on their own. The bow gun follows your view: <b>left mouse button</b> fires it, <b>middle</b> drops bombs.', 'Follow the red <b>▲</b> on the compass to the targets in the north.']
+        : cls === 'hover' ? ['Hold <b>E</b>: the rotor spins up and the helicopter climbs. <b>Q</b> descends; release both and it holds its height.', '<b>W A S D</b> fly forward, back and sideways. The nose turns to where you look with the mouse.', 'Follow the red <b>▲</b> on the compass to the targets in the north.', fireD]
+        : ['Hold <b>W</b> for full throttle. The throttle stays where you set it.', 'At ' + kmh + ' km/h look <b>up</b> with the mouse: the aircraft follows your view. The landing gear retracts by itself.', 'Follow the red <b>▲</b> on the compass to the targets in the north. Look where you want to fly and the aircraft turns there.', fireD];
+      steps.forEach((st, i) => { if (D[i]) st.h = D[i]; });
+    }
+    return steps;
   }
   function startCoach() {
     coachSt = null; coach.hidden = true;
@@ -282,7 +286,7 @@
   }
   function startGame() {
     if (!params.get('debug')) saveLast();
-    TF.Render.follow = null; shotCam = null; world = W.create({ seed: 7, difficulty: loadout.difficulty });
+    TF.Render.follow = null; shotCam = null; aim.of = null; world = W.create({ seed: 7, difficulty: loadout.difficulty });
     TF.Sound.start(); TF.Sound.play('click');
     W.addPlayer(world, ME, Object.assign({}, loadout, { infinite: !!W.MODES[mode].infinite, money: !economy ? undefined : params.get('debug') ? W.MONEY.start : account }));
     savedMoney = null;
@@ -372,32 +376,20 @@
   // Flugzeug, Sternenjaeger: folgen dem Zeiger (seitlich = Schraeglage, oben/unten = ziehen/druecken).
   // Hubschrauber, Schlachtkreuzer: Zeiger nach oben = vorwaerts, nach unten = rueckwaerts, seitlich = drehen.
   // Motorrad: Zeiger lenkt. Panzer bleibt gemischt: Tasten fahren, die Maus richtet Turm und Rohr.
-  // Steuerung je Fahrzeug (ein neues Fahrzeug bekommt hier seinen Eintrag, sonst gilt die des Jets):
-  //   keys(inp, raw): eigene Tastenbelegung · mouse(inp, nx, ny, ac): was der Zeiger steuert (nx, ny von -1 bis 1)
-  //   keepKeys: die Tasten steuern auch mit der Maus weiter (Panzer: fahren mit Tasten, zielen mit der Maus)
-  const CONTROLS = {
-    jet: { mouse: (inp, nx, ny, ac) => {
-      if (ac.onGround) { inp.yaw = M.clamp(nx * 2, -1, 1); inp.pitch = M.clamp(-ny * 1.4, -1, 1); return; } // am Boden: Bugrad lenkt, Zeiger nach oben hebt ab
-      const r = M.rot(ac.q, { x: 1, y: 0, z: 0 }), u = M.rot(ac.q, { x: 0, y: 1, z: 0 }), bank = Math.atan2(r.y, u.y);
-      inp.roll = M.clamp((nx * 1.15 + bank) * 2.5, -1, 1);                       // Schraeglage zum Zeiger
-      inp.pitch = M.clamp(-ny * 1.4 + Math.abs(Math.sin(bank)) * 0.35, -1, 1); // ziehen/druecken, in der Kurve etwas mitziehen
-    } },
-    heli: { mouse: (inp, nx, ny) => { inp.rudder = inp.yaw = M.clamp(nx * 2.2, -1, 1); inp.pitch = M.clamp(ny * 1.4, -1, 1); } },
-    ship: { mouse: (inp, nx, ny) => { inp.roll = M.clamp(nx * 1.6, -1, 1); inp.pitch = M.clamp(ny * 1.4, -1, 1); } },
-    tank: { keepKeys: true, keys: (inp, k) => { inp.drive = k.ws; inp.steer = k.ad; inp.turret = k.qe; inp.elev = k.pg; },
-      mouse: (inp, nx, ny) => { inp.turret = M.clamp(nx * 2.5, -1, 1); inp.elev = M.clamp(-ny * 1.5, -1, 1); } },
-    bike: { keys: (inp, k) => { inp.drive = k.ws; inp.steer = k.ad; }, // W/S Gas und Bremse, A/D lenken
-      mouse: (inp, nx) => { inp.steer = M.clamp(nx * 1.6, -1, 1); } },
-  };
-  const controlsOf = (craft) => CONTROLS[craft] || CONTROLS.jet;
-  function mouseSteer(inp, p, dt) {
-    TF.Render.mouseLook = null;
-    if (!p || !mouseMode()) return;
-    const C = controlsOf(p.craft);
-    if (!C.keepKeys) { inp.pitch = 0; inp.roll = 0; inp.yaw = 0; inp.rudder = 0; if (inp.steer !== undefined) inp.steer = 0; } // Tastatur lenkt nicht mit
-    if (!TF.Input.mouseSteer() || TF.Render.follow) return;
-    const m = TF.Input.mouse, dz = (v) => (Math.abs(v) < 0.06 ? 0 : (v - Math.sign(v) * 0.06) / 0.94);
-    C.mouse(inp, dz(m.nx), dz(m.ny), p.ac);
+  // Steuerung am PC: die Maus schaut und zielt immer (Blickrichtung aim, in Weltwinkeln), WASD faehrt.
+  // Je Steuerklasse (W.CRAFT[..].cls) ein Befehlssatz (world.js: W.CONTROLS); Touch behaelt Knueppel und Schubregler (dort gibt es kein aim).
+  //   plane:  W/S Schub (bleibt stehen) · das Flugzeug fliegt dorthin, wohin man schaut · A/D Seitenruder · Pfeiltasten: von Hand
+  //   hover:  W/S vor/zurueck, A/D seitlich (turnToAim) oder drehen · E/Q steigen/sinken · losgelassen: steht und haelt die Hoehe
+  //   ground: W/S fahren, A/D lenken · losgelassen: wird langsamer · Turm (turret) folgt dem Blick
+  const aim = { yaw: 0, pitch: 0, of: null }, LOOK = 0.0024, wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  function steer(inp, p) { // Eingabe des Spielers in die Befehle seiner Steuerklasse uebersetzen
+    TF.Render.aim = null;
+    if (!p || TF.Input.touch) return;
+    const ac = p.ac;
+    if (aim.of !== ac) { const e = M.toEuler(ac.q); aim.of = ac; aim.yaw = e.yaw + (+params.get('ay') || 0) / 57.3; aim.pitch = (+params.get('ap') || 0) / 57.3; TF.Input.takeLook(); } // neues Fahrzeug: Blick nach vorn (Testhilfe &ay=, &ap= in Grad)
+    const d = TF.Input.takeLook();
+    aim.yaw = wrapA(aim.yaw - d.dx * LOOK); aim.pitch = M.clamp(aim.pitch - d.dy * LOOK, -1.2, 1.2);
+    W.control(p, inp, aim); TF.Render.aim = inp.aim; // Befehlssatz der Steuerklasse (world.js: W.CONTROLS)
   }
 
   // ---------- Schleife ----------
@@ -411,7 +403,6 @@
       else if (c === 'restart') { if (world && !paused) { if (performance.now() - restartAt < 2500) showLoadout(); else { restartAt = performance.now(); TF.Hud.say('Press R again to abort the flight', 2.5); } } } // R zweimal: kein Abbruch aus Versehen
       else if (c === 'help' && world && !paused) { toggleHint(); continue; }
       else if (c === 'lockpause') autoPause(); // Mauslock mit Esc geloest: Pause
-      else if (c === 'mouse') { TF.Hud.say(TF.Input.toggleMouse() ? 'Mouse steering (O: keyboard)' : 'Keyboard steering (O: mouse)', 2); if (!hint.hidden) toggleHint(true); }
       else if (c === 'camera') { if (TF.Render.follow || shotCam) { TF.Render.follow = null; shotCam = null; } else { camMode = camMode === 'chase' ? 'cockpit' : camMode === 'cockpit' ? 'down' : camMode === 'down' ? 'back' : 'chase'; TF.Input.backView = camMode === 'back'; TF.Hud.say({ chase: 'Outside view', cockpit: 'Cockpit view', down: 'Looking down', back: 'Rear view' }[camMode], 1.2); } } // C: Aussen -> Cockpit -> Rueckblick; beendet erst die Geschoss-Kamera
       else if (c === 'shotcam' && world && !paused) { // K: Waffe ausloesen und Geschoss mit der Kamera verfolgen; nochmal K: zurueck
         if (TF.Render.follow || shotCam) { TF.Render.follow = null; shotCam = null; }
@@ -420,12 +411,12 @@
       else if (world && !paused) W.command(world, ME, c);
     }
     if (!world) { TF.Sound.update(null); idleView(now); return; }
+    if (paused) TF.Input.takeLook(); // Mausweg waehrend der Pause verwerfen
     if (!paused) {
       acc += dt;
       while (acc >= DT) {
-        const myIn = TF.Input.read(DT); if (invert && !mouseMode()) myIn.pitch = -myIn.pitch;
-        { const C = controlsOf(world.players[ME].craft); if (C.keys) C.keys(myIn, myIn.raw); } // eigene Tastenbelegung (Panzer, Motorrad)
-        mouseSteer(myIn, world.players[ME], DT);
+        const myIn = TF.Input.read(DT); if (invert) myIn.pitch = -myIn.pitch;
+        steer(myIn, world.players[ME]);
         if (shotCam && shotCam.fire) { const pw = world.players[ME]; myIn[W.groupOf(pw.weapon) === 'mis' ? 'launch' : 'release'] = true; shotCam.fire = false; } // K loest die aktive Waffe einmal aus
         { const fo = TF.Render.follow, ac = world.players[ME].ac; // Geschoss-Kamera: Autopilot haelt Hoehe und Fluegel waagerecht, solange man nicht steuert
           if (fo && !ac.onGround && !ac.crashed && Math.abs(myIn.pitch) < 0.05 && Math.abs(myIn.roll) < 0.05) {
@@ -533,12 +524,6 @@
     paused = dbg !== 'ground' && params.get('run') !== '1';
     window.TFDebug = { world };
   } else if (params.get('screen') === 'loadout') { const dc = params.get('craft'); if (W.CRAFT[dc]) { loadout.craft = dc; loadout.gunType = W.gunFor(dc, loadout.gunType); loadout.stations = W.CRAFT[dc].demo.slice(); } showLoadout(); } else showMenu(); // Testhilfe: ?screen=loadout
-  if (params.get('mx')) { // Testhilfe: Mauszeiger setzen, Rechtsklick nach 2 s, Zustand in #dbgout
-    setTimeout(() => window.dispatchEvent(new MouseEvent('mousemove', { clientX: +params.get('mx'), clientY: +params.get('my') || innerHeight / 2 })), 300);
-    setTimeout(() => window.dispatchEvent(new PointerEvent('pointerdown', { clientX: 5, clientY: 5, button: 2, pointerType: 'mouse', pointerId: 9 })), +params.get('rc') || 2300);
-    const out = document.body.appendChild(document.createElement('pre')); out.id = 'dbgout';
-    setInterval(() => { if (!world) return; const p = world.players[ME], e = M.toEuler(p.ac.q); out.textContent = 'roll ' + (e.roll * 57.3).toFixed(0) + ' yaw ' + (e.yaw * 57.3).toFixed(0) + ' pitch ' + (e.pitch * 57.3).toFixed(0) + ' aam ' + W.count(p, 'aam') + ' t ' + world.time.toFixed(1); }, 200);
-  }
   TF.Main = { get world() { return world; }, get paused() { return paused; }, ME }; // Testhilfe: Zugriff auf die laufende Welt
   requestAnimationFrame(frame);
 })();

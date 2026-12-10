@@ -175,13 +175,8 @@
     const w = window.innerWidth, h = window.innerHeight, p = world.players[id];
     g.clearRect(0, 0, w, h);
     if (!p) return;
-    { const mo = TF.Input.mouse; if (mo && mo.locked && mo.on) { // Mauslock: virtueller Zeiger als Ring
-      const mx = w / 2 + mo.nx * w * 0.35, my = h / 2 + mo.ny * h * 0.35;
-      g.strokeStyle = 'rgba(255,220,120,.9)'; g.lineWidth = 2; g.beginPath(); g.arc(mx, my, 9, 0, Math.PI * 2); g.stroke();
-      g.beginPath(); g.arc(mx, my, 2, 0, Math.PI * 2); g.fillStyle = 'rgba(255,220,120,.9)'; g.fill();
-      g.strokeStyle = 'rgba(255,220,120,.25)'; g.setLineDash([4, 6]); g.beginPath(); g.moveTo(w / 2, h / 2); g.lineTo(mx, my); g.stroke(); g.setLineDash([]); } }
     const ac = p.ac, e = M.toEuler(ac.q), small = Math.min(w, h) < 480, fs = small ? 12 : 15, pad = small ? 8 : 16;
-    const f = M.rot(ac.q, { x: 0, y: 0, z: -1 });
+    const f = M.rot(ac.q, { x: 0, y: 0, z: -1 }), fa = W.aimDir(p); // fa: dorthin zielen die Waffen (Blick der Maus, soweit sie schwenken)
     const agl = ac.pos.y - TF.Flight.Pof(ac).gearHeight - Te.surfaceAt(ac.pos.x, ac.pos.z);
     const heading = ((-e.yaw * 180) / Math.PI + 360) % 360;
     // Aufteilung: Karte oben links, Radar darunter, Kursband oben mittig; Hochformat: alles unter Knopfleiste und Instrumenten
@@ -205,12 +200,17 @@
         g.restore();
       }
       // Zielkreuz der Kanone: Punkt 1200 m voraus
-      const aim = TF.Render.project(M.add(ac.pos, M.mul(f, 1200)));
+      { const la = TF.Render.aim; if (la && !ac.crashed) { // Blickrichtung der Maus: kleiner Ring; die Nase: Winkel (wenn sie woanders hinzeigt)
+        const lp = TF.Render.project(M.add(ac.pos, M.mul(la, 1200)));
+        if (lp.front) { g.strokeStyle = 'rgba(255,220,120,.9)'; g.lineWidth = 1.6; g.beginPath(); g.arc(lp.x, lp.y, 7, 0, Math.PI * 2); g.stroke(); }
+        if (M.dot(f, fa) < 0.9995) { const np = TF.Render.project(M.add(ac.pos, M.mul(f, 1200)));
+          if (np.front) { g.beginPath(); g.moveTo(np.x - 9, np.y + 6); g.lineTo(np.x, np.y - 3); g.lineTo(np.x + 9, np.y + 6); stroke('rgba(160,255,170,.75)', 1.6); } } } }
+      const aim = TF.Render.project(M.add(ac.pos, M.mul(fa, 1200)));
       if (aim.front) {
         // Zielhilfe-Kreis: so gross wie der Kegel der Zielhilfe; liegt ein Gegner darin, wird er rot und die Waffe zielt selbst
-        const fu = M.rot(ac.q, { x: 0, y: 1, z: 0 }), ce = TF.Render.project(M.add(ac.pos, M.mul(M.add(M.mul(f, Math.cos(W.AUTOAIM.cone)), M.mul(fu, Math.sin(W.AUTOAIM.cone))), 1200)));
+        const fu = M.rot(ac.q, { x: 0, y: 1, z: 0 }), ce = TF.Render.project(M.add(ac.pos, M.mul(M.add(M.mul(fa, Math.cos(W.AUTOAIM.cone)), M.mul(fu, Math.sin(W.AUTOAIM.cone))), 1200)));
         const rad = ce.front ? M.clamp(Math.hypot(ce.x - aim.x, ce.y - aim.y), 22, 90) : 36;
-        const muzzle = M.add(ac.pos, M.add(M.mul(f, 9), M.mul(fu, -0.6))), lockT = p.gun > 0 ? W.autoAimTarget(world, p, muzzle, f) : null;
+        const muzzle = M.add(ac.pos, M.add(M.mul(f, 9), M.mul(fu, -0.6))), lockT = p.gun > 0 ? W.autoAimTarget(world, p, muzzle, fa) : null;
         const col = lockT ? RED : GREEN;
         g.beginPath(); g.arc(aim.x, aim.y, rad, 0, 7); stroke(col, lockT ? 2.2 : 1.4);
         g.beginPath(); g.moveTo(aim.x - 12, aim.y); g.lineTo(aim.x - 4, aim.y); g.moveTo(aim.x + 4, aim.y); g.lineTo(aim.x + 12, aim.y);
@@ -502,7 +502,7 @@
     { const now = performance.now(); pops = pops.filter((q) => now - q.t0 < 2200);
       for (const q of pops) { const k = (now - q.t0) / 2200, sp = TF.Render.project(q.pos); if (!sp.front) continue;
         g.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3; text(q.text, sp.x, sp.y - 26 - k * 46, q.color, small ? 13 : 16, 'center'); g.globalAlpha = 1; }
-      if (!ac.crashed && now - H.hitMark < 160) { const a2 = TF.Render.project(M.add(ac.pos, M.mul(f, 1200))); // Treffer: vier Striche ums Zielkreuz
+      if (!ac.crashed && now - H.hitMark < 160) { const a2 = TF.Render.project(M.add(ac.pos, M.mul(fa, 1200))); // Treffer: vier Striche ums Zielkreuz
         if (a2.front) { g.beginPath(); for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { g.moveTo(a2.x + sx * 9, a2.y + sy * 9); g.lineTo(a2.x + sx * 17, a2.y + sy * 17); } stroke('#fff', 2.5); } } }
     if (message && performance.now() < message.until) text(message.text, w / 2, h * (small ? 0.42 : 0.22), AMBER, small ? 14 : 19, 'center', true);
   };

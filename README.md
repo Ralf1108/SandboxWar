@@ -34,7 +34,7 @@ Works on desktop and on phones and tablets (touch controls).
   be saved, and each vehicle remembers its own loadout.
 - **Easy start:** Quick start from the menu, step-by-step flight tips on the first sorties, a debrief with your
   numbers after every flight.
-- **Controls:** keyboard or mouse (pick one; with the mouse you only set the speed on the keyboard) and touch.
+- **Controls:** mouse to look and aim plus W A S D to drive, the same on every vehicle of a class; touch on phones.
 - **Everything is made in code:** all models, images and sounds are generated at runtime. No asset files.
 
 ![Loadout: vehicle, main weapon, missiles and bombs per hardpoint](docs/loadout.png)
@@ -47,18 +47,24 @@ Works on desktop and on phones and tablets (touch controls).
 
 ![Star freighter: flat lifting body with cargo pods, gun dome and twin cannons](docs/freighter.png)
 
-## Controls (excerpt)
+## Controls
+On a PC the **mouse always looks around and aims**; the crosshair shows where the weapons fire. The keyboard drives.
+Touch devices get a stick, a throttle slider and buttons.
+
+| Class | Vehicles | W / S | A / D | E / Q | Released | Mouse |
+|---|---|---|---|---|---|---|
+| Aircraft (`plane`) | Jet, Star fighter, Rocket bus, Star freighter | throttle up / down, stays set | rudder | – | keeps its throttle | the aircraft flies to where you look |
+| Hover (`hover`) | Attack helicopter | forward / back | sideways | climb / descend | stops and holds its height | the nose turns to your view |
+| Hover (`hover`) | Battlecruiser | forward / back | turn | climb / descend | stops and holds its height | free look; bow gun follows the view |
+| Ground (`ground`) | Tank, Motorbike | drive / brake, reverse | steer | – | slows down | tank: turret and gun follow; bike: front weapon follows |
+
 | Key | Action |
 |---|---|
-| W / S | Throttle (tank: drive) |
-| Arrow keys | Pitch and roll (tank: drive and steer) |
-| A / D | Rudder (tank: turn hull) |
-| Space / left mouse button | Main weapon |
-| M / right mouse button | Missile |
-| B / middle mouse button | Bomb |
+| Left / right / middle mouse button | Main weapon / missile / bomb (also Space / M / B) |
+| Arrow keys | Fly an aircraft by hand |
 | N / Comma | Cycle bomb / missile |
+| Shift, X, F | Booster, brake, flaps |
 | C, V, K | Change view, look back, projectile camera |
-| O | Switch between mouse and keyboard steering |
 | Esc | Pause (also releases the mouse) |
 
 Press **H** in the game for the full key list.

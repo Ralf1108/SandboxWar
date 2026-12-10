@@ -1453,7 +1453,9 @@
         camera.position.set(p.x, p.y, p.z); camera.up.set(hf.x, 0, hf.z); camera.lookAt(p.x + look.x * 100, p.y + look.y * 100, p.z + look.z * 100); camPos = null;
       } else if (camMode === 'cockpit' && !ac.crashed) {
         const eye = TF.World.craftDef(ac.kind).view.eye, p = M.add(ac.pos, M.add(M.mul(u, eye[0]), M.mul(f, eye[1]))); // Schiff: Blick von der Bruecke
-        camera.position.set(p.x, p.y, p.z); camera.quaternion.set(ac.q.x, ac.q.y, ac.q.z, ac.q.w); camPos = null;
+        camera.position.set(p.x, p.y, p.z); camPos = null;
+        if (R.aim) { camera.up.set(u.x, u.y, u.z); camera.lookAt(p.x + R.aim.x * 100, p.y + R.aim.y * 100, p.z + R.aim.z * 100); } // Blick der Maus, Horizont rollt mit
+        else camera.quaternion.set(ac.q.x, ac.q.y, ac.q.z, ac.q.w);
       } else {
         if (ac.crashed) orbit += dt * 0.18; else orbit = Math.atan2(-f.x, -f.z); // Startwinkel = hinter dem Flugzeug
         if (R.show !== undefined && !ac.crashed) { // Testansicht: Flugzeug von schraeg aussen
@@ -1462,7 +1464,7 @@
           R.sky.position.copy(camera.position); lightAt(ac.pos, dt); renderer.render(scene, camera); return;
         }
         let fl = ac.crashed ? { x: -Math.sin(orbit), y: 0, z: -Math.cos(orbit) } : f;
-        if (R.mouseLook && !ac.crashed) { const ml = R.mouseLook, cy = Math.cos(ml.yaw), sy = Math.sin(ml.yaw); fl = M.norm({ x: f.x * cy - f.z * sy, y: f.y - ml.pitch, z: f.x * sy + f.z * cy }); } // Schiff: Maus dreht die Kamera um das Schiff
+        if (R.aim && !ac.crashed) fl = R.aim; // am PC: die Kamera schaut dorthin, wohin die Maus zeigt (R.aim, von main.js gesetzt)
         const V = TF.World.craftDef(ac.kind).view, far = ac.crashed ? V.farCrash : V.far; // Verfolgersicht weiter hinten und hoeher: mehr Boden und Lasten im Bild
         const want = { x: ac.pos.x - fl.x * far, y: ac.pos.y - fl.y * far + (ac.crashed ? 16 : V.up), z: ac.pos.z - fl.z * far };
         const k = camPos ? Math.min(1, 7 * dt) : 1;

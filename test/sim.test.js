@@ -667,6 +667,46 @@ require('../js/world.js');
     ok(p.craft === 'freighter' && !p.ac.crashed && off > 45 && off < 62 && p.ac.speed > 125 && W.energyOf('freighter') === 400 && p.gun < gun0,
       `Sternenfrachter: hebt bei ${Math.round(off * 3.6)} km/h ab, nach 25 s ${Math.round(p.ac.speed * 3.6)} km/h; Zwillingskanonen feuern`);
   }
+  { // Steuerklassen am PC: die Maus gibt die Blickrichtung vor (aim), WASD faehrt, E/Q steigt und sinkt
+    const deg = 57.3, mk = (craft) => { const w = W.create({ seed: 7, difficulty: 'aus' }); return { w, p: W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft, stations: W.CRAFT[craft].demo.slice(), gunType: W.gunFor(craft, 'minigun') })) }; };
+    const keys = (raw, thr) => ({ pitch: 0, roll: 0, yaw: 0, rudder: 0, throttle: thr || 0, raw: Object.assign({ ws: 0, ad: 0, qe: 0, pg: 0 }, raw) });
+    const run = (w, p, aim, raw, secs, thr) => { for (let i = 0; i < 60 * secs && !p.ac.crashed; i++) W.step(w, { a: W.control(p, keys(raw, thr), aim) }, DT); };
+    ok(Object.keys(W.CRAFT).every((k) => W.CONTROLS[W.CRAFT[k].cls]) && ['jet', 'star', 'bus', 'freighter'].every((k) => W.CRAFT[k].cls === 'plane') && W.CRAFT.heli.cls === 'hover' && W.CRAFT.ship.cls === 'hover' && W.CRAFT.tank.cls === 'ground' && W.CRAFT.bike.cls === 'ground',
+      'Steuerklassen: Flugzeuge (plane), Schweber (hover), Bodenfahrzeuge (ground)');
+    const planes = ['jet', 'star', 'bus', 'freighter'].map((c) => { const { w, p } = mk(c), ac = p.ac;
+      ac.pos = { x: 0, y: 1200, z: 0 }; ac.q = M.fromEuler(0, 0, 0); ac.vel = { x: 0, y: 0, z: -150 }; ac.onGround = false; ac.gear = false;
+      run(w, p, { yaw: -90 / deg, pitch: 10 / deg }, {}, 15, 1); const e = M.toEuler(ac.q);
+      return { c, ok: !ac.crashed && Math.abs(e.yaw * deg + 90) < 3 && Math.abs(e.pitch * deg - 10) < 4 && Math.abs(e.roll * deg) < 8 && ac.throttle === 1 }; });
+    ok(planes.every((q) => q.ok), 'Flugzeuge fliegen dorthin, wohin man schaut (90 Grad rechts, 10 Grad hoch, nach 15 s ausgerichtet); Schub bleibt stehen' + planes.filter((q) => !q.ok).map((q) => ' ' + q.c).join(''));
+    { const { w, p } = mk('jet'), aim = { yaw: 0, pitch: 0 };
+      for (let i = 0; i < 60 * 30 && !p.ac.crashed; i++) { if (p.ac.speed * 3.6 > 225) aim.pitch = 12 / deg; W.step(w, { a: W.control(p, keys({}, 1), aim) }, DT); }
+      ok(!p.ac.crashed && !p.ac.onGround && p.ac.pos.y - A.elev > 50, `Start mit der Maus: hochschauen hebt ab (${Math.round(p.ac.pos.y - A.elev)} m nach 30 s)`); }
+    { const { w, p } = mk('heli'), aim = { yaw: 0, pitch: 0 }, g0 = p.ac.pos.y;
+      run(w, p, aim, { qe: 1 }, 6); const up = p.ac.pos.y - g0; run(w, p, aim, {}, 6); const hold = p.ac.pos.y - g0, vy = p.ac.vel.y;
+      run(w, p, aim, { ws: 1 }, 8); const fwd = p.ac.speed; run(w, p, aim, {}, 8); const rest = Math.hypot(p.ac.vel.x, p.ac.vel.z);
+      aim.yaw = 90 / deg; run(w, p, aim, {}, 4);
+      ok(up > 20 && Math.abs(vy) < 0.3 && hold > up && Math.abs(p.ac.pos.y - g0 - hold) < 3 && fwd > 20 && rest < 4 && Math.abs(M.toEuler(p.ac.q).yaw * deg - 90) < 4,
+        `Hubschrauber: E steigt (${Math.round(up)} m), losgelassen haelt er die Hoehe, W fliegt vor (${Math.round(fwd * 3.6)} km/h), losgelassen schwebt er, Nase dreht zum Blick`); }
+    { const { w, p } = mk('ship'), aim = { yaw: 1, pitch: 0 }, g0 = p.ac.pos.y;
+      run(w, p, aim, { qe: 1 }, 8); run(w, p, aim, {}, 8); const h = p.ac.pos.y - g0, vy = p.ac.vel.y; run(w, p, aim, { ws: 1 }, 10); const v = p.ac.speed; run(w, p, aim, {}, 20); const yaw0 = p.ac.shipYaw; run(w, p, aim, { ad: 1 }, 4);
+      ok(h > 100 && Math.abs(vy) < 0.3 && v > 40 && p.ac.speed < 2 && Math.abs(yaw0) < 0.01 && p.ac.shipYaw < -0.3,
+        `Schlachtkreuzer: E/Q Hoehe (${Math.round(h)} m, haelt), W faehrt (${Math.round(v * 3.6)} km/h), losgelassen steht er; der Blick dreht ihn nicht, A/D schon`); }
+    { const { w, p } = mk('tank'), aim = { yaw: 60 / deg, pitch: 8 / deg };
+      run(w, p, aim, { ws: 1 }, 6); const v = p.ac.speed; run(w, p, aim, {}, 6);
+      const err = Math.acos(Math.min(1, M.dot(W.aimDir(p), W.aimVec(aim)))) * deg;
+      ok(v > 15 && p.ac.speed < 0.5 && err < 3 && Math.abs(p.ac.hullYaw) < 0.05, `Panzer: W faehrt (${Math.round(v * 3.6)} km/h), losgelassen steht er; Turm und Rohr folgen dem Blick (Fehler ${err.toFixed(1)} Grad)`); }
+    { const { w, p } = mk('bike'), aim = { yaw: 20 / deg, pitch: 2 / deg };
+      run(w, p, aim, { ws: 1 }, 6); const v = p.ac.speed; run(w, p, aim, {}, 6);
+      const d = W.aimDir(p), a = W.aimVec(aim); aim.yaw = 2; W.control(p, keys({}), aim); p.lastInput = keys({}); p.lastInput.aim = W.aimVec(aim);
+      const far = Math.acos(M.clamp(M.dot(W.aimDir(p), M.rot(p.ac.q, { x: 0, y: 0, z: -1 })), -1, 1));
+      ok(v > 55 && p.ac.speed < v - 15 && p.ac.speed > 5 && M.dot(d, a) > 0.9999 && Math.abs(far - W.CRAFT.bike.gimbal) < 0.01,
+        `Motorrad: losgelassen wird es langsamer (${Math.round(v * 3.6)} -> ${Math.round(p.ac.speed * 3.6)} km/h); Waffe folgt dem Blick bis ${Math.round(W.CRAFT.bike.gimbal * deg)} Grad`); }
+    { // Hauptwaffe schiesst dorthin, wohin man schaut
+      const { w, p } = mk('heli'), ac = p.ac; ac.pos = { x: 0, y: 900, z: 0 }; ac.q = M.fromEuler(0, 0, 0); ac.vel = { x: 0, y: 0, z: 0 }; ac.onGround = false;
+      const aim = { yaw: -30 / deg, pitch: -15 / deg }, inp = W.control(p, keys({}), aim); inp.fire = true; inp.rudder = 0; inp.yaw = 0;
+      W.step(w, { a: inp }, DT); const s = w.shots.find((q) => q.kind === 'round' && q.owner === 'a');
+      ok(s && M.dot(M.norm(s.vel), W.aimVec(aim)) > 0.999, 'Hubschrauber: die Bordwaffe schiesst in die Blickrichtung, nicht entlang der Nase'); }
+  }
   process.exitCode = failCountNow() ? 1 : 0;
 }
 function failCountNow() { return fail; }

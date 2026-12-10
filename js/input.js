@@ -9,7 +9,7 @@
   let stick = { pitch: 0, roll: 0 }, throttle = 0;
   const tstate = { x: 0, y: 0, fire: false, release: false, launch: false, brake: false, back: false, boost: false };
 
-  const ONCE = { KeyO: 'mouse', KeyF: 'flaps', KeyN: 'weapon', Comma: 'missile', KeyC: 'camera', KeyP: 'pause', KeyT: 'sound', KeyH: 'help', F1: 'help', KeyR: 'restart', Escape: 'pause', KeyU: 'upright', KeyK: 'shotcam' };
+  const ONCE = { KeyF: 'flaps', KeyN: 'weapon', Comma: 'missile', KeyC: 'camera', KeyP: 'pause', KeyT: 'sound', KeyH: 'help', F1: 'help', KeyR: 'restart', Escape: 'pause', KeyU: 'upright', KeyK: 'shotcam' };
   const USED = ['ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyB', 'KeyM', 'KeyX', 'KeyV', 'PageUp', 'PageDown'];
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -23,7 +23,8 @@
   // Zeiger: Abstand von der Bildmitte (-1..1) steuert je nach Fahrzeug; links Hauptwaffe, rechts Rakete, Mitte Bombe.
   // Ein Tipp/Klick auf ein Waffenfeld der Anzeige loest diese Waffe aus (auch auf dem Handy). O schaltet die Maussteuerung.
   const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-  I.mouse = { on: !coarse && localStorage.getItem('sandboxwar.mouse') !== 'aus', inside: false, moved: false, x: 0, y: 0, nx: 0, ny: 0 };
+  I.mouse = { on: !coarse, inside: false, moved: false, x: 0, y: 0, nx: 0, ny: 0, dx: 0, dy: 0 }; // am PC schaut und zielt immer die Maus
+  I.takeLook = () => { const m = I.mouse, d = { dx: m.dx, dy: m.dy }; m.dx = 0; m.dy = 0; return d; }; // Mausweg seit dem letzten Bild (Pixel)
   const held = {}; // pointerId -> Aktion
   const act = () => { const a = { fire: false, launch: false, release: false }; for (const k in held) a[held[k]] = true; return a; };
   // Mauslock: Klick ins Spiel fangt den Zeiger; dann zaehlt nur die Bewegung (virtueller Zeiger, in der Anzeige als Ring).
@@ -33,6 +34,7 @@
   document.addEventListener('pointerlockchange', () => { const m = I.mouse; m.locked = !!document.pointerLockElement;
     if (m.locked) { m.nx = 0; m.ny = 0; m.inside = true; m.moved = true; } else if (I.active) cmds.push('lockpause'); });
   window.addEventListener('mousemove', (e) => { const m = I.mouse; m.inside = true; m.moved = true;
+    if (I.active) { m.dx += e.movementX || 0; m.dy += e.movementY || 0; }
     if (m.locked) { m.nx = M.clamp(m.nx + e.movementX / (window.innerWidth * 0.35), -1, 1); m.ny = M.clamp(m.ny + e.movementY / (window.innerHeight * 0.35), -1, 1); return; }
     m.x = e.clientX; m.y = e.clientY;
     m.nx = M.clamp((e.clientX - window.innerWidth / 2) / (window.innerWidth * 0.35), -1, 1); m.ny = M.clamp((e.clientY - window.innerHeight / 2) / (window.innerHeight * 0.35), -1, 1); });
@@ -48,8 +50,6 @@
   window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); window.addEventListener('blur', () => { for (const k in held) delete held[k]; });
   window.addEventListener('contextmenu', (e) => { if (I.active) e.preventDefault(); });
   window.addEventListener('auxclick', (e) => { if (I.active) e.preventDefault(); });
-  I.toggleMouse = () => { I.mouse.on = !I.mouse.on; if (!I.mouse.on) I.unlock(); try { localStorage.setItem('sandboxwar.mouse', I.mouse.on ? 'an' : 'aus'); } catch (e) { /* privat */ } return I.mouse.on; };
-  I.mouseSteer = () => I.mouse.on && I.mouse.inside && I.mouse.moved && !I.touch; // Zeiger im Fenster und Maussteuerung an
   I.nudgeThrottle = (d) => { throttle = M.clamp(throttle + d, 0, 1); };
 
   I.reset = function () { throttle = 0; stick = { pitch: 0, roll: 0 }; cmds.length = 0; if (I.setThrottleKnob) I.setThrottleKnob(0); };

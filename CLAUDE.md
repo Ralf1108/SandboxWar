@@ -13,7 +13,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
 
 ## Running and testing
 - Play: open `index.html` in the browser (works directly from disk, no server needed).
-- Test: `node test/sim.test.js` (121 simulation tests: flight, vehicles, weapons, mission, money; no browser).
+- Test: `node test/sim.test.js` (129 simulation tests: flight, vehicles, weapons, mission, money; no browser).
 - Screenshots: Edge headless on the GPU, **one at a time** (parallel software-rendered runs froze the PC):
   `msedge --headless=new --enable-gpu --use-angle=d3d11 --window-size=900,500 --virtual-time-budget=7000 --screenshot=out.png "file:///.../index.html?debug=..."`.
   Phone sizes via a helper page with an `<iframe>` (`&touch=1`); `?screen=loadout` opens the loadout screen. Debug parameters: see IMPLEMENTATION.md, section "Test helpers".
@@ -36,10 +36,11 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   Atomic, Hydrogen and Fusion bomb, Drop tank, Booster), plus Bomb bay (Carpet bombing) and Fuel.
   Favourites can be saved; the loadout is remembered per vehicle. Rearming on the ground can also switch the vehicle.
   The screen shows vehicle cards and a mission map.
-- **Controls:** keyboard (arrow keys, W/S throttle, A/D rudder, Space main weapon, M rocket, B bomb, N/Comma
-  switch, C view, V rear view, K projectile camera), mouse (either mouse or keyboard steers, O or the start menu switches; with the mouse W/S only set the speed;
-  the tank drives with keys and aims with the mouse; left/right/middle fire),
-  touch (stick, throttle slider, buttons, tap on the weapon panel). In-game help with H.
+- **Controls (PC):** the mouse always looks around and aims (crosshair = where the weapons fire), W A S D drive, E/Q
+  climb and descend; one command set per control class (aircraft: throttle stays, flies to the view; hover: stops and
+  holds height when released; ground: slows down when released), see VEHICLES.md. Left/right/middle button or
+  Space/M/B fire, N/Comma switch, C view, V rear view, K projectile camera, arrow keys fly aircraft by hand.
+  Touch: stick, throttle slider, buttons, tap on the weapon panel. In-game help with H.
 - **Displays:** crosshair with aim assist, bomb circle (red = target inside), target markers, radar, map, analogue
   instruments, weapon panels with lists, release hint for nuclear weapons, hit marker, texts rising from destroyed targets.
   Map and radar sit top left, the centre stays free; desktop has only Help and Pause buttons. Sound fully generated in the browser.
@@ -60,7 +61,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 | `js/sound.js` | Sound (Web Audio, no sound files) | – |
 | `js/main.js` | Menus, loadout screen, mouse control, game loop | – |
 | `IMPLEMENTATION.md` | technical details of everything | – |
-| `VEHICLES.md` | vehicle registry, adding a vehicle, motorbike, rocket bus, star freighter | – |
+| `VEHICLES.md` | vehicle registry, adding a vehicle, control classes, motorbike, rocket bus, star freighter | – |
 
 ## Working rules
 - Commit after every thematic step; keep CLAUDE.md (overview) and IMPLEMENTATION.md (details) up to date.
@@ -72,7 +73,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 - All user-facing text (game UI, README, docs) is in English.
 
 ## Status
-- Playable with eight vehicles, all weapons, three modes, money, sound, mouse and touch control; 121 tests green.
+- Playable with eight vehicles, all weapons, three modes, money, sound, mouse and touch control; 129 tests green.
 - Desktop renders real shadows; sea with waves and shallows; reworked helicopter and battlecruiser models.
 - Checked by screenshot (desktop, phone landscape/portrait) and by simulation; mouse control via browser test helper.
 - Not checked: longer manual flying, a real touch device, frame rate on weak phones.
