@@ -76,7 +76,7 @@ require('../js/world.js');
   { const { w, p } = fresh();
     const mil = w.targets.filter((t) => !W.TYPES[t.type].civil), civ = w.targets.length - mil.length;
     ok(mil.length === 26 && mil.filter((t) => W.TYPES[t.type].air).length === 4 && civ > 40 && w.targets.every((t) => t.y > 1), `26 militaerische Ziele (4 in der Luft), ${civ} zivile Gebaeude`);
-    ok(W.count(p, 'bomb') === 8 && W.count(p, 'rockets') === 22 && W.count(p, 'agm') === 3 && W.count(p, 'arm') === 1 && W.count(p, 'aam') === 6 && p.ac.mass > F.P.emptyMass + F.P.fuelMax + 2000,
+    ok(W.count(p, 'bomb') === 8 && W.count(p, 'rockets') === 22 && W.count(p, 'agm') === 3 && W.count(p, 'arm') === 2 && W.count(p, 'aam') === 8 && p.ac.mass > F.P.emptyMass + F.P.fuelMax + 2000,
       `Standardbeladung auf 8 Stationen, ${p.ac.mass.toFixed(0)} kg`); }
 
   { // Bombe trifft den vorhergesagten Punkt und zerstoert ein stehendes Ziel dort
@@ -131,7 +131,7 @@ require('../js/world.js');
     W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true } }, DT);
     airborne(p, t.x, t.y + 100, t.z + 2500, 130, 0); p.weapon = 'aam';
     for (let i = 0; i < 60 * 15 && t.alive; i++) W.step(w, { a: Object.assign({}, idle, { launch: i === 0 }) }, DT);
-    ok(!t.alive && W.count(p, 'aam') === 5, 'Sidewinder schiesst den Hubschrauber ab');
+    ok(!t.alive && W.count(p, 'aam') === 7, 'Sidewinder schiesst den Hubschrauber ab');
     { const { w: w3, p: p3 } = fresh(); const j = w3.targets.find((q) => q.type === 'jet'); W.step(w3, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true } }, DT);
       airborne(p3, j.x, j.y, j.z + 3000, 150, 0); p3.weapon = 'aam';
       for (let i = 0; i < 60 * 20 && j.alive; i++) W.step(w3, { a: Object.assign({}, idle, { launch: i % 120 === 0 }) }, DT);
@@ -196,7 +196,7 @@ require('../js/world.js');
     p.ac.pos.x = A.x - 200; p.ac.pos.z = A.z + 150; p.hp = 30; p.fuel = 200; p.gun = 100; p.left = p.left.map(() => 0);
     ok(W.inService(p.ac.pos.x, p.ac.pos.z) && !W.inService(A.x, A.z), 'Vorfeld ist Wartungsflaeche, die Bahn nicht');
     for (let i = 0; i < 60 * 40; i++) W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true } }, DT);
-    ok(p.hp === 100 && p.fuel === F.P.fuelMax && p.gun === W.GUN.full && W.count(p, 'rockets') === 22 && W.count(p, 'aam') === 6, 'nach 40 s Wartung wieder voll');
+    ok(p.hp === 100 && p.fuel === F.P.fuelMax && p.gun === W.GUN.full && W.count(p, 'rockets') === 22 && W.count(p, 'aam') === 8, 'nach 40 s Wartung wieder voll');
     const { w: w2, p: p2 } = fresh(); p2.hp = 50; for (let i = 0; i < 600; i++) W.step(w2, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true } }, DT);
     ok(p2.hp === 50, 'auf der Bahn wird nicht repariert');
   }

@@ -16,8 +16,8 @@
     cluster: { name: 'Streubombe',              short: 'Streubomben', n: 1, unit: 240, rack: 0,  drag: 0.003 },
     rockets: { name: 'Raketenbehälter (11×)',   short: 'Raketen',    n: 11, unit: 20, rack: 100, drag: 0.005 },
     agm:     { name: '3 Maverick (Luft-Boden)', short: 'Maverick',   n: 3, unit: 220, rack: 45, drag: 0.005, guided: true },
-    arm:     { name: 'HARM (Anti-Radar)',       short: 'HARM',       n: 1, unit: 360, rack: 20, drag: 0.004, guided: true },
-    aam:     { name: '3 Sidewinder (Luft-Luft)', short: 'Sidewinder', n: 3, unit: 85, rack: 30, drag: 0.003, guided: true },
+    arm:     { name: '2 HARM (Anti-Radar)',     short: 'HARM',       n: 2, unit: 360, rack: 20, drag: 0.004, guided: true },
+    aam:     { name: '4 Sidewinder (Luft-Luft)', short: 'Sidewinder', n: 4, unit: 85, rack: 30, drag: 0.003, guided: true },
     carpet:  { name: 'Bombenschacht (Kleinbomben)', short: 'Bombenteppich', n: 0, unit: 0, rack: 0, drag: 0, bay: true }, // im Rumpf, nicht an Stationen
     tank:    { name: 'Zusatztank 1100 kg',      short: 'Zusatztank', n: 1, unit: 0,   rack: 140, drag: 0.005, tank: true },
     boost:   { name: 'Schubdüse (Booster)',     short: 'Booster',    n: 1, unit: 0,   rack: 260, drag: 0.004, boost: true },
@@ -27,7 +27,7 @@
   };
   // Kurzbeschreibung fuer die Waffenauswahl
   const INFO = { none: 'Station bleibt frei: weniger Gewicht und Widerstand', bomb: 'Vier frei fallende Bomben, großer Sprengradius', cluster: 'Öffnet sich in 24 Kleinbomben, gegen Kolonnen',
-    rockets: 'Elf ungelenkte Raketen, in Reihe abfeuerbar', agm: 'Drei Lenkwaffen gegen Bodenziele, bis 8 km', arm: 'Gelenkt, nur gegen Radarziele, bis 9 km', aam: 'Drei Lenkwaffen, nur gegen Luftziele, bis 4 km', boost: 'Zusatz-Schubdüse: Umschalt halten = kurz viel mehr Schub, Ladung in Prozent (10 s je Düse)', tank: 'Mehr Treibstoff (+1100 kg) für weite Einsätze, keine Waffe',
+    rockets: 'Elf ungelenkte Raketen, in Reihe abfeuerbar', agm: 'Drei Lenkwaffen gegen Bodenziele, bis 8 km', arm: 'Zwei Lenkwaffen, nur gegen Radarziele, bis 9 km', aam: 'Vier Lenkwaffen, nur gegen Luftziele, bis 4 km', boost: 'Zusatz-Schubdüse: Umschalt halten = kurz viel mehr Schub, Ladung in Prozent (10 s je Düse)', tank: 'Mehr Treibstoff (+1100 kg) für weite Einsätze, keine Waffe',
     abomb: 'Kernspaltung. Zerstört alles im Umkreis von 700 m', hbomb: 'Kernfusion. Zerstört alles im Umkreis von 2 km', fbomb: 'Größte Fusionsbombe. Umkreis 4,8 km – fast die ganze Insel' };
   for (const k in INFO) W.STORES[k].info = INFO[k];
   // Zwei Waffengruppen: Raketen (M feuert, Komma schaltet) und Bomben (B wirft ab, N schaltet), je nach Staerke geordnet

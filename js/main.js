@@ -10,6 +10,15 @@
   loadout.gunType = loadout.gunType || 'minigun'; loadout.bay = loadout.bay === undefined ? 150 : loadout.bay;
   // Favoriten: gespeicherte Bewaffnungen (Stationen, Bordwaffe, Munition, Schacht, Treibstoff) im Browser
   const favKeys = ['stations', 'gunType', 'gunFull', 'bay', 'fuel'];
+  // Zuletzt geflogene Bewaffnung merken und beim naechsten Start wieder laden
+  const saveLast = () => { try { const l = {}; for (const k of favKeys) if (loadout[k] !== undefined) l[k] = loadout[k]; localStorage.setItem('tiefflug.lastLoadout', JSON.stringify(l)); } catch (e) { /* privater Modus */ } };
+  try {
+    const l = JSON.parse(localStorage.getItem('tiefflug.lastLoadout') || 'null');
+    if (l && Array.isArray(l.stations) && l.stations.length === loadout.stations.length && l.stations.every((t, i) => W.allowed(i).includes(t))) {
+      for (const k of favKeys) if (l[k] !== undefined) loadout[k] = l[k];
+      if (!W.GUNS[loadout.gunType]) delete loadout.gunType;
+    }
+  } catch (e) { /* kaputter Eintrag: Standard behalten */ }
   const loadFavs = () => { try { const f = JSON.parse(localStorage.getItem('tiefflug.favs') || '[]'); return Array.isArray(f) ? f : []; } catch (e) { return []; } };
   const saveFavs = (f) => { try { localStorage.setItem('tiefflug.favs', JSON.stringify(f)); } catch (e) { /* privater Modus */ } };
   // Konto und Geldoption bleiben im Browser gespeichert
@@ -21,7 +30,7 @@
   if (!W.MODES[mode]) mode = 'karriere';
   economy = !!W.MODES[mode].money;
   if (!isFinite(account)) account = W.MONEY.start;
-  loadout.fuel = 1;
+  if (![0.5, 0.75, 1].includes(loadout.fuel)) loadout.fuel = 1; // sonst gilt die gemerkte Tankfuellung
   let camMode = 'chase', paused = false, acc = 0, last = 0, endShown = false, crashAt = 0;
 
   document.body.insertAdjacentHTML('beforeend', TF.Art.DEFS);
@@ -149,12 +158,14 @@
     if (show && secs) hintTimer = setTimeout(() => { hint.hidden = true; }, secs * 1000);
   }
   function resumeRearmed(keep) { // neue Bewaffnung uebernehmen und im selben Flug weitermachen
+    saveLast();
     W.rearm(keep, ME, loadout); world = keep; if (world.players[ME].money !== null) account = world.players[ME].money;
     TF.Input.reset(); TF.Input.active = true; screen.hidden = true; screen.innerHTML = ''; TF.Input.setBoost(keep.players[ME].boostMax > 0);
     paused = false; acc = 0; if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     TF.Sound.play('service'); TF.Hud.say('Neu bewaffnet', 3);
   }
   function startGame() {
+    if (!params.get('debug')) saveLast();
     TF.Render.follow = null; shotCam = null; world = W.create({ seed: 7, difficulty: loadout.difficulty });
     TF.Sound.start(); TF.Sound.play('click');
     W.addPlayer(world, ME, Object.assign({}, loadout, { infinite: !!W.MODES[mode].infinite, money: !economy ? undefined : params.get('debug') ? W.MONEY.start : account }));

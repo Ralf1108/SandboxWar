@@ -502,7 +502,7 @@
       const armed = (grp, z) => { const a = new THREE.Group(); a.name = 'armed'; a.position.z = z; a.visible = false;
         a.add(new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), armedCore)); a.add(new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), armedGlow)); grp.add(a); };
       armed(bomb, 1.18); armed(pod, 1.2); armed(mis, 1.45);
-      const bomb2 = bomb.clone(), bomb3 = bomb.clone(), bomb4 = bomb.clone(), mis2 = mis.clone(), mis3 = mis.clone(); // weitere Lasten am Mehrfachtraeger
+      const bomb2 = bomb.clone(), bomb3 = bomb.clone(), bomb4 = bomb.clone(), mis2 = mis.clone(), mis3 = mis.clone(), mis4 = mis.clone(); // weitere Lasten am Mehrfachtraeger
       const tank = new THREE.Mesh(new THREE.LatheGeometry([[0.001, -2.6], [0.25, -2.3], [0.42, -1.4], [0.46, 0], [0.42, 1.4], [0.22, 2.4], [0.001, 2.7]].map(([r, y]) => new THREE.Vector2(r, y)), 16).rotateX(Math.PI / 2), lambert(0x8c948e));
       box(0.03, 0.5, 0.5, lambert(0x6c746e), 0, 0.15, 2.1, tank); // Leitflosse
       // Schubduese: Rohr mit Einlauf und Duese, blaue Flamme waehrend Boost
@@ -517,10 +517,10 @@
       bflame.add(new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.6, 12, 1, true).translate(0, -0.3, 0).rotateX(-Math.PI / 2), fm(0xe8f4ff, 0.9)));
       for (let k = 1; k <= 3; k++) { const d = new THREE.Mesh(new THREE.TorusGeometry(0.2 - k * 0.03, 0.05, 6, 16), fm(0xbfe0ff, 0.5)); d.position.z = k * 0.55; bflame.add(d); } // Stossknoten
       boost.add(bglow, bflame); boost.userData = { glow: bglow, flame: bflame };
-      for (const o of [bomb, pod, mis, bomb2, bomb3, bomb4, mis2, mis3, tank, boost]) { o.position.set(x, -1.05 + wb, -0.6); o.visible = false; g.add(o); }
+      for (const o of [bomb, pod, mis, bomb2, bomb3, bomb4, mis2, mis3, mis4, tank, boost]) { o.position.set(x, -1.05 + wb, -0.6); o.visible = false; g.add(o); }
       tank.position.y = -1.15 + wb;
       boost.position.y = -1.12 + wb;
-      stores.push({ bomb, pod, mis, bomb2, bomb3, bomb4, mis2, mis3, tank, boost, x, y: -1.05 + wb });
+      stores.push({ bomb, pod, mis, bomb2, bomb3, bomb4, mis2, mis3, mis4, tank, boost, x, y: -1.05 + wb });
     });
     return g;
   }
@@ -967,14 +967,14 @@
         const bombs = [s.bomb, s.bomb2, s.bomb3, s.bomb4], bpos = n >= 3 ? [[-0.3, -1.0], [0.3, -1.0], [-0.3, 1.05], [0.3, 1.05]] : multi ? [[-0.36, 0], [0.36, 0]] : [[0, 0]];
         bombs.forEach((o, k) => { o.visible = isBomb && k < n; o.scale.setScalar(bs); if (bpos[k]) { o.position.x = s.x + bpos[k][0]; o.position.z = -0.6 + bpos[k][1]; } });
         s.pod.visible = has && t === 'rockets';
-        const ms = t === 'arm' ? 1.35 : t === 'aam' ? 0.85 : 1.1, mpos = n >= 3 ? [[-0.32, 0], [0.32, 0], [0, -0.42]] : multi ? [[-0.3, 0], [0.3, 0]] : [[0, 0]];
-        [s.mis, s.mis2, s.mis3].forEach((o, k) => { o.visible = isMis && k < n; o.scale.setScalar(ms); if (mpos[k]) { o.position.x = s.x + mpos[k][0]; o.position.y = s.y + mpos[k][1]; } });
+        const ms = t === 'arm' ? 1.35 : t === 'aam' ? 0.85 : 1.1, mpos = n >= 4 ? [[-0.3, 0], [0.3, 0], [-0.3, -0.4], [0.3, -0.4]] : n >= 3 ? [[-0.32, 0], [0.32, 0], [0, -0.42]] : multi ? [[-0.3, 0], [0.3, 0]] : [[0, 0]];
+        [s.mis, s.mis2, s.mis3, s.mis4].forEach((o, k) => { o.visible = isMis && k < n; o.scale.setScalar(ms); if (mpos[k]) { o.position.x = s.x + mpos[k][0]; o.position.y = s.y + mpos[k][1]; } });
         s.tank.visible = has && t === 'tank';
         s.boost.visible = t === 'boost';
         if (t === 'boost') { const on = ac.boost > 0 && !ac.crashed, b = s.boost.userData, fl = 0.85 + 0.15 * Math.sin(performance.now() / 29 + i);
           b.flame.visible = on; if (on) b.flame.scale.set(1, 1, (1.6 + 0.9 * fl)); b.glow.material.color.setHex(on ? 0xcfe8ff : p.boost > 0 ? 0x2a4a70 : 0x202428); }
         const on = has && (t === p.bombW || t === p.misW) && !ac.crashed, pulse = 0.8 + 0.35 * Math.sin(performance.now() / 140); // gewaehlte Waffe: rotes Licht hinten
-        for (const o of [s.bomb, s.bomb2, s.bomb3, s.bomb4, s.pod, s.mis, s.mis2, s.mis3]) { const a = o.getObjectByName('armed'); if (a) { a.visible = on; if (on) a.children[1].scale.setScalar(pulse); } }
+        for (const o of [s.bomb, s.bomb2, s.bomb3, s.bomb4, s.pod, s.mis, s.mis2, s.mis3, s.mis4]) { const a = o.getObjectByName('armed'); if (a) { a.visible = on; if (on) a.children[1].scale.setScalar(pulse); } }
       });
       m.visible = !ac.crashed && !(id === localId && camMode === 'cockpit');
       if (p.beamTo) beamFx(id, M.add(ac.pos, M.rot(ac.q, { x: 0, y: -0.6, z: -9 })), p.beamTo, p.beamHit); else if (beams[id]) beamFx(id, null);

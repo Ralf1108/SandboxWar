@@ -344,7 +344,7 @@
     const gp = small ? 6 : 10, R = Math.round(Math.min(M.clamp(Math.min(w * 0.032, h * 0.062), 24, 44), (w - (touch && !portrait ? 340 : 16) - gp * 8) / (touch ? 16.7 : 17.3))); // Leiste muss in die Breite passen
     const sbEl = portrait && document.getElementById('smallBtns'), sbBottom = sbEl ? sbEl.getBoundingClientRect().bottom : 116; // Hochformat: unter der Knopfleiste
     // Waffenlisten (nur Desktop): unter dem Raketenbild die Raketen, unter dem Bombenbild die Bomben
-    const wl = { mis: [], bomb: [], lh: small ? 13 : 15, ws: small ? 10 : 11 };
+    const wl = { mis: [], bomb: [], lh: small ? 13 : 15, ws: Math.round(M.clamp(R * 0.25, 8, 11)) }; // Schrift passt sich der Feldbreite an
     if (!touch && !ac.crashed) {
       const has = (t) => p.stations.includes(t) || (t === 'carpet' && p.full && p.full.bay > 0);
       const line = (t, sel) => ({ s: (t === sel ? '▶ ' : '  ') + (t === 'carpet' ? 'Teppich' : W.STORES[t].short), n: p.infinite ? '∞' : String(W.count(p, t)), c: t === sel ? AMBER : W.count(p, t) ? GREEN : 'rgba(125,255,154,.45)' });

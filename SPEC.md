@@ -299,6 +299,14 @@ Waffenfeld steht seine Auswahlliste (Desktop): unter dem Raketenbild Sidewinder,
 Bombenbild die Bomben nach Stärke und der Teppich, je Name links und Stückzahl rechts, die gewählte mit ▶. Die ganze
 Instrumentenleiste rückt so weit hoch, wie die längere Liste braucht, damit beide Bilder auf gleicher Höhe bleiben.
 
+## Packs und letzte Bewaffnung
+- **Packs je Station:** Bomben 4, Sidewinder 4, Maverick 3, HARM 2, Raketenbehälter 11 Schuss, Kernwaffen 1.
+  Das 3D-Modell zeigt bis zu 4 Bomben (2 × 2) und bis zu 4 Lenkwaffen (2 × 2) je Station.
+- **Letzte Bewaffnung:** Beim Start (und beim Neubewaffnen am Boden) wird die Bewaffnung gespeichert
+  (`tiefflug.lastLoadout`: Stationen, Bordwaffe, Munition, Schacht, Tankfüllung). Nach dem Neuladen der Seite oder bei
+  einem neuen Spiel steht sie wieder im Bewaffnungsbildschirm. Ungültige Einträge werden verworfen; dann gilt die
+  Standardbeladung.
+
 ## Triebwerke und Schubdüse (Booster)
 - **Düsen glühen:** Die Triebwerksdüsen glühen mit dem Schub von dunkelrot über orange bis hellgelb, ab etwa 80 % Schub
   schaut eine kurze Flamme heraus.
