@@ -785,3 +785,4 @@ current vehicle (control class, `W.hudOf` for bombs and missiles, `DRIVE` table 
 - Binoculars: middle button held for 0.25 s (`Input.mid`); a shorter press sends `swapgroup`. Z still works.
 - `W.CRAFT_ORDER`: order of the vehicle cards (ground, helicopter, bus, jets, freighter, battlecruiser). `W.boostGain(craft, n)`: measured speed gain with n boosters; the booster tooltip shows it in percent.
 - Test helpers: `&mission=` now also selects the island; `?debug=bridge&mission=carrier` (`&n=`) looks at a bridge.
+- Shots against buildings (`building` or `civil`): the hit sphere slides along the building's axis to the height of the shot (ground floor to `top`), so flat shots from a ground vehicle hit a high-rise. Before, the sphere of the high-rise started 4 m above the ground.

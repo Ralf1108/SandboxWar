@@ -887,6 +887,13 @@ require('../js/world.js');
     const s = W.create({ mission: 'strike', seed: 7 }); ok(s.layout === 'classic' && Te.AIRFIELD === A, 'Strike in the north: wieder die klassische Insel');
     ok(W.CRAFT_ORDER.join() === 'tank,bike,heli,bus,jet,star,freighter,ship' && W.boostGain('bike') > 0.4 && W.boostGain('ship') === 0, 'Fahrzeugreihenfolge und gemessener Booster-Gewinn');
   }
+  { // Motorrad steht vor einem Hochhaus: auch flache Schuesse ins Erdgeschoss treffen (Gebaeude sind Saeulen, keine Kugeln)
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'bike', stations: W.DEFAULT_LOADOUT.stations.map(() => 'none'), bay: 0 }));
+    const h = w.targets.find((t) => t.type === 'hochhaus'); p.ac.pos.x = h.x; p.ac.pos.z = h.z + 40; p.ac.pos.y = Te.heightAt(h.x, h.z + 40) + 1;
+    const aim = { yaw: M.toEuler(p.ac.q).yaw, pitch: 0 };
+    for (let i = 0; i < 120; i++) W.step(w, { a: W.control(p, { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true, fire: i > 20, raw: { ws: 0, ad: 0, qe: 0, pg: 0 } }, aim) }, DT);
+    ok(h.hp < W.TYPES.hochhaus.hp, `Motorrad vor dem Hochhaus: waagerechte Schuesse treffen das Erdgeschoss (${Math.round(h.hp)} von ${W.TYPES.hochhaus.hp})`);
+  }
   process.exitCode = failCountNow() ? 1 : 0;
 }
 function failCountNow() { return fail; }

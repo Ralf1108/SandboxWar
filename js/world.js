@@ -427,8 +427,8 @@
     radar:  { name: 'Radar tower', hp: 90, r: 6, h: 8, radar: true, building: true }, // fuehrt alle Gegner; Ziel der HARM
     heli:   { name: 'Helicopter', hp: 45, r: 7, h: 0, air: true },
     wohnhaus: { name: 'House', hp: 60, r: 7, h: 3, civil: true },
-    hochhaus: { name: 'High-rise', hp: 200, r: 10, h: 14, civil: true },
-    kirche:   { name: 'Church', hp: 120, r: 9, h: 8, civil: true },
+    hochhaus: { name: 'High-rise', hp: 200, r: 10, h: 14, top: 30, civil: true },
+    kirche:   { name: 'Church', hp: 120, r: 9, h: 8, top: 18, civil: true },
     jet:    { name: 'Fighter jet', hp: 60, r: 8, h: 0, air: true },
     lok:    { name: 'Locomotive', hp: 160, r: 7, h: 3 },          // Zuege: faellt die Lok aus, steht der Zug
     waggon: { name: 'Freight car', hp: 60, r: 6.5, h: 2.6 },
@@ -888,7 +888,12 @@
       let hit = null;
       for (const t of world.targets) {
         const fuse = s.kind === 'missile' && W.TYPES[t.type].air ? Math.max(W.TYPES[t.type].r, specOf(s).prox || 0) : W.TYPES[t.type].r; // Annaeherungszuender gegen Luftziele
-        if (t.alive && segDist(s.pos, next, targetCenter(t)) < fuse) { hit = t; break; }
+        if (!t.alive) continue;
+        let c = targetCenter(t); const T = W.TYPES[t.type];
+        if (T.building || T.civil) { // Gebaeude sind Saeulen, keine Kugeln: die Trefferkugel gleitet auf die Hoehe des Geschosses (Erdgeschoss bis Dach)
+          const lo = t.y + Math.min(T.h, T.r * 0.5), hi = t.y + Math.max(T.h, (T.top || 0) - T.r * 0.5);
+          c = { x: c.x, y: M.clamp((s.pos.y + next.y) / 2, lo, hi), z: c.z }; }
+        if (segDist(s.pos, next, c) < fuse) { hit = t; break; }
       }
       if (hit) {
         if (s.kind === 'round') { damage(world, hit, s.dmg || W.GUN.damage, s.owner); if (s.he) explode(world, targetCenter(hit), W.SHELL, s.owner); else world.events.push({ type: 'spark', owner: s.owner, pos: targetCenter(hit) }); }
