@@ -276,6 +276,13 @@ der Reichweite sitzen blass am Rand. Links daneben steht „RADAR 6 km“, recht
 Verlässt man den Tab oder das Browserfenster, geht das Spiel in die Pause wie mit Esc (Pausenbildschirm mit
 Hauptmenü, Weiter, Abbrechen). Weiter geht es erst mit „Weiter“ oder Esc.
 
+## Zielhilfe der Hauptwaffe
+Das Zielkreuz hat einen größeren Kreis (Kegel 0,07 rad ≈ 4° um die Nase, `World.AUTOAIM`). Liegt ein Gegner (nicht zivil)
+bis 1,8 km darin, wird der Kreis rot, das Ziel bekommt einen roten Ring und darunter steht „AUTO x m“. Beim Feuern
+zielt die Waffe dann selbst auf ihn: Kanone, Doppellaser und Railgun mit Vorhalt für Zielbewegung, eigene Fahrt und
+Geschossfall, der Beam-Laser direkt auf das Ziel. Die Streuung der Kanone bleibt. Ohne Gegner im Kreis schießt die
+Waffe wie bisher geradeaus.
+
 ## Geschoss-Kamera (K)
 K löst die gewählte Bombe, Rakete oder Lenkwaffe aus (wie Enter/B) und die Kamera fliegt hinter dem Geschoss her bis
 zum Einschlag. Danach bleibt sie 3 s auf die Einschlagstelle gerichtet stehen und springt dann zur normalen Sicht

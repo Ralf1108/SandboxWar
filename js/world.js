@@ -43,6 +43,35 @@
     dlaser:  { name: 'Doppellaser', short: 'Doppellaser', full: 500, roundMass: 0, rate: 6, perShot: 2, speed: 2200, life: 1.3, damage: 24, spread: 0.0015, price: 6, beam: true, twin: true, vis: 'laser' },
     railgun: { name: 'Railgun', short: 'Railgun', full: 24, roundMass: 6, rate: 0.7, perShot: 1, speed: 7000, life: 0.6, damage: 450, spread: 0, price: 150, beam: true, vis: 'rail' },
   };
+  // Zielhilfe der Hauptwaffe: liegt ein Gegner im Kreis um das Zielkreuz (Kegel um die Nase), zielt die Waffe selbst
+  // auf ihn, mit Vorhalt fuer seine Bewegung, die eigene Fahrt und (bei Geschossen mit Fall) die Schwerkraft.
+  W.AUTOAIM = { cone: 0.07, range: 1800 };
+  W.autoAimTarget = function (world, p, from, f) { // nur auswaehlen (auch fuer die Anzeige)
+    const G = W.gunOf(p); let best = null, bestAng = W.AUTOAIM.cone;
+    for (const t of world.targets) {
+      if (!t.alive || W.TYPES[t.type].civil) continue;
+      const c = targetCenter(t), d = M.sub(c, from), dist = M.len(d);
+      if (dist > Math.min(W.AUTOAIM.range, G.range || 1e9) || dist < 40) continue;
+      const ang = Math.acos(M.clamp(M.dot(d, f) / dist, -1, 1));
+      if (ang < bestAng) { bestAng = ang; best = { t, c, dist }; }
+    }
+    return best;
+  };
+  W.autoAim = function (world, p, from, f) {
+    const G = W.gunOf(p), ac = p.ac, best = W.autoAimTarget(world, p, from, f);
+    if (!best) { p.aimTrack = null; return null; }
+    const tr = p.aimTrack, now = world.time;
+    let tv = { x: 0, y: 0, z: 0 };
+    if (tr && tr.id === best.t.id && now > tr.time) tv = M.mul(M.sub(best.c, tr.c), 1 / (now - tr.time));
+    if (!tr || tr.id !== best.t.id || now - tr.time > 0.1) p.aimTrack = { id: best.t.id, c: best.c, time: now, v: tv }; else tv = tr.v || tv;
+    if (G.continuous) return { target: best.t, dir: M.norm(M.sub(best.c, from)) }; // Strahl trifft sofort
+    const rel = M.sub(tv, ac.vel); let aim = best.c;
+    for (let i = 0; i < 3; i++) { // Flugzeit iterieren
+      const tof = M.len(M.sub(aim, from)) / G.speed;
+      aim = M.add(best.c, M.mul(rel, tof)); aim.y += (G.beam ? 0 : 0.5 * 9.81 * tof * tof);
+    }
+    return { target: best.t, dir: M.norm(M.sub(aim, from)), aim };
+  };
   W.gunOf = (o) => W.GUNS[(o && o.gunType) || 'minigun'] || W.GUN; // o: Spieler oder Beladung
   W.BOMB = { radius: 45, damage: 400 };
   W.BOMBLET = { radius: 18, damage: 130, count: 24, burstHeight: 140, spread: 40 }; // spread: Trefferradius am Boden fuer die Anzeige (Streuung ~22 m + Sprengradius 18 m)
@@ -465,25 +494,28 @@
     if (inp.fire && p.gun > 0 && W.gunOf(p).continuous) { // Strahllaser: trifft sofort entlang der Nase, verbraucht Energie
       const G = W.gunOf(p), from = M.add(ac.pos, M.add(M.mul(f, 9), M.mul(u, -0.6)));
       if (!p.infinite) p.gun = Math.max(0, p.gun - G.drain * dt);
+      const aaB = W.autoAim(world, p, from, f), bf = aaB ? aaB.dir : f; // Zielhilfe: Strahl auf das Ziel im Kreis
       let hitT = null, len = G.range;
       for (const t of world.targets) {
         if (!t.alive) continue;
-        const c = targetCenter(t), along = M.dot(M.sub(c, from), f);
+        const c = targetCenter(t), along = M.dot(M.sub(c, from), bf);
         if (along < 0 || along > len) continue;
-        if (segDist(from, M.add(from, M.mul(f, G.range)), c) < W.TYPES[t.type].r) { len = along; hitT = t; }
+        if (segDist(from, M.add(from, M.mul(bf, G.range)), c) < W.TYPES[t.type].r) { len = along; hitT = t; }
       }
-      for (let d = 20; d < len; d += 20) { const q = M.add(from, M.mul(f, d)); if (q.y < TF.Terrain.surfaceAt(q.x, q.z)) { len = d; hitT = null; break; } }
+      for (let d = 20; d < len; d += 20) { const q = M.add(from, M.mul(bf, d)); if (q.y < TF.Terrain.surfaceAt(q.x, q.z)) { len = d; hitT = null; break; } }
       if (hitT) damage(world, hitT, G.dps * dt, p.id);
-      p.beamTo = M.add(from, M.mul(f, len)); p.beamHit = !!hitT || len < G.range;
+      p.beamTo = M.add(from, M.mul(bf, len)); p.beamHit = !!hitT || len < G.range;
     } else if (inp.fire && p.gun > 0 && p.gunTimer <= 0) {
       const G = W.gunOf(p);
       p.gunTimer = 1 / G.rate; if (!p.infinite) p.gun = Math.max(0, p.gun - G.perShot);
       const muzzles = G.twin ? [-8.4, 8.4] : [0];
+      const aa = W.autoAim(world, p, M.add(ac.pos, M.add(M.mul(f, 9), M.mul(u, -0.6))), f); // Zielhilfe: Gegner im Kreis
       for (const mx of muzzles) {
         const sx = (rnd(world) - 0.5) * 2 * G.spread, sy = (rnd(world) - 0.5) * 2 * G.spread;
         const from = M.add(ac.pos, M.add(M.mul(f, mx ? 1 : 9), M.add(M.mul(u, mx ? -0.4 : -0.6), M.mul(r, mx))));
-        let dir = M.norm(M.add(f, M.add(M.mul(r, sx), M.mul(u, sy))));
-        if (mx) dir = M.norm(M.sub(M.add(ac.pos, M.mul(f, 600)), from)); // Doppellaser: Strahlen treffen sich in 600 m
+        const base = aa ? (aa.aim ? M.norm(M.sub(aa.aim, from)) : aa.dir) : f;
+        let dir = M.norm(M.add(base, M.add(M.mul(r, sx), M.mul(u, sy))));
+        if (mx && !aa) dir = M.norm(M.sub(M.add(ac.pos, M.mul(f, 600)), from)); // Doppellaser: Strahlen treffen sich in 600 m
         world.shots.push({ id: world.nextId++, kind: 'round', owner: p.id, life: G.life, dmg: G.damage, beam: !!G.beam, vis: G.vis, pos: from, vel: M.add(ac.vel, M.mul(dir, G.speed)) });
       }
       world.events.push({ type: 'gun', owner: p.id, gun: p.gunType, from: M.add(ac.pos, M.add(M.mul(f, 9), M.mul(u, -0.6))), dir: f });

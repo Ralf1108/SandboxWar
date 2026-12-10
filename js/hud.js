@@ -167,9 +167,20 @@
       // Zielkreuz der Kanone: Punkt 1200 m voraus
       const aim = TF.Render.project(M.add(ac.pos, M.mul(f, 1200)));
       if (aim.front) {
-        g.beginPath(); g.arc(aim.x, aim.y, 11, 0, 7); g.moveTo(aim.x - 20, aim.y); g.lineTo(aim.x - 6, aim.y); g.moveTo(aim.x + 6, aim.y); g.lineTo(aim.x + 20, aim.y);
-        g.moveTo(aim.x, aim.y - 20); g.lineTo(aim.x, aim.y - 6); g.moveTo(aim.x, aim.y + 6); g.lineTo(aim.x, aim.y + 20); stroke(GREEN);
-        g.beginPath(); g.arc(aim.x, aim.y, 1.2, 0, 7); stroke(GREEN);
+        // Zielhilfe-Kreis: so gross wie der Kegel der Zielhilfe; liegt ein Gegner darin, wird er rot und die Waffe zielt selbst
+        const fu = M.rot(ac.q, { x: 0, y: 1, z: 0 }), ce = TF.Render.project(M.add(ac.pos, M.mul(M.add(M.mul(f, Math.cos(W.AUTOAIM.cone)), M.mul(fu, Math.sin(W.AUTOAIM.cone))), 1200)));
+        const rad = ce.front ? M.clamp(Math.hypot(ce.x - aim.x, ce.y - aim.y), 22, 90) : 36;
+        const muzzle = M.add(ac.pos, M.add(M.mul(f, 9), M.mul(fu, -0.6))), lockT = p.gun > 0 ? W.autoAimTarget(world, p, muzzle, f) : null;
+        const col = lockT ? RED : GREEN;
+        g.beginPath(); g.arc(aim.x, aim.y, rad, 0, 7); stroke(col, lockT ? 2.2 : 1.4);
+        g.beginPath(); g.moveTo(aim.x - 12, aim.y); g.lineTo(aim.x - 4, aim.y); g.moveTo(aim.x + 4, aim.y); g.lineTo(aim.x + 12, aim.y);
+        g.moveTo(aim.x, aim.y - 12); g.lineTo(aim.x, aim.y - 4); g.moveTo(aim.x, aim.y + 4); g.lineTo(aim.x, aim.y + 12); stroke(col);
+        g.beginPath(); g.arc(aim.x, aim.y, 1.2, 0, 7); stroke(col);
+        if (lockT) {
+          const tp = TF.Render.project(lockT.c);
+          if (tp.front) { g.beginPath(); g.arc(tp.x, tp.y, 13, 0, 7); stroke(RED, 2); g.beginPath(); g.moveTo(aim.x, aim.y); g.lineTo(tp.x, tp.y); stroke('rgba(255,80,60,.5)', 1); }
+          text('AUTO ' + Math.round(lockT.dist) + ' m', aim.x, aim.y + rad + 14, RED, 11, 'center');
+        }
       }
       // Flugrichtung
       if (ac.speed > 30) {

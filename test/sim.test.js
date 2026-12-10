@@ -400,6 +400,20 @@ require('../js/world.js');
     ok(a.lockB && !a.lockF && a.turned && a.hit, `Rueckblick: Sidewinder erfasst Jaeger hinten, dreht um und trifft (${JSON.stringify(a)})`);
     ok(g.lockB && g.turned && g.hit, `Rueckblick: Maverick erfasst Panzer hinten, dreht um und trifft (${JSON.stringify(g)})`);
   }
+  { // Zielhilfe: Gegner im Kreis (Nase 2,5 Grad daneben) wird mit der Kanone getroffen, ohne Zielhilfe nicht
+    const run = (auto) => {
+      const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a'), t = w.targets.find((q) => q.type === 'panzer');
+      for (const q of w.targets) if (q.speed !== undefined) q.speed = 0;
+      const c = { x: t.x, y: t.y + 2, z: t.z }; airborne(p, c.x, c.y + 120, c.z + 900, 140, 0);
+      const d = M.norm(M.sub(c, p.ac.pos)), yaw = Math.atan2(-d.x, -d.z) + 0.045, pitch = Math.asin(d.y);
+      p.ac.q = M.fromEuler(yaw, pitch, 0);
+      const keep = W.AUTOAIM.cone; if (!auto) W.AUTOAIM.cone = 0;
+      const hp0 = t.hp; for (let i = 0; i < 60 * 2; i++) { p.ac.q = M.fromEuler(yaw, pitch, 0); W.step(w, { a: Object.assign({}, idle, { fire: true }) }, DT); }
+      W.AUTOAIM.cone = keep; return hp0 - t.hp;
+    };
+    const withA = run(true), without = run(false);
+    ok(withA > 20 && without < 5, `Zielhilfe: Panzer 2,6 Grad neben der Nase – mit Zielhilfe ${withA.toFixed(0)} Schaden, ohne ${without.toFixed(0)}`);
+  }
   { // Strahllaser: Dauerstrahl mit 1000 Energie, trifft ohne Flugzeit
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { gunType: 'laser' }));
     const t2 = w.targets.find((q) => q.type === 'panzer'); t2.speed = 0;
