@@ -401,10 +401,10 @@
         const shot = { id: world.nextId++, owner: p.id, pos: from };
         if (W.STORES[type].nuke) {
           p.relTimer = 1; Object.assign(shot, { kind: 'nuke', sub: type, life: 300, vel: M.add(ac.vel, M.mul(u, -3)) });
-          world.events.push({ type: 'release', owner: p.id });
+          world.events.push({ type: 'release', owner: p.id, store: type });
         } else if (type === 'bomb' || type === 'cluster') {
           p.relTimer = 0.4; Object.assign(shot, { kind: type, life: 60, vel: M.add(ac.vel, M.mul(u, -3)) });
-          world.events.push({ type: 'release', owner: p.id });
+          world.events.push({ type: 'release', owner: p.id, store: type });
         } else if (type === 'rockets') {
           p.relTimer = 0.14; Object.assign(shot, { kind: 'rocket', life: W.ROCKET.life, burn: W.ROCKET.burn, pos: M.add(from, M.mul(f, 3)), vel: M.add(ac.vel, M.mul(f, 40)) });
           world.events.push({ type: 'launch', owner: p.id });

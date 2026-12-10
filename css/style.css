@@ -105,3 +105,11 @@ summary { cursor: pointer; font-size: 13px; margin-top: 10px; color: #b9c7d2; }
 /* Pause mit Steuerung: breiter, Zeilen linksbuendig */
 .panel.small.wide { width: min(640px, 100%); }
 .keys.help { text-align: left; line-height: 1.7; }
+
+/* Knopfleiste am Desktop: 9 Knoepfe in drei Reihen, Taste klein dahinter */
+#smallBtns kbd { font: 10px monospace; color: #ffcf5a; margin-left: 3px; }
+#touch.desk #smallBtns button { min-width: 74px; cursor: pointer; }
+#touch.desk #smallBtns button:hover { background: rgba(60,80,100,.75); }
+
+/* Knopfleiste nur im Flug, nicht ueber Start-, Pausen- und Endbildschirm */
+body:has(#screen:not([hidden])) #touch.desk #smallBtns { display: none; }

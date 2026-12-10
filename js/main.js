@@ -21,6 +21,7 @@
   TF.Render.init(document.getElementById('view'));
   TF.Hud.init(document.getElementById('hud'));
   if (params.get('touch') === '1' || (params.get('touch') !== '0' && window.matchMedia('(pointer: coarse)').matches)) TF.Input.setupTouch(document.getElementById('touch'));
+  else TF.Input.setupButtons(document.getElementById('touch'));
   window.addEventListener('resize', () => { TF.Render.resize(); TF.Hud.resize(); });
 
   // ---------- Steuerung (Startbildschirm, Pause und Hilfe mit H) ----------
@@ -128,7 +129,11 @@
     else if (e.type === 'spark' || e.type === 'puff') S.play(e.type, dist);
     else if (e.type === 'hit' && mine) S.play('hit');
     else if (e.type === 'crash' && mine) S.play('crash');
-    else if (e.type === 'release' && mine) S.play('release');
+    else if (e.type === 'release' && mine) {
+      S.play('release');
+      const hit = W.predictBomb(me.ac, e.store); // Fallzeit fuer das Pfeifen
+      if (hit) S.bombFall(hit.time, !!W.NUKES[e.store]);
+    }
     else if (e.type === 'launch' && mine) S.play(e.missile ? 'missile' : 'rocket');
     else if (e.type === 'nolock' && mine) S.play('nolock');
     else if (e.type === 'message' && mine && /zerstört: \+/.test(e.text)) S.play('reward');

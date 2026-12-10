@@ -91,6 +91,22 @@
     tone({ f0: 70, f1: 22, a: 0.05, d: 8, vol: 0.9, delay: d });
     noise({ f0: 160, a: 2, d: 12, vol: 0.5, delay: d + 0.5 }); // langes Grollen
   };
+  // Pfeifen der fallenden Bombe: hoch und leise beginnend, faellt in der Tonhoehe und wird lauter, bis zum
+  // Einschlag. fall = Fallzeit in s; bei langen Faellen (Kernwaffen am Schirm) pfeift nur das letzte Stueck.
+  S.bombFall = function (fall, heavy) {
+    if (!ctx || !(fall > 0.4)) return;
+    const len = Math.min(fall, 7), t0 = ctx.currentTime + (fall - len), t1 = t0 + len;
+    const osc = ctx.createOscillator(), vib = ctx.createOscillator(), vibG = ctx.createGain(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+    const top = heavy ? 1300 : 1900, low = heavy ? 260 : 380;
+    osc.type = 'sine'; osc.frequency.setValueAtTime(top, t0); osc.frequency.exponentialRampToValueAtTime(low, t1);
+    vib.frequency.value = 6; vibG.gain.value = heavy ? 9 : 14; vib.connect(vibG); vibG.connect(osc.frequency); // leichtes Flattern
+    f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 0.4;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.05, t0 + len * 0.3);
+    g.gain.exponentialRampToValueAtTime(0.16, t1 - 0.05); g.gain.linearRampToValueAtTime(0.0001, t1);
+    osc.connect(f); f.connect(g); g.connect(master);
+    osc.start(t0); vib.start(t0); osc.stop(t1 + 0.05); vib.stop(t1 + 0.05);
+    noise({ type: 'bandpass', f0: 2500, f1: 700, q: 1.2, a: len * 0.8, d: len * 0.2, vol: 0.05, delay: fall - len }); // Luftrauschen
+  };
   S.play = function (name, dist) {
     if (!ctx) return;
     const a = far(dist || 0);

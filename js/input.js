@@ -42,14 +42,36 @@
   };
 
   // ---------- Touch-Bedienung ----------
+  // Knopfleiste oben rechts: auf Touch und Desktop gleich, am Desktop mit der Taste dazu
+  const smallBtns = (keysShown) => {
+    const k = (key) => (keysShown ? ' <kbd>' + key + '</kbd>' : '');
+    return '<div id="smallBtns"><button data-c="weapon">Waffe' + k('V') + '</button><button data-c="gear">Fahrw.' + k('G') + '</button><button data-c="flaps">Klappen' + k('F') + '</button>' +
+      '<button id="bBrake">Bremse' + k('X') + '</button><button data-c="camera">Sicht' + k('C') + '</button><button data-c="sound">Ton' + k('M') + '</button>' +
+      '<button data-c="help">Hilfe' + k('H') + '</button><button data-c="pause">Pause' + k('P') + '</button><button data-c="restart">Neu' + k('R') + '</button></div>';
+  };
+  const wireSmall = (root, hold) => {
+    root.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); cmds.push(b.dataset.c); }));
+    hold(root.querySelector('#bBrake'), 'brake');
+  };
+  const holdBtn = (el, key) => {
+    el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); tstate[key] = true; el.classList.add('on'); });
+    const up = () => { tstate[key] = false; el.classList.remove('on'); };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  };
+  // Desktop: nur die Knopfleiste, mit der Maus bedienbar
+  I.setupButtons = function (root) {
+    root.hidden = false; root.classList.add('desk');
+    root.innerHTML = smallBtns(true);
+    wireSmall(root, holdBtn);
+    root.addEventListener('contextmenu', (e) => e.preventDefault());
+  };
   I.setupTouch = function (root) {
     I.touch = true; root.hidden = false;
     root.innerHTML =
       '<div id="stick"><div id="knob"></div></div>' +
       '<div id="thr"><div id="thrKnob"></div><span>Schub</span></div>' +
       '<button id="bFire" class="big">Kanone</button><button id="bRel" class="big">Abwurf</button>' +
-      '<div id="smallBtns"><button data-c="weapon">Waffe</button><button data-c="gear">Fahrw.</button><button data-c="flaps">Klappen</button>' +
-      '<button id="bBrake">Bremse</button><button data-c="camera">Sicht</button><button data-c="pause">Pause</button></div>';
+      smallBtns(false);
     const $ = (id) => root.querySelector(id);
     const st = $('#stick'), knob = $('#knob');
     const moveStick = (e) => {
@@ -70,13 +92,8 @@
     thr.addEventListener('pointerdown', (e) => { thr.setPointerCapture(e.pointerId); moveThr(e); });
     thr.addEventListener('pointermove', (e) => { if (thr.hasPointerCapture(e.pointerId)) moveThr(e); });
 
-    const hold = (el, key) => {
-      el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); tstate[key] = true; el.classList.add('on'); });
-      const up = () => { tstate[key] = false; el.classList.remove('on'); };
-      el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-    };
-    hold($('#bFire'), 'fire'); hold($('#bRel'), 'release'); hold($('#bBrake'), 'brake');
-    root.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); cmds.push(b.dataset.c); }));
+    holdBtn($('#bFire'), 'fire'); holdBtn($('#bRel'), 'release');
+    wireSmall(root, holdBtn);
     root.addEventListener('contextmenu', (e) => e.preventDefault());
   };
 })();

@@ -195,6 +195,10 @@ Die Tastenbelegung steht auf dem Startbildschirm und im Pausenbildschirm. Im Flu
 die Pause mit der Steuerung (ebenso **P** und **Esc**); auf dem Handy zeigt der Knopf **Pause** die
 Touch-Bedienung. Der Text steht an einer Stelle (`controlsHtml` in `js/main.js`).
 
+**Knopfleiste oben rechts** (Desktop und Handy gleich): Waffe, Fahrwerk, Klappen, Bremse (halten), Sicht,
+Ton, Hilfe, Pause, Neu. Am Desktop steht die Taste klein dahinter, die Knöpfe sind mit der Maus bedienbar.
+Auf Start-, Pausen- und Endbildschirm ist die Leiste ausgeblendet.
+
 ## Ton
 Alle Töne erzeugt `js/sound.js` zur Laufzeit mit Web Audio (Oszillatoren und gefiltertes Rauschen); es gibt
 keine Tondateien. Der Ton startet mit dem Klick auf „Start“ (Browser verlangen eine Eingabe).
@@ -206,6 +210,10 @@ keine Tondateien. Der Ton startet mit dem Klick auf „Start“ (Browser verlang
 - **Ereignisse:** Abwurf, Raketen- und Lenkwaffenstart, „kein Ziel“, Explosionen, Flak-Sprengwolken,
   Kanoneneinschläge, Treffer am eigenen Flugzeug, Absturz, Fahrwerk, Klappen, Waffenwechsel, Wartung,
   Prämie, Abzug, Auftrag erfüllt, Kernexplosion mit langem Grollen.
+- **Fallende Bombe:** Nach dem Abwurf pfeift die Bombe bis zum Einschlag – hoch und leise beginnend, in der
+  Tonhöhe fallend und lauter werdend, mit leichtem Flattern und Luftrauschen. Die Dauer kommt aus der
+  vorhergesagten Fallzeit; bei langen Fällen (Kernwaffen am Bremsschirm) pfeifen nur die letzten 7 s,
+  tiefer als bei der normalen Bombe.
 - **Entfernung:** Explosionen sind mit dem Abstand leiser und dumpfer und kommen um die Schalllaufzeit
   verzögert an (höchstens 6 s).
 - **Ein/Aus:** Taste **M** im Flug oder Knopf „Ton“ auf dem Startbildschirm; gespeichert in
