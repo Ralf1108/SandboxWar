@@ -33,6 +33,7 @@
   function stroke(color, w) { g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = (w || 1.5) + 2; g.stroke(); g.strokeStyle = color; g.lineWidth = w || 1.5; g.stroke(); }
 
   H.draw = function (world, id, camMode) {
+    let nukeLine = null; // Abwurfhinweis fuer Kernwaffen
     const w = window.innerWidth, h = window.innerHeight, p = world.players[id];
     g.clearRect(0, 0, w, h);
     if (!p) return;
@@ -71,7 +72,7 @@
           : ok2 ? 'Abwurf sicher – danach geradeaus weg'
           : need === null ? 'Zu langsam für sicheren Abwurf'
           : need > 0 ? 'Noch ' + need + ' m steigen für sicheren Abwurf' : 'Zu nah am Einschlag – schneller fliegen';
-        text(msg, w / 2, h * (small ? 0.6 : 0.64), ac.onGround ? AMBER : ok2 ? GREEN : RED, small ? 13 : 16, 'center');
+        nukeLine = { msg, col: ac.onGround ? AMBER : ok2 ? GREEN : RED }; // wird ueber dem Zustandsbalken gezeichnet
       }
       // Lenkwaffe: erfasstes Ziel einrahmen
       if (W.MISSILES[p.weapon] && W.count(p, p.weapon) > 0) {
@@ -146,13 +147,14 @@
     const touch = TF.Input && TF.Input.touch;
     // Zustand und Treibstoff (Balken unten mittig, bei Touch oben mittig unter dem Kursband)
     const fuelPct = p.fuel / TF.Flight.P.fuelMax, bw2 = small ? 84 : 130, gap = 10;
-    const barY = touch ? pad + (small ? 84 : 92) : h - pad - 12, barX = w / 2 - bw2 - gap / 2;
+    const barY = touch ? pad + (small ? 84 : 92) + (nukeLine ? 16 : 0) : h - pad - 12, barX = w / 2 - bw2 - gap / 2;
     const bar = (x, label, v, low) => {
       g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x, barY, bw2, 9);
       g.fillStyle = v < low ? RED : v < low * 2 ? AMBER : GREEN; g.fillRect(x, barY, bw2 * M.clamp(v, 0, 1), 9);
       g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1; g.strokeRect(x + 0.5, barY + 0.5, bw2 - 1, 8);
       text(label + ' ' + Math.ceil(v * 100) + ' %', x + bw2 / 2, barY - 4, v < low ? RED : GREEN, small ? 10 : 12, 'center');
     };
+    if (nukeLine) text(nukeLine.msg, w / 2, barY - (small ? 17 : 22), nukeLine.col, small ? 12 : 15, 'center');
     bar(barX, 'Zustand', p.hp / 100, 0.25); bar(barX + bw2 + gap, 'Treibstoff', fuelPct, 0.15);
     if (p.service) text('WARTUNG LÄUFT', w / 2, h * 0.5, AMBER, small ? 14 : 18, 'center');
     if (!ac.crashed && fuelPct < 0.15 && Math.floor(performance.now() / 400) % 2) text(fuelPct > 0 ? 'TREIBSTOFF KNAPP' : 'TANK LEER', w / 2, h * 0.36, RED, small ? 13 : 16, 'center');

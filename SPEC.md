@@ -114,7 +114,7 @@ Die Liste ist nicht aus einem anderen Spiel übernommen.
   eigene Flugzeug (im Zentrum 260 / 320 / 400 % Zustand, linear abnehmend). Aus 1500 m Höhe abgeworfen
   entkommt man; ein Tiefabwurf der Wasserstoffbombe aus 200 m kostet im Test über 80 % Zustand.
 - **Abwurfhinweis in der Anzeige** (`World.nukeEscape`): Ist eine Kernwaffe gewählt, steht eine Zeile
-  unter der Bildmitte: rot „Noch x m steigen für sicheren Abwurf“ (auf 10 m gerundet, für die aktuelle
+  direkt über dem Zustandsbalken: rot „Noch x m steigen für sicheren Abwurf“ (auf 10 m gerundet, für die aktuelle
   Fahrt) oder grün „Abwurf sicher – danach geradeaus weg“. Am Boden nennt sie die nötige Höhe.
   Debug: `?debug=nukehud&w=hbomb&h=1200`.
 - Darstellung: Lichtblitz über den ganzen Bildschirm, wachsender Feuerball, Druckwellenring am Boden,
