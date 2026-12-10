@@ -65,6 +65,7 @@
     dragH: 3.6, dragV: 40, damp: 0.9, // Luftwiderstand waagerecht / senkrecht (quadratisch) und lineare Daempfung je kg
     tiltMax: 0.42, bankMax: 0.62, yawRate: 1.3, attRate: 3.2, // max. Neigung, Querlage (rad), Drehrate, Nachfuehren der Lage
     gearHeight: 1.35, stall: 9,
+    climbMax: 18,       // m/s Steigen bei 100 % bzw. Sinken bei 0 %; 50 % haelt die Hoehe
     rotorIdle: 0.12,    // unter diesem Schub laeuft der Rotor aus (freier Fall); darueber dreht er wieder hoch
     spinDown: 0.22, spinUp: 0.4, // Anteil Drehzahl je Sekunde
   };
@@ -199,7 +200,11 @@
     // Rotordrehzahl: Schub fast ganz weg -> Rotor laeuft in rund 4,5 s aus, der Hubschrauber faellt frei; Schub geben dreht ihn in 2,5 s hoch
     if (ac.rotor === undefined) ac.rotor = ac.onGround ? 0 : 1;
     ac.rotor = ac.throttle < P.rotorIdle ? Math.max(0, ac.rotor - P.spinDown * dt) : Math.min(1, ac.rotor + P.spinUp * dt);
-    const lift = ac.throttle * P.liftMax * Math.pow(rho / 1.225, 0.8) * ac.rotor * ac.rotor;
+    // Schub = Steig-/Sinkrate: 50 % haelt die Hoehe, darueber steigt er (je mehr, desto schneller), darunter sinkt er.
+    // Der Rotor stellt den noetigen Schub selbst ein (begrenzt auf liftMax); laeuft er aus, faellt der Hubschrauber.
+    const vyCmd = (ac.throttle - 0.5) * 2 * P.climbMax, upY = Math.max(0.35, M.rot(ac.q, { x: 0, y: 1, z: 0 }).y);
+    const need = (ac.mass * (GRAV + M.clamp((vyCmd - ac.vel.y) * 1.2, -GRAV * 0.8, 14))) / upY;
+    const lift = M.clamp(need, 0, P.liftMax * Math.pow(rho / 1.225, 0.8)) * ac.rotor * ac.rotor;
     let force = M.mul(u, lift);
     force = M.add(force, M.mul(f, (ac.boost || 0) * P.boostThrust));
     const vh = Math.hypot(ac.vel.x, ac.vel.z);

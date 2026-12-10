@@ -497,8 +497,16 @@ require('../js/world.js');
     run(12, { throttle: 0.6, pitch: 0.5 }); const y0 = M.toEuler(ac.q).yaw; run(3, { throttle: 0.58, rudder: 1 });
     ok(Math.abs(M.toEuler(ac.q).yaw - y0) > 1, 'Hubschrauber dreht mit dem Seitenruder auf der Stelle');
     ac.pos.y = TF.Terrain.surfaceAt(ac.pos.x, ac.pos.z) + 25; ac.vel = { x: 0, y: 0, z: 0 }; ac.q = M.fromEuler(0, 0, 0);
-    run(30, { throttle: 0.5 });
+    run(30, { throttle: 0.3 });
     ok(ac.onGround && !ac.crashed, 'Hubschrauber setzt mit wenig Schub sanft auf');
+  }
+  { // Hubschrauber: 50 % Schub haelt die Hoehe, 75 % steigt, 25 % sinkt
+    const L = Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'heli', stations: ['none', 'none', 'rockets', 'agm', 'agm', 'rockets', 'none', 'none'] });
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'h', L), ac = p.ac;
+    const run = (s, inp) => { for (let i = 0; i < s * 60; i++) W.step(w, { h: Object.assign({ pitch: 0, roll: 0, yaw: 0, throttle: 0 }, inp) }, 1 / 60); };
+    run(15, { throttle: 0.8 }); const h0 = ac.pos.y; run(6, { throttle: 0.5 }); const hold = ac.pos.y - h0;
+    run(4, { throttle: 0.75 }); const up = ac.vel.y; run(5, { throttle: 0.25 }); const down = ac.vel.y;
+    ok(Math.abs(hold) < 15 && up > 7 && down < -7, `Schub 50 % haelt die Hoehe (${hold.toFixed(0)} m), 75 % steigt ${up.toFixed(1)} m/s, 25 % sinkt ${(-down).toFixed(1)} m/s`);
   }
   { // Railgun: Zielhilfe und Treffer bis 4 km, Kanone nur bis 1,8 km Zielhilfe
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'r', Object.assign({}, W.DEFAULT_LOADOUT, { gunType: 'railgun' }));
@@ -517,6 +525,15 @@ require('../js/world.js');
     ok(r5 < 0.01 && vy < -25, `Schub weg: Rotor steht nach 5 s (${Math.round(r5 * 100)} %), freier Fall mit ${(-vy).toFixed(0)} m/s`);
     run(3, { throttle: 0.9 });
     ok(!ac.crashed && ac.rotor > 0.9 && ac.vel.y > vy, `Schub geben: Rotor wieder ${Math.round(ac.rotor * 100)} %, Fall gebremst`);
+  }
+  { // Raketen starten in Richtung der Nase, auch wenn Flugrichtung und Nase auseinanderliegen (Hubschrauber im Vorwaertsflug)
+    const L = Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'heli', stations: ['none', 'none', 'rockets', 'none', 'none', 'rockets', 'none', 'none'] });
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'h', L), ac = p.ac;
+    for (const q of w.targets) { q.alive = false; q.hp = 0; }
+    ac.onGround = false; ac.rotor = 1; ac.pos.y += 300; ac.q = M.fromEuler(0, -0.4, 0); ac.vel = { x: 0, y: 0, z: -60 }; p.weapon = 'rockets'; p.misW = 'rockets';
+    W.step(w, { h: { pitch: -1, roll: 0, yaw: 0, throttle: 0.7, launch: true } }, 1 / 60);
+    const s = w.shots.find((q) => q.kind === 'rocket'), f = M.rot(ac.q, { x: 0, y: 0, z: -1 });
+    ok(s && M.dot(M.norm(s.vel), f) > 0.99, `Rakete startet entlang der Nase (Abweichung ${s ? (Math.acos(Math.min(1, M.dot(M.norm(s.vel), f))) * 57.3).toFixed(1) : '?'} Grad)`);
   }
   { // Strahllaser: Dauerstrahl mit 1000 Energie, trifft ohne Flugzeit
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { gunType: 'laser' }));

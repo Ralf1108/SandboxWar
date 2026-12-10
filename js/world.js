@@ -577,6 +577,8 @@
       p.gunTimer = 1 / G.rate; if (!p.infinite) p.gun = Math.max(0, p.gun - G.perShot);
       const muzzles = G.twin ? [-8.4, 8.4] : [0];
       const aa = W.autoAim(world, p, M.add(ac.pos, M.add(M.mul(f, 9), M.mul(u, -0.6))), f); // Zielhilfe: Gegner im Kreis
+      const gf = M.add(ac.pos, M.add(M.mul(f, 9), M.mul(u, -0.6))); // Muendung fuer die Anzeige
+      const shotDir = aa ? (aa.aim ? M.norm(M.sub(aa.aim, gf)) : aa.dir) : f; // Zielhilfe: Schuss geht sichtbar aufs Ziel
       for (const mx of muzzles) {
         const sx = (rnd(world) - 0.5) * 2 * G.spread, sy = (rnd(world) - 0.5) * 2 * G.spread;
         const from = M.add(ac.pos, M.add(M.mul(f, mx ? 1 : 9), M.add(M.mul(u, mx ? -0.4 : -0.6), M.mul(r, mx))));
@@ -585,7 +587,7 @@
         if (mx && !aa) dir = M.norm(M.sub(M.add(ac.pos, M.mul(f, 600)), from)); // Doppellaser: Strahlen treffen sich in 600 m
         world.shots.push({ id: world.nextId++, kind: 'round', owner: p.id, life: G.life, dmg: G.damage, beam: !!G.beam, vis: G.vis, pos: from, vel: M.add(ac.vel, M.mul(dir, G.speed)) });
       }
-      world.events.push({ type: 'gun', owner: p.id, gun: p.gunType, from: M.add(ac.pos, M.add(M.mul(f, 9), M.mul(u, -0.6))), dir: f });
+      world.events.push({ type: 'gun', owner: p.id, gun: p.gunType, from: gf, dir: shotDir, len: aa && aa.aim ? M.len(M.sub(aa.aim, gf)) : null }); // len: Spur endet am Ziel
     }
     // Waffe von aussen gesetzt (Test, Debug): in ihre Gruppe uebernehmen
     if (p.weapon !== p.selSeen) { if (W.groupOf(p.weapon) === 'mis') p.misW = p.weapon; else p.bombW = p.weapon; }
@@ -624,7 +626,7 @@
           world.events.push({ type: 'release', owner: p.id, store: type });
         } else if (type === 'rockets') {
           const rt = W.rocketTargets(world, p).find((c) => !c.claimed); // eine Rakete je Ziel
-          p.relTimer = 0.14; Object.assign(shot, { target: rt ? rt.t.id : null, kind: 'rocket', life: W.ROCKET.life, burn: W.ROCKET.burn, pos: M.add(from, M.mul(f, 3)), vel: M.add(ac.vel, M.mul(f, 40)) });
+          p.relTimer = 0.14; Object.assign(shot, { target: rt ? rt.t.id : null, kind: 'rocket', life: W.ROCKET.life, burn: W.ROCKET.burn, pos: M.add(from, M.mul(f, 3)), vel: M.mul(f, Math.max(0, M.dot(ac.vel, f)) + 40) }); // startet genau in Richtung der Nase (wohin du ziehst), nicht in Flugrichtung
           world.events.push({ type: 'launch', owner: p.id });
         } else {
           p.relTimer = 0.8; Object.assign(shot, { kind: 'missile', sub: type, target: lock ? lock.id : null, life: spec.life, pos: M.add(from, M.mul(f, 3)), vel: M.add(ac.vel, M.mul(f, 30)) });

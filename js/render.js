@@ -809,9 +809,9 @@
   // Kernexplosion: Feuerball, Druckwelle am Boden, Pilzwolke, verbrannte Flaeche
   // Railgun: dicker Kernstrahl mit spiralfoermig angeordneten Ringen, bleibt 1,6 s stehen und verblasst
   const rails = [];
-  function railTrail(from, dir) {
-    let len = 3000;
-    for (let d = 15; d < 3000; d += 15) { const q = { x: from.x + dir.x * d, y: from.y + dir.y * d, z: from.z + dir.z * d }; if (q.y < Te.surfaceAt(q.x, q.z)) { len = d; break; } }
+  function railTrail(from, dir, toTarget) {
+    const max = toTarget || TF.World.GUNS.railgun.range; let len = max; // bis zum Ziel (Zielhilfe) bzw. 4 km
+    for (let d = 15; d < max; d += 15) { const q = { x: from.x + dir.x * d, y: from.y + dir.y * d, z: from.z + dir.z * d }; if (q.y < Te.surfaceAt(q.x, q.z)) { len = d; break; } }
     const g = new THREE.Group(), mid = new THREE.Vector3(from.x + dir.x * len / 2, from.y + dir.y * len / 2, from.z + dir.z * len / 2);
     const add = (o) => ({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, ...o });
     const core = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, len, 8, 1, true), new THREE.MeshBasicMaterial(add({ color: 0xffffff, opacity: 1 })));
@@ -1031,7 +1031,7 @@
   R.handleEvents = function (events) {
     for (const e of events) {
       if (e.type === 'explosion') explosionFx(e.pos, e.size);
-      else if (e.type === 'gun' && e.gun === 'railgun' && e.from) railTrail(e.from, e.dir);
+      else if (e.type === 'gun' && e.gun === 'railgun' && e.from) railTrail(e.from, e.dir, e.len);
       else if (e.type === 'burst') fx.emit(e.pos, { x: 0, y: 0, z: 0 }, 0.5, 6, 26, 0xd8d8d8, 0.6, false);
       else if (e.type === 'hit') fx.emit({ x: e.pos.x + (rr() - 0.5) * 4, y: e.pos.y + rr() * 2, z: e.pos.z + (rr() - 0.5) * 4 }, { x: 0, y: 3, z: 0 }, 0.25, 2, 6, 0xffd070, 1, true);
       else if (e.type === 'nuke') nukeFx(e.pos, e.radius, e.sub);

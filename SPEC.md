@@ -344,16 +344,19 @@ Rumpf mit Tandemkanzel, Triebwerksbuckel, Stummelflügel, Kanonenturm unter der 
 Kufen.
 - **Lasten:** vier Stationen an den Stummelflügeln (2–5): alles außer Kernwaffen; kein Bombenschacht. Bordwaffen wie beim
   Flugzeug. Leermasse 5,2 t, Treibstoff 1300 kg.
-- **Flugmodell** (`F.stepHeli` in `js/flight.js`): Schubhebel = Rotorschub (voll 170 kN; Schweben mit Standardlast bei
-  gut 55 %). Knüppel vor/zurück neigt die Nase (bis 24°), der Rotorschub zieht dann vorwärts bzw. bremst; links/rechts
-  legt ihn schräg (seitwärts, im Vorwärtsflug Kurve). Seitenruder dreht auf der Stelle. Ohne Eingabe richtet er sich gerade.
-  Höchstfahrt rund 230 km/h; Booster schieben nach vorn.
+- **Flugmodell** (`F.stepHeli` in `js/flight.js`): Der Schubhebel stellt die Steig-/Sinkrate ein: 50 % hält die Höhe,
+  darüber steigt er (100 %: 18 m/s), darunter sinkt er (0 %: 18 m/s). Der Rotor regelt den nötigen Schub selbst, höchstens
+  170 kN. Knüppel vor/zurück neigt die Nase (bis 24°) und er fliegt vorwärts bzw. bremst; links/rechts legt ihn schräg
+  (seitwärts, im Vorwärtsflug Kurve). Seitenruder dreht auf der Stelle. Ohne Eingabe richtet er sich gerade. Höchstfahrt
+  rund 230 km/h; Booster schieben nach vorn. Raketen starten immer entlang der Nase.
 - **Rotor:** Unter 12 % Schub läuft er in rund 4,5 s aus, der Hubschrauber fällt dann frei (im Test 34 m/s nach 5 s).
   Mit Schub dreht er in 2,5 s wieder hoch. Die Anzeige meldet „ROTOR x % – läuft aus, Schub geben!“. Am Boden steht er
   zu Beginn still und dreht mit dem ersten Schub hoch.
 - **Landen:** überall auf festem Boden, nicht zu hart (unter 7 m/s), nicht zu schief, nicht zu schnell; Wasser ist Absturz.
   Kein Fahrwerk und keine Klappen.
 - Testhilfe: `?debug=fly&craft=heli`.
+
+**Zielhilfe sichtbar:** Mit Zielhilfe fliegen Schüsse und die Railgun-Spur sichtbar aufs Ziel; die Spur endet dort.
 
 **Reichweite der Bordwaffen:** Kanone 2,2 km, Beam-Laser 2,5 km, Doppellaser 2,9 km, Railgun 4 km. Die Zielhilfe
 greift bis 1,8 km, bei der Railgun bis 4 km.
