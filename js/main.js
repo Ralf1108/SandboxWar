@@ -397,7 +397,7 @@
         <div class="armwrap">
             <div class="hangar">${TF.Art.plane(loadout.stations, sel, loadout.craft)}${favMenu(favOpen, favNew)}</div>
             ${(() => { // Faecher unter dem Bild in der Reihenfolge der Stationen; die Hauptwaffe sitzt in der Mitte (Rumpf) und ist genauso gross
-              const tiles = loadout.stations.map((st, i) => (W.allowed(i, loadout.craft).length < 2) ? null : `<button data-i="${i}" data-tip="${tip(st)}" class="st ${st} ${i === sel ? 'active' : ''}">${TF.Art.store(st)}<small>${slotName(i)}</small><b>${S0[st].short || 'empty'}</b></button>`).filter(Boolean);
+              const tiles = loadout.stations.map((st, i) => (W.allowed(i, loadout.craft).length < 2) ? null : `<button data-i="${i}" data-tip="${tip(st)}" class="st ${st} ${i === sel ? 'active' : ''}">${TF.Art.store(st)}${st !== 'none' && !S0[st].boost && st !== 'tank' ? `<em class="cnt">${S0[st].n}×</em>` : ''}<small>${slotName(i)}</small><b>${S0[st].short || 'empty'}</b></button>`).filter(Boolean);
               const two = W.craftDef(loadout.craft).guns === 2, g2 = W.gunFor(loadout.craft, loadout.gunType2 || loadout.gunType);
               const gunTile = (n, k) => `<button data-gun="${n}" data-tip="${gunTip(k)}" class="st gunslot">${TF.Art.gun(loadout.gunFull, k)}<small>Main weapon${two ? ' ' + n : ''}</small><b>${W.GUNS[k].short}</b></button>`;
               tiles.splice(Math.ceil(tiles.length / 2), 0, gunTile(1, W.gunFor(loadout.craft, loadout.gunType)), ...(two ? [gunTile(2, g2)] : []));
@@ -421,7 +421,7 @@
         screen.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => { loadout[gk] = b.dataset.pick; drop = null; render(); }));
       } else
       if (drop !== null) { // Auswahlliste der Station: nach Preis sortiert
-        screen.insertAdjacentHTML('beforeend', `<div class="slotmenu"><div class="slotlist"><h2>${slotName(drop)}</h2>${sorted(drop).map((t) => { const S = S0[t]; return `<button data-pick="${t}" class="st ${loadout.stations[drop] === t ? 'sel' : ''}">${TF.Art.store(t)}<b>${t === 'none' ? 'empty' : S.short}</b><u>${t === 'none' ? '–' : (S.rack + S.unit * S.n) + ' kg' + (economy ? ' · ' + W.fmt(G.stores[t]) : '')}</u><small>${tip(t)}</small></button>`; }).join('')}</div></div>`);
+        screen.insertAdjacentHTML('beforeend', `<div class="slotmenu"><div class="slotlist"><h2>${slotName(drop)}</h2>${sorted(drop).map((t) => { const S = S0[t]; return `<button data-pick="${t}" class="st ${loadout.stations[drop] === t ? 'sel' : ''}">${TF.Art.store(t)}<b>${t === 'none' ? 'empty' : S.short + (S.n > 1 ? ' · ' + S.n + '×' : '')}</b><u>${t === 'none' ? '–' : (S.rack + S.unit * S.n) + ' kg' + (economy ? ' · ' + W.fmt(G.stores[t]) : '')}</u><small>${tip(t)}</small></button>`; }).join('')}</div></div>`);
         screen.querySelector('.slotmenu').addEventListener('click', (e) => { if (e.target.classList.contains('slotmenu')) { drop = null; render(); } });
         screen.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => { loadout.stations[drop] = b.dataset.pick; drop = null; render(); }));
       }

@@ -476,3 +476,4 @@ body:has(#screen:not([hidden])) #coach { display: none; }
 .misgrid .briefing { margin: 0; }
 @media (max-width: 620px) { .misgrid { grid-template-columns: 1fr; } .mislist { flex-direction: row; flex-wrap: wrap; } .mislist .st { flex: 1 1 30%; } }
 @media (max-height: 430px) { .misgrid { grid-template-columns: 1fr; } .mislist { flex-direction: row; } .mislist .st { flex: 1; padding: 4px 8px; } .mislist .st small { display: none; } }
+.stations.slots button { position: relative; } .stations.slots .cnt { position: absolute; right: 6px; top: 6px; font-style: normal; font-weight: 800; font-size: 13px; color: #1a1e20; background: #ffcf5a; border-radius: 5px; padding: 1px 6px; }

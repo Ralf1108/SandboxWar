@@ -70,7 +70,7 @@
       Array.from({ length: 11 }, (_, k) => { const a = (k * Math.PI) / 5, r = k === 10 ? 0 : 9.5; return `<ellipse cx="${40 + Math.cos(a) * r * 0.32}" cy="${35 + Math.sin(a) * r}" rx="1.1" ry="1.8" fill="${k === 0 ? '#ffcf6a' : '#05070a'}"/>`; }).join('') +
       `<path d="M50 21h70" stroke="#fff" stroke-width="1.6" opacity=".6" stroke-linecap="round"/>` +
       `<rect x="60" y="17" width="4" height="36" fill="#2c3337" opacity=".7"/><rect x="104" y="17" width="4" height="36" fill="#2c3337" opacity=".7"/>` +
-      `<rect x="70" y="30" width="28" height="10" rx="1.5" fill="#f2c230"/><text x="84" y="38" text-anchor="middle" font-size="8" font-family="monospace" font-weight="700" fill="#1a1e20">11×</text>`);
+      `<rect x="70" y="30" width="28" height="10" rx="1.5" fill="#f2c230"/>`);
     // Lenkwaffen: gemeinsamer Aufbau (Laenge, Dicke, Nasenform, Fluegel)
     const missile = (o) => {
       const y = 36, t = o.t, x0 = o.x0, x1 = 128;
@@ -143,15 +143,7 @@
       `<path d="M16 31c12-7 28-9 48-9h22" fill="none" stroke="#fff" stroke-width="1.6" opacity=".55" stroke-linecap="round"/>` +
       `<path d="M112 30l16-12v8l-8 10z" fill="url(#gDark)" stroke="#1a1e20"/>` +
       `<rect x="56" y="30" width="34" height="11" rx="2" fill="#1f2a30" opacity=".85"/><text x="73" y="38.5" text-anchor="middle" font-size="7.5" font-family="monospace" font-weight="700" fill="#ffcf5a">+1100 kg</text>`);
-    const out = storeBase(type), S = TF.World.STORES[type];
-    if (!S || S.n < 2 || type === 'rockets') return out;
-    const m = out.match(/^(<svg[^>]*>)([\s\S]*)<\/svg>$/);
-    let pack = out;
-    if (m && S.n >= 3) { // 3er / 4er: Stuecke gestaffelt hintereinander, kleiner
-      const k = S.n === 4 ? 0.62 : 0.7, offs = S.n === 4 ? [[-10, -12], [14, -12], [-10, 12], [14, 12]] : [[-12, -10], [14, -10], [0, 12]];
-      pack = m[1] + offs.map(([dx, dy], i) => `<g transform="translate(${70 + dx} ${35 + dy}) scale(${k}) translate(-70 -35)" opacity="${i < offs.length - (S.n === 4 ? 2 : 1) ? 0.85 : 1}">${m[2]}</g>`).join('') + '</svg>';
-    }
-    return pack.replace(/<\/svg>$/, `<g><rect x="4" y="4" width="26" height="15" rx="4" fill="#ffcf5a" stroke="#1a1e20"/><text x="17" y="15.5" text-anchor="middle" font-size="10" font-family="system-ui,sans-serif" font-weight="800" fill="#1a1e20">${S.n}×</text></g></svg>`);
+    return storeBase(type); // immer das einzelne Stueck; die Stueckzahl steht daneben (Hangar: Ecke der Kachel, Spiel: Zahl im Feld)
   };
 
   // Bordkanone: siebenlaeufige Drehkanone mit Muendungsfeuer und Munitionsgurt
