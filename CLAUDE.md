@@ -23,7 +23,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   account and record, two buttons: Quick start = last loadout on a random island; Fly = game mode, mission list on the left (with random island)
   and its map and description on the right, difficulty, then Back / Hangar) → Hangar (Skill upgrades, Choose vehicle, Choose weapons, Take off).
   Settings: gear at the top right of every menu (overlay). → sortie
-  from the airfield with step-by-step flight tips → debrief with numbers (fly again, change loadout, main menu). Standing at the airfield a "Hangar" button appears (key G): refuel, repair, reload, change weapons,
+  from the airfield with step-by-step flight tips → debrief with numbers (fly again, change loadout, main menu). Standing at the airfield a "Hangar" button appears (key H; help is F1): refuel, repair, reload, change weapons,
   vehicle or skills, then continue the sortie. Esc: pause with Main menu (with confirmation), Abort and, at the airfield, the Hangar. Leaving the tab or window pauses.
 - **Game modes:** Career (mission, limited supplies), Mercenary (everything costs, everything destroyed pays),
   Free play (unlimited ammunition and fuel). Difficulty: Easy, Medium, Hard, Invulnerable.
