@@ -580,21 +580,6 @@
   }
 
   // Kernexplosion: Feuerball, Druckwelle am Boden, Pilzwolke, verbrannte Flaeche
-  function nukeFx(pos, R) {
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: 0xfff6d0, transparent: true, fog: false }));
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, fog: false }));
-    ring.rotation.x = -Math.PI / 2;
-    const smoke = new THREE.MeshLambertMaterial({ color: 0x8a7868, emissive: 0x3a1c08, transparent: true });
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.8, 1, 16, 1, true), smoke);
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), smoke), skirt = new THREE.Mesh(new THREE.TorusGeometry(1, 0.35, 10, 24), smoke);
-    skirt.rotation.x = Math.PI / 2;
-    const scar = new THREE.Mesh(new THREE.CircleGeometry(R * 0.55, 40), new THREE.MeshBasicMaterial({ color: 0x15120f, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
-    scar.rotation.x = -Math.PI / 2;
-    const n = { pos, R, t: 0, ball, ring, stem, cap, skirt, scar };
-    for (const m of [ball, ring, stem, cap, skirt]) { m.position.set(pos.x, pos.y + (m === ring ? 8 : 0), pos.z); scene.add(m); }
-    nukes.push(n); scorch(pos, R);
-    TF.Render.nukeFlash = performance.now(); // (R ist hier der Radius)
-  }
   // Railgun: dicker Kernstrahl mit spiralfoermig angeordneten Ringen, bleibt 1,6 s stehen und verblasst
   const rails = [];
   function railTrail(from, dir) {
@@ -643,36 +628,129 @@
     b.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); b.scale.set(1 + Math.random() * 0.25, len, 1 + Math.random() * 0.25);
     if (hit && rr() < 0.6) fx.emit(to, { x: 0, y: 3, z: 0 }, 0.25, 2.5, 7, 0xffa060, 1, true);
   }
+  // ---------- Kernexplosionen: je Waffe eigener Stil ----------
+  // Atombombe: klassisch gelb-orange, braune Pilzwolke. Wasserstoffbombe: weissglühend, violetter Ionisationsschein,
+  // Kondensringe am Stiel, roter Glutkern unter dem Hut. Fusionsbombe: blaues Plasma, Energieringe, Blitze.
+  const NUKE_STYLE = {
+    abomb: { fire: 0xffc860, fire2: 0xff6a18, smoke: 0x6e5e52, glow: 0xff9a40, halo: 0xff8a30, haloA: 0.25, light: 0xffb060, tint: '255,246,220', cool: 14 },
+    hbomb: { fire: 0xfff4e0, fire2: 0xff5a30, smoke: 0x7a6a66, glow: 0xff4060, halo: 0xb860ff, haloA: 0.3, light: 0xffd8f0, tint: '255,236,250', cool: 22, collars: true },
+    fbomb: { fire: 0xe8f8ff, fire2: 0x3aa8ff, smoke: 0x4e5a78, glow: 0x40c8ff, halo: 0x50e0ff, haloA: 0.4, light: 0x9ad8ff, tint: '200,230,255', cool: 30, energy: true },
+  };
+  let nukeTex = null, nukeLight = null;
+  const cA = new THREE.Color(), cB = new THREE.Color();
+  function nukeFx(pos, R, sub) {
+    const K = NUKE_STYLE[sub] || NUKE_STYLE.abomb, parts = [];
+    nukeTex = nukeTex || softDot();
+    const addMat = (hex, op, side) => new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: side || THREE.FrontSide });
+    const mk = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.position.set(pos.x, pos.y, pos.z); scene.add(m); parts.push(m); return m; };
+    const sph = new THREE.SphereGeometry(1, 28, 18);
+    const core = mk(sph, addMat(0xffffff, 1));
+    const ball = mk(sph, new THREE.MeshBasicMaterial({ color: K.fire, transparent: true, fog: false }));
+    const halo = mk(sph, addMat(K.halo, K.haloA, THREE.BackSide));
+    const wilson = mk(sph, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+    const ring = mk(new THREE.RingGeometry(0.9, 1, 96), new THREE.MeshBasicMaterial({ color: sub === 'fbomb' ? 0xaee8ff : 0xffffff, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, fog: false }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y += 8;
+    const collars = K.collars ? [0.42, 0.68].map(() => mk(new THREE.TorusGeometry(1, 0.18, 10, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }))) : [];
+    collars.forEach((c) => { c.rotation.x = Math.PI / 2; });
+    const energy = K.energy ? [0, 1, 2].map(() => mk(new THREE.TorusGeometry(1, 0.004, 4, 128), addMat(0x8ff0ff, 0.9))) : [];
+    let bolts = null;
+    if (K.energy) {
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(14 * 9 * 2 * 3), 3));
+      bolts = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xd8f6ff, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+      bolts.frustumCulled = false; scene.add(bolts); parts.push(bolts);
+    }
+    // Wolke aus weichen Ballen: Hut (wulstiger Ring), Stiel, Bodenwalze
+    const puffs = [], R0 = rr;
+    const puff = (kind, a, rad, hh, sz) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: nukeTex, transparent: true, depthWrite: false, opacity: 0 })); scene.add(s); puffs.push({ s, kind, a, rad, hh, sz, spin: (R0() - 0.5) * 0.06 }); };
+    for (let i = 0; i < 46; i++) puff('cap', R0() * Math.PI * 2, 0.3 + 0.7 * Math.sqrt(R0()), R0() * 2 - 1, 0.5 + R0() * 0.5);
+    for (let i = 0; i < 16; i++) puff('stem', R0() * Math.PI * 2, R0() * 0.7, i / 16, 0.7 + R0() * 0.5);
+    for (let i = 0; i < 26; i++) puff('base', (i / 26) * Math.PI * 2 + R0() * 0.2, 0.75 + R0() * 0.3, R0(), 0.6 + R0() * 0.5);
+    nukes.push({ pos, R, K, sub, t: 0, parts, puffs, core, ball, halo, wilson, ring, collars, energy, bolts });
+    scorch(pos, R);
+    TF.Render.nukeFlash = performance.now(); TF.Render.nukeTint = K.tint;
+  }
   function stepNukes(dt) {
+    let lightI = 0, lightN = null;
     for (const n of nukes) {
       n.t += dt;
-      const t = n.t, R = n.R, grow = 1 - Math.exp(-t * 1.6);
-      // Feuerball: waechst schnell, steigt und verglueht
-      const br = R * 0.3 * grow; n.ball.scale.setScalar(br);
-      n.ball.position.y = n.pos.y + br * 0.6 + Math.max(0, t - 2) * R * 0.03;
-      n.ball.material.opacity = Math.max(0, 1 - t / 9); n.ball.material.color.setHSL(0.09, 1, Math.max(0.5, 0.95 - t * 0.06));
-      // Druckwelle laeuft in 5 s bis zum Rand
-      const wr = R * Math.min(1, t / 5); n.ring.scale.setScalar(wr); n.ring.material.opacity = 0.6 * Math.max(0, 1 - t / 5.5);
-      // Pilzwolke steigt in etwa 25 s auf
-      const up = 1 - Math.exp(-t / 9), top = n.pos.y + R * 0.95 * up;
-      n.stem.scale.set(R * 0.14, Math.max(1, top - n.pos.y), R * 0.14); n.stem.position.y = n.pos.y + (top - n.pos.y) / 2;
-      n.cap.scale.set(R * 0.42 * (0.4 + 0.6 * up), R * 0.2 * (0.4 + 0.6 * up), R * 0.42 * (0.4 + 0.6 * up)); n.cap.position.y = top;
-      n.skirt.scale.setScalar(R * 0.34 * (0.4 + 0.6 * up)); n.skirt.position.y = top - R * 0.1 * up;
-      const fade = Math.max(0, Math.min(1, t / 3) * (1 - Math.max(0, t - 70) / 40));
-      n.stem.material.opacity = fade * 0.92; n.stem.material.emissive.setHSL(0.06, 0.8, Math.max(0, 0.25 - t * 0.012));
-      if (t > 110) for (const m of [n.ball, n.ring, n.stem, n.cap, n.skirt]) scene.remove(m);
+      const t = n.t, R = n.R, K = n.K, P = n.pos, grow = 1 - Math.exp(-t * 1.8);
+      const up = 1 - Math.exp(-t / 9), top = P.y + R * 0.95 * up, capR = R * 0.42 * (0.4 + 0.6 * up), capH = R * 0.2 * (0.4 + 0.6 * up);
+      const heat = Math.max(0, 1 - t / K.cool), fade = Math.min(1, t / 1.5) * (1 - Math.max(0, t - 70) / 40);
+      // Kern und Feuerball: gleissend hell, dann steigt der Ball auf und wird zum Hut
+      const br = R * 0.3 * grow, by = P.y + br * 0.6 + Math.max(0, t - 1.5) * (top - P.y - br * 0.6) / Math.max(1, t);
+      const coreK = t < 0.25 ? t / 0.25 : Math.exp(-(t - 0.25) * 1.3);
+      n.core.scale.setScalar(Math.max(1, br * 0.75)); n.core.position.y = by; n.core.material.opacity = coreK;
+      n.ball.scale.setScalar(Math.max(1, br)); n.ball.position.y = by;
+      n.ball.material.color.copy(cA.setHex(K.fire)).lerp(cB.setHex(K.fire2), Math.min(1, t / 5)); n.ball.material.opacity = Math.max(0, 1 - t / 7);
+      n.halo.scale.setScalar(Math.max(1, br * 1.2)); n.halo.position.y = by; n.halo.material.opacity = K.haloA * Math.exp(-t / (n.sub === 'fbomb' ? 9 : 4));
+      // Kondensationswolke (Wilson-Wolke): kurz aufblitzende helle Glocke
+      const wk = t < 3.5 ? Math.sin(Math.PI * t / 3.5) : 0;
+      n.wilson.scale.set(R * (0.25 + 0.5 * t / 3.5), R * (0.15 + 0.3 * t / 3.5), R * (0.25 + 0.5 * t / 3.5)); n.wilson.material.opacity = 0.28 * wk;
+      // Druckwelle am Boden
+      n.ring.scale.setScalar(Math.max(1, R * Math.min(1, t / 5))); n.ring.material.opacity = 0.65 * Math.max(0, 1 - t / 5.5);
+      // Wasserstoffbombe: zwei Kondensringe um den Stiel
+      n.collars.forEach((c, i) => { const hf = [0.42, 0.68][i], k = Math.max(0, Math.min(1, (t - 4 - i * 2) / 4)) * Math.max(0, 1 - (t - 14 - i * 3) / 14);
+        c.position.y = P.y + (top - P.y) * hf; c.scale.set(R * (0.15 + 0.06 * i) * up, R * (0.15 + 0.06 * i) * up, R * 0.12); c.material.opacity = 0.75 * Math.max(0, k); });
+      // Fusionsbombe: Energieringe drehen sich um den Plasmaball, Blitze zucken heraus
+      n.energy.forEach((e, i) => { e.position.set(P.x, by, P.z); e.scale.setScalar(Math.max(1, br * (1.25 + i * 0.22) + Math.min(t, 12) * R * 0.006));
+        e.rotation.set(t * (0.6 + i * 0.35) + i, t * (0.4 - i * 0.2), i * 1.1); e.material.opacity = 0.9 * Math.exp(-t / 16) * (0.75 + 0.25 * Math.sin(t * 9 + i)); });
+      if (n.bolts) {
+        const arr = n.bolts.geometry.attributes.position.array, live = t < 16;
+        let k = 0;
+        for (let b = 0; b < 14; b++) {
+          let x = P.x, y = by, z = P.z;
+          const th = rr() * Math.PI * 2, ph = (rr() - 0.35) * Math.PI, L = br * (0.9 + rr() * 1.4);
+          const dx = Math.cos(ph) * Math.cos(th), dy = Math.sin(ph), dz = Math.cos(ph) * Math.sin(th);
+          for (let s = 0; s < 9; s++) {
+            const st = L / 9, j = st * 0.55;
+            const nx = x + dx * st + (rr() - 0.5) * j, ny = y + dy * st + (rr() - 0.5) * j, nz = z + dz * st + (rr() - 0.5) * j;
+            arr[k++] = x; arr[k++] = y; arr[k++] = z; arr[k++] = nx; arr[k++] = ny; arr[k++] = nz; x = nx; y = ny; z = nz;
+          }
+        }
+        n.bolts.geometry.attributes.position.needsUpdate = true;
+        n.bolts.visible = live && rr() < 0.85; n.bolts.material.opacity = live ? 0.6 + rr() * 0.4 : 0;
+      }
+      // Wolkenballen: anfangs gluehend, dann Rauch; die Unterseite des Huts gluet am laengsten
+      for (const q of n.puffs) {
+        let x, y, z, size, hot = heat;
+        if (q.kind === 'cap') {
+          const a = q.a + t * q.spin;
+          x = P.x + Math.cos(a) * q.rad * capR; z = P.z + Math.sin(a) * q.rad * capR;
+          y = top + q.hh * capH * 0.5 - q.rad * q.rad * capH * 0.3; size = capR * 1.0 * q.sz;
+          hot = heat * (q.hh < 0 ? 1 : 0.55);
+        } else if (q.kind === 'stem') {
+          const sr = R * 0.06 * (1 + (1 - q.hh) * 0.6) * up;
+          x = P.x + Math.cos(q.a) * q.rad * sr; z = P.z + Math.sin(q.a) * q.rad * sr; y = P.y + q.hh * (top - P.y - capH * 0.3);
+          size = R * 0.26 * q.sz * (0.5 + 0.5 * up); hot = heat * 0.7;
+        } else {
+          const br2 = R * (0.12 + 0.62 * (1 - Math.exp(-t / 10)));
+          x = P.x + Math.cos(q.a) * q.rad * br2; z = P.z + Math.sin(q.a) * q.rad * br2; y = P.y + R * 0.025 + q.hh * R * 0.04;
+          size = R * 0.28 * q.sz * (0.4 + 0.6 * up); hot = 0;
+        }
+        q.s.position.set(x, y, z); q.s.scale.setScalar(Math.max(1, size));
+        q.s.material.color.copy(cA.setHex(K.smoke)).lerp(cB.setHex(hot > 0.5 ? K.fire2 : K.glow), Math.min(1, hot * 1.3));
+        q.s.material.opacity = Math.max(0, fade) * (q.kind === 'base' ? 0.55 * Math.max(0, 1 - t / 60) : q.kind === 'stem' ? 0.8 : 0.92) * Math.min(1, t / (q.kind === 'cap' ? 2.5 : 1.2));
+      }
+      const li = 7 * Math.exp(-t / 2.5) + 0.8 * Math.exp(-t / 25);
+      if (li > lightI) { lightI = li; lightN = n; }
+      if (t > 110) { for (const m of n.parts) scene.remove(m); for (const q of n.puffs) { scene.remove(q.s); q.s.material.dispose(); } }
     }
     nukes = nukes.filter((n) => n.t <= 110);
+    if (nukeLight) {
+      nukeLight.intensity = lightI;
+      if (lightN) { nukeLight.color.setHex(lightN.K.light); nukeLight.position.set(lightN.pos.x, lightN.pos.y + lightN.R * 0.4, lightN.pos.z); nukeLight.distance = lightN.R * 6; }
+    }
   }
+
 
   function makeShotPools() {
     const mk = (geo, mat, n) => { const a = []; for (let i = 0; i < n; i++) { const m = new THREE.Mesh(geo, mat); m.visible = false; scene.add(m); a.push(m); } return a; };
     const tr = new THREE.BoxGeometry(0.35, 0.35, 16), cyl = new THREE.CylinderGeometry(0.3, 0.3, 2.4, 6), rk = new THREE.CylinderGeometry(0.12, 0.12, 1.6, 5);
     cyl.rotateX(Math.PI / 2); rk.rotateX(Math.PI / 2);
     const ms = new THREE.CylinderGeometry(0.2, 0.2, 3, 6); ms.rotateX(Math.PI / 2);
-    return { round: mk(tr, new THREE.MeshBasicMaterial({ color: 0xffe08a, fog: false }), 90), bomb: mk(cyl, lambert(0x3f4a30), 12), rocket: mk(rk, lambert(0xd8d8d0), 70), missile: mk(ms, lambert(0xeceeea), 8),
+    return { round: mk(tr, new THREE.MeshBasicMaterial({ color: 0xffe08a, fog: false }), 90), bomb: mk(cyl, lambert(0x3f4a30), 60), rocket: mk(rk, lambert(0xd8d8d0), 120), missile: mk(ms, lambert(0xeceeea), 32),
       eround: mk(tr, new THREE.MeshBasicMaterial({ color: 0xff5a3a, fog: false }), 120),
-      nuke: mk(new THREE.CylinderGeometry(0.7, 0.7, 5, 8).rotateX(Math.PI / 2), lambert(0x2b2f33), 3),
+      nuke: mk(new THREE.CylinderGeometry(0.7, 0.7, 5, 8).rotateX(Math.PI / 2), lambert(0x2b2f33), 40), // viele gleichzeitig: haengen lange am Schirm, im freien Spiel unbegrenzt
       laser: mk(new THREE.BoxGeometry(0.7, 0.7, 30), new THREE.MeshBasicMaterial({ color: 0xff3020, fog: false }), 60),   // Laserbolzen
       rail: mk(new THREE.BoxGeometry(0.5, 0.5, 90), new THREE.MeshBasicMaterial({ color: 0x8ff0ff, fog: false }), 6),     // Railgun-Geschoss mit langer Spur
       small: mk(new THREE.CylinderGeometry(0.13, 0.13, 0.9, 6).rotateX(Math.PI / 2), lambert(0x46512f), 220) };            // Kleinbomben aus dem Schacht
@@ -687,6 +765,7 @@
     camera = new THREE.PerspectiveCamera(62, 1, 1.5, 60000);
     scene.add(new THREE.HemisphereLight(0xcfe3f5, 0x6b6a4f, 2.2));
     sun = new THREE.DirectionalLight(0xfff3dc, 2.6); sun.position.set(0.45, 0.8, 0.35); scene.add(sun);
+    nukeLight = new THREE.PointLight(0xffffff, 0, 1, 0); scene.add(nukeLight); // Licht der Kernexplosion (von Anfang an da: kein Ruckeln beim ersten Einsatz)
     buildTerrain(); buildAirfield(); buildTrees();
     fx = makeFx(); shotPools = makeShotPools();
     shadow = new THREE.Mesh(new THREE.CircleGeometry(1, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
@@ -702,7 +781,7 @@
     for (const k in targetViews) scene.remove(targetViews[k].g);
     for (const k in planes) scene.remove(planes[k]);
     for (const k in wrecks) scene.remove(wrecks[k]);
-    for (const n of nukes) for (const m of [n.ball, n.ring, n.stem, n.cap, n.skirt]) scene.remove(m);
+    for (const n of nukes) { for (const m of n.parts) scene.remove(m); for (const q of n.puffs) scene.remove(q.s); }
     for (const s of scars) scene.remove(s);
     healScenery();
     for (const r of rails) scene.remove(r.g); rails.length = 0; for (const k in beams) { scene.remove(beams[k]); delete beams[k]; }
@@ -722,7 +801,7 @@
       else if (e.type === 'gun' && e.gun === 'railgun' && e.from) railTrail(e.from, e.dir);
       else if (e.type === 'burst') fx.emit(e.pos, { x: 0, y: 0, z: 0 }, 0.5, 6, 26, 0xd8d8d8, 0.6, false);
       else if (e.type === 'hit') fx.emit({ x: e.pos.x + (rr() - 0.5) * 4, y: e.pos.y + rr() * 2, z: e.pos.z + (rr() - 0.5) * 4 }, { x: 0, y: 3, z: 0 }, 0.25, 2, 6, 0xffd070, 1, true);
-      else if (e.type === 'nuke') nukeFx(e.pos, e.radius);
+      else if (e.type === 'nuke') nukeFx(e.pos, e.radius, e.sub);
       else if (e.type === 'puff') fx.emit(e.pos, { x: 0, y: 5, z: 0 }, 0.7, 2, 9, e.water ? 0xdfeef5 : 0x9a8a68, 0.7, false);
       else if (e.type === 'spark') fx.emit({ x: e.pos.x + (rr() - 0.5) * 3, y: e.pos.y + rr() * 2, z: e.pos.z + (rr() - 0.5) * 3 }, { x: 0, y: 4, z: 0 }, 0.2, 2, 5, 0xffe9a0, 1, true);
       else if (e.type === 'destroyed') { explosionFx(e.pos, e.big ? 34 : 20); emitters.push({ pos: e.pos, until: 90, t: 0, size: e.big ? 16 : 9 }); }

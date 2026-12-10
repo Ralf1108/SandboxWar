@@ -353,7 +353,7 @@
       if (d < spec.radius) damage(world, t, spec.damage * (1 - d / spec.radius), owner);
     }
     for (const id in world.players) { // die Druckwelle trifft auch das eigene Flugzeug
-      const p = world.players[id], d = M.len(M.sub(p.ac.pos, pos));
+      const p = world.players[id], d = Math.hypot(p.ac.pos.x - pos.x, p.ac.pos.z - pos.z); // zaehlt nur der Abstand vom Mittelpunkt, nicht die Hoehe
       if (!p.ac.crashed && d < spec.radius) {
         if (!p.ac.invulnerable) p.hp = Math.max(0, p.hp - spec.self * (1 - d / spec.radius));
         if (p.hp <= 0) p.shotDown = 'Von der eigenen Druckwelle zerrissen';
@@ -721,14 +721,14 @@
     if (hit) {
       out.time = hit.time;
       const then = M.add(ac.pos, M.mul(ac.vel, hit.time)); // Flugzeug bei der Zuendung (Geradeausflug)
-      out.dist = M.len(M.sub(then, hit));
+      out.dist = Math.hypot(then.x - hit.x, then.z - hit.z); // waagerechter Abstand vom Einschlag
       out.damage = out.dist < spec.radius ? spec.self * (1 - out.dist / spec.radius) : 0;
       out.safe = out.damage === 0;
     }
     // Mindesthoehe: Bombe sinkt mit spec.sink und bleibt nach etwa V/0,7 m waagerecht stehen
     for (let h = 50; h <= 6000; h += 25) {
       const T = h / spec.sink + 1.5;
-      if (Math.hypot(V * T - V / 0.7, h) >= spec.radius * 1.05) { out.minAgl = h; break; }
+      if (V * T - V / 0.7 >= spec.radius * 1.05) { out.minAgl = h; break; } // laengere Fallzeit = mehr Abstand
     }
     return out;
   };

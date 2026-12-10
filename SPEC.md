@@ -240,6 +240,18 @@ kreist langsam um die Absturzstelle, bis der Endbildschirm kommt. Debug: `?debug
   (Fahrt −45 %, Drehung) und stürzt nicht ab; **T** (Knopf „Aufrichten“) richtet es waagerecht aus, mindestens
   150 m über Grund und 430 km/h. Im freien Spiel prallt es auch vom Boden ab.
 
+## Kernexplosionen (Darstellung)
+Jede Kernwaffe hat einen eigenen Stil (`NUKE_STYLE` in render.js); gemeinsam: gleißender Kern, aufsteigender Feuerball,
+kurz aufblitzende Kondensationsglocke, Druckwellenring, Pilzwolke aus weichen Wolkenballen (Hut, Stiel, Bodenwalze),
+deren Unterseite am längsten glüht, ein Punktlicht, das das Gelände anleuchtet, und ein gefärbter Bildschirmblitz.
+- **Atombombe:** gelb-orange, braune Pilzwolke.
+- **Wasserstoffbombe:** weißglühend, violetter Ionisationsschein, zwei Kondensringe am Stiel, roter Glutkern unter dem Hut.
+- **Fusionsbombe:** blaues Plasma, drei kreisende Energieringe, zuckende Blitze in den ersten 16 s, bläuliche Wolke, blauer Blitz.
+
+Im Zielmodus zeigt ein gestrichelter roter Kreis am Boden den Wirkradius der gewählten Kernwaffe. Sicher ist ein Abwurf,
+wenn das Flugzeug bei der Zündung waagerecht weiter als der Wirkradius vom Einschlag entfernt ist; die Höhe zählt nicht
+(auch nicht beim Schaden durch die Druckwelle). Die Anzeige sagt z. B. „Sicher: bei Zündung 5,0 km weg (Radius 2,0 km)“.
+
 ## Bombenkreis
 Liegt irgendein Ziel im Wirkradius am Boden (Gegner, Gebäude, auch zivile), wird der Kreis rot gefüllt, der Zielpunkt rot und
 statt „BOMBE“ / „TEPPICH“ steht „ABWERFEN“. Sonst bleibt er gelb.

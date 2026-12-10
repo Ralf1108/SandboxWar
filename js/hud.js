@@ -181,19 +181,22 @@
         const hit = W.predictBomb(ac, p.weapon);
         if (hit) {
           // Wirkradius am Boden (nicht bei Kernwaffen: dort nur der Punkt), Ziele darin hervorheben
-          const blast = p.weapon === 'bomb' ? W.BOMB.radius : p.weapon === 'cluster' ? W.BOMBLET.spread : p.weapon === 'carpet' ? W.BAY.radius + 12 : 0;
-          const inRing = blast ? world.targets.filter((t) => t.alive && !W.TYPES[t.type].air && Math.hypot(t.x - hit.x, t.z - hit.z) <= blast + W.TYPES[t.type].r) : [];
+          const nuke = W.NUKES[p.weapon];
+          const blast = nuke ? nuke.radius : p.weapon === 'bomb' ? W.BOMB.radius : p.weapon === 'cluster' ? W.BOMBLET.spread : p.weapon === 'carpet' ? W.BAY.radius + 12 : 0;
+          const inRing = blast && !nuke ? world.targets.filter((t) => t.alive && !W.TYPES[t.type].air && Math.hypot(t.x - hit.x, t.z - hit.z) <= blast + W.TYPES[t.type].r) : [];
           const armed = inRing.length > 0; // irgendein Ziel oder Gebaeude im Kreis: rot = jetzt abwerfen
           const RC = armed ? RED : AMBER;
           if (blast) {
             g.beginPath(); let started = false, ok3 = true;
-            for (let k = 0; k <= 40; k++) {
-              const an = (k / 40) * Math.PI * 2, gx = hit.x + Math.cos(an) * blast, gz = hit.z + Math.sin(an) * blast;
+            const segs = nuke ? 96 : 40;
+            for (let k = 0; k <= segs; k++) {
+              const an = (k / segs) * Math.PI * 2, gx = hit.x + Math.cos(an) * blast, gz = hit.z + Math.sin(an) * blast;
               const q = TF.Render.project({ x: gx, y: Te.surfaceAt(gx, gz) + 0.5, z: gz });
-              if (!q.front) { ok3 = false; break; }
+              if (!q.front) { ok3 = false; started = false; continue; } // Kernwaffen: grosser Kreis, Teile hinter der Kamera auslassen
               if (started) g.lineTo(q.x, q.y); else { g.moveTo(q.x, q.y); started = true; }
             }
-            if (ok3) { g.closePath(); g.fillStyle = armed ? 'rgba(255,60,40,.30)' : 'rgba(255,190,60,.16)'; g.fill(); stroke(RC, armed ? 2.5 : 1.5); }
+            if (nuke) { g.setLineDash([10, 6]); stroke('#ff6a3a', 2); g.setLineDash([]); }
+            else if (ok3) { g.closePath(); g.fillStyle = armed ? 'rgba(255,60,40,.30)' : 'rgba(255,190,60,.16)'; g.fill(); stroke(RC, armed ? 2.5 : 1.5); }
             for (const t of inRing) {
               const q = TF.Render.project({ x: t.x, y: t.y + W.TYPES[t.type].h + 6, z: t.z });
               if (q.front) { g.beginPath(); g.moveTo(q.x, q.y + 2); g.lineTo(q.x - 6, q.y - 8); g.lineTo(q.x + 6, q.y - 8); g.closePath(); g.fillStyle = W.TYPES[t.type].civil ? '#e8ecf5' : RED; g.fill(); }
@@ -206,12 +209,12 @@
       }
       // Kernwaffe gewaehlt: Abwurfrechnung zum Ueberleben
       if (W.NUKES[p.weapon] && W.count(p, p.weapon) > 0) {
-        const n = W.nukeEscape(ac, p.weapon), need = n.minAgl === null ? null : Math.ceil((n.minAgl - n.agl) / 10) * 10;
-        const ok2 = !ac.onGround && n.safe && need !== null && need <= 0;
-        const msg = ac.onGround ? 'Sicherer Abwurf ab ' + (n.minAgl === null ? '–' : n.minAgl) + ' m über Grund'
-          : ok2 ? 'Abwurf sicher – danach geradeaus weg'
-          : need === null ? 'Zu langsam für sicheren Abwurf'
-          : need > 0 ? 'Noch ' + need + ' m steigen für sicheren Abwurf' : 'Zu nah am Einschlag – schneller fliegen';
+        const n = W.nukeEscape(ac, p.weapon), km = (v) => (v / 1000).toFixed(1).replace('.', ',') + ' km';
+        // Sicher ist, wer bei der Zuendung weiter als der Wirkradius vom Einschlag entfernt ist (Hoehe zaehlt nicht)
+        const ok2 = !ac.onGround && n.safe;
+        const msg = ac.onGround ? 'Wirkradius ' + km(n.radius) + ' – bei der Zündung weiter weg sein'
+          : ok2 ? 'Sicher: bei Zündung ' + km(n.dist) + ' weg (Radius ' + km(n.radius) + ')'
+          : 'Zu nah: bei Zündung nur ' + km(n.dist) + ' weg (Radius ' + km(n.radius) + ')';
         nukeLine = { msg, col: ac.onGround ? AMBER : ok2 ? GREEN : RED }; // wird ueber dem Zustandsbalken gezeichnet
       }
       // Kanone: Vorhaltepunkt fuer das naechste Ziel vor der Nase (Zielbewegung und Geschossfall eingerechnet)
@@ -353,7 +356,7 @@
     if (p.service) text('WARTUNG LÄUFT', w / 2, h * 0.5, AMBER, small ? 14 : 18, 'center');
     if (!ac.crashed && fuelPct < 0.15 && Math.floor(performance.now() / 400) % 2) text(fuelPct > 0 ? 'TREIBSTOFF KNAPP' : 'TANK LEER', w / 2, h * 0.36, RED, small ? 13 : 16, 'center');
     const nf = TF.Render.nukeFlash ? (performance.now() - TF.Render.nukeFlash) / 1000 : 99; // Lichtblitz der Kernexplosion
-    if (nf < 3.5) { g.fillStyle = 'rgba(255,252,235,' + Math.max(0, 1 - nf / 3.5).toFixed(2) + ')'; g.fillRect(0, 0, w, h); }
+    if (nf < 3.5) { g.fillStyle = 'rgba(' + (TF.Render.nukeTint || '255,252,235') + ',' + Math.max(0, 1 - nf / 3.5).toFixed(2) + ')'; g.fillRect(0, 0, w, h); }
     if (H.hitAt && performance.now() - H.hitAt < 220) { // Treffer: roter Rand
       const a = 1 - (performance.now() - H.hitAt) / 220, gr = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.7);
       gr.addColorStop(0, 'rgba(255,40,20,0)'); gr.addColorStop(1, 'rgba(255,40,20,' + (0.55 * a).toFixed(2) + ')');
