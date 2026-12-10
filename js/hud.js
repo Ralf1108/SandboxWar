@@ -466,7 +466,7 @@
           const ex = cx - (touch ? 0 : bw * 0.26), ey = ty0 + th / 2, ew = th * 0.42, col = on ? (act ? AMBER : '#e8ecf5') : 'rgba(232,236,245,.35)';
           g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1.6; g.beginPath(); g.moveTo(ex - ew, ey); g.quadraticCurveTo(ex, ey - ew * 0.95, ex + ew, ey); g.quadraticCurveTo(ex, ey + ew * 0.95, ex - ew, ey); g.stroke();
           g.beginPath(); g.arc(ex, ey, ew * 0.3, 0, Math.PI * 2); g.fill();
-          if (!touch) { text(act ? 'K' : 'fire +', cx + bw * 0.2, ey - 1, col, act ? (small ? 12 : 14) : (small ? 9 : 10), 'center'); text('camera', cx + bw * 0.2, ey + (small ? 9 : 11), col, small ? 8 : 9, 'center'); }
+          if (!touch) { text(act ? 'K' : 'fire +', cx + bw * 0.2, ey - 1, col, act ? (small ? 12 : 14) : (small ? 9 : 10), 'center'); text('action cam', cx + bw * 0.2, ey + (small ? 9 : 11), col, small ? 8 : 9, 'center'); }
           if (on) H.hits.push({ a: grp === 'mis' ? 'camM' : 'camB', x0: cx - bw / 2, x1: cx + bw / 2, y0: ty0 - 3, y1: ty0 + th + 2 }); };
         const left = (t) => !!t && (p.infinite || W.count(p, t) > 0); field(cockpit.weapon, p.misW, 'mis', left(p.misW)); field(cockpit.weapon2, p.bombW, 'bomb', left(p.bombW)); }
       if (p.boostMax > 0) { // Ladebalken der Schubduesen ueber dem Kanonenfeld

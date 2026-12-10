@@ -789,6 +789,13 @@ require('../js/world.js');
     const across = tilt(Math.atan2(b.gz, -b.gx)), along = tilt(Math.atan2(b.gx, b.gz));
     ok(across.side > 0.5 && along.len > 0.5, 'Panzer am Hang: die Wanne neigt sich mit dem Gelaende (quer zur Talseite, laengs hangab)');
   }
+  { // Panzer zielt bergab: Rohr folgt dem Blick bis deutlich unter die Waagerechte
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'tank', stations: W.DEFAULT_LOADOUT.stations.map(() => 'none'), bay: 0 }));
+    const yaw = M.toEuler(p.ac.q).yaw, aim = { yaw, pitch: -0.3 };
+    for (let i = 0; i < 4 * 60; i++) W.step(w, { a: W.control(p, { pitch: 0, roll: 0, yaw: 0, throttle: 0, raw: { ws: 0, ad: 0, qe: 0, pg: 0 } }, aim) }, DT);
+    const e = M.toEuler(p.ac.q).pitch, hull = M.toEuler(p.ac.hull).pitch;
+    ok(e < -0.2 && e > hull - 0.31, `Panzer zielt bergab: Rohr ${(e * 57.3).toFixed(0)}° (Wanne ${(hull * 57.3).toFixed(0)}°)`);
+  }
   { // Eigene Flak am Flugplatz holt feindliche Jaeger herunter, schadet dem Spieler nicht und ist kein Ziel
     const w = W.create({ seed: 7, difficulty: 'mittel' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT)); p.ac.invulnerable = true;
     for (let i = 0; i < 60 * 240; i++) W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0 } }, DT);

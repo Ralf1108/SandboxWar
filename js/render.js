@@ -1455,7 +1455,7 @@
       m.position.set(ac.pos.x, ac.pos.y, ac.pos.z);
       if (ac.kind === 'tank' && ac.hull) { // Panzer: Wanne nach Gelaende, Turm und Rohr nach der Zielrichtung
         m.quaternion.set(ac.hull.x, ac.hull.y, ac.hull.z, ac.hull.w);
-        if (m.userData.turret) { m.userData.turret.rotation.y = ac.turret || 0; m.userData.gun.rotation.x = (ac.elev || 0) - M.toEuler(ac.hull).pitch * 0.5; }
+        if (m.userData.turret) { m.userData.turret.rotation.y = ac.turret || 0; m.userData.gun.rotation.x = (ac.elev || 0) - M.toEuler(ac.hull).pitch; }
       } else m.quaternion.set(ac.q.x, ac.q.y, ac.q.z, ac.q.w);
       if (m.userData.wheels) { // Zweirad: kippt um die Aufstandslinie, Raeder drehen mit der Fahrt
         const h = m.userData.pivot, up = M.rot(ac.q, { x: 0, y: 1, z: 0 });

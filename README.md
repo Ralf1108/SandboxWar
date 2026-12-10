@@ -68,7 +68,7 @@ Touch devices get a stick, a throttle slider and buttons.
 | Arrow keys | Fly an aircraft by hand |
 | N / Comma | Cycle bomb / missile |
 | Shift, X, F | Booster, brake, flaps |
-| C, V, K | Change view, look back, projectile camera |
+| C, V, K | Change view, look back, action cam (fire and follow the missile) |
 | Esc | Pause (also releases the mouse) |
 
 Press **H** in the game for the full key list.

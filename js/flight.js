@@ -83,7 +83,7 @@
   F.T = {
     emptyMass: 54000, fuelMax: 1900, gearHeight: 1.5, stall: 9,
     speedMax: 22.3, backMax: 8, accel: 9, brake: 16, turnRate: 0.75, turretRate: 0.9, // schnell Gas geben und bremsen
-    elevMin: -0.1, elevMax: 0.35, slopeMax: 0.62,
+    elevMin: -0.4, elevMax: 0.45, slopeMax: 0.62, // Rohr: Weltwinkel; zur Wanne hin -0.3 ... +0.45 rad (bergab zielen geht)
   };
   // Schlachtkreuzer (eigener Entwurf, 280 m): schwebt wie ein Luftschiff. Knueppel vor/zurueck = Fahrt (los: halt),
   // links/rechts und Seitenruder = drehen, Schubhebel = Steigen/Sinken (50 % haelt die Hoehe). Setzt nie richtig auf.
@@ -325,8 +325,8 @@
     const turn = -M.clamp(inp.roll + (inp.steer || 0), -1, 1) * P.turnRate * (Math.abs(ac.spd) > 0.5 ? 1 : 0.8);
     ac.hullYaw += turn * dt;
     ac.turret += -(inp.turret !== undefined ? inp.turret : inp.rudder || 0) * P.turretRate * dt;
-    if (inp.elev !== undefined) ac.elevK = M.clamp((ac.elevK === undefined ? 0.25 : ac.elevK) + inp.elev * 0.7 * dt, 0, 1); // Rohr: Maus oder Bild auf/ab
-    const elev = P.elevMin + (inp.elev !== undefined ? ac.elevK : M.clamp(inp.throttle, 0, 1)) * (P.elevMax - P.elevMin);
+    if (inp.elev !== undefined) ac.elevK = M.clamp((ac.elevK === undefined ? 0.47 : ac.elevK) + inp.elev * 0.7 * dt, 0, 1); // Rohr: Maus oder Bild auf/ab (0.47 = waagerecht)
+    const elev = inp.elev !== undefined ? P.elevMin + ac.elevK * (P.elevMax - P.elevMin) : -0.1 + M.clamp(inp.throttle, 0, 1) * 0.45; // ohne Maus: Schubhebel richtet das Rohr
     const hf = { x: -Math.sin(ac.hullYaw), z: -Math.cos(ac.hullYaw) }, hr = { x: -hf.z, z: hf.x };
     ac.prevPos = { x: ac.pos.x, y: ac.pos.y, z: ac.pos.z };
     const nx = ac.pos.x + hf.x * ac.spd * dt, nz = ac.pos.z + hf.z * ac.spd * dt;
@@ -339,12 +339,13 @@
     const hR = Terrain.surfaceAt(ac.pos.x + hr.x * 1.8, ac.pos.z + hr.z * 1.8), hL = Terrain.surfaceAt(ac.pos.x - hr.x * 1.8, ac.pos.z - hr.z * 1.8);
     const pitch = Math.atan2(hF - hB, 7), roll = Math.atan2(hR - hL, 3.6); // Talseite tiefer (Vorzeichen geprueft im Test)
     ac.hull = M.fromEuler(ac.hullYaw, pitch, roll);
-    ac.q = M.fromEuler(ac.hullYaw + ac.turret, elev + pitch * 0.5, 0);
+    const elevW = M.clamp(elev, pitch - 0.3, pitch + 0.45); // Rohr folgt dem Blick, begrenzt durch die Wanne
+    ac.q = M.fromEuler(ac.hullYaw + ac.turret, elevW, 0);
     const vy = (g + P.gearHeight - ac.pos.y) / Math.max(dt, 1e-3);
     ac.pos.y = g + P.gearHeight;
     ac.vel = { x: hf.x * ac.spd, y: M.clamp(vy, -20, 20), z: hf.z * ac.spd };
     ac.onGround = true; ac.gear = true; ac.flaps = false; ac.alpha = 0; ac.gload = 1;
-    ac.speed = Math.abs(ac.spd); ac.throttle = Math.abs(ac.spd) / P.speedMax; ac.elev = elev; ac.w = { x: 0, y: turn, z: 0 };
+    ac.speed = Math.abs(ac.spd); ac.throttle = Math.abs(ac.spd) / P.speedMax; ac.elev = elevW; ac.w = { x: 0, y: turn, z: 0 };
   };
 
   F.stepBike = function (ac, inp, dt, Terrain) {

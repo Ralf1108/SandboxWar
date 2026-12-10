@@ -53,7 +53,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   climb and descend; one command set per control class (aircraft: throttle stays and the speed is held, S also sets the air brake, flies to the view; hover: stops and
   holds height when released; ground: slows down when released), see VEHICLES.md. Left button or Space fires the main weapon (K fires the selected missile with an action camera: flyby in slow motion, then chase),
   right button the selected missile or bomb, middle button: short press switches missiles/bombs, held it is the binoculars (skill), the wheel picks the type (M/B/N/Comma also work),
-  C view, V rear view, K projectile camera, arrow keys fly aircraft by hand.
+  C view, V rear view, K action cam, arrow keys fly aircraft by hand.
   Touch: stick, throttle slider, buttons, tap on the weapon panel. In-game help with F1.
 - **Players:** profiles in the browser (`sandboxwar.players`): account, skills, record (sorties, missions won, targets) and completed
   missions belong to the player. Loadouts and favourites are shared.
