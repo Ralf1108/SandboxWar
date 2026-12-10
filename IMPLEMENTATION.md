@@ -1,4 +1,6 @@
-# Tiefflug – Spezifikation
+# Tiefflug – Implementierung
+
+Technische Details zu allen Teilen des Spiels. Überblick, Starten und Arbeitsregeln: [CLAUDE.md](CLAUDE.md).
 
 ## Spielidee
 Der Spieler rüstet ein Erdkampfflugzeug aus, startet von einem Flugplatz auf einer erfundenen Insel,
@@ -363,34 +365,63 @@ Kufen.
 greift bis 1,8 km, bei der Railgun bis 4 km.
 
 ## Sternenjäger
-Drittes Fluggerät, nur zum Spaß. Eigener Entwurf (kein Nachbau): Nadelrumpf, vorwärts gepfeilte Flächen mit zwei großen
-Triebwerksgondeln und blau leuchtenden Düsen, Rückenflosse, Laserrohre an den Flügelspitzen, dunkles Blaugrau mit
-türkisen Leuchtlinien.
+Eigener Entwurf (kein Nachbau): Nadelrumpf, vorwärts gepfeilte Flächen mit zwei Triebwerksgondeln und blauen Düsen,
+Rückenflosse, Laserrohre an den Flügelspitzen, dunkles Blaugrau mit türkisen Leuchtlinien.
 - **Flugmodell:** das des Flugzeugs mit eigenen Werten (`F.S`): 190 kN Schub, 6,5 t leer, wenig Widerstand, Abriss erst
   bei rund 29°. Abheben nach gut 100 m, nach 30 s über 700 km/h.
-- **Lasten:** sechs Stationen: 2 und 5 oben auf den Flügeln (nur Raketen und Lenkwaffen), 1, 3, 4 und 6 darunter (alles
-  einschließlich Kernwaffen). Bombenschacht wie beim Flugzeug. Bordwaffe feuert aus den Flügelspitzen. Treibstoff 2200 kg.
+- **Lasten:** sechs Stationen (`W.STAR_X`, `W.STAR_ST`): 2 und 5 oben auf den Flügeln (`W.STAR_TOP`, nur Raketen und
+  Lenkwaffen), 1, 3, 4 und 6 darunter (alles einschließlich Kernwaffen). Bombenschacht wie beim Flugzeug.
+  Bordwaffe feuert aus den Flügelspitzen (Mündungen ±6,5 m). Treibstoff 2200 kg.
 - Testhilfe: `?debug=fly&craft=star`.
 
 ## Schlachtkreuzer
-Fünftes Fahrzeug, eigener Entwurf (kein Nachbau): rund 280 m langer Spindelrumpf mit zwei Seitengondeln, Deckaufbau mit
-Kommandoturm und Masten, Triebwerksblock mit vier blauen Düsen. Schwebt wie ein Luftschiff (`F.C`).
-- **Steuerung:** Knüppel vor/zurück = Fahrt (bis 150 km/h; los: hält an), links/rechts oder A/D drehen, Schub 50 % hält
-  die Höhe (mehr steigt bis 12 m/s, weniger sinkt). Bleibt immer mindestens 32 m über dem Boden.
-- **Geschütztürme:** 17 Kuppeln (5 oben, 4 unten, je 4 links und rechts) feuern selbst Laser auf militärische Ziele bis
-  2,6 km in ihrem Halbraum, mit Vorhalt. Bordwaffe am Bug, Bombenschacht möglich, keine Außenlasten.
-- **Panzerung:** Treffer machen 12 % des Schadens; großes Trefferziel (60 m).
+Eigener Entwurf (kein Nachbau): rund 280 m langer, flacher Spindelrumpf (Höhe 0,4 der Breite) mit zwei flachen
+Seitengondeln, flachem Deckaufbau mit Kommandoturm und Masten, Triebwerksblock mit vier blauen Düsen in einer Reihe.
+Schwebt wie ein Luftschiff (`F.C`, `F.stepShip`).
+- **Steuerung:** Knüppel vor/zurück = Fahrt (bis 340 km/h, zurück 72 km/h; los: hält an), links/rechts oder A/D drehen
+  (0,22 rad/s), Schub 50 % hält die Höhe (mehr steigt bis 20 m/s, weniger sinkt). Bleibt mindestens 22 m über dem
+  Boden (Bug und Heck mitgeprüft). Maus: Zeiger dreht nur die Kamera um das Schiff.
+- **12 Waffentürme** (`W.SHIP_TURRETS`): je 6 oben und unten (vorn, Mitte, hinten; links und rechts). Jeder Turm trägt
+  eine wählbare Bordwaffe (`loadout.shipGuns`: Kanone, Beam-Laser, Doppellaser, Railgun oder leer; Standard
+  `W.SHIP_DEFAULT`) und feuert selbst mit Vorhalt auf militärische Ziele in seinem Halbraum. Werte aus der Waffe
+  (`W.turretOf`): Reichweite wie die Bordwaffe, höchstens 8 Schuss/s, Schaden je Sekunde wie die Waffe; Railgun mit Spur.
+  Unbegrenzte Munition. Bewaffnungsbildschirm: Raster „oben/unten“ × 6, Klick wechselt die Waffe, Zeile „alle“.
+- **Bordwaffe am Bug** (Leertaste), Mündung 140 m vor der Mitte. **Zwei Stationen** unter dem Rumpf (3 und 4, `W.SHIP_X`,
+  alles einschließlich Kernwaffen), Bombenschacht möglich. Lasten starten 9 m unter der Mitte.
+- **Panzerung:** `armor 0.12` (1667 Energiepunkte); großes Trefferziel (60 m).
 - Testhilfe: `?debug=ground&craft=ship`.
 
 ## Kampfpanzer
-Viertes Fahrzeug: fährt nur am Boden. Modell: allgemeiner moderner Kampfpanzer (flache Wanne, breiter kantiger Turm,
-langes Rohr mit Rauchabsauger, Ketten mit sieben Laufrollen).
+Allgemeiner moderner Kampfpanzer (flache Wanne, breiter kantiger Turm, langes Rohr mit Rauchabsauger, Ketten mit sieben
+Laufrollen). `F.T`, `F.stepTank`: `ac.hull` ist die Lage der Wanne (folgt dem Gelände), `ac.q` die Richtung von Turm
+und Rohr.
 - **Steuerung:** Pfeil hoch/runter fahren (bis 70 km/h vor, 29 km/h zurück), Pfeil links/rechts Wanne drehen, A/D Turm
   drehen, W/S Rohr heben/senken (-6° bis +20°). X bremst. Kamera, Zielkreuz und Waffen folgen Turm und Rohr.
-- **Waffe:** Panzerkanone 120 mm (40 Schuss, alle 3 s, 380 Schaden, reicht 4,3 km; Sprenggranate: Explosion mit 12 m Radius); wahlweise Beam-Laser, Doppellaser,
-  Railgun. Keine Außenlasten, kein Schacht.
-- **Gelände:** Wanne neigt sich mit dem Boden. Wasser, zu steile Hänge, Bäume und Gebäude halten ihn auf.
+  Maus: Turm dreht zum Zeiger, Zeiger oben/unten hebt/senkt das Rohr.
+- **Waffe:** Panzerkanone 120 mm (40 Schuss, alle 3 s, 380 Schaden, reicht 4,3 km; Sprenggranate `W.SHELL`: Explosion
+  mit 12 m Radius); wahlweise Beam-Laser, Doppellaser, Railgun. Kein Schacht.
+- **Vier Slots** (`W.TANK_X`, `W.TANK_NAMES`): Seite links (2), Turm links (3), Turm rechts (4), Seite rechts (5). Erlaubt:
+  Sidewinder, Maverick, HARM, Raketenbehälter, Booster; keine Bomben. Lasten starten 2,2 m über der Mitte.
+  Booster am Panzer: Höchstfahrt und Beschleunigung × (1 + 0,6 je Düse).
+- **Gelände:** Wasser, zu steile Hänge, Bäume und Gebäude halten ihn auf. Panzerung `armor 0.4` (500 Energiepunkte).
 - Testhilfe: `?debug=ground&craft=tank`.
+
+## Energie und Panzerung
+Jedes Fahrzeug hat 100 % Zustand; ankommender Gegnerschaden = Schaden × `W.ARMOR` (0,5) × `W.CRAFT[c].armor`.
+`W.energyOf(c)` rechnet das in Energiepunkte um und steht im Bewaffnungsbildschirm über dem Bild und auf den
+Fahrzeugknöpfen: Flugzeug 200, Hubschrauber 160, Sternenjäger 200, Panzer 500, Schlachtkreuzer 1667.
+
+## Maussteuerung (`js/input.js`, `mouseSteer` in `js/main.js`)
+- **Tasten:** links = Hauptwaffe, rechts = Rakete, Mitte = Bombe (Kontextmenü und Mittelklick-Scrollen sind im Flug aus).
+- **Waffenfelder:** Klick oder Tipp auf Kanonen-, Raketen- oder Bombenfeld der Cockpitleiste feuert diese Waffe, solange
+  gedrückt (`TF.Hud.hits`, `TF.Hud.hitTest`); geht auch auf dem Handy.
+- **Zeiger:** Abstand von der Bildmitte (−1..1 bei 35 % der Fensterbreite/-höhe, Totzone 6 %):
+  Flugzeug und Sternenjäger legen sich auf Schräglage `nx × 66°` und ziehen/drücken mit `−ny × 1,4` (am Boden lenkt das
+  Bugrad); Hubschrauber dreht mit `nx`; Panzer dreht den Turm mit `nx` und das Rohr mit `ny`; Schlachtkreuzer: nur Kamera.
+- Tasten haben Vorrang (Knüppel oder Seitenruder gedrückt → Maus ruht). Nur aktiv, solange der Zeiger im Fenster ist und
+  bewegt wurde. **O** schaltet die Maussteuerung (gespeichert in `tiefflug.mouse`); auf Touch-Geräten aus.
+- Testhilfe: `?debug=fly&run=1&mx=850&my=200&rc=350` setzt den Zeiger, klickt nach `rc` ms rechts und schreibt
+  Lage und Sidewinder-Zahl in `#dbgout` (`--dump-dom`).
 
 ## Landen und Bremsen
 - **Nase runter:** In der Luft wirkt das Höhenruder mindestens halb; Drücken senkt die Nase immer mit mindestens 70 %
@@ -606,12 +637,3 @@ Horizontleiter in der Cockpitsicht.
 `?debug=flak&t=11` (Überflug über einen Flakpanzer), `?debug=town` (Anflug auf die Stadt),
 `?debug=nuke&w=hbomb&t=14` (Kernexplosion über dem Depot, 14 s danach), `?debug=fly` (im Anflug, pausiert), `?debug=strafe&t=2.6`
 (Kanonenangriff vorgespult), `?debug=bomb&t=3` (Bombenwurf vorgespult), `&cam=cockpit`, `&run=1` (nicht pausieren).
-
-## Stand
-- Fertig: Plan-Schritte 1 bis 9 in einer ersten Fassung, dazu Lenkwaffen, Streubombe, Hubschrauber,
-  Jagdflugzeuge und Flakpanzer, Gegnerfeuer mit Schwierigkeitsgraden, Zustand, Treibstoff und Wartung;
-  dazu Kernwaffen, Stadt und Hafenort; 61 Simulationstests grün.
-- Geprüft per Screenshot: Desktop 1280 × 720, Handy quer 740 × 360, Handy hoch 360 × 726.
-- Nicht geprüft: echtes Fliegen von Hand über längere Zeit, echtes Touch-Gerät, Bildrate auf schwachen Handys.
-- Offen: Schadensfolgen am Flugverhalten, gegnerische Lenkwaffen, weitere Missionen, Mehrspieler.
-- Die Schwierigkeitswerte sind nur per Simulation abgestimmt, nicht im Spiel erprobt.
