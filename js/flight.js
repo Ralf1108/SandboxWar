@@ -84,13 +84,19 @@
     speedMax: 19.5, backMax: 8, accel: 3.2, brake: 7, turnRate: 0.75, turretRate: 0.9,
     elevMin: -0.1, elevMax: 0.35, slopeMax: 0.62,
   };
-  F.of = (kind) => (kind === 'heli' ? F.H : kind === 'star' ? F.S : kind === 'tank' ? F.T : F.P);
+  // Schlachtkreuzer (eigener Entwurf, 280 m): schwebt wie ein Luftschiff. Knueppel vor/zurueck = Fahrt (los: halt),
+  // links/rechts und Seitenruder = drehen, Schubhebel = Steigen/Sinken (50 % haelt die Hoehe). Setzt nie richtig auf.
+  F.C = {
+    emptyMass: 400000, fuelMax: 20000, gearHeight: 32, stall: 9,
+    speedMax: 42, backMax: 10, accel: 2.0, turnRate: 0.12, climbMax: 12, minAlt: 32,
+  };
+  F.of = (kind) => (kind === 'heli' ? F.H : kind === 'star' ? F.S : kind === 'tank' ? F.T : kind === 'ship' ? F.C : F.P);
   F.Pof = (ac) => F.of(ac && ac.kind);
   const GRAV = 9.81;
 
   F.create = function (x, y, z, yaw, kind) {
     const P = F.of(kind);
-    return { kind: kind === 'heli' || kind === 'star' || kind === 'tank' ? kind : 'jet',
+    return { kind: ['heli', 'star', 'tank', 'ship'].includes(kind) ? kind : 'jet',
       pos: { x, y, z }, vel: { x: 0, y: 0, z: 0 }, q: M.fromEuler(yaw || 0, 0, 0), w: { x: 0, y: 0, z: 0 },
       throttle: 0, gear: true, flaps: false, onGround: true, crashed: null,
       mass: P.emptyMass + P.fuelMax, storeDrag: 0,
@@ -103,6 +109,7 @@
     if (ac.crashed) return;
     if (ac.kind === 'heli') return F.stepHeli(ac, inp, dt, Terrain);
     if (ac.kind === 'tank') return F.stepTank(ac, inp, dt, Terrain);
+    if (ac.kind === 'ship') return F.stepShip(ac, inp, dt, Terrain);
     const P = F.Pof(ac);
     ac.throttle = M.clamp(inp.throttle, 0, 1);
     const f = M.rot(ac.q, { x: 0, y: 0, z: -1 }), u = M.rot(ac.q, { x: 0, y: 1, z: 0 }), r = M.rot(ac.q, { x: 1, y: 0, z: 0 });
@@ -252,6 +259,29 @@
       const fr = Math.exp(-(inp.brake ? 6 : 3) * dt); ac.vel.x *= fr; ac.vel.z *= fr; // Kufen bremsen
       ac.q = M.fromEuler(yaw, pitch * Math.exp(-8 * dt), roll * Math.exp(-8 * dt));
     } else ac.onGround = false;
+  };
+
+  F.stepShip = function (ac, inp, dt, Terrain) {
+    const P = F.C;
+    if (ac.shipYaw === undefined) { ac.shipYaw = M.toEuler(ac.q).yaw; ac.spd = 0; }
+    ac.throttle = M.clamp(inp.throttle, 0, 1);
+    const st = -M.clamp(inp.pitch, -1, 1), vCmd = st >= 0 ? st * P.speedMax : st * P.backMax;
+    ac.spd += M.clamp(vCmd - ac.spd, -P.accel * dt * (inp.brake ? 2.5 : 1), P.accel * dt);
+    const turn = (-M.clamp(inp.roll, -1, 1) - (inp.rudder || 0)) * P.turnRate;
+    ac.turnK = (ac.turnK || 0) + (turn - (ac.turnK || 0)) * Math.min(1, dt);
+    ac.shipYaw += ac.turnK * dt;
+    const hf = { x: -Math.sin(ac.shipYaw), z: -Math.cos(ac.shipYaw) };
+    const vyCmd = (ac.throttle - 0.5) * 2 * P.climbMax;
+    ac.vel.y = (ac.vel.y || 0) + M.clamp(vyCmd - (ac.vel.y || 0), -3 * dt, 3 * dt);
+    ac.pos.x += hf.x * ac.spd * dt; ac.pos.z += hf.z * ac.spd * dt; ac.pos.y += ac.vel.y * dt;
+    // Mindesthoehe: unter dem Rumpf (Bug und Heck) immer Platz; dort "steht" er
+    let floor = Terrain.surfaceAt(ac.pos.x, ac.pos.z);
+    for (const d of [-130, -60, 60, 130]) floor = Math.max(floor, Terrain.surfaceAt(ac.pos.x + hf.x * d, ac.pos.z + hf.z * d));
+    ac.onGround = false;
+    if (ac.pos.y < floor + P.minAlt) { ac.pos.y = floor + P.minAlt; if (ac.vel.y < 0) ac.vel.y = 0; ac.onGround = Math.abs(ac.spd) < 3; }
+    ac.vel = { x: hf.x * ac.spd, y: ac.vel.y, z: hf.z * ac.spd };
+    ac.q = M.fromEuler(ac.shipYaw, M.clamp(ac.vel.y * 0.006, -0.06, 0.06), -ac.turnK * 0.5); // leichte Schraeglage in der Kurve
+    ac.gear = true; ac.flaps = false; ac.alpha = 0; ac.gload = 1; ac.speed = Math.abs(ac.spd); ac.w = { x: 0, y: ac.turnK, z: 0 };
   };
 
   F.stepTank = function (ac, inp, dt, Terrain) {

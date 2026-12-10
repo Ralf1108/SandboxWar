@@ -583,14 +583,46 @@
     Object.assign(g.userData, { legs: [], flaps: [], nozzles: [], elevators: [], ailerons: [], rudders: [], bayDoors: [], gear: new THREE.Group() });
   }
 
+  // Schlachtkreuzer, eigener Entwurf (280 m): langer, runder Spindelrumpf, zwei seitliche Rumpfgondeln, Mittelaufbau mit
+  // Masten, Triebwerksblock mit vier blau leuchtenden Duesen am Heck, Geschuetzkuppeln oben, unten und an den Seiten
+  function shipBody(g, phong, add, lathe) {
+    const hull = phong({ color: 0x7c8590, shininess: 30, map: skinTexture(18, 4) }), dark = phong({ color: 0x2b3036, shininess: 20 });
+    const deck = phong({ color: 0x5d656e, shininess: 25 }), glow = new THREE.MeshBasicMaterial({ color: 0x6fc8ff });
+    const lamp = new THREE.MeshBasicMaterial({ color: 0xffd27a });
+    const L = (prof, m, x, y, z, sx, sy) => { const o = add(lathe(prof, 28), m, x, y, z); o.scale.set(sx || 1, sy || 1, 1); return o; };
+    L([[0.001, -140], [4, -132], [11, -110], [17, -70], [19, -20], [19, 50], [17, 100], [14, 125], [12, 132], [0.001, 133]], hull, 0, 0, 0, 1.15, 0.8); // Hauptrumpf
+    for (const sx of [-1, 1]) {
+      L([[0.001, -70], [3, -64], [6.5, -40], [7, 30], [6, 70], [0.001, 74]], hull, sx * 25, -3, 20, 1, 0.9);           // Rumpfgondel
+      add(new THREE.BoxGeometry(8, 2.5, 50), deck, sx * 16, -2, 20);                                                   // Verbindung
+      for (let k = 0; k < 14; k++) add(new THREE.BoxGeometry(0.3, 0.6, 1.6), lamp, sx * 21.9, 2.5, -80 + k * 12);   // Fensterreihe
+    }
+    add(new THREE.BoxGeometry(14, 6, 90), deck, 0, 15, 10);                         // Deckaufbau
+    add(new THREE.BoxGeometry(9, 10, 26), deck, 0, 23, 25);                         // Kommandoturm
+    add(new THREE.BoxGeometry(9.2, 1.2, 4), lamp, 0, 26, 12.1);                     // Bruecke (Fensterband)
+    for (const [x, h, z] of [[-2.5, 16, 30], [2.5, 12, 34], [0, 22, 20]]) add(new THREE.CylinderGeometry(0.35, 0.5, h, 6), dark, x, 28 + h / 2, z); // Masten
+    add(new THREE.BoxGeometry(30, 22, 18), dark, 0, 0, 128);                        // Triebwerksblock
+    for (const [x, y] of [[-8, 5], [8, 5], [-8, -5], [8, -5]]) {
+      add(new THREE.CylinderGeometry(4.2, 4.6, 6, 20).rotateX(Math.PI / 2), hull, x, y, 138);
+      add(new THREE.CircleGeometry(3.6, 20), glow, x, y, 141.1);
+    }
+    for (const tu of TF.World.SHIP_TURRETS) { // Geschuetzkuppel mit Zwillingsrohr, schaut nach aussen
+      const t = new THREE.Group(); t.position.set(tu.x, tu.y, tu.z); g.add(t);
+      t.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(tu.n.x, tu.n.y, tu.n.z));
+      t.add(new THREE.Mesh(new THREE.SphereGeometry(3, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), dark));
+      for (const bx of [-0.9, 0.9]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 7, 8).rotateX(Math.PI / 2), hull); b.position.set(bx, 1.5, -3.5); t.add(b); }
+    }
+    Object.assign(g.userData, { legs: [], flaps: [], nozzles: [], elevators: [], ailerons: [], rudders: [], bayDoors: [], gear: new THREE.Group(), stores: [] });
+  }
+
   function planeModel(craft) {
-    const g = new THREE.Group(), heli = craft === 'heli', star = craft === 'star', tank = craft === 'tank';
+    const g = new THREE.Group(), heli = craft === 'heli', star = craft === 'star', tank = craft === 'tank', ship = craft === 'ship';
     const phong = (o) => new THREE.MeshPhongMaterial(Object.assign({ shininess: 22, specular: 0x2a2f2c }, o));
     const body = phong({ map: skinTexture(3, 2) }), wingMat = phong({ map: skinTexture(0.22, 0.3) }) /* Extrude-UVs sind in Metern */, dark = phong({ color: 0x3a423f, shininess: 30 });
     const metal = phong({ color: 0x9aa2a0, shininess: 60, specular: 0x666666 }), black = phong({ color: 0x15181a, shininess: 10 });
     const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); g.add(m); return m; };
     const lathe = (prof, seg) => new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg || 24).rotateX(Math.PI / 2); // Achse nach z
     if (tank) { tankBody(g, phong); g.userData.stores = []; return g; }
+    if (ship) { shipBody(g, phong, add, lathe); return g; }
     if (heli) heliBody(g, phong, add, lathe); else if (star) starBody(g, phong, add, lathe); else {
     // Rumpf: gerundete Nase, schlanker Heckkonus, leicht hochoval
     const fus = add(lathe([[0.001, -8.7], [0.22, -8.55], [0.5, -8.0], [0.78, -7.0], [0.93, -5.6], [1.0, -3.5], [1.0, -0.5], [0.95, 1.8], [0.82, 3.8], [0.6, 5.6], [0.34, 6.9], [0.001, 7.1]], 28), body);
@@ -690,7 +722,7 @@
     const armedCore = new THREE.MeshBasicMaterial({ color: 0xff2a1a, fog: false }), armedGlow = new THREE.MeshBasicMaterial({ color: 0xff3020, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
     const pyl = phong({ color: 0x2c3236, shininess: 30 });
     (heli ? TF.World.HELI_X : star ? TF.World.STAR_X : TF.World.STATION_X).forEach((x, si) => {
-      const wb = heli ? -0.05 : star ? 0.15 : WING_BEND(x); // Fluegel ist hier etwas angehoben; Hubschrauber: Stummelfluegel
+      const top = star && TF.World.STAR_TOP.includes(si), wb = heli ? -0.05 : star ? (top ? 1.75 : 0.15) : WING_BEND(x); // oben: Lasten stehen auf dem Fluegel // Fluegel ist hier etwas angehoben; Hubschrauber: Stummelfluegel
       if ((!heli && !star) || TF.World.HELI_ST.includes(si)) box(0.14, 0.35, 1.2, pyl, x, -0.55 + wb, -0.6, g); // Pylon
       const bomb = new THREE.Group(); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 2.2, 8), lambert(0x4f5a3e)); b.rotation.x = Math.PI / 2; bomb.add(b);
       const n = new THREE.Mesh(new THREE.ConeGeometry(0.27, 0.6, 8), lambert(0x4f5a3e)); n.rotation.x = -Math.PI / 2; n.position.z = -1.4; bomb.add(n);
@@ -1260,7 +1292,7 @@
         const look = { x: hf.x * Math.sin(R.downTilt), y: -Math.cos(R.downTilt), z: hf.z * Math.sin(R.downTilt) };
         camera.position.set(p.x, p.y, p.z); camera.up.set(hf.x, 0, hf.z); camera.lookAt(p.x + look.x * 100, p.y + look.y * 100, p.z + look.z * 100); camPos = null;
       } else if (camMode === 'cockpit' && !ac.crashed) {
-        const p = M.add(ac.pos, M.add(M.mul(u, 1.25), M.mul(f, 3.2)));
+        const p = ac.kind === 'ship' ? M.add(ac.pos, M.add(M.mul(u, 27), M.mul(f, -8))) : M.add(ac.pos, M.add(M.mul(u, 1.25), M.mul(f, 3.2))); // Schiff: Blick von der Bruecke
         camera.position.set(p.x, p.y, p.z); camera.quaternion.set(ac.q.x, ac.q.y, ac.q.z, ac.q.w); camPos = null;
       } else {
         if (ac.crashed) orbit += dt * 0.18; else orbit = Math.atan2(-f.x, -f.z); // Startwinkel = hinter dem Flugzeug
@@ -1270,8 +1302,8 @@
           R.sky.position.copy(camera.position); renderer.render(scene, camera); return;
         }
         const fl = ac.crashed ? { x: -Math.sin(orbit), y: 0, z: -Math.cos(orbit) } : f;
-        const far = ac.crashed ? 48 : ac.kind === 'tank' ? 20 : 44; // Verfolgersicht weiter hinten und hoeher: mehr Boden und Lasten im Bild
-        const want = { x: ac.pos.x - fl.x * far, y: ac.pos.y - fl.y * far + (ac.crashed ? 16 : ac.kind === 'tank' ? 6.5 : 13), z: ac.pos.z - fl.z * far };
+        const far = ac.crashed ? (ac.kind === 'ship' ? 420 : 48) : ac.kind === 'tank' ? 20 : ac.kind === 'ship' ? 330 : 44; // Verfolgersicht weiter hinten und hoeher: mehr Boden und Lasten im Bild
+        const want = { x: ac.pos.x - fl.x * far, y: ac.pos.y - fl.y * far + (ac.crashed ? 16 : ac.kind === 'tank' ? 6.5 : ac.kind === 'ship' ? 95 : 13), z: ac.pos.z - fl.z * far };
         const k = camPos ? Math.min(1, 7 * dt) : 1;
         camPos = camPos || want;
         camPos = { x: camPos.x + (want.x - camPos.x) * k, y: camPos.y + (want.y - camPos.y) * k, z: camPos.z + (want.z - camPos.z) * k };

@@ -583,6 +583,19 @@ require('../js/world.js');
     const a = fly(false), b = fly(true);
     ok(a - b > 70, `Luftbremse: nach 5 s ${b.toFixed(0)} statt ${a.toFixed(0)} km/h`);
   }
+  { // Schlachtkreuzer: schwebt, faehrt, dreht; Tuerme schiessen selbst einen Panzer ab; Granate des Panzers explodiert
+    const L = Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'ship', stations: W.DEFAULT_LOADOUT.stations.map(() => 'none') });
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'c', L), ac = p.ac;
+    const run = (s, inp) => { for (let i = 0; i < s * 60; i++) W.step(w, { c: Object.assign({ pitch: 0, roll: 0, yaw: 0, rudder: 0, throttle: 0.5 }, inp) }, 1 / 60); };
+    const y0 = ac.pos.y; run(10, { throttle: 1 }); const climb = ac.pos.y - y0;
+    const z0 = ac.pos.z; run(20, { pitch: -1, throttle: 0.5 }); const v = ac.speed * 3.6;
+    const yaw0 = M.toEuler(ac.q).yaw; run(10, { pitch: -1, roll: 1 });
+    ok(climb > 60 && v > 120 && Math.abs(M.toEuler(ac.q).yaw - yaw0) > 0.5 && !ac.crashed, `Schlachtkreuzer: steigt ${climb.toFixed(0)} m in 10 s, ${v.toFixed(0)} km/h, dreht`);
+    const t = w.targets.find((q) => q.type === 'panzer'); for (const q of w.targets) if (q !== t && !W.TYPES[q.type].civil) { q.alive = false; q.hp = 0; }
+    t.speed = 0; delete t.s; t.x = ac.pos.x + 900; t.z = ac.pos.z; t.y = TF.Terrain.surfaceAt(t.x, t.z);
+    run(10, { pitch: 0 });
+    ok(!t.alive, 'Geschuetztuerme treffen selbst einen Panzer in 900 m seitlich');
+  }
   { // Strahllaser: Dauerstrahl mit 1000 Energie, trifft ohne Flugzeit
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { gunType: 'laser' }));
     const t2 = w.targets.find((q) => q.type === 'panzer'); t2.speed = 0;

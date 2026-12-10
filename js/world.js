@@ -9,10 +9,11 @@
   // ---------- Aussenlasten ----------
   W.STATIONS = 8;
   W.TIPS = [0, 7]; // Fluegelspitzen: nur leer oder Sidewinder
-  W.CRAFT = { jet: { name: 'Erdkampfflugzeug' }, heli: { name: 'Kampfhubschrauber' }, star: { name: 'Sternenjäger' }, tank: { name: 'Kampfpanzer' } };
+  W.CRAFT = { jet: { name: 'Erdkampfflugzeug' }, heli: { name: 'Kampfhubschrauber' }, star: { name: 'Sternenjäger' }, tank: { name: 'Kampfpanzer' }, ship: { name: 'Schlachtkreuzer' } };
   W.craftOf = (c) => (W.CRAFT[c] ? c : 'jet');
   W.noBay = (c) => c === 'heli' || c === 'star' || c === 'tank'; // Bombenschacht nur im Flugzeug
-  W.STAR_X = [0, 0, -4.3, -2.5, 2.5, 4.3, 0, 0]; // Sternenjaeger: Stationen 2..5 unter den Fluegeln
+  W.STAR_X = [0, 0, -4.3, -2.5, 2.5, 4.3, 0, 0]; // Sternenjaeger: 2 und 5 oben auf den Fluegeln (nur Raketen), 3 und 4 darunter (alles)
+  W.STAR_TOP = [2, 5];
   W.HELI_ST = [2, 3, 4, 5]; // Hubschrauber: vier Stationen an den Stummelfluegeln, keine Kernwaffen, kein Schacht
   // kind = Waffenart beim Ausloesen, n = Stueck je Station, unit = Masse je Stueck, rack = Masse des Traegers
   W.STORES = {
@@ -54,12 +55,21 @@
     minigun: W.GUN,
     laser:   { name: 'Beam-Laser', short: 'Beam-Laser', full: 1000, roundMass: 0, drain: 80, dps: 110, range: 2500, speed: 3e5, price: 3, beam: true, continuous: true, vis: 'laser' }, // Dauerstrahl: full = Energie, drain je Sekunde
     dlaser:  { name: 'Doppellaser', short: 'Doppellaser', full: 1000, roundMass: 0, rate: 6, perShot: 2, speed: 2200, life: 1.3, damage: 24, spread: 0.0015, price: 6, beam: true, twin: true, vis: 'laser' },
-    tankgun: { name: 'Panzerkanone 120 mm', short: '120 mm', full: 40, roundMass: 20, rate: 0.35, perShot: 1, speed: 1650, life: 2.6, damage: 380, spread: 0.0006, price: 400, vis: 'round', tankOnly: true }, // nur Kampfpanzer
+    tankgun: { name: 'Panzerkanone 120 mm', short: '120 mm', full: 40, roundMass: 20, rate: 0.35, perShot: 1, speed: 1650, life: 2.6, damage: 380, spread: 0.0006, price: 400, vis: 'round', tankOnly: true, he: true }, // he: Granate explodiert beim Einschlag // nur Kampfpanzer
     railgun: { name: 'Railgun', short: 'Railgun', full: 150, roundMass: 2, rate: 0.7, perShot: 1, speed: 7000, life: 0.572, damage: 450, spread: 0, price: 40, beam: true, vis: 'rail', range: 4000 }, // trifft bis 4 km
   };
   // Zielhilfe der Hauptwaffe: liegt ein Gegner im Kreis um das Zielkreuz (Kegel um die Nase), zielt die Waffe selbst
   // auf ihn, mit Vorhalt fuer seine Bewegung, die eigene Fahrt und (bei Geschossen mit Fall) die Schwerkraft.
   W.AUTOAIM = { cone: 0.1, range: 1800 }; // range: Kanone und Laser; Waffen mit groesserer Reichweite (Railgun) zielen weiter
+  // Schlachtkreuzer: Geschuetztuerme oben, unten und an beiden Seiten feuern selbst auf Gegner in ihrem Halbraum
+  // (Lage im Schiff: x rechts, y oben, z hinten; n: Richtung, in die der Turm schauen kann)
+  W.SHIP_TURRETS = [].concat(
+    [-95, -55, -15, 25, 65].map((z) => ({ x: 0, y: 15, z, n: { x: 0, y: 1, z: 0 } })),
+    [-80, -30, 20, 70].map((z) => ({ x: 0, y: -15, z, n: { x: 0, y: -1, z: 0 } })),
+    [-70, -20, 30, 80].map((z) => ({ x: 22, y: 0, z, n: { x: 1, y: 0, z: 0 } })),
+    [-70, -20, 30, 80].map((z) => ({ x: -22, y: 0, z, n: { x: -1, y: 0, z: 0 } })));
+  W.TURRET = { range: 2600, rate: 1.6, speed: 2400, damage: 35, cone: -0.15 };
+  W.SHELL = { radius: 12, damage: 120 }; // Sprenggranate der Panzerkanone: Feuerball und Splitter im Umkreis
   W.gunsFor = (craft) => Object.keys(W.GUNS).filter((k) => (craft === 'tank' ? k !== 'minigun' : !W.GUNS[k].tankOnly)); // Panzer: 120 mm statt Bordkanone
   W.gunFor = (craft, g) => (W.gunsFor(craft).includes(g) ? g : craft === 'tank' ? 'tankgun' : 'minigun');
   W.gunReach = (G) => (G.range ? G.range : G.speed * G.life); // Kanone 2,2 km, Doppellaser 2,9 km, Beam-Laser 2,5 km, Railgun 4 km
@@ -122,7 +132,7 @@
   };
   W.DEFAULT_LOADOUT = { stations: ['aam', 'agm', 'rockets', 'bomb', 'bomb', 'rockets', 'arm', 'aam'], gunFull: true, bay: 150, difficulty: 'mittel' };
   // Was an einer Station haengen darf
-  W.allowed = (i, craft) => (craft === 'tank' ? ['none'] : craft === 'star' ? (W.HELI_ST.includes(i) ? ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay), ['tank', 'boost']) : ['none']) : craft === 'heli' ? (W.HELI_ST.includes(i) ? ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay && !W.STORES[t].nuke), ['tank', 'boost']) : ['none']) : W.TIPS.includes(i) ? ['none', 'aam'] : ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay && (!W.STORES[t].nuke || W.HEAVY.includes(i))), ['tank', 'boost']));
+  W.allowed = (i, craft) => (craft === 'tank' || craft === 'ship' ? ['none'] : craft === 'star' ? (W.STAR_TOP.includes(i) ? ['none', 'aam', 'agm', 'arm', 'rockets'] : W.HELI_ST.includes(i) ? ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay), ['tank', 'boost']) : ['none']) : craft === 'heli' ? (W.HELI_ST.includes(i) ? ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay && !W.STORES[t].nuke), ['tank', 'boost']) : ['none']) : W.TIPS.includes(i) ? ['none', 'aam'] : ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay && (!W.STORES[t].nuke || W.HEAVY.includes(i))), ['tank', 'boost']));
 
   // ---------- Gegnerfeuer, Schwierigkeit, Eigenes Flugzeug ----------
   // gun: Reichweite m, Schuss/s, Schaden je Treffer, Geschossgeschwindigkeit, Streuung rad; cone = nur nach vorn (Jagdflugzeug)
@@ -542,8 +552,8 @@
         let struck = false;
         for (const id in world.players) {
           const p = world.players[id];
-          if (!p.ac.crashed && segDist(s.pos, next, p.ac.pos) < W.HIT_RADIUS) {
-            if (!p.ac.invulnerable) p.hp = Math.max(0, p.hp - s.dmg); struck = true;
+          if (!p.ac.crashed && segDist(s.pos, next, p.ac.pos) < (p.craft === 'ship' ? 60 : W.HIT_RADIUS)) { // Schlachtkreuzer: grosses Ziel, dicke Panzerung
+            if (!p.ac.invulnerable) p.hp = Math.max(0, p.hp - s.dmg * (p.craft === 'ship' ? 0.12 : 1)); struck = true;
             world.events.push({ type: 'hit', owner: id, pos: Object.assign({}, p.ac.pos), hp: p.hp });
             break;
           }
@@ -557,12 +567,12 @@
         if (t.alive && segDist(s.pos, next, targetCenter(t)) < fuse) { hit = t; break; }
       }
       if (hit) {
-        if (s.kind === 'round') { damage(world, hit, s.dmg || W.GUN.damage, s.owner); world.events.push({ type: 'spark', pos: targetCenter(hit) }); }
+        if (s.kind === 'round') { damage(world, hit, s.dmg || W.GUN.damage, s.owner); if (s.he) explode(world, targetCenter(hit), W.SHELL, s.owner); else world.events.push({ type: 'spark', pos: targetCenter(hit) }); }
         else if (s.kind === 'nuke') nukeExplode(world, targetCenter(hit), s.sub, s.owner);
         else explode(world, targetCenter(hit), specOf(s), s.owner);
       } else if (next.y <= ground) {
         const p = { x: next.x, y: ground, z: next.z };
-        if (s.kind === 'round') world.events.push({ type: 'puff', pos: p, water: Te.isWater(p.x, p.z) });
+        if (s.kind === 'round') { if (s.he) explode(world, p, W.SHELL, s.owner); else world.events.push({ type: 'puff', pos: p, water: Te.isWater(p.x, p.z) }); }
         else if (s.kind === 'nuke') nukeExplode(world, p, s.sub, s.owner);
         else explode(world, p, specOf(s), s.owner);
       } else if (s.life > 0) { s.pos = next; keep.push(s); }
@@ -570,15 +580,39 @@
     world.shots = keep.concat(spawned);
   }
 
+  function shipTurrets(world, p, dt) {
+    const ac = p.ac, T = W.TURRET; p.turretT = p.turretT || W.SHIP_TURRETS.map((_, i) => i * 0.07);
+    let fired = 0;
+    W.SHIP_TURRETS.forEach((tu, i) => {
+      p.turretT[i] -= dt; if (p.turretT[i] > 0) return;
+      const pos = M.add(ac.pos, M.rot(ac.q, tu)), n = M.rot(ac.q, tu.n);
+      let best = null, bd = T.range;
+      for (const t of world.targets) {
+        if (!t.alive || W.TYPES[t.type].civil) continue;
+        const c = targetCenter(t), d = M.sub(c, pos), L = M.len(d);
+        if (L < bd && M.dot(d, n) / L > T.cone) { bd = L; best = { t, c }; }
+      }
+      if (!best) { p.turretT[i] = 0.3; return; }
+      const prev = p.turretAim && p.turretAim[best.t.id]; let tv = { x: 0, y: 0, z: 0 };
+      if (prev && world.time > prev.time) tv = M.mul(M.sub(best.c, prev.c), 1 / (world.time - prev.time));
+      p.turretAim = p.turretAim || {}; p.turretAim[best.t.id] = { c: best.c, time: world.time };
+      const aim = M.add(best.c, M.mul(M.sub(tv, ac.vel), bd / T.speed)), dir = M.norm(M.sub(aim, pos));
+      world.shots.push({ id: world.nextId++, kind: 'round', owner: p.id, life: T.range / T.speed + 0.2, dmg: T.damage, beam: true, vis: 'laser', pos, vel: M.add(ac.vel, M.mul(dir, T.speed)) });
+      p.turretT[i] = 1 / T.rate + rnd(world) * 0.15; fired++;
+    });
+    if (fired) world.events.push({ type: 'gun', owner: p.id, gun: 'dlaser', from: Object.assign({}, ac.pos), dir: M.rot(ac.q, { x: 0, y: 0, z: -1 }), turret: true });
+  }
+
   function stepWeapons(world, p, inp, dt) {
     const ac = p.ac;
+    if (p.craft === 'ship' && !ac.crashed) shipTurrets(world, p, dt);
     p.gunTimer -= dt; p.relTimer -= dt; p.bayOpen = Math.max(0, (p.bayOpen || 0) - dt);
     if (ac.crashed) return;
     const f = M.rot(ac.q, { x: 0, y: 0, z: -1 }), u = M.rot(ac.q, { x: 0, y: 1, z: 0 }), r = M.rot(ac.q, { x: 1, y: 0, z: 0 });
-    const mzU = p.craft === 'tank' ? 0.9 : -0.6; // Muendung: beim Panzer am Rohr ueber der Wanne
+    const mzU = p.craft === 'tank' ? 0.9 : -0.6, mzF = p.craft === 'ship' ? 140 : 9; // Muendung: Panzer am Rohr ueber der Wanne, Schiff am Bug
     p.beamTo = null;
     if (inp.fire && p.gun > 0 && W.gunOf(p).continuous) { // Strahllaser: trifft sofort entlang der Nase, verbraucht Energie
-      const G = W.gunOf(p), from = M.add(ac.pos, M.add(M.mul(f, 9), M.mul(u, mzU)));
+      const G = W.gunOf(p), from = M.add(ac.pos, M.add(M.mul(f, mzF), M.mul(u, mzU)));
       if (!p.infinite) p.gun = Math.max(0, p.gun - G.drain * dt);
       const aaB = W.autoAim(world, p, from, f), bf = aaB ? aaB.dir : f; // Zielhilfe: Strahl auf das Ziel im Kreis
       let hitT = null, len = G.range;
@@ -594,17 +628,17 @@
     } else if (inp.fire && p.gun > 0 && p.gunTimer <= 0) {
       const G = W.gunOf(p);
       p.gunTimer = 1 / G.rate; if (!p.infinite) p.gun = Math.max(0, p.gun - G.perShot);
-      const muzzles = G.twin ? [-8.4, 8.4] : [0];
-      const aa = W.autoAim(world, p, M.add(ac.pos, M.add(M.mul(f, 9), M.mul(u, mzU))), f); // Zielhilfe: Gegner im Kreis
-      const gf = M.add(ac.pos, M.add(M.mul(f, 9), M.mul(u, mzU))); // Muendung fuer die Anzeige
+      const muzzles = p.craft === 'star' ? [-6.5, 6.5] : G.twin ? [-8.4, 8.4] : [0]; // Sternenjaeger: Kanonen an den Fluegelspitzen
+      const aa = W.autoAim(world, p, M.add(ac.pos, M.add(M.mul(f, mzF), M.mul(u, mzU))), f); // Zielhilfe: Gegner im Kreis
+      const gf = M.add(ac.pos, M.add(M.mul(f, mzF), M.mul(u, mzU))); // Muendung fuer die Anzeige
       const shotDir = aa ? (aa.aim ? M.norm(M.sub(aa.aim, gf)) : aa.dir) : f; // Zielhilfe: Schuss geht sichtbar aufs Ziel
       for (const mx of muzzles) {
         const sx = (rnd(world) - 0.5) * 2 * G.spread, sy = (rnd(world) - 0.5) * 2 * G.spread;
-        const from = M.add(ac.pos, M.add(M.mul(f, mx ? 1 : 9), M.add(M.mul(u, mx ? -0.4 : mzU), M.mul(r, mx))));
+        const from = M.add(ac.pos, M.add(M.mul(f, mx ? 1 : mzF), M.add(M.mul(u, mx ? -0.4 : mzU), M.mul(r, mx))));
         const base = aa ? (aa.aim ? M.norm(M.sub(aa.aim, from)) : aa.dir) : f;
         let dir = M.norm(M.add(base, M.add(M.mul(r, sx), M.mul(u, sy))));
         if (mx && !aa) dir = M.norm(M.sub(M.add(ac.pos, M.mul(f, 600)), from)); // Doppellaser: Strahlen treffen sich in 600 m
-        world.shots.push({ id: world.nextId++, kind: 'round', owner: p.id, life: G.life, dmg: G.damage, beam: !!G.beam, vis: G.vis, pos: from, vel: M.add(ac.vel, M.mul(dir, G.speed)) });
+        world.shots.push({ id: world.nextId++, kind: 'round', owner: p.id, life: G.life, dmg: G.damage, beam: !!G.beam, vis: G.vis, he: !!G.he, pos: from, vel: M.add(ac.vel, M.mul(dir, G.speed)) });
       }
       world.events.push({ type: 'gun', owner: p.id, gun: p.gunType, from: gf, dir: shotDir, len: aa && aa.aim ? M.len(M.sub(aa.aim, gf)) : null }); // len: Spur endet am Ziel
     }

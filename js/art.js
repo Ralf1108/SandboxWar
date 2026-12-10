@@ -200,11 +200,11 @@
 
   // Frontansicht des Flugzeugs mit den gewaehlten Lasten an den sechs Stationen
   A.plane = function (stations, sel, craft) {
-    const heli = craft === 'heli', star = craft === 'star', tank = craft === 'tank', X = heli ? TF.World.HELI_X.map((m) => 350 + m * 50) : star ? TF.World.STAR_X.map((m) => 350 + m * 42) : TF.World.STATION_X.map((m) => 350 + m * 36);
+    const heli = craft === 'heli', star = craft === 'star', tank = craft === 'tank', ship = craft === 'ship', X = heli ? TF.World.HELI_X.map((m) => 350 + m * 50) : star ? TF.World.STAR_X.map((m) => 350 + m * 42) : TF.World.STATION_X.map((m) => 350 + m * 36);
     let stores = '';
     stations.forEach((s, i) => {
-      if (tank || ((heli || star) && !TF.World.HELI_ST.includes(i))) return; // Hubschrauber: nur die Stummelfluegel
-      const x = X[i], y = heli ? 104 : star ? 96 : 104 - Math.abs(x - 350) * 0.03;
+      if (tank || ship || ((heli || star) && !TF.World.HELI_ST.includes(i))) return; // Hubschrauber: nur die Stummelfluegel
+      const x = X[i], y = heli ? 104 : star ? (TF.World.STAR_TOP.includes(i) ? 36 : 96) : 104 - Math.abs(x - 350) * 0.03; // Sternenjaeger: aeussere Stationen oben
       stores += `<g class="hot" data-i="${i}"><rect x="${x - 20}" y="${y - 12}" width="40" height="64" rx="5" fill="${i === sel ? 'rgba(255,207,90,.16)' : 'transparent'}" stroke="${i === sel ? '#ffcf5a' : 'none'}" stroke-width="1.5"/>` +
         `<rect x="${x - 2.5}" y="${y - 4}" width="5" height="9" fill="#2d3438"/>`;
       const mark = stores.length;
@@ -229,6 +229,13 @@
         else if (n === 4) stores = stores.slice(0, mark) + tr(-8, -4, 0.56) + tr(8, -4, 0.56) + tr(-8, 11, 0.56) + tr(8, 11, 0.56); }
       stores += `<text x="${x}" y="${y + 46}" text-anchor="middle" font-size="11" font-family="monospace" fill="#b9c7d2">${TF.World.TIPS.includes(i) ? 'S' : i}</text></g>`;
     });
+    if (ship) return svg(700, 176, // Schlachtkreuzer von vorn (eigener Entwurf)
+      `<ellipse cx="350" cy="168" rx="260" ry="6" fill="#000" opacity=".35" filter="url(#fSoft)"/>` +
+      [170, 530].map((x) => `<ellipse cx="${x}" cy="104" rx="34" ry="30" fill="#7c8590" stroke="#2b3036" stroke-width="1.2"/><rect x="${x - (x < 350 ? -30 : 50)}" y="98" width="20" height="10" fill="#5d656e"/>`).join('') +
+      `<ellipse cx="350" cy="96" rx="118" ry="64" fill="#7c8590" stroke="#2b3036" stroke-width="1.4"/>` +
+      `<rect x="314" y="22" width="72" height="22" fill="#5d656e" stroke="#2b3036"/><rect x="328" y="6" width="44" height="20" fill="#5d656e" stroke="#2b3036"/><rect x="330" y="12" width="40" height="4" fill="#ffd27a"/>` +
+      [[350, 34, 0], [350, 160, 180], [232, 96, 270], [468, 96, 90]].map(([x, y, a]) => `<g transform="rotate(${a} ${x} ${y})"><path d="M${x - 12} ${y}a12 12 0 0 1 24 0z" fill="#2b3036"/><rect x="${x - 6}" y="${y - 18}" width="3" height="12" fill="#8d979c"/><rect x="${x + 3}" y="${y - 18}" width="3" height="12" fill="#8d979c"/></g>`).join('') +
+      [[300, 70], [400, 70], [300, 122], [400, 122]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#ffd27a" opacity=".8"/>`).join(''));
     if (tank) return svg(700, 176, // Kampfpanzer von vorn
       `<ellipse cx="350" cy="164" rx="190" ry="7" fill="#000" opacity=".45" filter="url(#fSoft)"/>` +
       `<rect x="180" y="112" width="60" height="48" rx="6" fill="#2a2a24"/><rect x="460" y="112" width="60" height="48" rx="6" fill="#2a2a24"/>` +
