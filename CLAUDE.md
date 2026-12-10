@@ -13,7 +13,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
 
 ## Running and testing
 - Play: open `index.html` in the browser (works directly from disk, no server needed).
-- Test: `node test/sim.test.js` (195 simulation tests: flight, vehicles, weapons, mission, money; no browser).
+- Test: `node test/sim.test.js` (196 simulation tests: flight, vehicles, weapons, mission, money; no browser).
 - Screenshots: Edge headless on the GPU, **one at a time** (parallel software-rendered runs froze the PC):
   `msedge --headless=new --enable-gpu --use-angle=d3d11 --window-size=900,500 --virtual-time-budget=7000 --screenshot=out.png "file:///.../index.html?debug=..."`.
   Phone sizes via a helper page with an `<iframe>` (`&touch=1`); `?screen=loadout` opens the loadout screen. Debug parameters: see IMPLEMENTATION.md, section "Test helpers".
@@ -23,7 +23,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   account and record, two buttons: Quick start = last loadout on a random island; Fly = game mode, mission list on the left (with random island)
   and its map and description on the right, difficulty, then Back / Hangar) → Hangar (your owned vehicles as cards to pick from, Choose weapons with a red warning for empty slots, Buy vehicle and Skill upgrades side by side, Take off). In Mercenary mode weapons are bought per slot (Buy button in the slot list, half the price of the old weapon back); skills go into a cart and are bought together, Sell all gives 50 % back. No enemy fires at you near your airfield below 150 m; two own flak guns at the airfield (or on the carrier) shoot enemy jets. Clicking the mission map in the Fly screen shows it large.
   Settings: gear at the top right of every menu (overlay). → sortie
-  from the airfield with step-by-step flight tips → debrief with numbers (fly again, change loadout, main menu). Standing at the airfield a "Hangar" button appears (key H; help is F1): it opens the same Hangar screen as before take-off (owned vehicles, Choose weapons, Buy vehicle, Skill upgrades) plus Repair and Refuel; Continue flight (or H again) is free and resumes the sortie (unbought slots keep their remaining load). Back buttons of the sub-screens lead to this hangar. Esc: pause with Main menu (with confirmation), Abort and, at the airfield, the Hangar. Leaving the tab or window pauses.
+  from the airfield with step-by-step flight tips → debrief with numbers (fly again, change loadout, main menu). Standing at the airfield a "Hangar" button appears (key H; help is F1): it opens the same Hangar screen as before take-off (owned vehicles, Choose weapons, Buy vehicle, Skill upgrades); entering it repairs, refuels and reloads everything for free (reward for landing); Continue flight (or H again) resumes the sortie. The bomb bay is free. Back buttons of the sub-screens lead to this hangar. Esc: pause with Main menu (with confirmation), Abort and, at the airfield, the Hangar. Leaving the tab or window pauses.
 - **Game modes:** Career (mission, limited supplies), Mercenary (everything costs, everything destroyed pays),
   Free play (unlimited ammunition and fuel). Difficulty: Easy, Medium, Hard, Invulnerable.
 - **Missions** (chosen under "Mission, game mode and difficulty", `W.MISSIONS`): "Strike in the north" (tank column, depot halls,
@@ -95,7 +95,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 - All user-facing text (game UI, README, docs) is in English.
 
 ## Status
-- Playable with eight vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control; 195 tests green.
+- Playable with eight vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control; 196 tests green.
 - Desktop renders real shadows; sea with waves and shallows; reworked helicopter and battlecruiser models; the tank smashes trees into wood splinters.
 - Checked by screenshot (desktop, phone landscape/portrait) and by simulation; mouse control via browser test helper.
 - Not checked: the random island by hand (only one screenshot and tests), the mission picker by screenshot, longer manual flying, a real touch device, frame rate on weak phones.

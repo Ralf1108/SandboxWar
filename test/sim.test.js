@@ -246,7 +246,7 @@ require('../js/world.js');
   { // Geld: Einkauf, Praemien, Abzug fuer zivile Gebaeude, bezahlte Wartung
     const w = W.create({ seed: 7, difficulty: 'aus' }), L = Object.assign({}, W.DEFAULT_LOADOUT, { money: 70000 });
     const cost = W.loadoutCost(L), p = W.addPlayer(w, 'a', L);
-    ok(cost === 59800 && p.money === 10200, `Standardbeladung kostet ${cost}, vom Startgeld bleiben ${p.money}`);
+    ok(cost === 53800 && p.money === 16200, `Standardbeladung kostet ${cost}, vom Startgeld bleiben ${p.money}`);
     ok(W.loadoutCost(Object.assign({}, L, { fuel: 0.5, gunFull: false })) === cost - 1400 - 1500 && W.addPlayer(W.create({ seed: 7 }), 'b', Object.assign({}, L, { fuel: 0.5 })).fuel === F.P.fuelMax / 2, 'halber Tank und halbe Munition sind billiger');
     const tank = w.targets.find((t) => t.type === 'panzer'), haus = w.targets.find((t) => t.type === 'wohnhaus');
     w.shots.push({ id: 900, kind: 'bomb', owner: 'a', life: 9, pos: { x: tank.x, y: tank.y + 6, z: tank.z }, vel: { x: 0, y: -60, z: 0 } });
@@ -309,7 +309,7 @@ require('../js/world.js');
     const cruise = Object.assign({}, idle, { throttle: 0.8 }); // mit 0,45 Schub sinkt der (seit 500 km/h Hoechstfahrt langsamere) Jet zu stark
     const L = Object.assign({}, W.DEFAULT_LOADOUT, { bay: 150 }), L0 = Object.assign({}, L, { bay: 0 });
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', L);
-    ok(p.bay === 150 && W.bayOf(Object.assign({}, L, { bay: 300 })) === 150 && W.loadoutMass(L) === W.loadoutMass(L0) + 150 * W.BAY.unit && W.loadoutCost(L) === W.loadoutCost(L0) + 150 * W.MONEY.small, 'Schacht: Jet fasst 150 Kleinbomben (mehr wird gekappt), mit Masse und Preis');
+    ok(p.bay === 150 && W.bayOf(Object.assign({}, L, { bay: 300 })) === 150 && W.loadoutMass(L) === W.loadoutMass(L0) + 150 * W.BAY.unit && W.loadoutCost(L) === W.loadoutCost(L0), 'Schacht: Jet fasst 150 Kleinbomben (mehr wird gekappt), mit Masse, ohne Preis');
     const hall = w.targets.find((q) => q.type === 'halle');
     airborne(p, hall.x, hall.y + 250, hall.z + 1500, 140, 0); p.weapon = 'carpet';
     for (let i = 0; i < 60 * 3; i++) W.step(w, { a: Object.assign({}, cruise, { release: true }) }, DT);
@@ -799,6 +799,11 @@ require('../js/world.js');
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT)); const start = p.weapon;
     W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true } }, DT); p.weapon = p.bombW; W.rearm(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT));
     ok(W.groupOf(start) === 'mis' && W.groupOf(p.weapon) === 'mis', `Start und Hangar: Rakete gewaehlt (${start}, ${p.weapon})`);
+  }
+  { // Hangar nach der Landung: alles gratis voll (Zustand, Tank, Munition, Stationen, Schacht)
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { bay: 150, money: 50000 }));
+    p.hp = 30; p.fuel = 100; p.gun = 10; p.bay = 3; p.left = p.left.map(() => 0); const m0 = p.money; W.service(p);
+    ok(p.hp === 100 && p.fuel === p.fuelMax && p.gun === p.full.gun && p.bay === 150 && p.left.every((n, i) => n === W.STORES[p.stations[i]].n) && p.money === m0, 'Hangar: gratis repariert, betankt und nachgeladen');
   }
   { // Eigene Flak ist ein Hindernis: der Panzer faehrt nicht hindurch
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'tank', stations: W.DEFAULT_LOADOUT.stations.map(() => 'none'), bay: 0 }));

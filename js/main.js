@@ -164,7 +164,7 @@
   function showHangar(keep) {
     keep = keep && keep.players ? keep : null; hangarKeep = keep; frozen = keep; hangarBtn.hidden = true;
     settleUsed(keep || world); if (keep) world = null;
-    const kp = keep && keep.players[ME]; if (kp && kp.money !== null) account = kp.money;
+    const kp = keep && keep.players[ME]; if (kp) { W.service(kp); markPaid(); } if (kp && kp.money !== null) account = kp.money; // gelandet: gratis repariert, betankt, nachgeladen
     TF.Input.active = false; forceMission = null;
     const slots = loadout.stations.filter((_, i) => W.allowed(i, loadout.craft).length > 1), nSlots = slots.length, emptySlots = slots.filter((t) => t === 'none').length; // leere Slots: Hinweis im Waffenknopf
     screen.innerHTML = `<div class="panel menu">
@@ -177,7 +177,6 @@
         <button id="toload" class="st ic">${TF.Art.icon('vehicle')}<span>Buy vehicle</span></button>
         <button id="skills" class="st ic">${TF.Art.icon('skills')}<span>Skill upgrades</span></button></div>
       <div class="mainbtns hangarbtns">
-        ${kp ? `<div class="hangarsmall"><button id="repair" class="st svc" ${kp.hp >= 100 ? 'disabled' : ''}>Repair${economy && kp.hp < 100 ? '<small>' + W.fmt(W.repairCost(kp)) + '</small>' : ''}</button><button id="refuel" class="st svc" ${kp.fuel >= kp.fuelMax - 1 ? 'disabled' : ''}>Refuel${economy && kp.fuel < kp.fuelMax - 1 ? '<small>' + W.fmt(W.refuelCost(kp)) + '</small>' : ''}</button></div>` : ''}
         <button id="go" class="go ic">${TF.Art.icon('takeoff')}<span>${kp ? 'Continue flight<small>key H</small>' : 'Take off'}</span></button>
         <button id="back" class="st">‹ ${kp ? 'Main menu' : 'Back'}</button></div>
     </div>`;
@@ -188,8 +187,6 @@
     screen.querySelectorAll('.fleet [data-c]').forEach((b) => b.addEventListener('click', () => { switchCraft(b.dataset.c); TF.Sound.play('click'); home(); }));
     screen.querySelector('#go').addEventListener('click', () => { hangarKeep = null; keep ? resumeRearmed(keep) : startGame(); });
     screen.querySelector('#back').addEventListener('click', () => (kp ? confirmEndGame() : showMenu())); // im Einsatz erst nachfragen: das laufende Spiel geht verloren
-    const rf = screen.querySelector('#refuel'); if (rf) rf.addEventListener('click', () => { W.refuel(kp); if (kp.money !== null) account = kp.money; TF.Sound.play('click'); home(); });
-    const rp = screen.querySelector('#repair'); if (rp) rp.addEventListener('click', () => { W.repair(kp); if (kp.money !== null) account = kp.money; TF.Sound.play('click'); home(); });
     screen.hidden = false;
   }
   function showSetup() { // Fly: Spielart, links die Auftraege (mit Zufallsinsel), rechts die Beschreibung, darunter Schwierigkeit
@@ -408,8 +405,7 @@
       const mass = W.loadoutMass(loadout), cost = W.loadoutCost(loadout) - W.paidValue(loadout) - (kp ? W.fuelCap(loadout.stations) * (loadout.fuel === undefined ? 1 : loadout.fuel) * W.MONEY.fuel : 0) /* Neubewaffnen: Tanken extra */, rest = account - cost, G = W.MONEY, price = (n) => (economy ? W.fmt(n) : '');
       const S0 = W.STORES, to = W.takeoff(Object.assign({}, loadout, { skills }));
       const massLine = 'Take-off mass ' + (TF.Flight.of(loadout.craft).emptyMass + mass).toFixed(0) + ' kg' + (W.craftDef(loadout.craft).cls !== 'plane' ? '' : to ? ' · lifts off at ' + Math.round(to.speed * 3.6) + ' km/h after at least ' + to.time.toFixed(0) + ' s (' + Math.round(to.dist / 10) * 10 + ' m)' : ' · too heavy to lift off');
-      const goBtn = (kp ? `<button id="repair" class="st svc" ${kp.hp >= 100 ? 'disabled' : ''}>Repair${economy && kp.hp < 100 ? '<small>' + W.fmt(W.repairCost(kp)) + '</small>' : ''}</button><button id="refuel" class="st svc" ${kp.fuel >= kp.fuelMax - 1 ? 'disabled' : ''}>Refuel${economy && kp.fuel < kp.fuelMax - 1 ? '<small>' + W.fmt(W.refuelCost(kp)) + '</small>' : ''}</button>` : '')
-        + `<button id="go" class="go">${kp ? 'Continue flight' : 'Take off'}${economy && cost > 0 && !kp ? '<small>fuel, ammo and refills · ' + W.fmt(cost) + '</small>' : ''}</button>`; // Weiterfliegen kostet nichts
+      const goBtn = `<button id="go" class="go">${kp ? 'Continue flight' : 'Take off'}${economy && cost > 0 && !kp ? '<small>fuel, ammo and refills · ' + W.fmt(cost) + '</small>' : ''}</button>`; // Weiterfliegen kostet nichts
       if (step === 'craft') { // Schritt 1: Fahrzeug waehlen
         const c0 = loadout.craft || 'jet', D = W.craftDef(c0), CLS = { plane: 'Aircraft', hover: 'Hover', ground: 'Ground vehicle' }, nSt = loadout.stations.filter((_, i) => W.allowed(i, c0).length > 1).length, HU0 = W.hudOf(c0);
         const top = W.topSpeed(c0) * 3.6, bar = (v, max) => `<span class="sbar"><u style="width:${Math.min(100, Math.round(100 * v / max))}%"></u></span>`;
@@ -446,7 +442,7 @@
               return `<div class="stations slots" style="grid-template-columns: repeat(${tiles.length}, minmax(0, 1fr))">${tiles.join('')}</div>`; })()}
             ${loadout.craft === 'ship' ? '<h3 class="step">12 turrets (fire on their own)</h3>' + turretGrid() : ''}
             <div class="diff fuel"><span>Ammo</span><button id="gun" class="st sel" title="Click: full or half ammo">${(W.craftDef(loadout.craft).guns === 2 ? [loadout.gunType, loadout.gunType2 || loadout.gunType] : [loadout.gunType]).map((k) => W.GUNS[W.gunFor(loadout.craft, k)]).map((Gk) => Gk.short + ' ' + Math.round((loadout.gunFull ? 1 : 0.5) * Gk.full) + '×').join(' + ')} (${loadout.gunFull ? 'full' : 'half'} – click to change)</button></div>
-            <div class="diff fuel" ${W.noBay(loadout.craft) ? 'style="display:none"' : ''}><span>Bomb bay</span>${W.bayOptions(loadout.craft).map((n) => `<button data-b="${n}" class="st ${W.bayOf(loadout) === n ? 'sel' : ''}">${n ? n + ' pcs' : 'empty'}${economy && n ? '<small>' + price(n * G.small) + '</small>' : ''}</button>`).join('')}</div>
+            <div class="diff fuel" ${W.noBay(loadout.craft) ? 'style="display:none"' : ''}><span>Bomb bay</span>${W.bayOptions(loadout.craft).map((n) => `<button data-b="${n}" class="st ${W.bayOf(loadout) === n ? 'sel' : ''}">${n ? n + ' pcs' : 'empty'}</button>`).join('')}</div>
         </div>
         <p class="info slothint"><b>${slotName(sel)}:</b> ${S0[loadout.stations[sel]].info || 'empty'} <em>${coarse ? 'Tap' : 'Click'} a slot to choose its weapon.</em></p>
         <div class="foot ${kp ? 'kp' : ''}">
@@ -498,8 +494,6 @@
       screen.querySelector('#go').addEventListener('click', () => kp ? resumeRearmed(keep) : startGame());
       { const sb = screen.querySelector('#skillsBtn'); if (sb) sb.addEventListener('click', () => { if (kp && kp.money !== null) account = kp.money; // im Einsatz: Konto des Flugs
         showSkills(() => { if (kp && kp.money !== null) kp.money = account; if (kp) showLoadout(null, keep); else showLoadout(null, null, 'arms'); }); }); }
-      const rf = screen.querySelector('#refuel'); if (rf) rf.addEventListener('click', () => { W.refuel(kp); if (kp.money !== null) account = kp.money; TF.Sound.play('click'); render(); });
-      const rp = screen.querySelector('#repair'); if (rp) rp.addEventListener('click', () => { W.repair(kp); if (kp.money !== null) account = kp.money; TF.Sound.play('click'); render(); });
     };
     screen.hidden = false; render();
   }

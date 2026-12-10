@@ -384,7 +384,7 @@
     let c = fuelOf(loadout) * W.MONEY.fuel + roundsOf(loadout) * gunL(loadout).price;
     if (W.craftDef(loadout.craft).guns === 2) { const G2 = W.GUNS[W.gunFor(loadout.craft, loadout.gunType2 || loadout.gunType)]; c += (loadout.gunFull ? 1 : 0.5) * G2.full * G2.price; }
     for (const t of loadout.stations) c += W.MONEY.stores[t];
-    c += W.bayOf(loadout) * W.MONEY.small;
+    // Bombenschacht kostet nichts (Kleinbomben gibt es gratis)
     return Math.round(c);
   };
   // Am Boden auf dem Flugplatz neu bewaffnen (Pause -> Bewaffnung aendern): neue Beladung voll, Kosten wie beim Start
@@ -406,6 +406,13 @@
     p.full = { left: p.stations.map((t) => W.STORES[t].n), gun: p.gun, gun2: p.gun2, bay: p.bay };
     if (!shop) pay(p, W.loadoutCost(loadout) - W.paidValue(loadout) - fuelOf(loadout) * W.MONEY.fuel); // Weiterfliegen kostet im Soeldner-Modus nichts (gekauft wird im Slot, Tanken und Reparieren extra)
     p.bombW = p.misW = null; W.fixSel(p); p.weapon = p.misW || p.bombW || 'bomb'; p.selSeen = p.weapon; // Raketen zuerst: eine Bombe am Boden traefe einen selbst
+    W.updateMass(p);
+  };
+  // Hangar nach der Landung: alles gratis voll (Belohnung fuers Landen) – Zustand, Tank, Booster, Munition, alle Stationen, Bombenschacht
+  W.service = function (p) {
+    p.hp = 100; p.fuel = p.fuelMax; p.boost = p.boostMax;
+    if (p.full) { p.left = p.full.left.slice(); p.gun = p.full.gun; if (p.full.gun2 !== undefined) p.gun2 = p.full.gun2; p.bay = p.full.bay; }
+    if (p.pool && p.fullPool) for (const k in p.fullPool) p.pool[k] = p.fullPool[k];
     W.updateMass(p);
   };
   W.refuelCost = (p) => Math.ceil(Math.max(0, (p.fuelMax || 0) - p.fuel)) * W.MONEY.fuel;
@@ -1301,7 +1308,7 @@
       p.gun += buy(Math.min(p.full.gun - p.gun, S.gun * dt * W.gunOf(p).full / W.GUN.full), W.gunOf(p).price);
       if (p.gunType2) p.gun2 += buy(Math.min(p.full.gun2 - p.gun2, S.gun * dt * W.GUNS[p.gunType2].full / W.GUN.full), W.GUNS[p.gunType2].price);
       if (p.pool) for (const k in p.pool) p.pool[k] += buy(Math.min(p.fullPool[k] - p.pool[k], S.gun * dt * W.GUNS[k].full / W.GUN.full), W.GUNS[k].price); // Turmmunition
-      if (p.bay < p.full.bay) p.bay += Math.floor(buy(Math.min(p.full.bay - p.bay, Math.max(1, 30 * dt)), G.small));
+      if (p.bay < p.full.bay) p.bay = Math.min(p.full.bay, p.bay + Math.max(1, Math.floor(30 * dt))); // Kleinbomben gratis
       p.storeTimer -= dt;
       let broke = !free && p.money < 1 && (p.hp < 100 || p.fuel < p.fuelMax || p.gun < p.full.gun || p.bay < p.full.bay);
       if (p.storeTimer <= 0) {
