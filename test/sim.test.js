@@ -780,6 +780,12 @@ require('../js/world.js');
     ok(full && light && light.time < full.time - 3 && light.speed < full.speed && full.time > 8 && full.time < 30, `Startlauf Jet: beladen ${full.time.toFixed(1)} s bis ${Math.round(full.speed * 3.6)} km/h (${Math.round(full.dist)} m), leer ${light.time.toFixed(1)} s`);
     ok(W.takeoff(L('heli')) === null && W.takeoff(L('tank')) === null && W.takeoff(L('bus')).time > 5, 'Startlauf: nur Flugzeuge haben einen (Hubschrauber und Panzer nicht)');
   }
+  { // Leer geschossene Waffe bleibt gewaehlt (kein heimlicher Wechsel auf die Maverick), das Mausrad zeigt auch leere
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT));
+    p.misW = p.weapon = 'aam'; p.stations.forEach((t, i) => { if (t === 'aam') p.left[i] = 0; }); W.fixSel(p);
+    const stay = p.misW === 'aam' && W.count(p, 'aam') === 0, seen = new Set(); for (let k = 0; k < 4; k++) seen.add(W.nextWeapon(p, 'mis'));
+    ok(stay && seen.has('aam') && seen.has('agm'), `Leere Waffe bleibt gewaehlt und erscheint beim Durchschalten (${[...seen].join(', ')})`);
+  }
   { // Schutzzone: am Flugplatz (unter 150 m) schiesst niemand, auch nicht das Schienengeschuetz (Reichweite 3 km)
     const w = W.create({ seed: 31, difficulty: 'mittel', mission: 'rails' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT));
     const gun = w.targets.find((t) => t.type === 'kanonenwagen'); let shots = 0;

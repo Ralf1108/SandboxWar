@@ -590,14 +590,16 @@
     group = group || W.groupOf(p.weapon);
     const list = group === 'mis' ? W.MIS_ORDER : W.BOMB_ORDER, key = group === 'mis' ? 'misW' : 'bombW', n = list.length;
     const i = list.indexOf(p[key]);
-    for (let k = 1; k <= n; k++) { const t = list[(((i + k * (dir || 1)) % n) + n) % n]; if (W.count(p, t)) { p[key] = t; p.weapon = t; return t; } }
+    for (let k = 1; k <= n; k++) { const t = list[(((i + k * (dir || 1)) % n) + n) % n]; if (W.carries(p, t)) { p[key] = t; p.weapon = t; return t; } } // leere bleiben in der Reihe (Anzeige EMPTY)
     return null;
   };
-  // Auswahl gueltig halten: leere Gruppe zeigt auf die naechste vorhandene Waffe (oder null)
+  // Mitgefuehrt (auch wenn schon leer): an einer Station geladen oder Schacht mit Bomben gestartet
+  W.carries = (p, t) => (t === 'carpet' ? !!(p.full && p.full.bay > 0) || p.bay > 0 : p.stations.includes(t));
+  // Auswahl gueltig halten: eine leer geschossene Waffe bleibt gewaehlt (kein heimlicher Wechsel), nur nicht mitgefuehrte werden ersetzt
   W.fixSel = function (p) {
     for (const [key, list] of [['bombW', W.BOMB_ORDER], ['misW', W.MIS_ORDER]]) {
-      if (p[key] && W.count(p, p[key])) continue;
-      p[key] = list.find((t) => W.count(p, t)) || null;
+      if (p[key] && W.carries(p, p[key])) continue;
+      p[key] = list.find((t) => W.count(p, t)) || list.find((t) => W.carries(p, t)) || null;
     }
   };
   // Ein Stueck verbrauchen, abwechselnd links und rechts; liefert die Station oder -1
