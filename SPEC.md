@@ -183,6 +183,18 @@ Zustand übrig, schwer abgeschossen.
   und alle 1,5 s eine Außenlast wieder aufgehängt, bis der Stand der Bewaffnungswahl erreicht ist.
   Die Karte zeigt die Wartungsfläche als gelben Punkt.
 
+## Absturz und Wrack
+Beim Absturz bleibt ein Wrack liegen (`wreckModel` in `js/render.js`, reine Darstellung): Rumpf in zwei
+Teilen, abgerissene Nase, losgerissene Triebwerke, ein Flügel am Mittelteil, der andere abgebrochen,
+schiefes Leitwerk, ein Rad und rund 20 Trümmerteile entlang der Flugrichtung, dazu eine verbrannte Fläche.
+Es brennt 2 Minuten und raucht 4 Minuten. Im Wasser treiben nur einige Teile in einem Ölfleck. Die Kamera
+kreist langsam um die Absturzstelle, bis der Endbildschirm kommt. Debug: `?debug=crash&t=4`.
+
+## Hilfe zur Steuerung
+Die Tastenbelegung steht auf dem Startbildschirm und im Pausenbildschirm. Im Flug öffnet **H** oder **F1**
+die Pause mit der Steuerung (ebenso **P** und **Esc**); auf dem Handy zeigt der Knopf **Pause** die
+Touch-Bedienung. Der Text steht an einer Stelle (`controlsHtml` in `js/main.js`).
+
 ## Ton
 Alle Töne erzeugt `js/sound.js` zur Laufzeit mit Web Audio (Oszillatoren und gefiltertes Rauschen); es gibt
 keine Tondateien. Der Ton startet mit dem Klick auf „Start“ (Browser verlangen eine Eingabe).

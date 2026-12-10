@@ -7,7 +7,7 @@
   let stick = { pitch: 0, roll: 0 }, throttle = 0;
   const tstate = { x: 0, y: 0, fire: false, release: false, brake: false };
 
-  const ONCE = { KeyG: 'gear', KeyF: 'flaps', KeyV: 'weapon', KeyC: 'camera', KeyP: 'pause', KeyM: 'sound', KeyR: 'restart', Escape: 'pause' };
+  const ONCE = { KeyG: 'gear', KeyF: 'flaps', KeyV: 'weapon', KeyC: 'camera', KeyP: 'pause', KeyM: 'sound', KeyH: 'help', F1: 'help', KeyR: 'restart', Escape: 'pause' };
   const USED = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyB', 'KeyX'];
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;

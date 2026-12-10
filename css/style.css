@@ -101,3 +101,7 @@ summary { cursor: pointer; font-size: 13px; margin-top: 10px; color: #b9c7d2; }
 .bank .modeinfo { margin-top: 6px; font-size: 13px; opacity: .95; }
 
 .snd { margin: 8px 8px 0 0; min-width: 100px; }
+
+/* Pause mit Steuerung: breiter, Zeilen linksbuendig */
+.panel.small.wide { width: min(640px, 100%); }
+.keys.help { text-align: left; line-height: 1.7; }

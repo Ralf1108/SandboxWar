@@ -23,6 +23,17 @@
   if (params.get('touch') === '1' || (params.get('touch') !== '0' && window.matchMedia('(pointer: coarse)').matches)) TF.Input.setupTouch(document.getElementById('touch'));
   window.addEventListener('resize', () => { TF.Render.resize(); TF.Hud.resize(); });
 
+  // ---------- Steuerung (Startbildschirm, Pause und Hilfe mit H) ----------
+  const controlsHtml = () => (TF.Input.touch
+    ? '<b>Linker Knüppel</b> nach unten ziehen = steigen, seitlich = rollen · <b>Schubregler</b> rechts<br>' +
+      '<b>Kanone</b> / <b>Abwurf</b> feuern · <b>Waffe</b> wechselt · <b>Fahrw.</b>, <b>Klappen</b>, <b>Bremse</b>, <b>Sicht</b>, <b>Pause</b> oben rechts<br>' +
+      'Zum Start: Schub ganz hoch, bei etwa 230 km/h Knüppel nach unten ziehen.'
+    : '<b>W / S</b> Schub · <b>Pfeil runter / hoch</b> ziehen / drücken · <b>Pfeil links / rechts</b> rollen · <b>A / D</b> Seitenruder<br>' +
+      '<b>Leertaste</b> Kanone · <b>Enter</b> oder <b>B</b> Bombe / Rakete · <b>V</b> Waffe wechseln<br>' +
+      '<b>G</b> Fahrwerk · <b>F</b> Klappen · <b>X</b> Bremse · <b>C</b> Sicht · <b>M</b> Ton<br>' +
+      '<b>H</b> oder <b>F1</b> diese Hilfe · <b>P</b> / <b>Esc</b> Pause · <b>R</b> Neustart<br>' +
+      'Zum Start: W halten bis 100 % Schub, bei etwa 230 km/h Pfeil runter.');
+
   // ---------- Bewaffnungsbildschirm ----------
   function showLoadout() {
     TF.Input.active = false;
@@ -58,12 +69,7 @@
         <button id="snd" class="st snd">${TF.Sound.on ? 'Ton: an' : 'Ton: aus'}</button>
         <button id="go" class="go" ${economy && rest < 0 ? 'disabled' : ''}>${economy && rest < 0 ? 'Zu teuer – es fehlen ' + W.fmt(-rest) : 'Start'}</button>
         <details ${TF.Input.touch ? '' : 'open'}><summary>Steuerung</summary>
-        <p class="keys">${TF.Input.touch
-          ? 'Linker Knüppel: nach unten ziehen = steigen, seitlich = rollen. Rechts der Schubregler. Zum Start: Schub ganz hoch, bei etwa 230 km/h Knüppel nach unten ziehen.'
-          : '<b>W / S</b> Schub · <b>Pfeil runter / hoch</b> ziehen / drücken · <b>Pfeil links / rechts</b> rollen · <b>A / D</b> Seitenruder<br>' +
-            '<b>Leertaste</b> Kanone · <b>Enter</b> oder <b>B</b> Bombe / Rakete · <b>V</b> Waffe wechseln<br>' +
-            '<b>G</b> Fahrwerk · <b>F</b> Klappen · <b>X</b> Bremse · <b>C</b> Sicht · <b>P</b> Pause · <b>M</b> Ton · <b>R</b> Neustart<br>' +
-            'Zum Start: W halten bis 100 % Schub, bei etwa 230 km/h Pfeil runter.'}</p></details>
+        <p class="keys">${controlsHtml()}</p></details>
       </div>`;
       screen.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => {
         sel = +b.dataset.i; render();
@@ -104,7 +110,7 @@
     if (!world || endShown) return;
     paused = !paused;
     if (paused) {
-      screen.innerHTML = '<div class="panel small"><h1>Pause</h1><button id="cont" class="go">Weiter</button> <button id="quit" class="st">Abbrechen</button></div>';
+      screen.innerHTML = '<div class="panel small wide"><h1>Pause</h1><h2>Steuerung</h2><p class="keys help">' + controlsHtml() + '</p><button id="cont" class="go">Weiter</button> <button id="quit" class="st">Abbrechen</button></div>';
       screen.hidden = false;
       screen.querySelector('#cont').addEventListener('click', togglePause);
       screen.querySelector('#quit').addEventListener('click', () => { paused = false; world = null; showLoadout(); });
@@ -135,7 +141,7 @@
     requestAnimationFrame(frame);
     const dt = Math.min((now - last) / 1000 || 0, 0.1); last = now;
     for (const c of TF.Input.takeCommands()) {
-      if (c === 'pause') togglePause();
+      if (c === 'pause' || c === 'help') togglePause();
       else if (c === 'sound') TF.Hud.say(TF.Sound.toggle() ? 'Ton an' : 'Ton aus', 1.5);
       else if (world && !paused && ['gear', 'flaps', 'weapon'].includes(c)) { TF.Sound.play(c); W.command(world, ME, c); }
       else if (c === 'restart') { if (world) showLoadout(); }
@@ -195,6 +201,8 @@
     const run = (secs, inp) => { for (let i = 0; i < secs * 60; i++) { W.step(world, { [ME]: Object.assign({ pitch: 0, roll: 0, yaw: 0, throttle: 0.5 }, inp) }, DT); TF.Render.handleEvents(world.events); world.events.length = 0; } };
     if (dbg === 'fly') place(2600, 420, 130);
     if (dbg === 'nukehud') { const s = TF.Terrain.SITES[0]; p.stations[3] = params.get('w') || 'hbomb'; p.left[3] = 1; p.weapon = p.stations[3]; ac.pos = { x: s.x, y: s.elev + (+params.get('h') || 1200), z: s.z + 2500 }; ac.q = M.fromEuler(0, 0, 0); ac.vel = { x: 0, y: 0, z: -140 }; ac.onGround = false; ac.gear = false; run(0.1, {}); }
+    if (dbg === 'crash') { ac.pos = { x: 600, y: TF.Terrain.heightAt(600, -400) + 60, z: -400 }; ac.q = M.fromEuler(0.4, -0.5, 0.3); ac.vel = M.mul(M.rot(ac.q, { x: 0, y: 0, z: -1 }), 120); ac.onGround = false; ac.gear = false;
+      run(2, {}); for (let i = 0; i < (+params.get('t') || 4) * 30; i++) TF.Render.frame(world, ME, 1 / 30, camMode); }
     if (dbg === 'town') { const s = TF.Terrain.SITES[2]; ac.pos = { x: s.x - 150, y: s.elev + 170, z: s.z + 900 }; ac.q = M.fromEuler(0, -0.12, 0); ac.vel = { x: 0, y: -10, z: -110 }; ac.onGround = false; ac.gear = false; }
     if (dbg === 'nuke') { const s = TF.Terrain.SITES[0]; p.stations[3] = params.get('w') || 'hbomb'; p.left[3] = 1; p.weapon = p.stations[3]; ac.pos = { x: s.x + 600, y: s.elev + 900, z: s.z + 5200 }; ac.q = M.fromEuler(0.1, 0, 0); ac.vel = { x: -13, y: 0, z: -130 }; ac.onGround = false; ac.gear = false;
       world.shots.push({ id: 9999, kind: 'nuke', sub: p.weapon, owner: ME, life: 99, pos: { x: s.x, y: s.elev + 40, z: s.z }, vel: { x: 0, y: -30, z: 0 } }); run(2.5, {}); TF.Render.frame(world, ME, 0.016, camMode); for (let i = 0; i < (+params.get('t') || 14) * 30; i++) TF.Render.frame(world, ME, 1 / 30, camMode); TF.Render.nukeFlash = 0; }

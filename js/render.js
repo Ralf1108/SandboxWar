@@ -6,7 +6,7 @@
   const col = (hex) => new THREE.Color(hex);
   const lambert = (hex, extra) => new THREE.MeshLambertMaterial(Object.assign({ color: hex }, extra));
   let renderer, scene, camera, sun;
-  let fx, shotPools, planes = {}, targetViews = {}, shadow, camPos = null, emitters = [], nukes = [], scars = [];
+  let fx, shotPools, planes = {}, targetViews = {}, shadow, camPos = null, emitters = [], nukes = [], scars = [], wrecks = {}, orbit = 0;
 
   function rng(seed) { let s = seed | 0; return () => ((s = (Math.imul(s, 1664525) + 1013904223) | 0) >>> 0) / 4294967296; }
 
@@ -263,6 +263,58 @@
   }
 
   // Fiktives Erdkampfflugzeug: gerader Fluegel, zwei Triebwerke am Heck, doppeltes Seitenleitwerk
+  // Wrack nach dem Absturz: Rumpf zerbrochen, Fluegel und Leitwerk abgerissen, Truemmer entlang der
+  // Flugrichtung verstreut, verbrannter Boden. Im Wasser nur treibende Teile und ein Oelfleck.
+  function wreckModel(ac, seed) {
+    const g = new THREE.Group(), Te2 = TF.Terrain, water = Te2.isWater(ac.pos.x, ac.pos.z);
+    let s = seed * 9301 + 49297; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+    const burnt = lambert(0x2b2a27), grey = lambert(0x58625c), metal = lambert(0x8d9590), soot = lambert(0x161513);
+    const f = M.rot(ac.q, { x: 0, y: 0, z: -1 }), yaw = Math.atan2(-f.x, -f.z);
+    const ca = Math.cos(yaw), sa = Math.sin(yaw);
+    // along = Meter in Flugrichtung, side = Meter quer dazu; Hoehe folgt dem Gelaende
+    const put = (mesh, along, side, lift, rx, ry, rz) => {
+      const x = ac.pos.x - sa * along + ca * side, z = ac.pos.z - ca * along - sa * side;
+      const y = water ? Te2.SEA + lift * 0.3 : Te2.heightAt(x, z) + lift;
+      mesh.position.set(x, y, z); mesh.rotation.set(rx || 0, yaw + (ry || 0), rz || 0, 'YXZ'); g.add(mesh); return mesh;
+    };
+    const cyl = (r1, r2, len, mat) => new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, len, 10).rotateX(Math.PI / 2), mat);
+    const box = (w, h, d, mat) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    const fins = () => { const t = new THREE.Group(); const st = box(5.6, 0.18, 1.7, grey); t.add(st);
+      for (const x of [-2.7, 2.7]) { const v = box(0.18, 3, 1.9, x < 0 ? burnt : grey); v.position.set(x, 1.3, 0.1); t.add(v); } return t; };
+    if (water) {
+      put(box(3.5, 0.3, 1.6, grey), 0, 1, 0.2, 0, 0.6, 0.08);
+      put(fins(), 14, -4, 0.4, 0.3, 1.2, 0.6);
+      for (let i = 0; i < 10; i++) put(box(0.4 + r() * 1.2, 0.15, 0.3 + r(), r() > 0.5 ? grey : metal), r() * 40, (r() - 0.5) * 20, 0.1, 0, r() * 6, 0);
+      const slick = new THREE.Mesh(new THREE.CircleGeometry(26, 28), new THREE.MeshBasicMaterial({ color: 0x1a1d1c, transparent: true, opacity: 0.55, depthWrite: false }));
+      slick.rotation.x = -Math.PI / 2; slick.position.set(ac.pos.x, Te2.SEA + 0.15, ac.pos.z); slick.scale.set(1, 1.8, 1); g.add(slick);
+      return g;
+    }
+    // Brandflaeche und Schleifspur
+    const scorch = new THREE.Mesh(new THREE.CircleGeometry(1, 28), new THREE.MeshBasicMaterial({ color: 0x14120f, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    scorch.rotation.x = -Math.PI / 2; scorch.scale.set(13, 24, 1); put(scorch, 10, 0, 0.25, -Math.PI / 2, 0, 0);
+    // Rumpf in zwei Teilen, Nase abgerissen
+    put(cyl(0.95, 0.85, 6.5, burnt), 6, 0.4, 0.7, 0.06, 0.25, 0.5);
+    put(cyl(0.85, 0.7, 4.5, grey), 1, -0.6, 0.65, -0.05, -0.35, -0.3);
+    put(cyl(0.25, 0.9, 3, soot), 17, 2.5, 0.55, 0.2, 1.1, 0.9);
+    // Triebwerk, losgerissen
+    put(cyl(0.65, 0.65, 2.8, soot), 4, 4.5, 0.6, 0.1, 0.9, 0);
+    put(cyl(0.65, 0.55, 2.6, burnt), -3, -5, 0.6, 0, -0.5, 0.4);
+    // Fluegel: links noch am Mittelteil, rechts abgebrochen und verdreht
+    put(box(6.5, 0.28, 2.3, burnt), 5, -4, 0.35, 0.05, 0.08, -0.12);
+    const wr = put(box(5, 0.28, 2.1, grey), 12, 8, 0.6, 0.4, 0.7, 0.35);
+    const edge = box(0.5, 0.2, 2, soot); edge.position.set(2.4, 0.1, 0); wr.add(edge); // verkohlte Bruchkante
+    // Leitwerk liegt hinten, schief
+    put(fins(), -4, 1.5, 0.3, 0.12, 0.3, 0.35);
+    // Fahrwerksrad, Trümmer, Blechteile
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.35, 12).rotateZ(Math.PI / 2), soot);
+    put(wheel, 22, -3, 0.5, 0, 0.5, 0.3);
+    for (let i = 0; i < 22; i++) {
+      const sz = 0.3 + r() * 1.3;
+      put(box(sz, 0.12 + r() * 0.3, sz * (0.4 + r()), r() < 0.45 ? burnt : r() < 0.7 ? grey : metal), r() * 36 - 6, (r() - 0.5) * (8 + r() * 14), 0.12, r() * 0.6, r() * 6, r() * 0.6);
+    }
+    return g;
+  }
+
   function planeModel() {
     const g = new THREE.Group(), body = lambert(0x66736c), dark = lambert(0x3d4643), light = lambert(0x8a968f);
     const cyl = (r1, r2, len, mat, x, y, z, seg) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, len, seg || 10), mat); m.rotation.x = Math.PI / 2; m.position.set(x, y, z); g.add(m); return m; };
@@ -403,9 +455,10 @@
   R.reset = function () {
     for (const k in targetViews) scene.remove(targetViews[k].g);
     for (const k in planes) scene.remove(planes[k]);
+    for (const k in wrecks) scene.remove(wrecks[k]);
     for (const n of nukes) for (const m of [n.ball, n.ring, n.stem, n.cap, n.skirt]) scene.remove(m);
     for (const s of scars) scene.remove(s);
-    targetViews = {}; planes = {}; emitters = []; nukes = []; scars = []; camPos = null;
+    targetViews = {}; planes = {}; wrecks = {}; orbit = 0; emitters = []; nukes = []; scars = []; camPos = null;
   };
 
   // Weltpunkt -> Bildschirm (fuer das HUD)
@@ -424,7 +477,10 @@
       else if (e.type === 'puff') fx.emit(e.pos, { x: 0, y: 5, z: 0 }, 0.7, 2, 9, e.water ? 0xdfeef5 : 0x9a8a68, 0.7, false);
       else if (e.type === 'spark') fx.emit({ x: e.pos.x + (rr() - 0.5) * 3, y: e.pos.y + rr() * 2, z: e.pos.z + (rr() - 0.5) * 3 }, { x: 0, y: 4, z: 0 }, 0.2, 2, 5, 0xffe9a0, 1, true);
       else if (e.type === 'destroyed') { explosionFx(e.pos, e.big ? 34 : 20); emitters.push({ pos: e.pos, until: 90, t: 0, size: e.big ? 16 : 9 }); }
-      else if (e.type === 'crash') { explosionFx(e.pos, 30); emitters.push({ pos: e.pos, until: 60, t: 0, size: 10 }); }
+      else if (e.type === 'crash') { // Feuerball, dann brennt das Wrack lange und raucht
+        explosionFx(e.pos, 30);
+        if (!Te.isWater(e.pos.x, e.pos.z)) emitters.push({ pos: { x: e.pos.x, y: Te.heightAt(e.pos.x, e.pos.z), z: e.pos.z }, until: 240, fireEnd: 120, t: 0, size: 10 });
+      }
     }
   };
 
@@ -461,6 +517,7 @@
         if (s.mis.visible) s.mis.scale.setScalar(t === 'arm' ? 1.35 : t === 'aam' ? 0.85 : 1.1);
       });
       m.visible = !ac.crashed && !(id === localId && camMode === 'cockpit');
+      if (ac.crashed && !wrecks[id]) { wrecks[id] = wreckModel(ac, Object.keys(wrecks).length + 7); scene.add(wrecks[id]); }
       if (!ac.crashed && p.hp < 45 && rr() < 0.5) { // beschaedigt: Rauchfahne, bei schwerem Schaden mit Feuer
         const b = M.add(ac.pos, M.rot(ac.q, { x: 1.5, y: 1.1, z: 5 }));
         fx.emit(b, { x: 0, y: 2, z: 0 }, 2.2, 2, 10, 0x1f1d1b, 0.55, false);
@@ -496,7 +553,7 @@
       if (e.until > 0 && e.t <= 0) {
         e.t = 0.22;
         fx.emit({ x: e.pos.x + (rr() - 0.5) * 4, y: e.pos.y + 2, z: e.pos.z + (rr() - 0.5) * 4 }, { x: 4 + rr() * 3, y: 11 + rr() * 5, z: rr() * 3 }, 5.5, e.size * 0.6, e.size * 3.2, 0x1f1d1b, 0.6, false);
-        if (e.until > 60) fx.emit({ x: e.pos.x, y: e.pos.y + 1.5, z: e.pos.z }, { x: 0, y: 5, z: 0 }, 0.5, e.size * 0.5, e.size, 0xff7a20, 0.9, true);
+        if (e.until > (e.fireEnd || 60)) fx.emit({ x: e.pos.x, y: e.pos.y + 1.5, z: e.pos.z }, { x: 0, y: 5, z: 0 }, 0.5, e.size * 0.5, e.size, 0xff7a20, 0.9, true);
       }
     }
     fx.update(dt); stepNukes(dt);
@@ -509,14 +566,18 @@
         const p = M.add(ac.pos, M.add(M.mul(u, 1.25), M.mul(f, 3.2)));
         camera.position.set(p.x, p.y, p.z); camera.quaternion.set(ac.q.x, ac.q.y, ac.q.z, ac.q.w); camPos = null;
       } else {
-        const fl = ac.crashed ? { x: 0, y: 0, z: -1 } : f;
-        const want = { x: ac.pos.x - fl.x * 30, y: ac.pos.y - fl.y * 30 + 8.5, z: ac.pos.z - fl.z * 30 };
+        if (ac.crashed) orbit += dt * 0.18; else orbit = Math.atan2(-f.x, -f.z); // Startwinkel = hinter dem Flugzeug
+        const fl = ac.crashed ? { x: -Math.sin(orbit), y: 0, z: -Math.cos(orbit) } : f;
+        const far = ac.crashed ? 48 : 30;
+        const want = { x: ac.pos.x - fl.x * far, y: ac.pos.y - fl.y * far + (ac.crashed ? 16 : 8.5), z: ac.pos.z - fl.z * far };
         const k = camPos ? Math.min(1, 7 * dt) : 1;
         camPos = camPos || want;
         camPos = { x: camPos.x + (want.x - camPos.x) * k, y: camPos.y + (want.y - camPos.y) * k, z: camPos.z + (want.z - camPos.z) * k };
         camPos.y = Math.max(camPos.y, Te.surfaceAt(camPos.x, camPos.z) + 2.5);
         camera.position.set(camPos.x, camPos.y, camPos.z);
-        camera.up.set(0, 1, 0); camera.lookAt(ac.pos.x + fl.x * 40, ac.pos.y + fl.y * 40 + 2, ac.pos.z + fl.z * 40);
+        camera.up.set(0, 1, 0);
+        if (ac.crashed) camera.lookAt(ac.pos.x + fl.x * 8, Te.heightAt(ac.pos.x, ac.pos.z) + 1, ac.pos.z + fl.z * 8);
+        else camera.lookAt(ac.pos.x + fl.x * 40, ac.pos.y + fl.y * 40 + 2, ac.pos.z + fl.z * 40);
       }
       R.sky.position.copy(camera.position);
       const gy = Te.surfaceAt(ac.pos.x, ac.pos.z), agl = ac.pos.y - gy;
