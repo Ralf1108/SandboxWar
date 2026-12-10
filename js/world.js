@@ -39,7 +39,7 @@
   // Bordwaffen zur Wahl (zum Spass): beam = fliegt ohne Geschossfall, twin = feuert aus beiden Fluegelspitzen
   W.GUNS = {
     minigun: W.GUN,
-    laser:   { name: 'Strahllaser', short: 'Laser', full: 1000, roundMass: 0, drain: 80, dps: 110, range: 2500, speed: 3e5, price: 3, beam: true, continuous: true, vis: 'laser' }, // Dauerstrahl: full = Energie, drain je Sekunde
+    laser:   { name: 'Beam-Laser', short: 'Beam-Laser', full: 1000, roundMass: 0, drain: 80, dps: 110, range: 2500, speed: 3e5, price: 3, beam: true, continuous: true, vis: 'laser' }, // Dauerstrahl: full = Energie, drain je Sekunde
     dlaser:  { name: 'Doppellaser', short: 'Doppellaser', full: 500, roundMass: 0, rate: 6, perShot: 2, speed: 2200, life: 1.3, damage: 24, spread: 0.0015, price: 6, beam: true, twin: true, vis: 'laser' },
     railgun: { name: 'Railgun', short: 'Railgun', full: 24, roundMass: 6, rate: 0.7, perShot: 1, speed: 7000, life: 0.6, damage: 450, spread: 0, price: 150, beam: true, vis: 'rail' },
   };

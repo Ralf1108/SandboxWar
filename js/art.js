@@ -151,7 +151,7 @@
       [110, 130, 150, 170].map((x) => `<rect x="${x}" y="${y - 7}" width="4" height="14" fill="#2c3337"/>`).join('');
     const cell = (x) => `<rect x="${x}" y="16" width="70" height="40" rx="6" fill="url(#gDark)" stroke="#0e1113"/>` +
       Array.from({ length: full ? 5 : 3 }, (_, i) => `<rect x="${x + 8 + i * 12}" y="24" width="8" height="24" rx="2" fill="${full ? '#ff5a3a' : '#ffb04a'}" opacity=".9"/>`).join('');
-    if (type === 'laser') return svg(330, 72, bolt(36) + emitter(36) + `<rect x="188" y="26" width="30" height="20" fill="url(#gSteel)" stroke="#15191b"/>` + cell(222) + `<text x="296" y="66" text-anchor="end" font-size="11" font-family="monospace" font-weight="700" fill="#ffcf5a">LASER</text>`);
+    if (type === 'laser') return svg(330, 72, bolt(36) + emitter(36) + `<rect x="188" y="26" width="30" height="20" fill="url(#gSteel)" stroke="#15191b"/>` + cell(222) + `<text x="296" y="66" text-anchor="end" font-size="11" font-family="monospace" font-weight="700" fill="#ffcf5a">BEAM-LASER</text>`);
     if (type === 'dlaser') return svg(330, 72, bolt(20) + bolt(52) + emitter(20) + emitter(52) + `<rect x="188" y="16" width="30" height="40" fill="url(#gSteel)" stroke="#15191b"/>` + cell(222) + `<text x="296" y="68" text-anchor="end" font-size="11" font-family="monospace" font-weight="700" fill="#ffcf5a">2× LASER</text>`);
     // Railgun: zwei Schienen mit Spulen, blauer Schuss
     return svg(330, 72, `<rect x="2" y="33" width="60" height="6" rx="3" fill="#8ff0ff" filter="url(#fGlow)"/><rect x="2" y="35" width="60" height="2" fill="#fff"/>` +
