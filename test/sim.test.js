@@ -461,7 +461,7 @@ require('../js/world.js');
       return p;
     };
     const a = run(false), b = run(true), pct = Math.round(100 * b.boost / b.boostMax);
-    ok(b.boostMax === 10 && M.len(b.ac.vel) > M.len(a.ac.vel) + 25 && pct === 40 && a.boost === 10,
+    ok(b.boostMax === W.BOOST.time && W.BOOST.time === 40 && M.len(b.ac.vel) > M.len(a.ac.vel) + 25 && pct === 85 && a.boost === 40,
       `Schubduese: 6 s Boost ${Math.round(M.len(a.ac.vel) * 3.6)} -> ${Math.round(M.len(b.ac.vel) * 3.6)} km/h, Ladung noch ${pct} %`);
   }
   { // Radarturm: steht er, feuert die Flak auf 1,2 km; ist er zerstoert, nicht mehr (Reichweite 1700 x 0,5)

@@ -4,12 +4,15 @@
   const TF = window.TF, M = TF.M;
   const I = (TF.Input = { touch: false });
   // Speicherstand vom alten Projektnamen uebernehmen (einmalig)
-  try { for (const k of Object.keys(localStorage)) if (k.indexOf('sandboxwar.') === 0) { const n = 'sandboxwar.' + k.slice(9); if (localStorage.getItem(n) === null) localStorage.setItem(n, localStorage.getItem(k)); localStorage.removeItem(k); } } catch (e) { /* privater Modus */ }
+  // Reparatur: eine alte Umbenennung hat bei jedem Laden alle Eintraege verschoben ("sandboxwar.players" -> "sandboxwar.r.players" -> "sandboxwar.r.r.players" ...),
+  // dadurch war nach jedem Neuladen alles weg. Verschobene Eintraege zurueckholen (der am wenigsten verschobene ist der neueste) und die Reste loeschen.
+  try { const bad = Object.keys(localStorage).filter((k) => /^sandboxwar\.(r\.)+/.test(k)).sort((a, b) => a.length - b.length);
+    for (const k of bad) { const n = k.replace(/^sandboxwar\.(r\.)+/, 'sandboxwar.'); if (localStorage.getItem(n) === null) localStorage.setItem(n, localStorage.getItem(k)); localStorage.removeItem(k); } } catch (e) { /* privater Modus */ }
   const keys = {}, cmds = [];
   let stick = { pitch: 0, roll: 0 }, throttle = 0;
   const tstate = { x: 0, y: 0, fire: false, release: false, launch: false, brake: false, back: false, boost: false };
 
-  const ONCE = { KeyF: 'flaps', KeyN: 'weapon', Comma: 'missile', KeyC: 'camera', KeyP: 'pause', KeyT: 'sound', KeyH: 'help', F1: 'help', KeyR: 'restart', Escape: 'pause', KeyU: 'upright', KeyK: 'shotcam', KeyG: 'hangar' };
+  const ONCE = { KeyF: 'flaps', KeyN: 'weapon', Comma: 'missile', KeyC: 'camera', KeyP: 'pause', KeyT: 'sound', F1: 'help', KeyH: 'hangar', KeyR: 'restart', Escape: 'pause', KeyU: 'upright', KeyK: 'shotcam' };
   const USED = ['ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyB', 'KeyM', 'KeyZ', 'KeyX', 'KeyV', 'PageUp', 'PageDown'];
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -92,7 +95,7 @@
   // Abbrechen geht ueber die Pause.
   const smallBtns = (keysShown) => {
     const k = (key) => (keysShown ? ' <kbd>' + key + '</kbd>' : '');
-    if (keysShown) return '<div id="smallBtns"><button data-c="help">Help' + k('H') + '</button><button data-c="pause">Pause' + k('Esc') + '</button></div>';
+    if (keysShown) return '<div id="smallBtns"><button data-c="help">Help' + k('F1') + '</button><button data-c="pause">Pause' + k('Esc') + '</button></div>';
     return '<div id="smallBtns"><button data-c="weapon">Bomb' + k('N') + '</button><button data-c="missile">Missile' + k(',') + '</button><button data-c="flaps">Flaps' + k('F') + '</button><button data-c="shotcam">Camera' + k('K') + '</button><button data-c="upright" class="upr">Upright' + k('U') + '</button>' +
       '<button id="bBrake">Brake' + k('X') + '</button><button id="bBoost">Boost' + k('⇧') + '</button><button data-c="camera">View' + k('C') + '</button><button id="bBack">Back' + k('V') + '</button><button data-c="sound">Sound' + k('T') + '</button>' +
       '<button data-c="help">Help</button><button data-c="pause">Pause</button></div>';

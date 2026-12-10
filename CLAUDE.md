@@ -39,7 +39,8 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   Combat motorbike (125, 260 km/h, missiles left and right, booster at the rear, main weapon in front),
   Rocket bus (250, flying coach with stub wings: sluggish, four wing stations, two roof stations, bomb bay),
   Star freighter (400, flat lifting body, fast and tough, two separately chosen main weapons, six stations, bomb bay).
-  Vehicles have a price (`W.PRICES`): in Mercenary mode a vehicle is bought once per player (`me.owned`), the ground-attack jet is free.
+  Vehicles have a price (`W.PRICES`): in Career and Mercenary a vehicle is bought once per player (`me.owned`, unowned cards are red), the ground-attack jet is free; Free play lends everything.
+  The account is shown top right in every menu, next to the settings gear.
 - **Loadout in two steps:** first "Choose your vehicle" (cards plus values: top speed, energy, class, take-off run, slots), then
   "Weapons": 1 · main weapon (Cannon, Beam laser, Twin laser, Railgun; tank: 120 mm),
   2 · rockets and bombs on the stations (Sidewinder, Maverick, HARM, Rocket pod, Bombs, Cluster bombs,
@@ -54,7 +55,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   holds height when released; ground: slows down when released), see VEHICLES.md. Left button or Space fires the main weapon,
   right button the selected missile or bomb, middle button: short press switches missiles/bombs, held it is the binoculars (skill), the wheel picks the type (M/B/N/Comma also work),
   C view, V rear view, K projectile camera, arrow keys fly aircraft by hand.
-  Touch: stick, throttle slider, buttons, tap on the weapon panel. In-game help with H.
+  Touch: stick, throttle slider, buttons, tap on the weapon panel. In-game help with F1.
 - **Players:** profiles in the browser (`sandboxwar.players`): account, skills, record (sorties, missions won, targets) and completed
   missions belong to the player. Loadouts and favourites are shared.
 - **Skills:** permanent upgrades bought with credits on a tile screen in the look of the weapons step (one icon per skill, click buys the next level): eight base values in levels 1 to 10 (speed, armour, ammunition,

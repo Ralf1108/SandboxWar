@@ -150,7 +150,7 @@
   };
   // Kurzbeschreibung fuer die Waffenauswahl
   const INFO = { none: 'Leave the station empty: less weight and drag', bomb: 'Four free-fall bombs, large blast radius', cluster: 'Opens into 24 bomblets, good against columns',
-    rockets: 'Eleven unguided rockets, can be fired in a salvo', agm: 'Three guided missiles against ground targets, up to 8 km', arm: 'Two guided missiles, radar targets only, up to 9 km', aam: 'Four guided missiles, air targets only, up to 4 km', boost: 'Extra rocket engine: hold Shift for a burst of speed, burns 10 s, charge shown in percent', tank: 'More fuel (+1100 kg) for long missions, not a weapon',
+    rockets: 'Eleven unguided rockets, can be fired in a salvo', agm: 'Three guided missiles against ground targets, up to 8 km', arm: 'Two guided missiles, radar targets only, up to 9 km', aam: 'Four guided missiles, air targets only, up to 4 km', boost: 'Extra rocket engine: hold Shift for a burst of speed, burns 40 s, charge shown in percent', tank: 'More fuel (+1100 kg) for long missions, not a weapon',
     abomb: 'Nuclear fission. Destroys everything within 700 m', hbomb: 'Nuclear fusion. Destroys everything within 2 km', fbomb: 'The biggest fusion bomb. Radius 4.8 km – almost the whole island' };
   for (const k in INFO) W.STORES[k].info = INFO[k];
   // Zwei Waffengruppen: Raketen (M feuert, Komma schaltet) und Bomben (B wirft ab, N schaltet), je nach Staerke geordnet
@@ -161,7 +161,7 @@
   // Bombenschacht im Rumpf: Vorrat waehlbar, bei gehaltenem Abwurf rate Bomben je Sekunde abwechselnd aus zwei Reihen
   W.BAY = { options: [0, 150, 300], unit: 8, rate: 12, radius: 14, damage: 120, spread: 2.5 };
   W.TANK = { fuel: 1100 }; // kg je Zusatztank
-  W.BOOST = { time: 10, thrust: 200000 }; // je Schubduese 200 kN; alle Duesen brennen gleichzeitig 10 s
+  W.BOOST = { time: 40, thrust: 200000 }; // je Schubduese 200 kN; alle Duesen brennen gleichzeitig 40 s
   W.boostPods = (stations) => stations.filter((t) => t === 'boost').length;
   W.boostCap = (stations) => (W.boostPods(stations) ? W.BOOST.time : 0);
   W.fuelCap = (stations, craft) => TF.Flight.of(craft).fuelMax + stations.filter((t) => t === 'tank').length * W.TANK.fuel;
