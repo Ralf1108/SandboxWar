@@ -12,14 +12,14 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
 
 ## Running and testing
 - Play: open `index.html` in the browser (works directly from disk, no server needed).
-- Test: `node test/sim.test.js` (113 simulation tests: flight, vehicles, weapons, mission, money; no browser).
+- Test: `node test/sim.test.js` (114 simulation tests: flight, vehicles, weapons, mission, money; no browser).
 - Screenshots: Edge headless with small windows and short runs (software rendering is slow):
   `msedge --headless --use-angle=swiftshader --enable-unsafe-swiftshader --window-size=900,500 --virtual-time-budget=5000 --screenshot=out.png "file:///.../index.html?debug=..."`.
-  Phone sizes via a helper page with an `<iframe>`. Debug parameters: see IMPLEMENTATION.md, section "Test helpers".
+  Phone sizes via a helper page with an `<iframe>` (`&touch=1`); `?screen=loadout` opens the loadout screen. Debug parameters: see IMPLEMENTATION.md, section "Test helpers".
 
 ## The game in brief
-- **Flow:** Start menu (game mode, difficulty, sound) → Loadout → sortie from the airfield → after a crash or
-  victory back to the Loadout. Esc: pause with Main menu (with confirmation), Abort and, on the ground, "Change loadout"
+- **Flow:** Start menu (title picture, game mode, difficulty, sound, pitch direction; Quick start or Loadout) → sortie
+  from the airfield with step-by-step flight tips → debrief with numbers (fly again, change loadout, main menu). Esc: pause with Main menu (with confirmation), Abort and, on the ground, "Change loadout"
   including repair and refuelling. Leaving the tab or window pauses.
 - **Game modes:** Career (mission, limited supplies), Mercenary (everything costs, everything destroyed pays),
   Free play (unlimited ammunition and fuel). Difficulty: Easy, Medium, Hard, Invulnerable.
@@ -30,12 +30,14 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
 - **Loadout:** 1 · vehicle, 2 · main weapon (Cannon, Beam laser, Twin laser, Railgun; tank: 120 mm),
   3 · rockets and bombs on the stations (Sidewinder, Maverick, HARM, Rocket pod, Bombs, Cluster bombs,
   Atomic, Hydrogen and Fusion bomb, Drop tank, Booster), plus Bomb bay (Carpet bombing) and Fuel.
-  Favourites can be saved, the last loadout is remembered.
+  Favourites can be saved; the loadout is remembered per vehicle. Rearming on the ground can also switch the vehicle.
+  The screen shows vehicle cards and a mission map.
 - **Controls:** keyboard (arrow keys, W/S throttle, A/D rudder, Space main weapon, M rocket, B bomb, N/Comma
   switch, C view, V rear view, K projectile camera), mouse (pointer steers, left/right/middle fire, O toggles),
   touch (stick, throttle slider, buttons, tap on the weapon panel). In-game help with H.
 - **Displays:** crosshair with aim assist, bomb circle (red = target inside), target markers, radar, map, analogue
-  instruments, weapon panels with lists, release hint for nuclear weapons. Sound fully generated in the browser.
+  instruments, weapon panels with lists, release hint for nuclear weapons, hit marker, texts rising from destroyed targets.
+  Map and radar sit top left, the centre stays free; desktop has only Help and Pause buttons. Sound fully generated in the browser.
 
 ## Structure
 All scripts attach themselves to `globalThis.TF` (classic scripts instead of modules, so `file://` works).
@@ -63,7 +65,8 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 - All user-facing text (game UI, README, docs) is in English.
 
 ## Status
-- Playable with five vehicles, all weapons, three modes, money, sound, mouse and touch control; 113 tests green.
+- Playable with five vehicles, all weapons, three modes, money, sound, mouse and touch control; 114 tests green.
+- Desktop renders real shadows; sea with waves and shallows; reworked helicopter and battlecruiser models.
 - Checked by screenshot (desktop, phone landscape/portrait) and by simulation; mouse control via browser test helper.
 - Not checked: longer manual flying, a real touch device, frame rate on weak phones.
 - Open: stores on the tank and ship models are not visible; damage effects on flight behaviour; enemy

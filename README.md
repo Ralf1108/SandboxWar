@@ -6,6 +6,8 @@ no build step, no server, no install.
 
 ![In action: attack run on the depot with bomb circle, radar and cockpit bar](docs/ingame.png)
 
+![Start menu with game mode, difficulty and quick start](docs/menu.png)
+
 ## Play
 **Online:** https://ralf1108.github.io/SandboxWar/
 
@@ -28,8 +30,10 @@ Works on desktop and on phones and tablets (touch controls).
   radar tower first, or the enemy will see and shoot twice as far. The town and the harbour village are civilian.
 - **World:** an invented island with an airfield, town, harbour, depot, tank column, flak, helicopters, fighter
   jets and a radar tower.
-- **Loadout screen:** choose a vehicle, main weapon and stores per hardpoint; save favourites, and your last
-  loadout is remembered.
+- **Loadout screen:** choose a vehicle, main weapon and stores per hardpoint, with a mission map. Favourites can
+  be saved, and each vehicle remembers its own loadout.
+- **Easy start:** Quick start from the menu, step-by-step flight tips on the first sorties, a debrief with your
+  numbers after every flight.
 - **Controls:** keyboard, mouse (with pointer lock) and touch.
 - **Everything is made in code:** all models, images and sounds are generated at runtime. No asset files.
 

@@ -9,8 +9,8 @@ no content from any other game is used.
 
 ## Flow
 1. **Start menu** (on page load, later via "Settings"): game mode, difficulty, sound on/off, then
-   "Continue to loadout". Everything is stored in `localStorage` (`tiefflug.mode`, `tiefflug.diff`,
-   `tiefflug.sound`).
+   "Continue to loadout". Everything is stored in `localStorage` (`sandboxwar.mode`, `sandboxwar.diff`,
+   `sandboxwar.sound`).
    **Loadout screen** – everything on one page, no scrolling (desktop, phone landscape and portrait):
    header at the top with mode, difficulty and a "Settings" button, one sentence about the mission; on the left a
    front view, eight stations, cannon, fuel; on the right the weapon palette of the selected station with mass (and
@@ -18,7 +18,7 @@ no content from any other game is used.
    take-off mass, "Take off".
    After a crash or a completed mission you return here automatically; a coloured strip at the top shows the result
    (destroyed targets, bounties, account). The loadout is kept; "Take off" launches the next sortie straight away.
-   The controls are no longer shown here; they are overlaid for 12 s at the start of every flight (H toggles).
+   The controls are not shown here; at take-off the flight tips guide through the first steps (H shows all keys).
 2. **Sortie:** The aircraft stands at the south end of the runway, facing north.
 3. **End:** "Crashed" (2 s after impact) or "Mission successful"; from there back to the loadout.
 
@@ -39,7 +39,7 @@ no content from any other game is used.
 | Flaps (landing gear is automatic) | F | "Flaps" |
 | Wheel and air brake | X (hold) | "Brake" |
 | View (chase / cockpit) | C | View: outside → cockpit → down → rear. Down: view out of the fuselage, top of the image = flight direction; with a bomb selected it swings towards the predicted impact (up to 60° forward). Rear view: guided missiles lock targets behind you |
-| Pause, restart | P or Esc, R | "Pause" |
+| Pause, abort flight | P or Esc, R twice within 2.5 s | "Pause" |
 
 Keys are digital, so the stick moves smoothly to its target and springs back. Without rudder input
 `yaw = roll × 0.5` applies, so you can steer on the ground with the arrow keys. Touch is enabled with
@@ -284,7 +284,7 @@ Bottom centre above the instrument row (phone portrait: bottom centre above stic
 range 6 km with rings at 2 and 4 km and the forward field of view. Each contact sits on a stalk above
 its foot point in the plane: stalk up = higher than me, down = lower (full length at 1.5 km difference).
 Red (dot) ground targets, yellow (triangle) air targets, blue teammates; civilian buildings do not appear. Contacts out of
-range sit faded at the edge. To the left it reads "RADAR 6 km", to the right the load factor in g.
+range sit faded at the edge. The disc sits top left below the map, so the centre of the picture stays free; below it "RADAR 6 km" and the load factor in g.
 
 ## Automatic pause
 Leaving the tab or the browser window pauses the game as with Esc (pause screen with
@@ -317,7 +317,7 @@ already on its way; plus "ROCKETS: n targets locked (up to 600 m)".
 - **Packs per station:** bombs 4, Sidewinder 4, Maverick 3, HARM 2, rocket pod 11 rounds, nuclear weapons 1.
   The 3D model shows up to 4 bombs (2 × 2) and up to 4 guided missiles (2 × 2) per station.
 - **Last loadout:** on take-off (and when re-arming on the ground) the loadout is saved
-  (`tiefflug.lastLoadout`: stations, gun, ammunition, bay, fuel level). After reloading the page or in
+  (`sandboxwar.lastLoadout`: stations, gun, ammunition, bay, fuel level). After reloading the page or in
   a new game it appears again on the loadout screen. Invalid entries are discarded; then the
   standard load applies.
 
@@ -337,7 +337,7 @@ already on its way; plus "ROCKETS: n targets locked (up to 600 m)".
 
   In flight with two boosters: 10 s from 396 km/h give 845 instead of 520 km/h. While burning: blue flame with shock
   diamonds at the pod, roaring sound. On the apron the boosters recharge, when re-arming they are full; in Free play unlimited.
-- **Button bar:** "Boost" appears only with charged boosters; in exchange "New" is dropped (restart via Pause → Abort
+- **Button bar:** "Boost" appears only with charged boosters, "Upright" only in Free play and Invulnerable (abort via Pause → Abort
   or key R).
 - Test image: `?debug=fly&cam=show&yaw=0.35&dist=13&thr=1&boost=1&booster=1`.
 
@@ -424,7 +424,7 @@ vehicle buttons: jet 200, helicopter 160, star fighter 200, tank 500, battlecrui
   pointer (ring in the HUD). Esc releases the mouse and pauses; "Resume" captures it again.
 - Keys only take precedence on the axis the mouse controls (jet: stick/rudder; helicopter: rudder;
   tank: Q/E and Page Up/Down). Throttle (W/S) never interferes with the mouse. Only active while the pointer is in the window and
-  has been moved. **O** toggles mouse control (stored in `tiefflug.mouse`); off on touch devices.
+  has been moved. **O** toggles mouse control (stored in `sandboxwar.mouse`); off on touch devices.
 - Test helper: `?debug=fly&run=1&mx=850&my=200&rc=350` sets the pointer, right-clicks after `rc` ms and writes
   attitude and Sidewinder count to `#dbgout` (`--dump-dom`).
 
@@ -489,12 +489,12 @@ switches to half stock (750×).
 Button "★ Favourites" at the top right of the aircraft picture (phone landscape: in the header). It opens a list: a click loads,
 "×" deletes, "+ New" shows a name field, "Save" (or Enter) stores the current loadout. The Start button
 is at the bottom centre. The loadout (stations, gun, ammunition,
-bay, fuel) is saved under a name in the browser (`localStorage` `tiefflug.favs`, at most 8). A click on
+bay, fuel) is saved under a name in the browser (`localStorage` `sandboxwar.favs`, at most 8). A click on
 a favourite loads it, "×" deletes it.
 
 ## Cockpit bar
 A row of equally tall instruments (`js/hud.js`), each with value and label below. Desktop and
-phone landscape: bottom centre (landscape between stick and fire buttons); phone portrait: top, below the button bar.
+phone landscape: bottom centre (landscape between stick and fire buttons); phone portrait: top, below the button strip, with map, compass and radar below the instruments and only one caption line.
 From the left:
 - **Throttle lever** (desktop only; on the phone there is the throttle slider): the grip moves up with thrust.
 - **Airspeed indicator:** 0–900 km/h over 300°, digits ×100, arcs green 250–700, yellow 700–800, red from 800.
@@ -519,12 +519,12 @@ From the left:
   dashed line from target to point, distance next to it.
 
 ## Controls help
-At the start of every flight the game overlays the controls at the top for 12 s, without pausing. **H**, **F1**
+At take-off the flight tips appear (see "Onboarding"); the full key list is no longer overlaid automatically. **H**, **F1**
 or the "Help" button show and hide them at any time. The pause screen (**P**, **Esc**, button
 "Pause") shows them as well. The text lives in one place (`controlsHtml` in `js/main.js`).
 
-**Button bar top right** (same on desktop and phone): Weapon, Flaps, Brake (hold), View,
-Sound, Help, Pause, New. On desktop the key is shown small after each button; the buttons can be used with the mouse.
+**Buttons top right:** desktop only Help and Pause (everything else is on keys). Touch: Bomb, Missile, Flaps, Camera, Upright, Brake, Boost, View, Back,
+Sound, Help, Pause; in portrait as a strip across the full width (6 per row).
 On the start, pause and end screens the bar is hidden.
 
 ## Sound
@@ -545,10 +545,10 @@ no sound files. Sound starts with the first click in the menu (browsers require 
 - **Distance:** explosions are quieter and duller with distance and arrive delayed by the sound travel time
   (at most 6 s).
 - **On/off:** key **M** in flight or the "Sound" button on the start screen; stored in
-  `localStorage` (`tiefflug.sound`). During pause and after a crash the continuous sounds are silent.
+  `localStorage` (`sandboxwar.sound`). During pause and after a crash the continuous sounds are silent.
 
 ## Game modes
-Selectable on the start screen (`World.MODES`, stored in `localStorage` as `tiefflug.mode`):
+Selectable on the start screen (`World.MODES`, stored in `localStorage` as `sandboxwar.mode`):
 
 | Mode | Mission | Supplies | Money |
 |---|---|---|---|
@@ -591,7 +591,7 @@ Applies only in **Mercenary** mode. Currency: credits (Cr). All values are in `W
   repair, fuel, ammunition, then external stores). If it is not enough, the game reports "Service stopped – not enough money for everything".
 - **Account** is shown at the top of the HUD, bounties and penalties appear as messages, the end screen shows
   expenses, bounties, penalties and balance. The account is continuously saved in `localStorage`
-  (`tiefflug.money`) and carries over to the next sortie.
+  (`sandboxwar.money`) and carries over to the next sortie.
   Below 12,000 the start screen offers "New account". Debug calls use the starting account
   and save nothing.
 
@@ -642,3 +642,35 @@ horizon ladder in the cockpit view.
 `?debug=flak&t=11` (pass over a flak tank), `?debug=town` (approach to the town),
 `?debug=nuke&w=hbomb&t=14` (nuclear explosion over the depot, 14 s after), `?debug=fly` (on approach, paused), `?debug=strafe&t=2.6`
 (cannon attack fast-forwarded), `?debug=bomb&t=3` (bomb drop fast-forwarded), `&cam=cockpit`, `&run=1` (do not pause).
+
+## Onboarding, menus and feedback
+- **Start menu:** title picture (`Art.hero`, SVG drawn in code), game mode, difficulty, sound, "Climb with"
+  (`sandboxwar.invert`: arrow/stick down or up; flips `pitch` right after `Input.read`, mouse steering is unaffected),
+  "Choose vehicle and weapons" and **Quick start** (takes off with the last loadout).
+- **Flight tips** (`coachSteps`, `startCoach`, `stepCoach` in `js/main.js`, element `#coach`): one step at a time, each
+  disappears when done (full throttle → lift off → follow the compass → fire → land). Own step lists for helicopter,
+  tank and battlecruiser, own wording for touch. Shown until completed once (`sandboxwar.coach = done`); test helper `&coach=1`.
+- **Loadout screen:** vehicle cards with a small front view and a one-line description (`W.CRAFT[..].info`); mission map
+  (`drawBriefMap`: island from `Hud.mapImage()`, targets of a fresh world, labels, legend).
+- **Loadout per vehicle:** `sandboxwar.loadouts` holds stations, gun, ammunition, bay, fuel and turrets per vehicle
+  (`keepCraft`); switching the vehicle restores its last loadout.
+- **Rearming with another vehicle:** `W.rearm` replaces the vehicle on the spot when `loadout.craft` differs (same place and
+  heading; condition and fuel level in percent are kept).
+- **Debrief** (`showEnd`): panel with main targets destroyed, military targets, civilian buildings, mission time and, in
+  Mercenary mode, bounties and account; buttons "Change loadout", "Fly again", "Main menu".
+- **Feedback:** hit marker (four strokes) at the crosshair on every hit of the own gun (`spark` event with `owner`);
+  text rising from a destroyed target with the bounty (`destroyed` event carries `owner`, `name`, `civil`, `reward`; `Hud.pop`).
+- **HUD text:** bold sans-serif with dark outline; important lines on a dark plate (`text(..., plate)`). The missile
+  lock label moves below its frame when it would collide with the compass.
+- **Page:** favicon (inline SVG), description and link preview (`og:` tags) in `index.html`. Storage keys were renamed
+  from `tiefflug.*` to `sandboxwar.*`; old entries are migrated once in `js/input.js`.
+
+## Look of the world
+- **Shadows:** on desktop a 2048 shadow map follows the own vehicle (840 m edge length, `lightAt`); vehicles, targets,
+  buildings and trees cast, terrain, runway and roads receive. Touch devices keep the soft blob (`R.shadows`, off with `?shadows=0`).
+- **Sea:** dark floor plane 7 m down plus a translucent surface with a scrolling bump texture; shallow water near the beach
+  shows the sand through. Sun disc on the sky dome.
+- **Terrain colours:** light meadows and dark wood patches from two extra noise layers; firs are one merged three-tier mesh in five greens.
+- **Models:** helicopter with olive camouflage, orange markings, canopy frames, sensor ball and yellow blade tips; battlecruiser
+  with canted tail fins, cyan light bands, bow gun, two bridges, radar dome, keel fin and engine glow. Fin code is readable
+  on both sides of each fin. Mushroom clouds use fire colours and darker smoke.

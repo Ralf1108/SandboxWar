@@ -427,13 +427,13 @@
     }
     TF.Render.lookBack = TF.Input.lookBack();
     TF.Render.frame(world, ME, paused ? 0 : dt, camMode);
-    if (!params.get('nohud')) TF.Hud.draw(world, ME, camMode); // Testhilfe: &nohud=1
+    if (endShown) TF.Hud.blank(); else if (!params.get('nohud')) TF.Hud.draw(world, ME, camMode); // Testhilfe: &nohud=1
     const p = world.players[ME];
     { const inp = TF.Input.read(0), guided = W.MISSILES[p.misW] && W.count(p, p.misW) > 0 && !p.ac.onGround;
       TF.Sound.update(p, inp, guided && !!W.findLock(world, p, p.misW), paused || endShown);
       if (p.service && !p.serviceDone && !paused) TF.Sound.play('service'); }
     if (p.money !== null && !params.get('debug') && Math.round(p.money) !== savedMoney) { savedMoney = account = Math.round(p.money); store.set('sandboxwar.money', account); } // Konto laufend sichern
-    if (!endShown && p.ac.crashed && world.time - crashAt > 2.2) showEnd('Crashed:', p.ac.crashed + '.', false);
+    if (!endShown && p.ac.crashed && world.time - crashAt > 2.2) showEnd('Crashed', p.ac.crashed + '.', false);
     if (!endShown && world.mission.state === 'won') {
       if (world.mission.civil) showEnd('Mission complete – with civilian damage.', 'All main targets destroyed and landed.', true);
       else showEnd('Mission successful!', 'All main targets destroyed and landed safely.', true);

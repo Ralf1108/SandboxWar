@@ -17,6 +17,7 @@
   let pops = [];
   H.hitMark = 0;
   H.pop = function (pos, text, color) { pops.push({ pos: Object.assign({}, pos), text, color: color || AMBER, t0: performance.now() }); if (pops.length > 12) pops.shift(); };
+  H.blank = function () { g.clearRect(0, 0, window.innerWidth, window.innerHeight); }; // Abschlussbildschirm: keine Anzeige dahinter
   H.clear = function () { pops = []; message = null; H.hitMark = 0; };
   H.say = function (text, secs) { message = { text, until: performance.now() + (secs || 5) * 1000 }; };
 
