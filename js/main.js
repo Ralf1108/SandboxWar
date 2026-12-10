@@ -19,13 +19,14 @@
   // ---------- Bewaffnungsbildschirm ----------
   function showLoadout() {
     TF.Input.active = false;
-    const order = ['none', 'bomb', 'rockets'];
+    const order = ['none'].concat(W.ORDER);
     const render = () => {
       const mass = W.loadoutMass(loadout);
       screen.innerHTML = `<div class="panel">
         <h1>Tiefflug</h1>
         <p class="brief"><b>Auftrag:</b> Eine Kolonne aus Panzern und Lastwagen rollt auf das Depot im Norden der Insel zu.
-        Zerstöre alle Panzer, die drei Depothallen und die zwei Treibstofftanks. Kehre danach zum Flugplatz zurück und lande.</p>
+        Zerstöre alle Panzer, die drei Depothallen und die zwei Treibstofftanks. Kehre danach zum Flugplatz zurück und lande.
+        Über dem Gebiet kreisen Hubschrauber, am Boden stehen radargeführte Flakpanzer.</p>
         <h2>Bewaffnung <small>– Station antippen zum Wechseln</small></h2>
         <div class="hangar">${TF.Art.plane(loadout.stations)}</div>
         <div class="stations">${loadout.stations.map((s, i) => `<button data-i="${i}" class="st ${s}">${TF.Art.store(s)}<small>Station ${i + 1}</small>${W.STORES[s].name}</button>`).join('')}</div>
@@ -95,6 +96,7 @@
         acc -= DT;
         for (const e of world.events) {
           if (e.type === 'message') TF.Hud.say(e.text, 8);
+          if (e.type === 'nolock' && e.owner === ME) TF.Hud.say('Kein Ziel erfasst', 1.5);
           if (e.type === 'crash' && e.owner === ME) crashAt = world.time;
         }
         TF.Render.handleEvents(world.events);
@@ -111,9 +113,7 @@
   let idle = null;
   function idleView() {
     if (!idle) { idle = W.create({ seed: 7 }); W.addPlayer(idle, ME, loadout); TF.Render.reset(); }
-    idle.players[ME].stations = loadout.stations; let b = 0, r = 0;
-    for (const s of loadout.stations) { b += W.STORES[s].bombs || 0; r += W.STORES[s].rockets || 0; }
-    idle.players[ME].bombs = b; idle.players[ME].rockets = r;
+    idle.players[ME].stations = loadout.stations; idle.players[ME].left = loadout.stations.map((t) => W.STORES[t].n);
     TF.Render.frame(idle, ME, 0.016, 'chase');
   }
   const origStart = startGame;

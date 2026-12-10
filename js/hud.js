@@ -55,13 +55,22 @@
         if (fp.front) { g.beginPath(); g.arc(fp.x, fp.y, 5, 0, 7); g.moveTo(fp.x - 14, fp.y); g.lineTo(fp.x - 5, fp.y); g.moveTo(fp.x + 5, fp.y); g.lineTo(fp.x + 14, fp.y); g.moveTo(fp.x, fp.y - 5); g.lineTo(fp.x, fp.y - 10); stroke(GREEN, 1.2); }
       }
       // Bomben-Zielpunkt
-      if (p.weapon === 'bomb' && p.bombs > 0 && !ac.onGround) {
+      if ((p.weapon === 'bomb' || p.weapon === 'cluster') && W.count(p, p.weapon) > 0 && !ac.onGround) {
         const hit = W.predictBomb(ac);
         if (hit) {
           const s = TF.Render.project(hit);
           if (s.front) { g.beginPath(); g.arc(s.x, s.y, 14, 0, 7); g.moveTo(s.x - 4, s.y); g.lineTo(s.x + 4, s.y); g.moveTo(s.x, s.y - 4); g.lineTo(s.x, s.y + 4); stroke(AMBER, 2);
             text('BOMBE', s.x, s.y + 30, AMBER, 11, 'center'); }
         }
+      }
+      // Lenkwaffe: erfasstes Ziel einrahmen
+      if (W.MISSILES[p.weapon] && W.count(p, p.weapon) > 0) {
+        const lock = W.findLock(world, p, p.weapon);
+        if (lock) {
+          const s = TF.Render.project({ x: lock.x, y: lock.y + W.TYPES[lock.type].h, z: lock.z });
+          if (s.front) { const r = 20 + 3 * Math.sin(performance.now() / 90); g.beginPath(); g.rect(s.x - r, s.y - r, r * 2, r * 2); stroke(RED, 2);
+            text('ERFASST · ' + W.TYPES[lock.type].name, s.x, s.y - r - 8, RED, 12, 'center'); }
+        } else text('KEIN ZIEL · ' + W.STORES[p.weapon].short, w / 2, h * 0.62, AMBER, 12, 'center');
       }
       // Horizontlinie in der Cockpitsicht
       if (camMode === 'cockpit') {
@@ -137,9 +146,11 @@
     // Waffen unten rechts (bei Touch oben neben der Karte, damit die Daumen nichts verdecken)
     const ws = small ? 11 : 13, mapSize = small ? 64 : 104;
     const wx = touch ? pad + mapSize + 10 : w - pad, wy = touch ? pad + 30 : h - pad - 42, al = touch ? 'left' : 'right';
-    text((p.weapon === 'bomb' ? '▶ ' : '') + 'Bomben ' + p.bombs, wx, wy, p.weapon === 'bomb' ? AMBER : GREEN, ws, al);
-    text((p.weapon === 'rocket' ? '▶ ' : '') + 'Raketen ' + p.rockets, wx, wy + (small ? 14 : 18), p.weapon === 'rocket' ? AMBER : GREEN, ws, al);
-    text('Kanone ' + p.gun, wx, wy + (small ? 28 : 36), p.gun ? GREEN : RED, ws, al);
+    const lh = small ? 14 : 18;
+    const types = W.ORDER.filter((t) => p.stations.includes(t) && (!touch || t === p.weapon || W.count(p, t) > 0)).filter((t) => !touch || t === p.weapon);
+    const lines = types.map((t) => ({ s: (t === p.weapon ? '▶ ' : '') + W.STORES[t].short + ' ' + W.count(p, t), c: t === p.weapon ? AMBER : W.count(p, t) ? GREEN : 'rgba(125,255,154,.45)' }));
+    lines.push({ s: 'Kanone ' + p.gun, c: p.gun ? GREEN : RED });
+    lines.forEach((l, i) => text(l.s, wx, touch ? wy + i * lh : wy + 36 - (lines.length - 1 - i) * lh, l.c, ws, al));
 
     // Karte oben links
     if (!map) buildMap();

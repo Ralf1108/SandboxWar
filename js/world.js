@@ -7,25 +7,40 @@
   const W = (TF.World = {});
 
   // ---------- Aussenlasten ----------
-  W.STATIONS = 6;
+  W.STATIONS = 8;
+  // kind = Waffenart beim Ausloesen, n = Stueck je Station, unit = Masse je Stueck, rack = Masse des Traegers
   W.STORES = {
-    none:    { name: 'leer',                 mass: 0,   drag: 0 },
-    bomb:    { name: 'Bombe 250 kg',         mass: 250, drag: 0.003, bombs: 1 },
-    rockets: { name: 'Raketenbehälter (7×)', mass: 220, drag: 0.004, rockets: 7 },
+    none:    { name: 'leer',                    short: '–',          n: 0, unit: 0,   rack: 0,  drag: 0 },
+    bomb:    { name: 'Bombe 250 kg',            short: 'Bomben',     n: 1, unit: 250, rack: 0,  drag: 0.003 },
+    cluster: { name: 'Streubombe',              short: 'Streubomben', n: 1, unit: 240, rack: 0,  drag: 0.003 },
+    rockets: { name: 'Raketenbehälter (7×)',    short: 'Raketen',    n: 7, unit: 20,  rack: 80, drag: 0.004 },
+    agm:     { name: 'Maverick (Luft-Boden)',   short: 'Maverick',   n: 1, unit: 220, rack: 20, drag: 0.003, guided: true },
+    arm:     { name: 'HARM (Anti-Radar)',       short: 'HARM',       n: 1, unit: 360, rack: 20, drag: 0.004, guided: true },
+    aam:     { name: 'Sidewinder (Luft-Luft)',  short: 'Sidewinder', n: 1, unit: 85,  rack: 15, drag: 0.002, guided: true },
   };
+  W.ORDER = ['bomb', 'cluster', 'rockets', 'agm', 'arm', 'aam']; // Reihenfolge beim Waffenwechsel
   W.GUN = { full: 1100, roundMass: 0.7, rate: 30, perShot: 2, speed: 1000, life: 2.2, damage: 7, spread: 0.004 };
   W.BOMB = { radius: 45, damage: 400 };
-  W.ROCKET = { radius: 14, damage: 170, burn: 1.2, accel: 420, life: 7, mass: 20 };
-  W.DEFAULT_LOADOUT = { stations: ['rockets', 'bomb', 'bomb', 'bomb', 'bomb', 'rockets'], gunFull: true };
+  W.BOMBLET = { radius: 18, damage: 130, count: 24, burstHeight: 140 };
+  W.ROCKET = { radius: 14, damage: 170, burn: 1.2, accel: 420, life: 7 };
+  // Lenkwaffen: seek = welche Ziele, cone = Erfassungswinkel (rad), turn = Wendigkeit (rad/s)
+  W.MISSILES = {
+    agm: { seek: 'ground', range: 8000, cone: 0.35, speed: 320, accel: 180, turn: 0.9, radius: 12, damage: 330, life: 40 },
+    arm: { seek: 'radar',  range: 9000, cone: 0.45, speed: 600, accel: 320, turn: 0.8, radius: 15, damage: 260, life: 30 },
+    aam: { seek: 'air',    range: 7000, cone: 0.40, speed: 700, accel: 420, turn: 1.7, radius: 12, damage: 140, life: 20 },
+  };
+  W.DEFAULT_LOADOUT = { stations: ['aam', 'agm', 'rockets', 'bomb', 'bomb', 'rockets', 'agm', 'arm'], gunFull: true };
 
   // ---------- Zieltypen: r = Trefferkugel, h = Hoehe der Kugelmitte ----------
   W.TYPES = {
     panzer: { name: 'Panzer', hp: 100, r: 5, h: 1.6, primary: true },
     lkw:    { name: 'Lastwagen', hp: 40, r: 4.5, h: 1.6 },
+    flak:   { name: 'Flakpanzer', hp: 70, r: 5, h: 2, radar: true },
     halle:  { name: 'Depothalle', hp: 220, r: 13, h: 5, primary: true },
     tanklager: { name: 'Treibstofftank', hp: 80, r: 7, h: 4, primary: true },
     baracke: { name: 'Baracke', hp: 120, r: 9, h: 3 },
-    radar:  { name: 'Radarturm', hp: 90, r: 6, h: 8 },
+    radar:  { name: 'Radarturm', hp: 90, r: 6, h: 8, radar: true },
+    heli:   { name: 'Hubschrauber', hp: 45, r: 7, h: 0, air: true },
   };
 
   function rnd(world) { // eigener Zufall im Zustand -> auf allen Rechnern gleich
@@ -62,6 +77,10 @@
     add('lkw', depot.x + 20, depot.z + 10, 0.9); add('lkw', depot.x + 32, depot.z + 16, 0.9);
     for (let i = 0; i < 6; i++) add('baracke', post.x - 90 + (i % 3) * 70, post.z - 60 + Math.floor(i / 3) * 90, 0.15);
     add('radar', post.x + 150, post.z - 20);
+    add('flak', depot.x + 120, depot.z - 60, 0.4); add('flak', post.x - 160, post.z + 60, 2.0);
+    // Hubschrauber kreisen ueber Depot und Stellung
+    add('heli', depot.x, depot.z, 0, { cx: depot.x, cz: depot.z, rad: 420, ang: 0, alt: depot.elev + 150 });
+    add('heli', post.x, post.z, 0, { cx: post.x, cz: post.z, rad: 520, ang: 2.5, alt: post.elev + 190 });
     // Kolonne: 4 Panzer und 2 Lastwagen fahren die Strasse entlang zum Depot
     ['panzer', 'panzer', 'lkw', 'panzer', 'lkw', 'panzer'].forEach((type, i) => {
       const s = 700 - i * 45, p = W.roadPoint(s);
@@ -76,24 +95,36 @@
     loadout = loadout || W.DEFAULT_LOADOUT;
     const slot = Object.keys(world.players).length; // mehrere Spieler stehen versetzt hintereinander
     const ac = F.create(A.x + (slot % 2 ? 9 : -9) * (slot > 0), A.elev + F.P.gearHeight, A.z + A.halfLen - 80 + Math.floor(slot / 2) * 40, 0);
-    const p = { id, ac, stations: loadout.stations.slice(), bombs: 0, rockets: 0, gun: loadout.gunFull ? W.GUN.full : W.GUN.full / 2,
-      weapon: 'bomb', gunTimer: 0, relTimer: 0, kills: 0 };
-    for (const s of p.stations) { p.bombs += W.STORES[s].bombs || 0; p.rockets += W.STORES[s].rockets || 0; }
-    if (!p.bombs && p.rockets) p.weapon = 'rocket';
+    const p = { id, ac, stations: loadout.stations.slice(), left: loadout.stations.map((t) => W.STORES[t].n),
+      gun: loadout.gunFull ? W.GUN.full : W.GUN.full / 2, weapon: 'bomb', gunTimer: 0, relTimer: 0, kills: 0 };
+    if (!W.count(p, p.weapon)) W.nextWeapon(p);
     W.updateMass(p);
     world.players[id] = p;
     return p;
   };
+  // Vorrat einer Waffenart ueber alle Stationen
+  W.count = (p, type) => p.stations.reduce((n, t, i) => n + (t === type ? p.left[i] : 0), 0);
+  W.nextWeapon = function (p) {
+    const i = W.ORDER.indexOf(p.weapon);
+    for (let k = 1; k <= W.ORDER.length; k++) { const t = W.ORDER[(i + k) % W.ORDER.length]; if (W.count(p, t)) { p.weapon = t; return; } }
+  };
+  // Ein Stueck verbrauchen, abwechselnd links und rechts; liefert die Station oder -1
+  function take(p, type) {
+    const idx = []; p.stations.forEach((t, i) => { if (t === type && p.left[i] > 0) idx.push(i); });
+    if (!idx.length) return -1;
+    const i = W.count(p, type) % 2 ? idx[idx.length - 1] : idx[0];
+    p.left[i]--; return i;
+  }
+  W.STATION_X = [-8.3, -6.6, -3.9, -2.4, 2.4, 3.9, 6.6, 8.3]; // Lage der Stationen unter dem Fluegel (m)
   // Masse und Zusatzwiderstand aus den noch vorhandenen Lasten
   W.updateMass = function (p) {
-    let pods = 0;
-    for (const s of p.stations) if (s === 'rockets') pods++;
-    p.ac.mass = F.P.emptyMass + p.gun * W.GUN.roundMass + p.bombs * W.STORES.bomb.mass + pods * 80 + p.rockets * W.ROCKET.mass;
-    p.ac.storeDrag = p.bombs * W.STORES.bomb.drag + pods * W.STORES.rockets.drag;
+    let m = TF.Flight.P.emptyMass + p.gun * W.GUN.roundMass, d = 0;
+    p.stations.forEach((t, i) => { const S = W.STORES[t]; m += S.rack + S.unit * p.left[i]; if (p.left[i] > 0) d += S.drag; });
+    p.ac.mass = m; p.ac.storeDrag = d;
   };
   W.loadoutMass = function (loadout) {
     let m = (loadout.gunFull ? W.GUN.full : W.GUN.full / 2) * W.GUN.roundMass;
-    for (const s of loadout.stations) m += W.STORES[s].mass;
+    for (const t of loadout.stations) m += W.STORES[t].rack + W.STORES[t].unit * W.STORES[t].n;
     return m;
   };
 
@@ -102,7 +133,24 @@
     const p = world.players[id]; if (!p || p.ac.crashed) return;
     if (cmd === 'gear' && !p.ac.onGround) p.ac.gear = !p.ac.gear;
     else if (cmd === 'flaps') p.ac.flaps = !p.ac.flaps;
-    else if (cmd === 'weapon') p.weapon = p.weapon === 'bomb' ? (p.rockets ? 'rocket' : 'bomb') : (p.bombs ? 'bomb' : 'rocket');
+    else if (cmd === 'weapon') W.nextWeapon(p);
+  };
+
+  // Welches Ziel wuerde die gewaehlte Lenkwaffe jetzt erfassen? (kleinster Winkel zur Flugzeugnase)
+  W.findLock = function (world, p, type) {
+    const spec = W.MISSILES[type]; if (!spec) return null;
+    const f = M.rot(p.ac.q, { x: 0, y: 0, z: -1 });
+    let best = null, bestAng = spec.cone;
+    for (const t of world.targets) {
+      const T = W.TYPES[t.type];
+      if (!t.alive) continue;
+      if (spec.seek === 'air' ? !T.air : spec.seek === 'radar' ? !T.radar : T.air) continue;
+      const d = M.sub(targetCenter(t), p.ac.pos), dist = M.len(d);
+      if (dist > spec.range || dist < 150) continue;
+      const ang = Math.acos(M.clamp(M.dot(d, f) / dist, -1, 1));
+      if (ang < bestAng) { bestAng = ang; best = t; }
+    }
+    return best;
   };
 
   const targetCenter = (t) => ({ x: t.x, y: t.y + W.TYPES[t.type].h, z: t.z });
@@ -131,32 +179,59 @@
     }
   }
 
+  const SPEC = { bomb: W.BOMB, rocket: W.ROCKET, bomblet: W.BOMBLET };
+  const specOf = (s) => (s.kind === 'missile' ? W.MISSILES[s.sub] : SPEC[s.kind]);
   function stepShots(world, dt) {
-    const Te = TF.Terrain, keep = [];
+    const Te = TF.Terrain, keep = [], spawned = [];
     for (const s of world.shots) {
       s.life -= dt;
-      if (s.kind === 'rocket' && s.burn > 0) {
-        s.burn -= dt;
-        s.vel = M.add(s.vel, M.mul(M.norm(s.vel), W.ROCKET.accel * dt));
-      }
-      s.vel.y -= (s.kind === 'rocket' ? 4 : 9.81) * dt;
-      if (s.kind === 'bomb') s.vel = M.mul(s.vel, 1 - 0.015 * dt);
+      let gravity = 9.81;
+      if (s.kind === 'rocket') {
+        gravity = 2.5;
+        if (s.burn > 0) { s.burn -= dt; s.vel = M.add(s.vel, M.mul(M.norm(s.vel), W.ROCKET.accel * dt)); }
+      } else if (s.kind === 'missile') {
+        const spec = W.MISSILES[s.sub], t = world.targets.find((q) => q.id === s.target && q.alive);
+        let v = M.len(s.vel), dir = M.mul(s.vel, 1 / (v || 1));
+        v = Math.min(spec.speed, v + spec.accel * dt);
+        if (t) { // Richtung mit begrenzter Drehrate auf das Ziel nachfuehren
+          gravity = 0;
+          const aim = targetCenter(t);
+          if (spec.seek !== 'air') { // Bodenziele von oben anfliegen, damit kein Huegel im Weg ist
+            const flat = Math.hypot(aim.x - s.pos.x, aim.z - s.pos.z);
+            aim.y += Math.min(260, Math.max(0, flat - 250) * 0.14);
+          }
+          const want = M.norm(M.sub(aim, s.pos));
+          const ang = Math.acos(M.clamp(M.dot(dir, want), -1, 1)), max = spec.turn * dt;
+          dir = ang <= max ? want : M.norm(M.add(M.mul(dir, 1 - max / ang), M.mul(want, max / ang)));
+        } else gravity = 3;
+        s.vel = M.mul(dir, v);
+      } else if (s.kind === 'bomb' || s.kind === 'cluster' || s.kind === 'bomblet') s.vel = M.mul(s.vel, 1 - 0.015 * dt);
+      s.vel.y -= gravity * dt;
       const next = M.add(s.pos, M.mul(s.vel, dt));
+      const ground = Te.surfaceAt(next.x, next.z);
+      if (s.kind === 'cluster' && next.y - ground < W.BOMBLET.burstHeight) { // Streubombe oeffnet sich
+        world.events.push({ type: 'burst', pos: next });
+        for (let i = 0; i < W.BOMBLET.count; i++) {
+          const a = rnd(world) * 6.283, r = 3 + rnd(world) * 13;
+          spawned.push({ id: world.nextId++, kind: 'bomblet', owner: s.owner, life: 20, pos: Object.assign({}, next),
+            vel: { x: s.vel.x + Math.cos(a) * r, y: s.vel.y, z: s.vel.z + Math.sin(a) * r } });
+        }
+        continue;
+      }
       let hit = null;
       for (const t of world.targets) {
         if (t.alive && segDist(s.pos, next, targetCenter(t)) < W.TYPES[t.type].r) { hit = t; break; }
       }
-      const ground = Te.surfaceAt(next.x, next.z);
       if (hit) {
         if (s.kind === 'round') { damage(world, hit, W.GUN.damage, s.owner); world.events.push({ type: 'spark', pos: targetCenter(hit) }); }
-        else explode(world, targetCenter(hit), s.kind === 'bomb' ? W.BOMB : W.ROCKET, s.owner);
+        else explode(world, targetCenter(hit), specOf(s), s.owner);
       } else if (next.y <= ground) {
         const p = { x: next.x, y: ground, z: next.z };
         if (s.kind === 'round') world.events.push({ type: 'puff', pos: p, water: Te.isWater(p.x, p.z) });
-        else explode(world, p, s.kind === 'bomb' ? W.BOMB : W.ROCKET, s.owner);
+        else explode(world, p, specOf(s), s.owner);
       } else if (s.life > 0) { s.pos = next; keep.push(s); }
     }
-    world.shots = keep;
+    world.shots = keep.concat(spawned);
   }
 
   function stepWeapons(world, p, inp, dt) {
@@ -172,22 +247,28 @@
         pos: M.add(ac.pos, M.add(M.mul(f, 9), M.mul(u, -0.6))), vel: M.add(ac.vel, M.mul(dir, W.GUN.speed)) });
       world.events.push({ type: 'gun', owner: p.id });
     }
-    if (inp.release && p.relTimer <= 0 && !ac.onGround) {
-      if (p.weapon === 'bomb' && p.bombs > 0) {
-        p.bombs--; p.relTimer = 0.4;
-        const side = p.bombs % 2 ? 2.5 : -2.5;
-        world.shots.push({ id: world.nextId++, kind: 'bomb', owner: p.id, life: 60,
-          pos: M.add(ac.pos, M.add(M.mul(u, -1.5), M.mul(r, side))), vel: M.add(ac.vel, M.mul(u, -3)) });
-        world.events.push({ type: 'release', owner: p.id });
-      } else if (p.weapon === 'rocket' && p.rockets > 0) {
-        p.rockets--; p.relTimer = 0.14;
-        const side = p.rockets % 2 ? 4 : -4;
-        world.shots.push({ id: world.nextId++, kind: 'rocket', owner: p.id, life: W.ROCKET.life, burn: W.ROCKET.burn,
-          pos: M.add(ac.pos, M.add(M.mul(u, -1.2), M.add(M.mul(r, side), M.mul(f, 3)))), vel: M.add(ac.vel, M.mul(f, 40)) });
-        world.events.push({ type: 'launch', owner: p.id });
+    if (inp.release && p.relTimer <= 0 && !ac.onGround && W.count(p, p.weapon) > 0) {
+      const type = p.weapon, spec = W.MISSILES[type];
+      const lock = spec ? W.findLock(world, p, type) : null;
+      if (spec && !lock) {
+        p.relTimer = 0.6; world.events.push({ type: 'nolock', owner: p.id });
+      } else {
+        const side = W.STATION_X[take(p, type)];
+        const from = M.add(ac.pos, M.add(M.mul(u, -1.5), M.mul(r, side)));
+        const shot = { id: world.nextId++, owner: p.id, pos: from };
+        if (type === 'bomb' || type === 'cluster') {
+          p.relTimer = 0.4; Object.assign(shot, { kind: type, life: 60, vel: M.add(ac.vel, M.mul(u, -3)) });
+          world.events.push({ type: 'release', owner: p.id });
+        } else if (type === 'rockets') {
+          p.relTimer = 0.14; Object.assign(shot, { kind: 'rocket', life: W.ROCKET.life, burn: W.ROCKET.burn, pos: M.add(from, M.mul(f, 3)), vel: M.add(ac.vel, M.mul(f, 40)) });
+          world.events.push({ type: 'launch', owner: p.id });
+        } else {
+          p.relTimer = 0.8; Object.assign(shot, { kind: 'missile', sub: type, target: lock.id, life: spec.life, pos: M.add(from, M.mul(f, 3)), vel: M.add(ac.vel, M.mul(f, 30)) });
+          world.events.push({ type: 'launch', owner: p.id, missile: type, target: lock.id });
+        }
+        world.shots.push(shot);
+        if (!W.count(p, p.weapon)) W.nextWeapon(p);
       }
-      if (p.weapon === 'bomb' && !p.bombs && p.rockets) p.weapon = 'rocket';
-      if (p.weapon === 'rocket' && !p.rockets && p.bombs) p.weapon = 'bomb';
     }
     W.updateMass(p);
   }
@@ -203,6 +284,17 @@
         t.x = p.x; t.z = p.z; t.heading = p.heading; t.y = Te.heightAt(p.x, p.z);
       }
       limit = t.s - 22;
+    }
+    for (const t of world.targets) {
+      if (t.cx === undefined) continue;
+      if (t.alive) {
+        t.ang += (38 / t.rad) * dt; // etwa 38 m/s auf der Kreisbahn
+        t.x = t.cx + Math.cos(t.ang) * t.rad; t.z = t.cz + Math.sin(t.ang) * t.rad; t.y = t.alt;
+        t.heading = -t.ang + Math.PI;
+      } else { // abgeschossen: faellt zu Boden
+        const g = Te.surfaceAt(t.x, t.z);
+        if (t.y > g) { t.vy = (t.vy || 0) - 9.81 * dt; t.y = Math.max(g, t.y + t.vy * dt); if (t.y <= g) world.events.push({ type: 'explosion', pos: { x: t.x, y: g, z: t.z }, size: 22 }); }
+      }
     }
   }
 

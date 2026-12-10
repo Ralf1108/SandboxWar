@@ -195,6 +195,18 @@
       const b = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 4.6, 6), dk); b.rotation.x = Math.PI / 2; b.position.set(0, 2.35, -3.2); g.add(b);
     } else if (type === 'lkw') {
       box(2.5, 0.5, 7, dk, 0, 0.9, 0, g); box(2.4, 1.8, 2, olive, 0, 2, -2.4, g); box(2.5, 2.1, 4.4, lambert(0x6a6a4c), 0, 2.2, 1.2, g);
+    } else if (type === 'flak') {
+      box(3.4, 1.0, 6.4, dk, 0, 0.6, 0, g); box(3.0, 0.9, 5.8, olive, 0, 1.4, 0, g); box(2.2, 1.1, 2.4, olive, 0, 2.4, 0.2, g);
+      for (const sx of [-0.5, 0.5]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 3.2, 5), dk); b.rotation.x = Math.PI / 2 - 0.5; b.position.set(sx, 3.4, -1.4); g.add(b); }
+      const d = box(1.8, 1.1, 0.25, lambert(0xcfd3d0), 0, 3.9, 1.2, g); d.name = 'dish';
+    } else if (type === 'heli') {
+      const body = new THREE.Mesh(new THREE.SphereGeometry(1.6, 10, 8), lambert(0x4a5340)); body.scale.set(1, 1, 2.2); g.add(body);
+      const gl = new THREE.Mesh(new THREE.SphereGeometry(1.2, 8, 6), new THREE.MeshLambertMaterial({ color: 0x1d2f3a, emissive: 0x0b151b })); gl.scale.set(0.9, 0.8, 1.2); gl.position.set(0, 0.3, -2.2); g.add(gl);
+      box(0.5, 0.5, 6.5, lambert(0x4a5340), 0, 0.5, 5.6, g); box(0.15, 1.8, 1.0, lambert(0x3a4232), 0, 1.3, 8.6, g);
+      box(0.3, 1.0, 0.3, dk, 0, 2.0, 0, g);
+      const rot = new THREE.Group(); rot.position.y = 2.55; rot.name = 'rotor'; g.add(rot);
+      box(13, 0.06, 0.5, dk, 0, 0, 0, rot); box(0.5, 0.06, 13, dk, 0, 0, 0, rot);
+      box(2.6, 0.12, 0.25, dk, 0, -1.9, -0.5, g); box(0.12, 0.12, 4, dk, 1.3, -1.9, 0, g); box(0.12, 0.12, 4, dk, -1.3, -1.9, 0, g);
     } else if (type === 'halle') {
       box(18, 8, 30, grey, 0, 4, 0, g); const r = roof(19, 3.5, 31, rf, 8, g); r.material = lambert(0x4f5559); box(7, 6, 0.4, dk, 0, 3, -15.1, g);
     } else if (type === 'tanklager') {
@@ -218,7 +230,8 @@
     cyl(0.16, 0.16, 1.6, dark, 0, -0.5, -8.3, 6);         // Kanonenrohr
     const can = new THREE.Mesh(new THREE.SphereGeometry(0.85, 10, 8), new THREE.MeshLambertMaterial({ color: 0x1d2f3a, emissive: 0x0b151b }));
     can.scale.set(0.85, 0.8, 2.3); can.position.set(0, 0.75, -3.4); g.add(can);
-    box(17.5, 0.28, 2.9, body, 0, -0.35, -0.6, g);        // Tragflaeche
+    box(20.5, 0.28, 3.0, body, 0, -0.35, -0.6, g);        // Tragflaeche, 20,5 m Spannweite
+    box(0.5, 0.5, 3.0, light, 10.2, -0.5, -0.6, g); box(0.5, 0.5, 3.0, light, -10.2, -0.5, -0.6, g); // abgesenkte Fluegelenden
     box(1.2, 0.6, 3.2, dark, 5.2, -0.6, -0.6, g); box(1.2, 0.6, 3.2, dark, -5.2, -0.6, -0.6, g); // Fahrwerksgondeln
     box(5.8, 0.18, 1.7, body, 0, 0.1, 6.2, g);            // Hoehenleitwerk
     box(0.18, 2.6, 1.9, light, 2.9, 1.2, 6.2, g); box(0.18, 2.6, 1.9, light, -2.9, 1.2, 6.2, g);
@@ -227,13 +240,16 @@
     const wheel = (x, z, y) => { box(0.16, 1.5, 0.16, dark, x, y + 0.6, z, gear); const w = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 10), lambert(0x161616)); w.rotation.z = Math.PI / 2; w.position.set(x, y - 0.2, z); gear.add(w); };
     wheel(0, -5.5, -1.55); wheel(5.2, -0.4, -1.55); wheel(-5.2, -0.4, -1.55);
     const stores = (g.userData.stores = []);               // Aussenlasten an 6 Stationen
-    [-7, -4, -2.2, 2.2, 4, 7].forEach((x) => {
+    TF.World.STATION_X.forEach((x) => {
       box(0.14, 0.35, 1.2, dark, x, -0.65, -0.6, g);
       const bomb = new THREE.Group(); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 2.2, 8), lambert(0x4f5a3e)); b.rotation.x = Math.PI / 2; bomb.add(b);
       const n = new THREE.Mesh(new THREE.ConeGeometry(0.27, 0.6, 8), lambert(0x4f5a3e)); n.rotation.x = -Math.PI / 2; n.position.z = -1.4; bomb.add(n);
       const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 2.3, 10), lambert(0xa9aca4)); pod.rotation.x = Math.PI / 2;
-      for (const o of [bomb, pod]) { o.position.set(x, -1.05, -0.6); o.visible = false; g.add(o); }
-      stores.push({ bomb, pod });
+      const mis = new THREE.Group(); const mb = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 2.8, 8), lambert(0xe4e6e2)); mb.rotation.x = Math.PI / 2; mis.add(mb);
+      const mn = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.5, 8), lambert(0x30363a)); mn.rotation.x = -Math.PI / 2; mn.position.z = -1.65; mis.add(mn);
+      box(0.9, 0.04, 0.5, lambert(0xcfd3cf), 0, 0, 1.1, mis); box(0.04, 0.9, 0.5, lambert(0xcfd3cf), 0, 0, 1.1, mis);
+      for (const o of [bomb, pod, mis]) { o.position.set(x, -1.05, -0.6); o.visible = false; g.add(o); }
+      stores.push({ bomb, pod, mis });
     });
     return g;
   }
@@ -278,7 +294,8 @@
     const mk = (geo, mat, n) => { const a = []; for (let i = 0; i < n; i++) { const m = new THREE.Mesh(geo, mat); m.visible = false; scene.add(m); a.push(m); } return a; };
     const tr = new THREE.BoxGeometry(0.35, 0.35, 16), cyl = new THREE.CylinderGeometry(0.3, 0.3, 2.4, 6), rk = new THREE.CylinderGeometry(0.12, 0.12, 1.6, 5);
     cyl.rotateX(Math.PI / 2); rk.rotateX(Math.PI / 2);
-    return { round: mk(tr, new THREE.MeshBasicMaterial({ color: 0xffe08a, fog: false }), 90), bomb: mk(cyl, lambert(0x3f4a30), 12), rocket: mk(rk, lambert(0xd8d8d0), 40) };
+    const ms = new THREE.CylinderGeometry(0.2, 0.2, 3, 6); ms.rotateX(Math.PI / 2);
+    return { round: mk(tr, new THREE.MeshBasicMaterial({ color: 0xffe08a, fog: false }), 90), bomb: mk(cyl, lambert(0x3f4a30), 12), rocket: mk(rk, lambert(0xd8d8d0), 70), missile: mk(ms, lambert(0xeceeea), 8) };
   }
 
   // ---------- oeffentliche Schnittstelle ----------
@@ -317,6 +334,7 @@
   R.handleEvents = function (events) {
     for (const e of events) {
       if (e.type === 'explosion') explosionFx(e.pos, e.size);
+      else if (e.type === 'burst') fx.emit(e.pos, { x: 0, y: 0, z: 0 }, 0.5, 6, 26, 0xd8d8d8, 0.6, false);
       else if (e.type === 'puff') fx.emit(e.pos, { x: 0, y: 5, z: 0 }, 0.7, 2, 9, e.water ? 0xdfeef5 : 0x9a8a68, 0.7, false);
       else if (e.type === 'spark') fx.emit({ x: e.pos.x + (rr() - 0.5) * 3, y: e.pos.y + rr() * 2, z: e.pos.z + (rr() - 0.5) * 3 }, { x: 0, y: 4, z: 0 }, 0.2, 2, 5, 0xffe9a0, 1, true);
       else if (e.type === 'destroyed') { explosionFx(e.pos, e.big ? 34 : 20); emitters.push({ pos: e.pos, until: 90, t: 0, size: e.big ? 16 : 9 }); }
@@ -331,9 +349,10 @@
       let v = targetViews[t.id];
       if (!v) { v = targetViews[t.id] = { g: targetModel(t.type), alive: true }; scene.add(v.g); }
       v.g.position.set(t.x, t.y, t.z); v.g.rotation.y = t.heading;
-      if (t.type === 'radar' && t.alive) { const d = v.g.getObjectByName('dish'); if (d) d.rotation.y = world.time * 1.5; }
+      if ((t.type === 'radar' || t.type === 'flak') && t.alive) { const d = v.g.getObjectByName('dish'); if (d) d.rotation.y = world.time * (t.type === 'flak' ? 4 : 1.5); }
+      if (t.type === 'heli') { const r = v.g.getObjectByName('rotor'); if (r && t.alive) r.rotation.y = world.time * 25; if (t.alive) v.g.rotation.z = 0.12; }
       if (v.alive && !t.alive) { // Wrack: zusammengesackt und verkohlt
-        v.alive = false; v.g.scale.set(1.05, 0.35, 1.05); v.g.rotation.z = 0.08;
+        v.alive = false; if (t.type === 'heli') v.g.rotation.z = 0.7; else { v.g.scale.set(1.05, 0.35, 1.05); v.g.rotation.z = 0.08; }
         v.g.traverse((o) => { if (o.material) o.material = lambert(0x1c1a18); });
       }
     }
@@ -344,10 +363,12 @@
       if (!m) { m = planes[id] = planeModel(); scene.add(m); }
       m.position.set(ac.pos.x, ac.pos.y, ac.pos.z); m.quaternion.set(ac.q.x, ac.q.y, ac.q.z, ac.q.w);
       m.userData.gear.visible = ac.gear;
-      let bombs = p.bombs, pods = p.rockets > 0;
       m.userData.stores.forEach((s, i) => {
-        s.bomb.visible = p.stations[i] === 'bomb' && bombs-- > 0;
-        s.pod.visible = p.stations[i] === 'rockets' && pods;
+        const t = p.stations[i], has = p.left[i] > 0;
+        s.bomb.visible = has && (t === 'bomb' || t === 'cluster');
+        s.pod.visible = has && t === 'rockets';
+        s.mis.visible = has && (t === 'agm' || t === 'arm' || t === 'aam');
+        if (s.mis.visible) s.mis.scale.setScalar(t === 'arm' ? 1.35 : t === 'aam' ? 0.85 : 1.1);
       });
       m.visible = !ac.crashed && !(id === localId && camMode === 'cockpit');
       if (!ac.crashed && ac.throttle > 0.6 && rr() < 0.25) { // Abgasschleier
@@ -356,13 +377,17 @@
       }
     }
     // Geschosse
-    const used = { round: 0, bomb: 0, rocket: 0 };
+    const used = { round: 0, bomb: 0, rocket: 0, missile: 0 }, POOL = { cluster: 'bomb', bomblet: 'rocket' };
     for (const s of world.shots) {
-      const pool = shotPools[s.kind], m = pool[used[s.kind]];
+      const pk = POOL[s.kind] || s.kind, m = shotPools[pk][used[pk]];
       if (!m) continue;
-      used[s.kind]++;
+      used[pk]++;
       m.visible = true; m.position.set(s.pos.x, s.pos.y, s.pos.z);
       look.set(s.pos.x + s.vel.x, s.pos.y + s.vel.y, s.pos.z + s.vel.z); m.lookAt(look);
+      if (s.kind === 'missile') {
+        fx.emit(s.pos, { x: 0, y: 1.5, z: 0 }, 2.2, 1.6, 8, 0xe4e4e4, 0.55, false);
+        fx.emit(s.pos, { x: 0, y: 0, z: 0 }, 0.08, 3.5, 3.5, 0xffc060, 1, true);
+      }
       if (s.kind === 'rocket' && s.burn > 0) {
         fx.emit(s.pos, { x: 0, y: 1, z: 0 }, 1.1, 1.2, 5, 0xd8d8d8, 0.5, false);
         fx.emit(s.pos, { x: 0, y: 0, z: 0 }, 0.08, 2.5, 2.5, 0xffc060, 1, true);

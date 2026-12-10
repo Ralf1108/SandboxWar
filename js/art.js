@@ -13,6 +13,9 @@
     <linearGradient id="gHull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#aab6ae"/><stop offset=".5" stop-color="#6c7a72"/><stop offset="1" stop-color="#39433e"/></linearGradient>
     <linearGradient id="gGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bfe6ff"/><stop offset=".4" stop-color="#2b5f80"/><stop offset="1" stop-color="#0c2233"/></linearGradient>
     <radialGradient id="gFlame" cx=".25" cy=".5" r=".8"><stop offset="0" stop-color="#fffbe0"/><stop offset=".35" stop-color="#ffc341"/><stop offset=".8" stop-color="#ff5a1f" stop-opacity=".7"/><stop offset="1" stop-color="#ff3a00" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gWhite" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#d5dadc"/><stop offset="1" stop-color="#6f787d"/></linearGradient>
+    <linearGradient id="gSand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9cfa4"/><stop offset=".4" stop-color="#a39766"/><stop offset="1" stop-color="#4a4328"/></linearGradient>
+    <radialGradient id="gSeeker" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#d9f2ff"/><stop offset=".5" stop-color="#3f6f8f"/><stop offset="1" stop-color="#0b1c28"/></radialGradient>
     <radialGradient id="gBall" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#b7c486"/><stop offset=".5" stop-color="#6f7c45"/><stop offset="1" stop-color="#262c17"/></radialGradient>
     <radialGradient id="gPodFront" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#eef1f2"/><stop offset=".55" stop-color="#8f989d"/><stop offset="1" stop-color="#3a4145"/></radialGradient>
     <radialGradient id="gIntake" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#05070a"/><stop offset=".75" stop-color="#1b2126"/><stop offset="1" stop-color="#59636a"/></radialGradient>
@@ -51,6 +54,35 @@
       `<path d="M50 21h70" stroke="#fff" stroke-width="1.6" opacity=".6" stroke-linecap="round"/>` +
       `<rect x="60" y="17" width="4" height="36" fill="#2c3337" opacity=".7"/><rect x="104" y="17" width="4" height="36" fill="#2c3337" opacity=".7"/>` +
       `<rect x="70" y="30" width="28" height="10" rx="1.5" fill="#f2c230"/><text x="84" y="38" text-anchor="middle" font-size="8" font-family="monospace" font-weight="700" fill="#1a1e20">7×</text>`);
+    // Lenkwaffen: gemeinsamer Aufbau (Laenge, Dicke, Nasenform, Fluegel)
+    const missile = (o) => {
+      const y = 36, t = o.t, x0 = o.x0, x1 = 128;
+      const nose = o.nose === 'dome'
+        ? `<path d="M${x0 + 9} ${y - t}c-7 0-9 ${t * 0.5}-9 ${t}s2 ${t} 9 ${t}z" fill="url(#gSeeker)" stroke="#0b1c28" stroke-width=".8"/>`
+        : `<path d="M${x0 + 20} ${y - t}L${x0} ${y}l20 ${t}z" fill="url(#${o.noseFill || 'gDark'})" stroke="#15191b" stroke-width=".8"/>`;
+      const bx = o.nose === 'dome' ? x0 + 9 : x0 + 20;
+      return svg(140, 70, shadow(72, 54) + pylon + `<rect x="46" y="17" width="50" height="4" fill="#2d3438"/>` +
+        o.wings.map((w) => `<path d="M${w.x} ${y - t}l${w.sweep} -${w.h}h${w.w}l${-w.sweep * 0.2} ${w.h}z M${w.x} ${y + t}l${w.sweep} ${w.h}h${w.w}l${-w.sweep * 0.2} -${w.h}z" fill="url(#${w.fill || 'gSteel'})" stroke="#15191b" stroke-width=".8"/>`).join('') +
+        `<rect x="${bx}" y="${y - t}" width="${x1 - bx}" height="${t * 2}" rx="1.5" fill="url(#${o.body})" stroke="#15191b" stroke-width="1"/>` +
+        `<path d="M${bx + 4} ${y - t + 2}h${x1 - bx - 10}" stroke="#fff" stroke-width="1.4" opacity=".7" stroke-linecap="round"/>` + nose +
+        (o.bands || []).map((b) => `<rect x="${b.x}" y="${y - t}" width="${b.w}" height="${t * 2}" fill="${b.c}"/>`).join('') +
+        `<rect x="${x1 - 3}" y="${y - t + 1}" width="5" height="${t * 2 - 2}" fill="#15191b"/>` +
+        `<text x="${o.lx || 80}" y="${y + 3}" text-anchor="middle" font-size="7" font-family="monospace" font-weight="700" fill="${o.lc || '#3a4145'}">${o.label}</text>`);
+    };
+    if (type === 'agm') return missile({ x0: 18, t: 8.5, nose: 'dome', body: 'gWhite', label: 'AGM', lx: 62,
+      wings: [{ x: 70, sweep: 22, h: 10, w: 30 }, { x: 116, sweep: 4, h: 9, w: 9 }], bands: [{ x: 40, w: 3, c: '#f2c230' }] });
+    if (type === 'arm') return missile({ x0: 6, t: 6.5, nose: 'cone', noseFill: 'gWhite', body: 'gWhite', label: 'ARM', lx: 50,
+      wings: [{ x: 58, sweep: 14, h: 12, w: 16 }, { x: 112, sweep: 8, h: 10, w: 12 }], bands: [{ x: 32, w: 3, c: '#c23a2a' }, { x: 96, w: 3, c: '#8d6a2a' }] });
+    if (type === 'aam') return missile({ x0: 20, t: 4.2, nose: 'dome', body: 'gWhite', label: '', 
+      wings: [{ x: 34, sweep: 6, h: 8, w: 8, fill: 'gDark' }, { x: 104, sweep: 12, h: 13, w: 14 }], bands: [{ x: 46, w: 3, c: '#f2c230' }, { x: 56, w: 2.5, c: '#8d6a2a' }] });
+    if (type === 'cluster') return svg(140, 70,
+      shadow(70, 52) + pylon +
+      `<path d="M110 24l22-9v40l-22-9z" fill="url(#gDark)" stroke="#0e1113"/><path d="M110 33h24v4h-24z" fill="#596168"/>` +
+      `<path d="M16 35c6-12 18-17 34-17h52c8 0 12 5 14 17-2 12-6 17-14 17H50c-16 0-28-5-34-17z" fill="url(#gSand)" stroke="#1f1c10" stroke-width="1.2"/>` +
+      `<path d="M24 30c7-7 16-9 28-9h48" fill="none" stroke="#fff6cf" stroke-width="1.6" opacity=".55" stroke-linecap="round"/>` +
+      `<path d="M22 35h94" stroke="#2a2615" stroke-width="1.2"/>` + // Trennfuge der beiden Schalen
+      [44, 60, 76, 92].map((x) => `<circle cx="${x}" cy="27" r="3.2" fill="url(#gBall)" stroke="#161a0d" stroke-width=".6"/><circle cx="${x + 8}" cy="44" r="3.2" fill="url(#gBall)" stroke="#161a0d" stroke-width=".6"/>`).join('') +
+      `<rect x="30" y="18.5" width="4" height="33" fill="#c23a2a" opacity=".9"/>`);
     return svg(140, 70, // leere Station
       pylon + `<path d="M22 35c8-11 22-15 38-15h44c9 0 14 5 18 15-4 10-9 15-18 15H60c-16 0-30-4-38-15z" fill="none" stroke="#8fa0ad" stroke-width="1.3" stroke-dasharray="5 4" opacity=".55"/>` +
       `<text x="70" y="39" text-anchor="middle" font-size="10" font-family="system-ui,sans-serif" fill="#8fa0ad" opacity=".8">frei</text>`);
@@ -83,34 +115,40 @@
 
   // Frontansicht des Flugzeugs mit den gewaehlten Lasten an den sechs Stationen
   A.plane = function (stations) {
-    const X = [98, 206, 271, 429, 494, 602];
+    const X = TF.World.STATION_X.map((m) => 350 + m * 31);
     let stores = '';
     stations.forEach((s, i) => {
-      const x = X[i], y = 104 + Math.abs(x - 350) * -0.03;
-      stores += `<g class="hot" data-i="${i}"><rect x="${x - 22}" y="${y - 12}" width="44" height="52" fill="transparent"/>` +
+      const x = X[i], y = 104 - Math.abs(x - 350) * 0.03;
+      stores += `<g class="hot" data-i="${i}"><rect x="${x - 20}" y="${y - 12}" width="40" height="54" fill="transparent"/>` +
         `<rect x="${x - 2.5}" y="${y - 4}" width="5" height="9" fill="#2d3438"/>`;
-      if (s === 'bomb') stores += `<path d="M${x - 15} ${y + 3}l30 26M${x + 15} ${y + 3}l-30 26" stroke="#3a4226" stroke-width="2.4"/><circle cx="${x}" cy="${y + 16}" r="10.5" fill="url(#gBall)" stroke="#161a0d"/><circle cx="${x}" cy="${y + 16}" r="3" fill="url(#gSteel)"/>`;
+      const fins = (r, c) => `<path d="M${x - r} ${y + 16 - r}l${2 * r} ${2 * r}M${x + r} ${y + 16 - r}l${-2 * r} ${2 * r}" stroke="${c}" stroke-width="2.2"/>`;
+      if (s === 'bomb') stores += fins(13, '#3a4226') + `<circle cx="${x}" cy="${y + 16}" r="10.5" fill="url(#gBall)" stroke="#161a0d"/><circle cx="${x}" cy="${y + 16}" r="3" fill="url(#gSteel)"/>`;
+      else if (s === 'cluster') stores += fins(13, '#4a4328') + `<circle cx="${x}" cy="${y + 16}" r="10.5" fill="url(#gSand)" stroke="#1f1c10"/><path d="M${x - 10.5} ${y + 16}h21" stroke="#2a2615" stroke-width="1.2"/>`;
       else if (s === 'rockets') {
         stores += `<circle cx="${x}" cy="${y + 17}" r="12.5" fill="url(#gPodFront)" stroke="#1a1e20"/>`;
         for (let k = 0; k < 7; k++) { const a = (k * Math.PI) / 3, r = k === 6 ? 0 : 7; stores += `<circle cx="${x + Math.cos(a) * r}" cy="${y + 17 + Math.sin(a) * r}" r="2.4" fill="#0a0d0f"/>`; }
+      } else if (s === 'agm' || s === 'arm' || s === 'aam') {
+        const r = s === 'agm' ? 7.5 : s === 'arm' ? 6 : 4;
+        stores += fins(r + 7, '#aeb7bc') + `<circle cx="${x}" cy="${y + 16}" r="${r}" fill="url(#gWhite)" stroke="#15191b"/><circle cx="${x}" cy="${y + 16}" r="${r * 0.55}" fill="url(#${s === 'arm' ? 'gSteel' : 'gSeeker'})"/>`;
       } else stores += `<circle cx="${x}" cy="${y + 16}" r="9" fill="none" stroke="#8fa0ad" stroke-dasharray="3 3" opacity=".5"/>`;
-      stores += `<text x="${x}" y="${y + 44}" text-anchor="middle" font-size="11" font-family="monospace" fill="#b9c7d2">${i + 1}</text></g>`;
+      stores += `<text x="${x}" y="${y + 46}" text-anchor="middle" font-size="11" font-family="monospace" fill="#b9c7d2">${i + 1}</text></g>`;
     });
-    return svg(700, 172,
-      `<ellipse cx="350" cy="160" rx="300" ry="7" fill="#000" opacity=".4" filter="url(#fSoft)"/>` +
-      `<rect x="243" y="60" width="214" height="6" rx="3" fill="#4b5750"/>` +                                   // Hoehenleitwerk
-      `<rect x="239" y="12" width="9" height="56" rx="3" fill="url(#gHull)" stroke="#1c2320"/><rect x="452" y="12" width="9" height="56" rx="3" fill="url(#gHull)" stroke="#1c2320"/>` +
-      `<path d="M30 90q320-9 640 0l-4 9q-316 10-632 0z" fill="url(#gHull)" stroke="#1c2320" stroke-width="1.2"/>` + // Tragflaeche
-      `<path d="M44 91q306-7 612 0" fill="none" stroke="#dfe8e2" stroke-width="1.2" opacity=".5"/>` +
-      [294, 406].map((x) => `<circle cx="${x}" cy="50" r="28" fill="url(#gHull)" stroke="#1c2320" stroke-width="1.2"/><circle cx="${x}" cy="50" r="21" fill="url(#gIntake)"/>` +
-        Array.from({ length: 12 }, (_, k) => `<path d="M${x} 50l${Math.cos(k * 0.5236) * 20} ${Math.sin(k * 0.5236) * 20}" stroke="#39434a" stroke-width="1.6"/>`).join('') +
-        `<circle cx="${x}" cy="50" r="5" fill="url(#gSteel)"/>`).join('') +
-      `<ellipse cx="350" cy="92" rx="35" ry="40" fill="url(#gHull)" stroke="#1c2320" stroke-width="1.2"/>` +    // Rumpf
-      `<path d="M328 72c0-26 44-26 44 0 0 8-8 13-22 13s-22-5-22-13z" fill="url(#gGlass)" stroke="#0c2233" stroke-width="1.2"/>` +
-      `<path d="M335 66c3-9 10-12 17-12" fill="none" stroke="#fff" stroke-width="2" opacity=".6" stroke-linecap="round"/>` +
-      `<circle cx="343" cy="118" r="6.5" fill="#0a0d0f" stroke="#59636a" stroke-width="2"/>` +                   // Kanonenmuendung
-      [163, 537].map((x) => `<rect x="${x - 9}" y="92" width="18" height="16" rx="5" fill="#4b5750" stroke="#1c2320"/><rect x="${x - 2}" y="106" width="4" height="36" fill="#8d979c"/><rect x="${x - 7}" y="134" width="14" height="24" rx="5" fill="#15181a" stroke="#000"/>`).join('') +
-      `<rect x="348" y="128" width="4" height="18" fill="#8d979c"/><rect x="344" y="140" width="12" height="18" rx="4" fill="#15181a" stroke="#000"/>` +
+    const GX = [350 - 5.2 * 31, 350 + 5.2 * 31];
+    return svg(700, 176,
+      `<ellipse cx="350" cy="162" rx="320" ry="7" fill="#000" opacity=".4" filter="url(#fSoft)"/>` +
+      `<rect x="250" y="60" width="200" height="6" rx="3" fill="#4b5750"/>` +                                   // Hoehenleitwerk
+      `<rect x="246" y="14" width="8" height="54" rx="3" fill="url(#gHull)" stroke="#1c2320"/><rect x="446" y="14" width="8" height="54" rx="3" fill="url(#gHull)" stroke="#1c2320"/>` +
+      `<path d="M32 86q318-6 636 0l6 12h-9l-5-3q-310 9-620 0l-5 3h-9z" fill="url(#gHull)" stroke="#1c2320" stroke-width="1.2"/>` + // Tragflaeche mit abgesenkten Enden
+      `<path d="M46 88q304-5 608 0" fill="none" stroke="#dfe8e2" stroke-width="1.2" opacity=".5"/>` +
+      [302, 398].map((x) => `<circle cx="${x}" cy="50" r="25" fill="url(#gHull)" stroke="#1c2320" stroke-width="1.2"/><circle cx="${x}" cy="50" r="19" fill="url(#gIntake)"/>` +
+        Array.from({ length: 12 }, (_, k) => `<path d="M${x} 50l${Math.cos(k * 0.5236) * 18} ${Math.sin(k * 0.5236) * 18}" stroke="#39434a" stroke-width="1.5"/>`).join('') +
+        `<circle cx="${x}" cy="50" r="4.5" fill="url(#gSteel)"/>`).join('') +
+      `<ellipse cx="350" cy="92" rx="30" ry="37" fill="url(#gHull)" stroke="#1c2320" stroke-width="1.2"/>` +    // Rumpf
+      `<path d="M331 72c0-24 38-24 38 0 0 8-7 12-19 12s-19-4-19-12z" fill="url(#gGlass)" stroke="#0c2233" stroke-width="1.2"/>` +
+      `<path d="M337 66c3-8 9-11 15-11" fill="none" stroke="#fff" stroke-width="2" opacity=".6" stroke-linecap="round"/>` +
+      `<circle cx="344" cy="116" r="6" fill="#0a0d0f" stroke="#59636a" stroke-width="2"/>` +                     // Kanonenmuendung
+      GX.map((x) => `<rect x="${x - 9}" y="90" width="18" height="16" rx="5" fill="#4b5750" stroke="#1c2320"/><rect x="${x - 2}" y="104" width="4" height="38" fill="#8d979c"/><rect x="${x - 7}" y="136" width="14" height="24" rx="5" fill="#15181a" stroke="#000"/>`).join('') +
+      `<rect x="348" y="126" width="4" height="22" fill="#8d979c"/><rect x="344" y="142" width="12" height="18" rx="4" fill="#15181a" stroke="#000"/>` +
       stores);
   };
 })();

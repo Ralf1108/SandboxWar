@@ -6,11 +6,11 @@ bekämpft Bodenziele mit Bordkanone, Bomben und Raketen und landet wieder. Name,
 alle Modelle sind eigene Entwürfe; es werden keine Inhalte eines anderen Spiels verwendet.
 
 ## Ablauf
-1. **Bewaffnungsbildschirm:** Auftrag lesen, sechs Stationen per Klick durchschalten
-   (leer → Bombe → Raketenbehälter), Kanonenmunition voll oder halb, dann „Start“.
+1. **Bewaffnungsbildschirm:** Auftrag lesen, acht Stationen per Klick durchschalten
+   (leer → Bombe → Streubombe → Raketenbehälter → Maverick → HARM → Sidewinder), Kanonenmunition voll oder halb, dann „Start“.
    Oben zeigt eine Frontansicht des Flugzeugs die gewählten Lasten an den Stationen (auch dort
    anklickbar), darunter hat jede Station ein Bild ihrer Last, die Kanone ein Bild mit Munitionsgurt
-   (voll: 15 Patronen, halb: 8). Alle Bilder sind eigene SVG-Zeichnungen aus `js/art.js` mit
+   (voll: 15 Patronen, halb: 8). Jede der sieben Lastarten hat ein eigenes Bild. Alle Bilder sind eigene SVG-Zeichnungen aus `js/art.js` mit
    gemeinsamen Verläufen (`TF.Art.DEFS`). Im Handy-Querformat entfällt die Frontansicht aus Platzgründen.
 2. **Einsatz:** Das Flugzeug steht am Südende der Bahn mit Blick nach Norden.
 3. **Ende:** „Abgestürzt“ (2 s nach dem Aufschlag) oder „Einsatz erfolgreich“; von dort zurück zur Bewaffnung.
@@ -24,7 +24,7 @@ alle Modelle sind eigene Entwürfe; es werden keine Inhalte eines anderen Spiels
 | Schub | W / S | Schieberegler rechts |
 | Kanone | Leertaste (halten) | „Kanone“ |
 | Bombe / Rakete | Enter oder B (halten = Reihe) | „Abwurf“ |
-| Waffe wechseln | V | „Waffe“ |
+| Waffe wechseln (nur vorhandene) | V | „Waffe“ |
 | Fahrwerk, Klappen | G, F | „Fahrw.“, „Klappen“ |
 | Rad- und Luftbremse | X (halten) | „Bremse“ |
 | Sicht (Verfolger / Cockpit) | C | „Sicht“ |
@@ -75,24 +75,40 @@ Einfach, aber aus Kräften gerechnet. Werte in `TF.Flight.P`.
   Körnungstextur für das Geschwindigkeitsgefühl, 5200 Bäume, Meer, Himmelskuppel mit Dunst, Wolken.
 
 ## Bewaffnung (`js/world.js`)
-| Waffe | Daten |
-|---|---|
-| Kanone | 1100 Schuss (halb: 550), 30 Geschosse/s zu je 2 Schuss, 1000 m/s, Schaden 7, Streuung ±0,004 rad |
-| Bombe 250 kg | frei fallend, Sprengradius 45 m, Schaden 400 im Zentrum, linear abnehmend |
-| Rakete | 7 je Behälter, 1,2 s Brenndauer mit 420 m/s², Sprengradius 14 m, Schaden 170 |
+Die Waffen sind echte Typen, wie sie ein Erdkampfflugzeug trägt; Werte sind spielgerecht vereinfacht.
+Die Liste ist nicht aus einem anderen Spiel übernommen.
 
-Sechs Stationen, je leer, Bombe oder Raketenbehälter. Masse und Zusatzwiderstand der Lasten gehen in
-das Flugmodell ein und sinken beim Abwurf. Abwurf nur in der Luft. Standard: Raketen außen, vier Bomben.
+| Waffe | Stück je Station | Masse | Daten |
+|---|---|---|---|
+| Kanone 30 mm | – | 0,7 kg je Schuss | 1100 Schuss (halb: 550), 30 Geschosse/s zu je 2 Schuss, 1000 m/s, Schaden 7, Streuung ±0,004 rad |
+| Bombe 250 kg | 1 | 250 kg | frei fallend, Sprengradius 45 m, Schaden 400 im Zentrum, linear abnehmend |
+| Streubombe | 1 | 240 kg | öffnet sich 140 m über Grund in 24 Kleinbomben (Radius 18 m, Schaden 130), Streukreis rund 40 m |
+| Raketenbehälter | 7 | 80 kg + 20 kg je Rakete | ungelenkt, 1,2 s Brenndauer mit 420 m/s², Sprengradius 14 m, Schaden 170 |
+| Maverick (Luft-Boden) | 1 | 220 kg | erfasst Bodenziele, 8 km, Erfassungskegel 20°, 320 m/s, Schaden 330 |
+| HARM (Anti-Radar) | 1 | 360 kg | erfasst nur Radarziele (Radarturm, Flakpanzer), 9 km, Kegel 26°, 600 m/s, Schaden 260 |
+| Sidewinder (Luft-Luft) | 1 | 85 kg | erfasst nur Luftziele (Hubschrauber), 7 km, Kegel 23°, 700 m/s, Schaden 140 |
+
+- **Acht Stationen** unter dem Flügel bei ±2,4 / ±3,9 / ±6,6 / ±8,3 m (`World.STATION_X`); Spannweite 20,5 m.
+  Vorrat je Station in `player.left`; verbraucht wird abwechselnd links und rechts.
+- Masse und Zusatzwiderstand der Lasten gehen in das Flugmodell ein und sinken beim Abwurf.
+  Abwurf nur in der Luft. Ist eine Waffenart leer, schaltet die Auswahl zur nächsten vorhandenen.
+- **Lenkwaffen** erfassen beim Auslösen das Ziel mit dem kleinsten Winkel zur Flugzeugnase
+  (`World.findLock`). Ohne Erfassung bleibt die Waffe am Flugzeug („Kein Ziel erfasst“). Die Anzeige
+  rahmt das erfasste Ziel rot ein. Im Flug drehen sie mit begrenzter Drehrate auf das Ziel; Bodenziele
+  werden von oben angeflogen, damit kein Hügel im Weg ist. Ist das Ziel schon zerstört, fliegen sie geradeaus weiter.
+- Standard: Sidewinder, Maverick, Raketen, 2 Bomben, Raketen, Maverick, HARM.
 
 ## Ziele
-| Typ | Trefferpunkte | Trefferkugel | Hauptziel |
+| Typ | Trefferpunkte | Trefferkugel | Besonderheit |
 |---|---|---|---|
-| Panzer (4, fahren) | 100 | 5 m | ja |
-| Lastwagen (4) | 40 | 4,5 m | nein |
-| Depothalle (3) | 220 | 13 m | ja |
-| Treibstofftank (2) | 80 | 7 m | ja |
-| Baracke (6) | 120 | 9 m | nein |
-| Radarturm (1) | 90 | 6 m | nein |
+| Panzer (4, fahren) | 100 | 5 m | Hauptziel |
+| Lastwagen (4) | 40 | 4,5 m | |
+| Flakpanzer (2) | 70 | 5 m | Radarziel; schießt noch nicht |
+| Depothalle (3) | 220 | 13 m | Hauptziel |
+| Treibstofftank (2) | 80 | 7 m | Hauptziel |
+| Baracke (6) | 120 | 9 m | |
+| Radarturm (1) | 90 | 6 m | Radarziel |
+| Hubschrauber (2) | 45 | 7 m | Luftziel; kreist mit 38 m/s über Depot und Stellung, stürzt nach Abschuss ab |
 
 Die Kolonne fährt mit 6 m/s zum Depot und hält dort; ein Wrack blockiert die Nachfolger.
 Zerstörte Ziele sacken zusammen, werden schwarz und rauchen 90 s.
@@ -103,7 +119,8 @@ Zerstörte Ziele sacken zusammen, werden schwarz und rauchen 90 s.
 ## Anzeigen (`js/hud.js`)
 Fahrt, Lastvielfaches, Höhe über Meer und Grund, Steigrate, Kursband mit Peilung zum nächsten
 Hauptziel (nach Auftragserfüllung zum Platz), Zielkreuz der Kanone (Punkt 1200 m voraus),
-Flugrichtungsmarke, Bombenzielpunkt (vorausberechneter Einschlag), Zielmarken (rot = Hauptziel,
+Flugrichtungsmarke, Bombenzielpunkt (vorausberechneter Einschlag, auch für die Streubombe),
+Erfassungsrahmen der gewählten Lenkwaffe, Zielmarken (rot = Hauptziel,
 gelb = Nebenziel), Karte, Waffenvorrat, Warnungen ÜBERZIEHEN / HOCHZIEHEN / FAHRWERK,
 Horizontleiter in der Cockpitsicht.
 
@@ -135,7 +152,8 @@ Horizontleiter in der Cockpitsicht.
 (Kanonenangriff vorgespult), `?debug=bomb&t=3` (Bombenwurf vorgespult), `&cam=cockpit`, `&run=1` (nicht pausieren).
 
 ## Stand
-- Fertig: Plan-Schritte 1 bis 9 in einer ersten Fassung; 22 Simulationstests grün.
+- Fertig: Plan-Schritte 1 bis 9 in einer ersten Fassung, dazu Lenkwaffen, Streubombe, Hubschrauber und
+  Flakpanzer; 29 Simulationstests grün.
 - Geprüft per Screenshot: Desktop 1280 × 720, Handy quer 740 × 360, Handy hoch 360 × 726.
 - Nicht geprüft: echtes Fliegen von Hand über längere Zeit, echtes Touch-Gerät, Bildrate auf schwachen Handys.
-- Offen: Ton, Flugabwehr, Schäden am eigenen Flugzeug, Treibstoff, weitere Missionen, Mehrspieler.
+- Offen: Ton, schießende Flugabwehr (die Flakpanzer sind bisher nur Ziele), Schäden am eigenen Flugzeug, Treibstoff, weitere Missionen, Mehrspieler.
