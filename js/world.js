@@ -404,7 +404,7 @@
     p.fuelMax = W.fuelCap(p.stations, p.craft) * p.sk.fuel; p.fuel = changed ? Math.min(1, fuelFrac) * p.fuelMax : Math.min(p.fuel, p.fuelMax); // Treibstoff bleibt; getankt wird mit "Tanken"
     p.full = { left: p.stations.map((t) => W.STORES[t].n), gun: p.gun, gun2: p.gun2, bay: p.bay };
     if (!shop) pay(p, W.loadoutCost(loadout) - W.paidValue(loadout) - fuelOf(loadout) * W.MONEY.fuel); // Weiterfliegen kostet im Soeldner-Modus nichts (gekauft wird im Slot, Tanken und Reparieren extra)
-    p.bombW = p.misW = null; W.fixSel(p); p.weapon = p.misW || p.bombW || 'bomb'; // Raketen zuerst: eine Bombe am Boden traefe einen selbst p.selSeen = p.weapon;
+    p.bombW = p.misW = null; W.fixSel(p); p.weapon = p.misW || p.bombW || 'bomb'; p.selSeen = p.weapon; // Raketen zuerst: eine Bombe am Boden traefe einen selbst
     W.updateMass(p);
   };
   W.refuelCost = (p) => Math.ceil(Math.max(0, (p.fuelMax || 0) - p.fuel)) * W.MONEY.fuel;
@@ -583,7 +583,7 @@
     p.full = { left: p.left.slice(), gun: p.gun, gun2: p.gun2, bay: p.bay }; // Sollzustand fuer die Wartung
     if (W.DIFFICULTY[world.difficulty].god) ac.invulnerable = true; // Unverwundbar: kein Schaden, kein Absturz
     if (p.infinite) ac.noCrash = true; // freies Spiel: Aufprall wirft das Flugzeug herum, Taste T richtet es wieder auf
-    W.fixSel(p); p.weapon = p.misW || p.bombW || 'bomb'; // nach dem Hangar: Raketen statt Bomben gewaehlt
+    W.fixSel(p); p.weapon = p.misW || p.bombW || 'bomb'; p.selSeen = p.weapon; // nach dem Hangar: Raketen statt Bomben gewaehlt
     W.updateMass(p);
     world.players[id] = p;
     return p;

@@ -112,6 +112,7 @@
       return `<div class="mrow ${r ? 'done' : ''}"><i>${r ? '✔' : '○'}</i><b>${MISSIONS[id].name}</b><span>${r ? 'completed ' + r.won + '× · best ' + clock(r.best) + ' · ' + r.diffs.map(diffName).join(', ') + (r.clean ? ' · no civilian damage' : '') : 'not completed yet'}</span></div>`; }).join('');
   let forceMission = null; // Quick start: Zufallsinsel, egal welcher Auftrag gewaehlt ist
   function showMenu() {
+    frozen = null;
     settleUsed(world); TF.Input.active = false; world = null; coach.hidden = true; coachSt = null;
     if (!me) return showNewPlayer();
     if (levelSeed !== menuSeed()) { levelSeed = menuSeed(); idle = null; briefWorld = null; } // Menues zeigen die Insel des gewaehlten Auftrags
@@ -156,12 +157,12 @@
     document.body.appendChild(ov);
     const close = () => ov.remove();
     ov.querySelector('#askno').addEventListener('click', close);
-    ov.querySelector('#askyes').addEventListener('click', () => { close(); hangarKeep = null; paused = false; world = null; showMenu(); });
+    ov.querySelector('#askyes').addEventListener('click', () => { close(); hangarKeep = null; frozen = null; paused = false; world = null; showMenu(); });
     ov.querySelector('#askno').focus();
   }
-  let hangarKeep = null; // laufender Einsatz, solange man im Hangar am Platz steht (H: weiterfliegen)
+  let hangarKeep = null, frozen = null; // frozen: laufende Welt, solange Hangar oder Waffen im Einsatz offen sind // laufender Einsatz, solange man im Hangar am Platz steht (H: weiterfliegen)
   function showHangar(keep) {
-    keep = keep && keep.players ? keep : null; hangarKeep = keep;
+    keep = keep && keep.players ? keep : null; hangarKeep = keep; frozen = keep; hangarBtn.hidden = true;
     settleUsed(keep || world); if (keep) world = null;
     const kp = keep && keep.players[ME]; if (kp && kp.money !== null) account = kp.money;
     TF.Input.active = false; forceMission = null;
@@ -388,7 +389,7 @@
   }
   function showLoadout(result, keep, first) { // keep: laufende Welt (Neubewaffnen am Boden), sonst neuer Flug
     settleUsed(keep || world); TF.Input.active = false; world = null; toggleHint(false); coach.hidden = true; coachSt = null;
-    const kp = keep && keep.players[ME]; if (kp && kp.money !== null) account = kp.money;
+    const kp = keep && keep.players[ME]; if (kp && kp.money !== null) account = kp.money; frozen = kp ? keep : null;
     let drop = params.get('drop') !== null && !keep ? (params.get('drop') === 'gun' ? 'gun' : +params.get('drop')) : null; // Testhilfe &drop=n; Station, deren Auswahlliste offen ist (Rechtsklick, am Handy Tipp)
     const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || params.get('touch') === '1';
     const sorted = (i) => W.allowed(i, loadout.craft).slice().sort((a, b) => (a === 'none' ? -1 : b === 'none' ? 1 : W.MONEY.stores[a] - W.MONEY.stores[b])); // leer zuerst, dann nach Preis
@@ -572,7 +573,7 @@
   }
   function resumeRearmed(keep) { // neue Bewaffnung uebernehmen und im selben Flug weitermachen
     saveLast();
-    W.rearm(keep, ME, Object.assign({}, loadout, { skills })); world = keep; keep.settled = false; delete loadout.refill; markPaid(); if (world.players[ME].money !== null) account = world.players[ME].money;
+    W.rearm(keep, ME, Object.assign({}, loadout, { skills })); world = keep; frozen = null; keep.settled = false; delete loadout.refill; markPaid(); if (world.players[ME].money !== null) account = world.players[ME].money;
     TF.Input.reset(); TF.Input.active = true; screen.hidden = true; screen.innerHTML = ''; TF.Input.setBoost(keep.players[ME].boostMax > 0);
     paused = false; acc = 0; if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     TF.Sound.play('service'); TF.Hud.say('Rearmed', 3);
@@ -714,7 +715,7 @@
       }
       else if (world && !paused) W.command(world, ME, c);
     }
-    if (!world) { TF.Sound.update(null); idleView(now); return; }
+    if (!world) { TF.Sound.update(null); if (frozen) TF.Render.frame(frozen, ME, 0.016, camMode); else idleView(now); return; } // Hangar im Einsatz: der laufende Einsatz bleibt eingefroren im Bild (kein Sprung zum Startplatz)
     if (paused) TF.Input.takeLook(); // Mausweg waehrend der Pause verwerfen
     hangarBtn.hidden = !(world && !paused && !endShown && screen.hidden && W.canRearm(world.players[ME])); // am Platz gelandet: Knopf Hangar
     { const pm = world.players[ME]; cash.hidden = !me; cash.classList.toggle('ingame', screen.hidden); // Name und Konto auch im Flug oben rechts
@@ -780,7 +781,7 @@
     TF.Render.frame(idle, ME, 0.016, 'chase');
   }
   const origStart = startGame;
-  startGame = function () { idle = null; origStart(); };
+  startGame = function () { idle = null; frozen = null; origStart(); };
 
   // ---------- Testhilfen: ?debug=ground|fly|strafe|bomb, &cam=cockpit ----------
   { const found = players.find((q) => q.id === store.get('sandboxwar.player', '')) || players[0]; // aktiver Spieler; Testhilfen spielen mit einem Profil, das nicht gespeichert wird
@@ -841,7 +842,7 @@
     if (dbg === 'bomb') { place(1500, 380, 130); ac.q = M.fromEuler(0, 0, 0); ac.vel = { x: 0, y: 0, z: -130 }; run(+params.get('pre') || 4.6, {}); run(0.9, { release: !params.get('norel') }); run(+params.get('t') || 4.2, {}); }
     paused = dbg !== 'ground' && params.get('run') !== '1';
     window.TFDebug = { world };
-  } else if (params.get('screen') === 'menu') { me.name = 'Biggs'; me.stats = { sorties: 7, won: 2, kills: 41, earned: 0 }; me.missions = { strike: { won: 2, best: 312, diffs: ['mittel', 'schwer'], clean: true } }; showMenu(); // Testhilfen: ?screen=menu|players|newplayer|skills|loadout
+  } else if (params.get('screen') === 'menu') { me.name = 'Rusty'; me.stats = { sorties: 7, won: 2, kills: 41, earned: 0 }; me.missions = { strike: { won: 2, best: 312, diffs: ['mittel', 'schwer'], clean: true } }; showMenu(); // Testhilfen: ?screen=menu|players|newplayer|skills|loadout
   } else if (params.get('screen') === 'players') { players = TF.Art.PORTRAITS.slice(0, 3).map((P, k) => Object.assign(newPlayer(P.name, k * 2, 70000 + k * 12500, {}), { temp: true })); players[0] = me; showPlayers();
   } else if (params.get('screen') === 'newplayer') { showNewPlayer();
   } else if (params.get('screen') === 'mission' || params.get('screen') === 'fly') { showSetup();

@@ -823,3 +823,4 @@ current vehicle (control class, `W.hudOf` for bombs and missiles, `DRIVE` table 
 - In-flight hangar has a red "‹ Main menu" button (asks first: "End the current game…"); the pause menu's Hangar button also opens `showHangar(world)`.
 - Weapons step has no Fuel row any more: every take-off starts with a full tank (`loadout.fuel = 1`, fuel no longer in `favKeys`/`craftKeys`); refuelling during a sortie is the Refuel button in the hangar.
 - "End the current game?" is its own modal box (`confirmEndGame`, `#askov` over everything) with only the question and two buttons; used by the pause menu and the in-flight hangar.
+- While the hangar or weapons screen is open during a sortie, the running world stays frozen in the background (`frozen`) instead of a fresh idle world at the start spot; no view jump after Continue flight, wrecks and craters stay. Example pilot name Rusty.

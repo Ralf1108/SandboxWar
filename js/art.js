@@ -233,7 +233,7 @@
   };
   // ---------- Portraets fuer die Spielerprofile: sechs Figuren, drei Berufe (eigene Entwuerfe, absichtlich albern) ----------
   A.PORTRAITS = [
-    { role: 'Pilot', name: 'Biggs' }, { role: 'Pilot', name: 'Amelia' }, { role: 'Captain', name: 'Barnacle' },
+    { role: 'Pilot', name: 'Rusty' }, { role: 'Pilot', name: 'Amelia' }, { role: 'Captain', name: 'Barnacle' },
     { role: 'Captain', name: 'Scarlet' }, { role: 'Racing driver', name: 'Turbo' }, { role: 'Racing driver', name: 'Dizzy' },
   ];
   A.portrait = function (i) {
