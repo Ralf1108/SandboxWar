@@ -200,10 +200,10 @@
 
   // Frontansicht des Flugzeugs mit den gewaehlten Lasten an den sechs Stationen
   A.plane = function (stations, sel, craft) {
-    const heli = craft === 'heli', star = craft === 'star', X = heli ? TF.World.HELI_X.map((m) => 350 + m * 50) : star ? TF.World.STAR_X.map((m) => 350 + m * 42) : TF.World.STATION_X.map((m) => 350 + m * 36);
+    const heli = craft === 'heli', star = craft === 'star', tank = craft === 'tank', X = heli ? TF.World.HELI_X.map((m) => 350 + m * 50) : star ? TF.World.STAR_X.map((m) => 350 + m * 42) : TF.World.STATION_X.map((m) => 350 + m * 36);
     let stores = '';
     stations.forEach((s, i) => {
-      if ((heli || star) && !TF.World.HELI_ST.includes(i)) return; // Hubschrauber: nur die Stummelfluegel
+      if (tank || ((heli || star) && !TF.World.HELI_ST.includes(i))) return; // Hubschrauber: nur die Stummelfluegel
       const x = X[i], y = heli ? 104 : star ? 96 : 104 - Math.abs(x - 350) * 0.03;
       stores += `<g class="hot" data-i="${i}"><rect x="${x - 20}" y="${y - 12}" width="40" height="64" rx="5" fill="${i === sel ? 'rgba(255,207,90,.16)' : 'transparent'}" stroke="${i === sel ? '#ffcf5a' : 'none'}" stroke-width="1.5"/>` +
         `<rect x="${x - 2.5}" y="${y - 4}" width="5" height="9" fill="#2d3438"/>`;
@@ -229,6 +229,16 @@
         else if (n === 4) stores = stores.slice(0, mark) + tr(-8, -4, 0.56) + tr(8, -4, 0.56) + tr(-8, 11, 0.56) + tr(8, 11, 0.56); }
       stores += `<text x="${x}" y="${y + 46}" text-anchor="middle" font-size="11" font-family="monospace" fill="#b9c7d2">${TF.World.TIPS.includes(i) ? 'S' : i}</text></g>`;
     });
+    if (tank) return svg(700, 176, // Kampfpanzer von vorn
+      `<ellipse cx="350" cy="164" rx="190" ry="7" fill="#000" opacity=".45" filter="url(#fSoft)"/>` +
+      `<rect x="180" y="112" width="60" height="48" rx="6" fill="#2a2a24"/><rect x="460" y="112" width="60" height="48" rx="6" fill="#2a2a24"/>` +
+      `<path d="M172 104h356l-10 18H182z" fill="#a89a72" stroke="#3b3628" stroke-width="1.2"/>` +               // Wanne mit Schuerzen
+      `<path d="M200 122h300v16H200z" fill="#968a64" stroke="#3b3628"/>` +
+      `<path d="M232 100l24-38h188l24 38z" fill="#a89a72" stroke="#3b3628" stroke-width="1.2"/>` +           // Turm, schraege Seiten
+      `<rect x="290" y="52" width="28" height="12" rx="3" fill="#2a2a24"/><rect x="390" y="54" width="24" height="10" rx="2" fill="#2a2a24"/>` +
+      `<rect x="330" y="72" width="40" height="26" rx="4" fill="#968a64" stroke="#3b3628"/>` +                // Blende
+      `<circle cx="350" cy="84" r="9" fill="#6d6a5e" stroke="#2a2a24" stroke-width="2"/><circle cx="350" cy="84" r="4.5" fill="#0d0d0b"/>` + // Rohrmuendung
+      `<path d="M372 46v-30" stroke="#2a2a24" stroke-width="1.5"/>`);
     if (star) return svg(700, 176, // Sternenjaeger von vorn (eigener Entwurf)
       `<ellipse cx="350" cy="166" rx="300" ry="6" fill="#000" opacity=".4" filter="url(#fSoft)"/>` +
       `<path d="M70 82l280-6 280 6-8 8-272-4-272 4z" fill="#4a5563" stroke="#141a20" stroke-width="1.2"/><path d="M90 84l260-5 260 5" stroke="#38e0d0" stroke-width="1.5" fill="none"/>` +

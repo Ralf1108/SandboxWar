@@ -371,6 +371,25 @@ türkisen Leuchtlinien.
 - **Lasten:** vier Stationen unter den Flügeln (2–5), alles einschließlich Kernwaffen; kein Bombenschacht. Treibstoff 2200 kg.
 - Testhilfe: `?debug=fly&craft=star`.
 
+## Kampfpanzer
+Viertes Fahrzeug: fährt nur am Boden. Modell: allgemeiner moderner Kampfpanzer (flache Wanne, breiter kantiger Turm,
+langes Rohr mit Rauchabsauger, Ketten mit sieben Laufrollen).
+- **Steuerung:** Pfeil hoch/runter fahren (bis 70 km/h vor, 29 km/h zurück), Pfeil links/rechts Wanne drehen, A/D Turm
+  drehen, W/S Rohr heben/senken (-6° bis +20°). X bremst. Kamera, Zielkreuz und Waffen folgen Turm und Rohr.
+- **Waffe:** Panzerkanone 120 mm (40 Schuss, alle 3 s, 380 Schaden, reicht 4,3 km); wahlweise Beam-Laser, Doppellaser,
+  Railgun. Keine Außenlasten, kein Schacht.
+- **Gelände:** Wanne neigt sich mit dem Boden. Wasser, zu steile Hänge, Bäume und Gebäude halten ihn auf.
+- Testhilfe: `?debug=ground&craft=tank`.
+
+## Landen und Bremsen
+- **Tolerante Landung:** Aufsetzen geht gut bis 9 m/s Sinken, rund 40° Querlage, Nase -20° bis +35°; im Gelände bis
+  270 km/h. Beim Aufsetzen springt das Flugzeug nicht hoch. Hubschrauber: bis 9 m/s Sinken, 40° Lage, 126 km/h.
+- **Luftbremse (X):** Widerstand 0,5 (vorher 0,22): in 5 s von 504 auf rund 300 km/h statt 410.
+- **Radbremse (X am Boden):** knapp 1 g; aus 200 km/h Stillstand in rund 3 s.
+
+## Pause
+„Hauptmenü“ fragt nach: „Aktuelles Spiel beenden und zum Hauptmenü?“ mit „Nein, weiterspielen“ und „Ja, Spiel beenden“.
+
 ## Gegnermodelle
 Panzer: Kettenlaufwerk mit Laufrollen und Schürzen, schräge Bugplatte, Turm mit Blende, Rohr mit Mündungsbremse,
 Luke, MG, Antenne. Flakpanzer: Turm mit Zwillingskanonen und drehendem Suchradar. Lastwagen: sechs Räder, Fahrerhaus mit Scheibe und Scheinwerfern, Plane

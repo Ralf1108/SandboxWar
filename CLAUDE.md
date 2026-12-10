@@ -21,7 +21,7 @@ Alle Skripte hängen sich an `globalThis.TF` (klassische Skripte statt Module, d
 |---|---|---|
 | `vendor/three.min.js` | Three.js r159 (MIT, letzte Version mit klassischem Skript-Build) | – |
 | `js/terrain.js` | Höhenkarte der Insel aus Startwert, Flugplatz, Straße, Ortslagen | ja |
-| `js/flight.js` | Flugmodelle: Flugzeug, Sternenjäger (gleiches Modell, eigene Werte), Kampfhubschrauber | ja |
+| `js/flight.js` | Fahrzeugmodelle: Flugzeug, Sternenjäger (gleiches Modell, eigene Werte), Kampfhubschrauber, Kampfpanzer | ja |
 | `js/world.js` | Weltzustand: Spieler, Ziele, Geschosse, Mission, Ereignisse, Snapshot | ja |
 | `js/render.js` | Three.js-Szene: Gelände, Meer, Himmel, Flugplatz, Modelle, Effekte | – |
 | `js/hud.js` | Anzeigen auf 2D-Canvas | – |

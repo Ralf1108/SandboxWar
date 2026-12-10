@@ -243,3 +243,7 @@ body:has(#screen:not([hidden])) #touch { display: none; }
 .pausebtns #quit { justify-self: end; }
 .pausebtns .go { margin: 0; min-width: 160px; }
 @media (max-width: 480px) { .pausebtns .go { min-width: 100px; } }
+
+/* Rueckfrage in der Pause: Spiel beenden? */
+.pausebtns .ask { grid-column: 1 / -1; text-align: center; color: #ffcf5a; font-weight: 600; margin-bottom: 6px; }
+.go.bad { background: #a8433a; border-color: #d0665a; }

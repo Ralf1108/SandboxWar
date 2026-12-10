@@ -553,13 +553,44 @@
     Object.assign(g.userData, { legs: [], flaps: [], nozzles: [], elevators: [], ailerons: [], rudders: [], bayDoors: [], gear: new THREE.Group() });
   }
 
+  // Kampfpanzer des Spielers: flache, kantige Wanne, breiter Turm mit schraegen Seiten, langes Rohr; Sandfarbe
+  function tankBody(g, phong) {
+    const sand = phong({ color: 0xa89a72, shininess: 12, map: skinTexture(1.4, 1) }), dark = phong({ color: 0x2a2a24, shininess: 8 });
+    const metal = phong({ color: 0x6d6a5e, shininess: 40 });
+    const B = (w, h, d, m, x, y, z, p) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); (p || g).add(o); return o; };
+    // Wanne liegt 1,5 m ueber Grund (ac.pos); Ketten mit Laufrollen und Schuerzen
+    for (const sx of [-1, 1]) {
+      B(0.75, 1.0, 7.6, dark, sx * 1.55, -0.95, 0);
+      for (let k = 0; k < 7; k++) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.4, 12).rotateZ(Math.PI / 2), metal); w.position.set(sx * 1.55, -1.08, -2.9 + k * 0.97); g.add(w); }
+      B(0.12, 0.8, 7.0, sand, sx * 1.95, -0.55, -0.2);
+    }
+    B(3.3, 0.85, 7.4, sand, 0, -0.2, 0);                                      // Wanne
+    const glacis = B(3.3, 0.12, 1.9, sand, 0, 0.0, -4.1); glacis.rotation.x = -0.32; // schraege Bugplatte
+    B(3.0, 0.5, 1.6, sand, 0, 0.05, 3.3);                                     // Motorraum
+    for (let k = 0; k < 4; k++) B(2.6, 0.04, 0.12, dark, 0, 0.32, 2.7 + k * 0.35);
+    const tur = new THREE.Group(); tur.position.set(0, 0.62, 0.4); g.add(tur); g.userData.turret = tur;
+    const ts = new THREE.Shape(); ts.moveTo(-1.6, 1.6); ts.lineTo(1.6, 1.6); ts.lineTo(1.75, -0.6); ts.lineTo(1.0, -2.4); ts.lineTo(-1.0, -2.4); ts.lineTo(-1.75, -0.6); ts.closePath();
+    const tg = new THREE.ExtrudeGeometry(ts, { depth: 0.85, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 1 }).rotateX(Math.PI / 2).translate(0, 0.85, 0);
+    tur.add(new THREE.Mesh(tg, sand));
+    B(2.9, 0.5, 1.1, sand, 0, 0.42, 2.1, tur);                                // Turmstaukorb hinten
+    B(0.55, 0.35, 0.55, dark, 0.7, 1.0, 0.2, tur); B(0.55, 0.3, 0.6, dark, -0.8, 1.0, -0.3, tur); // Luken, Visier
+    const mg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.0, 6).rotateX(Math.PI / 2), metal); mg.position.set(0.7, 1.3, -0.3); tur.add(mg);
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 2.2, 4), dark); ant.position.set(-1.2, 1.9, 1.8); tur.add(ant);
+    const gun = new THREE.Group(); gun.position.set(0, 0.45, -2.3); tur.add(gun); g.userData.gun = gun;  // Rohr hebt und senkt sich
+    B(0.8, 0.6, 0.6, sand, 0, 0, -0.1, gun);                                   // Blende
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 5.6, 12).rotateX(Math.PI / 2), metal); bar.position.z = -3.1; gun.add(bar);
+    const ev = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.7, 12).rotateX(Math.PI / 2), metal); ev.position.z = -2.4; gun.add(ev); // Rauchabsauger
+    Object.assign(g.userData, { legs: [], flaps: [], nozzles: [], elevators: [], ailerons: [], rudders: [], bayDoors: [], gear: new THREE.Group() });
+  }
+
   function planeModel(craft) {
-    const g = new THREE.Group(), heli = craft === 'heli', star = craft === 'star';
+    const g = new THREE.Group(), heli = craft === 'heli', star = craft === 'star', tank = craft === 'tank';
     const phong = (o) => new THREE.MeshPhongMaterial(Object.assign({ shininess: 22, specular: 0x2a2f2c }, o));
     const body = phong({ map: skinTexture(3, 2) }), wingMat = phong({ map: skinTexture(0.22, 0.3) }) /* Extrude-UVs sind in Metern */, dark = phong({ color: 0x3a423f, shininess: 30 });
     const metal = phong({ color: 0x9aa2a0, shininess: 60, specular: 0x666666 }), black = phong({ color: 0x15181a, shininess: 10 });
     const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); g.add(m); return m; };
     const lathe = (prof, seg) => new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg || 24).rotateX(Math.PI / 2); // Achse nach z
+    if (tank) { tankBody(g, phong); g.userData.stores = []; return g; }
     if (heli) heliBody(g, phong, add, lathe); else if (star) starBody(g, phong, add, lathe); else {
     // Rumpf: gerundete Nase, schlanker Heckkonus, leicht hochoval
     const fus = add(lathe([[0.001, -8.7], [0.22, -8.55], [0.5, -8.0], [0.78, -7.0], [0.93, -5.6], [1.0, -3.5], [1.0, -0.5], [0.95, 1.8], [0.82, 3.8], [0.6, 5.6], [0.34, 6.9], [0.001, 7.1]], 28), body);
@@ -1102,7 +1133,11 @@
       let m = planes[id];
       if (m && m.userData.craft !== (p.craft || 'jet')) { scene.remove(m); m = null; } // Fluggeraet gewechselt
       if (!m) { m = planes[id] = planeModel(p.craft); m.userData.craft = p.craft || 'jet'; scene.add(m); }
-      m.position.set(ac.pos.x, ac.pos.y, ac.pos.z); m.quaternion.set(ac.q.x, ac.q.y, ac.q.z, ac.q.w);
+      m.position.set(ac.pos.x, ac.pos.y, ac.pos.z);
+      if (ac.kind === 'tank' && ac.hull) { // Panzer: Wanne nach Gelaende, Turm und Rohr nach der Zielrichtung
+        m.quaternion.set(ac.hull.x, ac.hull.y, ac.hull.z, ac.hull.w);
+        if (m.userData.turret) { m.userData.turret.rotation.y = ac.turret || 0; m.userData.gun.rotation.x = (ac.elev || 0) - M.toEuler(ac.hull).pitch * 0.5; }
+      } else m.quaternion.set(ac.q.x, ac.q.y, ac.q.z, ac.q.w);
       { // Fahrwerk und Klappen fahren sichtbar ein und aus
         const u = m.userData, step = (k, want, rate) => (k === undefined || R.snapAnim ? want : k + M.clamp(want - k, -rate * dt, rate * dt));
         u.gearK = step(u.gearK, ac.gear ? 1 : 0, 1 / 2.2); u.flapK = step(u.flapK, ac.flaps ? 1 : 0, 1 / 1.2);
@@ -1235,8 +1270,8 @@
           R.sky.position.copy(camera.position); renderer.render(scene, camera); return;
         }
         const fl = ac.crashed ? { x: -Math.sin(orbit), y: 0, z: -Math.cos(orbit) } : f;
-        const far = ac.crashed ? 48 : 44; // Verfolgersicht weiter hinten und hoeher: mehr Boden und Lasten im Bild
-        const want = { x: ac.pos.x - fl.x * far, y: ac.pos.y - fl.y * far + (ac.crashed ? 16 : 13), z: ac.pos.z - fl.z * far };
+        const far = ac.crashed ? 48 : ac.kind === 'tank' ? 20 : 44; // Verfolgersicht weiter hinten und hoeher: mehr Boden und Lasten im Bild
+        const want = { x: ac.pos.x - fl.x * far, y: ac.pos.y - fl.y * far + (ac.crashed ? 16 : ac.kind === 'tank' ? 6.5 : 13), z: ac.pos.z - fl.z * far };
         const k = camPos ? Math.min(1, 7 * dt) : 1;
         camPos = camPos || want;
         camPos = { x: camPos.x + (want.x - camPos.x) * k, y: camPos.y + (want.y - camPos.y) * k, z: camPos.z + (want.z - camPos.z) * k };

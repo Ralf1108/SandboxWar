@@ -49,7 +49,7 @@
     boostThrust: 100000, // N je brennender Zusatz-Schubduese (ac.boost = Anzahl)
     cl0: 0.30, clAlpha: 5.0, stall: 0.27, // Auftrieb; Abriss bei ~15,5 Grad
     cd0: 0.070, k: 0.055,                 // Widerstand
-    gearDrag: 0.020, flapDrag: 0.035, flapLift: 0.35, brakeDrag: 0.22,
+    gearDrag: 0.020, flapDrag: 0.035, flapLift: 0.35, brakeDrag: 0.5, // Luftbremse kraeftig
     idleDrag: 0.14,     // Leerlauf: Triebwerke bremsen mit, damit das Flugzeug ohne Schub spuerbar langsamer wird
     pitchRate: 2.16, rollRate: 3.04, yawRate: 0.48, // rad/s bei voller Wirkung (1,6-mal so wendig wie anfangs)
     pitchStab: 7.2, yawStab: 3.0,                 // Windfahnen-Stabilitaet
@@ -76,13 +76,21 @@
     cl0: 0.35, clAlpha: 6.0, stall: 0.5, cd0: 0.032, k: 0.04, idleDrag: 0.18,
     pitchRate: 2.7, rollRate: 4.2, yawRate: 0.6, gLimit: 9, gearHeight: 1.7,
   });
-  F.of = (kind) => (kind === 'heli' ? F.H : kind === 'star' ? F.S : F.P);
+  // Kampfpanzer: faehrt nur am Boden. Knueppel vor/zurueck = fahren, links/rechts = Wanne drehen, Seitenruder = Turm drehen,
+  // Schubhebel = Rohrerhoehung. ac.q ist die Blickrichtung von Turm und Rohr (damit zielen Kamera, Zielkreuz und Waffen mit),
+  // ac.hull die Lage der Wanne.
+  F.T = {
+    emptyMass: 54000, fuelMax: 1900, gearHeight: 1.5, stall: 9,
+    speedMax: 19.5, backMax: 8, accel: 3.2, brake: 7, turnRate: 0.75, turretRate: 0.9,
+    elevMin: -0.1, elevMax: 0.35, slopeMax: 0.62,
+  };
+  F.of = (kind) => (kind === 'heli' ? F.H : kind === 'star' ? F.S : kind === 'tank' ? F.T : F.P);
   F.Pof = (ac) => F.of(ac && ac.kind);
   const GRAV = 9.81;
 
   F.create = function (x, y, z, yaw, kind) {
     const P = F.of(kind);
-    return { kind: kind === 'heli' || kind === 'star' ? kind : 'jet',
+    return { kind: kind === 'heli' || kind === 'star' || kind === 'tank' ? kind : 'jet',
       pos: { x, y, z }, vel: { x: 0, y: 0, z: 0 }, q: M.fromEuler(yaw || 0, 0, 0), w: { x: 0, y: 0, z: 0 },
       throttle: 0, gear: true, flaps: false, onGround: true, crashed: null,
       mass: P.emptyMass + P.fuelMax, storeDrag: 0,
@@ -94,6 +102,7 @@
   F.step = function (ac, inp, dt, Terrain) {
     if (ac.crashed) return;
     if (ac.kind === 'heli') return F.stepHeli(ac, inp, dt, Terrain);
+    if (ac.kind === 'tank') return F.stepTank(ac, inp, dt, Terrain);
     const P = F.Pof(ac);
     ac.throttle = M.clamp(inp.throttle, 0, 1);
     const f = M.rot(ac.q, { x: 0, y: 0, z: -1 }), u = M.rot(ac.q, { x: 0, y: 1, z: 0 }), r = M.rot(ac.q, { x: 1, y: 0, z: 0 });
@@ -156,11 +165,13 @@
       const e = M.toEuler(ac.q);
       if (Terrain.isWater(ac.pos.x, ac.pos.z)) return F.crash(ac, 'Ins Meer gestürzt', ground);
       if (!ac.onGround) { // Aufsetzen pruefen
-        if (ac.vel.y < -5.5) return F.crash(ac, 'Zu hart aufgesetzt', ground);
-        if (!ac.gear) return F.crash(ac, 'Bauchlandung ohne Fahrwerk', ground);
-        if (Math.abs(e.roll) > 0.3 || e.pitch < -0.13 || e.pitch > 0.4) return F.crash(ac, 'Aufschlag', ground);
-        if (!Terrain.onAirfield(ac.pos.x, ac.pos.z) && V > 40) return F.crash(ac, 'Aufschlag im Gelände', ground);
-      } else if (!Terrain.onAirfield(ac.pos.x, ac.pos.z) && V > 55) {
+        // tolerant: bis 9 m/s Sinken, bis rund 40 Grad Querlage, Nase zwischen -20 und +35 Grad; im Gelaende bis 270 km/h
+        if (ac.vel.y < -9) return F.crash(ac, 'Zu hart aufgesetzt', ground);
+        if (!ac.gear && ac.vel.y < -3) return F.crash(ac, 'Bauchlandung ohne Fahrwerk', ground);
+        if (Math.abs(e.roll) > 0.7 || e.pitch < -0.35 || e.pitch > 0.6) return F.crash(ac, 'Aufschlag', ground);
+        if (!Terrain.onAirfield(ac.pos.x, ac.pos.z) && V > 75) return F.crash(ac, 'Aufschlag im Gelände', ground);
+        ac.gear = true; ac.vel.y = 0; ac.w = { x: Math.min(ac.w.x, 0), y: ac.w.y, z: 0 }; // weich aufsetzen, nicht hochspringen
+      } else if (!Terrain.onAirfield(ac.pos.x, ac.pos.z) && V > 75) {
         return F.crash(ac, 'Im Gelände überschlagen', ground);
       }
       ac.onGround = true;
@@ -170,7 +181,8 @@
       const fh = M.norm({ x: f.x, y: 0, z: f.z }), rh = { x: -fh.z, y: 0, z: fh.x };
       let along = ac.vel.x * fh.x + ac.vel.z * fh.z, side = ac.vel.x * rh.x + ac.vel.z * rh.z;
       side *= Math.exp(-9 * dt);
-      const dec = (0.025 + (inp.brake ? 0.45 : 0)) * GRAV * dt;
+      const dec = (0.025 + (inp.brake ? 0.95 : 0)) * GRAV * dt; // Radbremse: knapp 1 g, aus 200 km/h in rund 6 s
+      if (inp.brake) along *= Math.exp(-0.4 * dt);                  // dazu Luftwiderstand der ausgefahrenen Bremsklappen
       along = Math.abs(along) <= dec ? 0 : along - Math.sign(along) * dec;
       ac.vel.x = fh.x * along + rh.x * side; ac.vel.z = fh.z * along + rh.z * side;
       // Bugradlenkung, Querlage 0, Nase nicht unter den Horizont
@@ -234,12 +246,42 @@
     const ground = Terrain.surfaceAt(ac.pos.x, ac.pos.z);
     if (ac.pos.y <= ground + P.gearHeight) {
       if (Terrain.isWater(ac.pos.x, ac.pos.z)) return F.crash(ac, 'Ins Meer gestürzt', ground);
-      if (!ac.onGround && (ac.vel.y < -7 || Math.abs(e.roll) > 0.45 || Math.abs(e.pitch) > 0.45 || vh > 25)) return F.crash(ac, ac.vel.y < -7 ? 'Zu hart aufgesetzt' : 'Rotor hat den Boden berührt', ground);
+      if (!ac.onGround && (ac.vel.y < -9 || Math.abs(e.roll) > 0.7 || Math.abs(e.pitch) > 0.7 || vh > 35)) return F.crash(ac, ac.vel.y < -9 ? 'Zu hart aufgesetzt' : 'Rotor hat den Boden berührt', ground);
       ac.onGround = true; ac.pos.y = ground + P.gearHeight;
       if (ac.vel.y < 0) ac.vel.y = 0;
       const fr = Math.exp(-(inp.brake ? 6 : 3) * dt); ac.vel.x *= fr; ac.vel.z *= fr; // Kufen bremsen
       ac.q = M.fromEuler(yaw, pitch * Math.exp(-8 * dt), roll * Math.exp(-8 * dt));
     } else ac.onGround = false;
+  };
+
+  F.stepTank = function (ac, inp, dt, Terrain) {
+    const P = F.T;
+    if (ac.hullYaw === undefined) { ac.hullYaw = M.toEuler(ac.q).yaw; ac.turret = 0; ac.spd = 0; }
+    const st = -M.clamp(inp.pitch, -1, 1), vCmd = st >= 0 ? st * P.speedMax : st * P.backMax;
+    const rate = inp.brake || Math.sign(vCmd) !== Math.sign(ac.spd) && Math.abs(ac.spd) > 0.3 ? P.brake : P.accel;
+    ac.spd += M.clamp((inp.brake ? 0 : vCmd) - ac.spd, -rate * dt, rate * dt);
+    const turn = -M.clamp(inp.roll, -1, 1) * P.turnRate * (Math.abs(ac.spd) > 0.5 ? 1 : 0.8);
+    ac.hullYaw += turn * dt;
+    ac.turret += -(inp.rudder !== undefined ? inp.rudder : 0) * P.turretRate * dt;
+    const elev = P.elevMin + M.clamp(inp.throttle, 0, 1) * (P.elevMax - P.elevMin);
+    const hf = { x: -Math.sin(ac.hullYaw), z: -Math.cos(ac.hullYaw) }, hr = { x: -hf.z, z: hf.x };
+    ac.prevPos = { x: ac.pos.x, y: ac.pos.y, z: ac.pos.z };
+    const nx = ac.pos.x + hf.x * ac.spd * dt, nz = ac.pos.z + hf.z * ac.spd * dt;
+    const g0 = Terrain.surfaceAt(ac.pos.x, ac.pos.z), g1 = Terrain.surfaceAt(nx, nz), step = Math.hypot(nx - ac.pos.x, nz - ac.pos.z);
+    if (Terrain.isWater(nx, nz) || (step > 0.01 && (g1 - g0) / step > P.slopeMax)) ac.spd = 0; // Wasser und zu steile Haenge halten ihn auf
+    else { ac.pos.x = nx; ac.pos.z = nz; }
+    const g = Terrain.surfaceAt(ac.pos.x, ac.pos.z);
+    // Wanne folgt dem Gelaende: Neigung aus Hoehen vorn/hinten und links/rechts
+    const hF = Terrain.surfaceAt(ac.pos.x + hf.x * 3.5, ac.pos.z + hf.z * 3.5), hB = Terrain.surfaceAt(ac.pos.x - hf.x * 3.5, ac.pos.z - hf.z * 3.5);
+    const hR = Terrain.surfaceAt(ac.pos.x + hr.x * 1.8, ac.pos.z + hr.z * 1.8), hL = Terrain.surfaceAt(ac.pos.x - hr.x * 1.8, ac.pos.z - hr.z * 1.8);
+    const pitch = Math.atan2(hF - hB, 7), roll = Math.atan2(hL - hR, 3.6);
+    ac.hull = M.fromEuler(ac.hullYaw, pitch, roll);
+    ac.q = M.fromEuler(ac.hullYaw + ac.turret, elev + pitch * 0.5, 0);
+    const vy = (g + P.gearHeight - ac.pos.y) / Math.max(dt, 1e-3);
+    ac.pos.y = g + P.gearHeight;
+    ac.vel = { x: hf.x * ac.spd, y: M.clamp(vy, -20, 20), z: hf.z * ac.spd };
+    ac.onGround = true; ac.gear = true; ac.flaps = false; ac.alpha = 0; ac.gload = 1;
+    ac.speed = Math.abs(ac.spd); ac.throttle = Math.abs(ac.spd) / P.speedMax; ac.elev = elev; ac.w = { x: 0, y: turn, z: 0 };
   };
 
   F.crash = function (ac, reason, ground) {

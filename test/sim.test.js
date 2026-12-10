@@ -550,6 +550,39 @@ require('../js/world.js');
     for (let i = 0; i < 60 * 30; i++) { const tt = i / 60; W.step(w, { s: { pitch: tt > 3 && tt < 8 ? 0.35 : 0, roll: 0, yaw: 0, throttle: 1 } }, 1 / 60); if (lift === null && !ac.onGround) lift = z0 - ac.pos.z; }
     ok(lift !== null && lift < 250 && M.len(ac.vel) * 3.6 > 600 && !ac.crashed, `Sternenjaeger hebt nach ${Math.round(lift)} m ab, nach 30 s ${(M.len(ac.vel) * 3.6).toFixed(0)} km/h`);
   }
+  { // Kampfpanzer: faehrt, dreht Turm, bleibt am Boden, Kanone trifft einen Panzer
+    const L = Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'tank', gunType: 'minigun', stations: W.DEFAULT_LOADOUT.stations.slice(), bay: 150 });
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'k', L), ac = p.ac;
+    ok(ac.kind === 'tank' && p.gunType === 'tankgun' && p.bay === 0 && W.allowed(3, 'tank').length === 1, 'Kampfpanzer: 120-mm-Kanone, keine Aussenlasten, kein Schacht');
+    const run = (s, inp) => { for (let i = 0; i < s * 60; i++) W.step(w, { k: Object.assign({ pitch: 0, roll: 0, yaw: 0, rudder: 0, throttle: 0.2 }, inp) }, 1 / 60); };
+    const z0 = ac.pos.z; run(8, { pitch: -1 });
+    ok(ac.onGround && ac.speed * 3.6 > 60 && z0 - ac.pos.z > 80, `Panzer faehrt: ${(ac.speed * 3.6).toFixed(0)} km/h, ${Math.round(z0 - ac.pos.z)} m`);
+    run(4, { pitch: 0 }); const t0 = ac.turret; run(2, { rudder: 1 });
+    ok(ac.speed < 1 && Math.abs(ac.turret - t0) > 1.5, 'Panzer haelt an, Turm dreht mit A/D');
+    // Schiessen: feindlicher Panzer 900 m vor dem Turm
+    const t = w.targets.find((q) => q.type === 'panzer'); for (const q of w.targets) if (q !== t && !W.TYPES[q.type].civil) { q.alive = false; q.hp = 0; }
+    t.speed = 0; delete t.s; const yaw = M.toEuler(ac.q).yaw; t.x = ac.pos.x - Math.sin(yaw) * 900; t.z = ac.pos.z - Math.cos(yaw) * 900; t.y = TF.Terrain.surfaceAt(t.x, t.z);
+    for (let i = 0; i < 60 * 8 && t.alive; i++) W.step(w, { k: { pitch: 0, roll: 0, yaw: 0, rudder: 0, throttle: 0.2, fire: true } }, 1 / 60);
+    ok(!t.alive && !ac.crashed, `120 mm trifft einen Panzer in 900 m (Munition ${p.gun}/40)`);
+  }
+  { // Tolerante Landung: 7 m/s Sinken und 30 Grad Querlage auf der Bahn gehen gut; danach Radbremse aus 200 km/h
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'l'), ac = p.ac, A = TF.Terrain.AIRFIELD;
+    ac.onGround = false; ac.gear = true; ac.pos = { x: A.x, y: A.elev + F.P.gearHeight + 0.3, z: A.z + 200 };
+    ac.q = M.fromEuler(0, 0.1, 0.5); ac.vel = { x: 0, y: -7, z: -58 }; ac.throttle = 0;
+    for (let i = 0; i < 30; i++) W.step(w, { l: { pitch: 0, roll: 0, yaw: 0, throttle: 0 } }, 1 / 60);
+    ok(ac.onGround && !ac.crashed && ac.vel.y >= 0, 'Landung mit 7 m/s Sinken und 29 Grad Querlage: kein Absturz, kein Hochspringen');
+    let t = 0; ac.vel = { x: 0, y: 0, z: -56 };
+    while (M.len(ac.vel) > 0.5 && t < 20) { W.step(w, { l: { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true } }, 1 / 60); t += 1 / 60; }
+    ok(t < 7 && !ac.crashed, `Radbremse: aus 200 km/h Stillstand in ${t.toFixed(1)} s`);
+  }
+  { // Luftbremse: in 5 s deutlich langsamer als ohne
+    const fly = (brake) => { const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'b'), ac = p.ac;
+      ac.onGround = false; ac.gear = false; ac.pos.y += 900; ac.q = M.fromEuler(0, 0.04, 0); ac.vel = { x: 0, y: 0, z: -140 };
+      for (let i = 0; i < 300; i++) W.step(w, { b: { pitch: 0, roll: 0, yaw: 0, throttle: 0, airbrake: brake } }, 1 / 60);
+      return M.len(ac.vel) * 3.6; };
+    const a = fly(false), b = fly(true);
+    ok(a - b > 70, `Luftbremse: nach 5 s ${b.toFixed(0)} statt ${a.toFixed(0)} km/h`);
+  }
   { // Strahllaser: Dauerstrahl mit 1000 Energie, trifft ohne Flugzeit
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { gunType: 'laser' }));
     const t2 = w.targets.find((q) => q.type === 'panzer'); t2.speed = 0;
