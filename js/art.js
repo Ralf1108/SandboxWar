@@ -130,6 +130,13 @@
         `<path d="M14 6l-10 18M126 6l10 18" stroke="url(#gDark)" stroke-width="4" stroke-linecap="round"/>` + b +
         `<rect x="98" y="52" width="38" height="14" rx="3" fill="#ffcf5a"/><text x="117" y="62.5" text-anchor="middle" font-size="9" font-family="system-ui,sans-serif" font-weight="800" fill="#1a1e20">12/s</text>`);
     }
+    if (type === 'boost') return svg(140, 70, // Schubduese mit blauer Flamme
+      shadow(70, 56) + pylon +
+      `<path d="M96 30h40l-6 5 6 5H96z" fill="#3a8cff" opacity=".55"/><path d="M96 32h26l-4 3 4 3H96z" fill="#e8f4ff" opacity=".9"/>` +
+      `<path d="M14 35c4-9 12-12 22-12h54l8 4v16l-8 4H36c-10 0-18-3-22-12z" fill="url(#gSteel)" stroke="#1a1e20" stroke-width="1.2"/>` +
+      `<rect x="92" y="26" width="8" height="18" rx="2" fill="#2a2d30" stroke="#1a1e20"/><circle cx="99" cy="35" r="5" fill="#bfe4ff"/>` +
+      `<path d="M40 29h44" stroke="#fff" stroke-width="1.5" opacity=".45" stroke-linecap="round"/>` +
+      `<rect x="46" y="36" width="34" height="10" rx="2" fill="#1f2a30" opacity=".85"/><text x="63" y="43.8" text-anchor="middle" font-size="7.5" font-family="monospace" font-weight="700" fill="#7fc4ff">BOOST</text>`);
     if (type === 'tank') return svg(140, 70,
       shadow(70, 54) + pylon +
       `<path d="M8 36c10-13 30-18 56-18h20c22 0 34 6 44 18-10 12-22 18-44 18H64c-26 0-46-5-56-18z" fill="url(#gSteel)" stroke="#1a1e20" stroke-width="1.2"/>` +
@@ -212,7 +219,8 @@
       } else if (TF.World.STORES[s].nuke) {
         const r = s === 'fbomb' ? 15 : s === 'hbomb' ? 13 : 12;
         stores += fins(r + 3, '#2d3438') + `<circle cx="${x}" cy="${y + 18}" r="${r}" fill="url(#${s === 'hbomb' ? 'gSteel' : 'gDark'})" stroke="#0e1113"/><circle cx="${x}" cy="${y + 18}" r="${r * 0.5}" fill="#f2c230" stroke="#15191b"/><circle cx="${x}" cy="${y + 18}" r="${r * 0.18}" fill="#15191b"/>`;
-      } else if (s === 'tank') stores += `<path d="M${x - 3} ${y + 30}l-8 8M${x + 3} ${y + 30}l8 8" stroke="#6c746e" stroke-width="2"/><circle cx="${x}" cy="${y + 18}" r="12" fill="url(#gSteel)" stroke="#1a1e20"/><circle cx="${x - 3}" cy="${y + 14}" r="3" fill="#fff" opacity=".4"/>`;
+      } else if (s === 'boost') stores += `<circle cx="${x}" cy="${y + 18}" r="10.5" fill="url(#gSteel)" stroke="#1a1e20"/><circle cx="${x}" cy="${y + 18}" r="6" fill="#2a2d30"/><circle cx="${x}" cy="${y + 18}" r="3.2" fill="#7fc4ff"/>`;
+      else if (s === 'tank') stores += `<path d="M${x - 3} ${y + 30}l-8 8M${x + 3} ${y + 30}l8 8" stroke="#6c746e" stroke-width="2"/><circle cx="${x}" cy="${y + 18}" r="12" fill="url(#gSteel)" stroke="#1a1e20"/><circle cx="${x - 3}" cy="${y + 14}" r="3" fill="#fff" opacity=".4"/>`;
       else stores += `<circle cx="${x}" cy="${y + 16}" r="9" fill="none" stroke="#8fa0ad" stroke-dasharray="3 3" opacity=".5"/>`;
       { const n = TF.World.STORES[s].n, part = stores.slice(mark), tr = (dx, dy, k) => `<g transform="translate(${x + dx} ${y + 16 + dy}) scale(${k}) translate(${-x} ${-(y + 16)})">${part}</g>`; // Mehrfachtraeger sichtbar
         if (n === 2) stores = stores.slice(0, mark) + tr(-8, 0, 0.72) + tr(8, 0, 0.72);

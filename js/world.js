@@ -20,13 +20,14 @@
     aam:     { name: '3 Sidewinder (Luft-Luft)', short: 'Sidewinder', n: 3, unit: 85, rack: 30, drag: 0.003, guided: true },
     carpet:  { name: 'Bombenschacht (Kleinbomben)', short: 'Bombenteppich', n: 0, unit: 0, rack: 0, drag: 0, bay: true }, // im Rumpf, nicht an Stationen
     tank:    { name: 'Zusatztank 1100 kg',      short: 'Zusatztank', n: 1, unit: 0,   rack: 140, drag: 0.005, tank: true },
+    boost:   { name: 'Schubdüse (Booster)',     short: 'Booster',    n: 1, unit: 0,   rack: 260, drag: 0.004, boost: true },
     abomb:   { name: 'Atombombe',               short: 'Atombombe',  n: 1, unit: 500,  rack: 0, drag: 0.005, nuke: true },
     hbomb:   { name: 'Wasserstoffbombe',        short: 'H-Bombe',    n: 1, unit: 1000, rack: 0, drag: 0.007, nuke: true },
     fbomb:   { name: 'Fusionsbombe (Riese)',    short: 'Fusionsbombe', n: 1, unit: 1800, rack: 0, drag: 0.010, nuke: true },
   };
   // Kurzbeschreibung fuer die Waffenauswahl
   const INFO = { none: 'Station bleibt frei: weniger Gewicht und Widerstand', bomb: 'Vier frei fallende Bomben, großer Sprengradius', cluster: 'Öffnet sich in 24 Kleinbomben, gegen Kolonnen',
-    rockets: 'Elf ungelenkte Raketen, in Reihe abfeuerbar', agm: 'Drei Lenkwaffen gegen Bodenziele, bis 8 km', arm: 'Gelenkt, nur gegen Radarziele, bis 9 km', aam: 'Drei Lenkwaffen, nur gegen Luftziele, bis 4 km', tank: 'Mehr Treibstoff (+1100 kg) für weite Einsätze, keine Waffe',
+    rockets: 'Elf ungelenkte Raketen, in Reihe abfeuerbar', agm: 'Drei Lenkwaffen gegen Bodenziele, bis 8 km', arm: 'Gelenkt, nur gegen Radarziele, bis 9 km', aam: 'Drei Lenkwaffen, nur gegen Luftziele, bis 4 km', boost: 'Zusatz-Schubdüse: Umschalt halten = kurz viel mehr Schub, Ladung in Prozent (10 s je Düse)', tank: 'Mehr Treibstoff (+1100 kg) für weite Einsätze, keine Waffe',
     abomb: 'Kernspaltung. Zerstört alles im Umkreis von 700 m', hbomb: 'Kernfusion. Zerstört alles im Umkreis von 2 km', fbomb: 'Größte Fusionsbombe. Umkreis 4,8 km – fast die ganze Insel' };
   for (const k in INFO) W.STORES[k].info = INFO[k];
   // Zwei Waffengruppen: Raketen (M feuert, Komma schaltet) und Bomben (B wirft ab, N schaltet), je nach Staerke geordnet
@@ -37,6 +38,8 @@
   // Bombenschacht im Rumpf: Vorrat waehlbar, bei gehaltenem Abwurf rate Bomben je Sekunde abwechselnd aus zwei Reihen
   W.BAY = { options: [0, 150, 300], unit: 8, rate: 12, radius: 14, damage: 120, spread: 2.5 };
   W.TANK = { fuel: 1100 }; // kg je Zusatztank
+  W.BOOST = { time: 10, thrust: 95000 }; // je Schubduese: 10 s Brenndauer, Zusatzschub in N
+  W.boostCap = (stations) => stations.filter((t) => t === 'boost').length * W.BOOST.time;
   W.fuelCap = (stations) => TF.Flight.P.fuelMax + stations.filter((t) => t === 'tank').length * W.TANK.fuel;
   W.HEAVY = [1, 2, 3, 4, 5, 6]; // Kernwaffen an jeder Station unter dem Fluegel (nicht an den Spitzen)
   W.GUN = { name: 'Bordkanone', short: 'Kanone', full: 1100, roundMass: 0.7, rate: 30, perShot: 2, speed: 1000, life: 2.2, damage: 7, spread: 0.004, price: 2, vis: 'round' };
@@ -95,7 +98,7 @@
   };
   W.DEFAULT_LOADOUT = { stations: ['aam', 'agm', 'rockets', 'bomb', 'bomb', 'rockets', 'arm', 'aam'], gunFull: true, bay: 150, difficulty: 'mittel' };
   // Was an einer Station haengen darf
-  W.allowed = (i) => (W.TIPS.includes(i) ? ['none', 'aam'] : ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay && (!W.STORES[t].nuke || W.HEAVY.includes(i))), ['tank']));
+  W.allowed = (i) => (W.TIPS.includes(i) ? ['none', 'aam'] : ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay && (!W.STORES[t].nuke || W.HEAVY.includes(i))), ['tank', 'boost']));
 
   // ---------- Gegnerfeuer, Schwierigkeit, Eigenes Flugzeug ----------
   // gun: Reichweite m, Schuss/s, Schaden je Treffer, Geschossgeschwindigkeit, Streuung rad; cone = nur nach vorn (Jagdflugzeug)
@@ -121,7 +124,7 @@
   // ---------- Geld (Credits). p.money === null bedeutet freies Spiel ohne Geld ----------
   W.MONEY = {
     start: 70000,
-    stores: { none: 0, bomb: 3000, cluster: 2500, rockets: 3000, agm: 12000, arm: 8000, aam: 8000, tank: 1500, abomb: 60000, hbomb: 150000, fbomb: 400000 },
+    stores: { none: 0, bomb: 3000, cluster: 2500, rockets: 3000, agm: 12000, arm: 8000, aam: 8000, tank: 1500, boost: 4000, abomb: 60000, hbomb: 150000, fbomb: 400000 },
     round: 2, fuel: 1, hp: 150, small: 40, // je Schuss, je kg Treibstoff, je Prozent Reparatur, je Kleinbombe im Schacht
     reward: { panzer: 6000, lkw: 2000, flak: 8000, halle: 5000, tanklager: 5000, baracke: 1500, radar: 7000, heli: 9000, jet: 15000,
               wohnhaus: 1000, kirche: 2000, hochhaus: 3000 }, // Soeldner: alles Zerstoerte bringt Geld, auch zivile Gebaeude
@@ -143,6 +146,7 @@
     const p = world.players[id];
     p.stations = loadout.stations.slice(); p.left = p.stations.map((t) => W.STORES[t].n);
     p.gunType = W.GUNS[loadout.gunType] ? loadout.gunType : 'minigun'; p.gun = roundsOf(loadout); p.bay = loadout.bay || 0;
+    p.boostMax = W.boostCap(p.stations); p.boost = p.boostMax;
     p.fuelMax = W.fuelCap(p.stations); p.fuel = Math.min(p.fuel, p.fuelMax); // Treibstoff bleibt; getankt wird mit "Tanken"
     p.full = { left: p.left.slice(), gun: p.gun, bay: p.bay };
     pay(p, W.loadoutCost(loadout) - fuelOf(loadout) * W.MONEY.fuel);
@@ -256,7 +260,7 @@
     const ac = F.create(A.x + (slot % 2 ? 9 : -9) * (slot > 0), A.elev + F.P.gearHeight, A.z + A.halfLen - 80 + Math.floor(slot / 2) * 40, 0);
     const p = { id, ac, stations: loadout.stations.slice(), left: loadout.stations.map((t) => W.STORES[t].n),
       gunType: W.GUNS[loadout.gunType] ? loadout.gunType : 'minigun', gun: roundsOf(loadout), weapon: 'bomb', bombW: 'bomb', misW: 'aam', gunTimer: 0, relTimer: 0, kills: 0,
-      hp: 100, fuel: fuelOf(loadout), fuelMax: W.fuelCap(loadout.stations), service: false, storeTimer: 0, money: null, earned: 0, spent: 0, fines: 0, infinite: !!loadout.infinite, bay: loadout.bay || 0, bayOpen: 0 };
+      hp: 100, fuel: fuelOf(loadout), fuelMax: W.fuelCap(loadout.stations), boost: W.boostCap(loadout.stations), boostMax: W.boostCap(loadout.stations), service: false, storeTimer: 0, money: null, earned: 0, spent: 0, fines: 0, infinite: !!loadout.infinite, bay: loadout.bay || 0, bayOpen: 0 };
     if (typeof loadout.money === 'number') { p.money = loadout.money; pay(p, W.loadoutCost(loadout)); }
     p.full = { left: p.left.slice(), gun: p.gun, bay: p.bay }; // Sollzustand fuer die Wartung
     if (W.DIFFICULTY[world.difficulty].god) ac.invulnerable = true; // Unverwundbar: kein Schaden, kein Absturz
@@ -706,6 +710,13 @@
       inp = Object.assign({}, inp, { throttle: 0 });
     } else p.dry = false;
     const was = p.service;
+    { // Schubduese: solange gehalten und Ladung da ist, viel Zusatzschub
+      const want = !!inp.boost && p.boost > 0 && !ac.crashed && p.fuel > 0, was = ac.boost > 0;
+      ac.boost = want ? 1 : 0;
+      if (want && !p.infinite) p.boost = Math.max(0, p.boost - dt);
+      if (want && !was) world.events.push({ type: 'boost', id: p.id });
+      else if (!want && was && p.boost <= 0) world.events.push({ type: 'message', id: p.id, text: 'Schubdüsen leer' });
+    }
     p.service = ac.onGround && ac.speed < 1 && W.inService(ac.pos.x, ac.pos.z);
     // Fahrwerk automatisch: unter 60 m ueber Grund aus, ueber 120 m ein (keine Handsteuerung; am Boden immer ausgefahren)
     if (!ac.onGround && !ac.crashed) {
@@ -723,6 +734,7 @@
       const buy = (want, price) => { const n = free ? want : Math.max(0, Math.min(want, p.money / price)); pay(p, n * price); return n; };
       p.hp += buy(Math.min(100 - p.hp, S.hp * dt), G.hp);
       p.fuel += buy(Math.min(p.fuelMax - p.fuel, S.fuel * dt), G.fuel);
+      p.boost = Math.min(p.boostMax, p.boost + dt * 2); // Schubduesen laden auf dem Vorfeld nach
       p.gun += buy(Math.min(p.full.gun - p.gun, S.gun * dt * W.gunOf(p).full / W.GUN.full), W.gunOf(p).price);
       if (p.bay < p.full.bay) p.bay += Math.floor(buy(Math.min(p.full.bay - p.bay, Math.max(1, 30 * dt)), G.small));
       p.storeTimer -= dt;

@@ -417,6 +417,7 @@
     // Fahrwerksgondeln, stromlinienfoermig
     for (const sx of [-1, 1]) { const pod = add(lathe([[0.001, -1.9], [0.38, -1.4], [0.55, -0.6], [0.55, 0.9], [0.3, 1.9], [0.001, 2.1]], 14), dark, sx * 5.2, -0.62, -0.4); pod.scale.set(1, 0.85, 1); }
     // Triebwerke: Gondel mit Einlauflippe, Fan, Schubduese, Pylon zum Rumpf
+    const nozzles = (g.userData.nozzles = []); // Gluehen in der Duese und Flamme bei Vollschub
     for (const sx of [-1, 1]) {
       const x = sx * 1.55, y = 1.15, z = 3.2;
       add(lathe([[0.7, -1.75], [0.8, -1.62], [0.84, -1.2], [0.82, 0.6], [0.72, 1.4], [0.5, 1.8], [0.47, 1.85]], 24), body, x, y, z);
@@ -424,6 +425,14 @@
       add(new THREE.CircleGeometry(0.68, 20).rotateY(Math.PI), black, x, y, z - 1.55);
       add(new THREE.ConeGeometry(0.22, 0.45, 12).rotateX(-Math.PI / 2), metal, x, y, z - 1.5); // Spinner
       add(new THREE.CylinderGeometry(0.46, 0.38, 0.3, 16).rotateX(Math.PI / 2), black, x, y, z + 1.95);
+      const add2 = (o) => ({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, ...o });
+      const glow = add(new THREE.CircleGeometry(0.36, 20), new THREE.MeshBasicMaterial(add2({ color: 0x000000 })), x, y, z + 2.13);
+      const halo = add(new THREE.CircleGeometry(0.62, 20), new THREE.MeshBasicMaterial(add2({ color: 0xff7a2a, opacity: 0 })), x, y, z + 2.15);
+      const flame = new THREE.Group(); flame.position.set(x, y, z + 2.16); g.add(flame);
+      const outer = new THREE.Mesh(new THREE.ConeGeometry(0.34, 1, 14, 1, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial(add2({ color: 0xff6a20, opacity: 0.55, side: THREE.DoubleSide })));
+      const inner = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.7, 12, 1, true).translate(0, -0.35, 0).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial(add2({ color: 0xfff0b0, opacity: 0.8, side: THREE.DoubleSide })));
+      flame.add(outer, inner); flame.visible = false;
+      nozzles.push({ glow, halo, flame });
       const py = add(new THREE.BoxGeometry(0.55, 0.5, 1.8), body, sx * 0.95, 0.72, 3.4); py.rotation.z = sx * -0.5;
     }
     // Hoehenleitwerk und zwei Seitenleitwerke (Trapez, oben gerundet)
@@ -496,9 +505,22 @@
       const bomb2 = bomb.clone(), bomb3 = bomb.clone(), bomb4 = bomb.clone(), mis2 = mis.clone(), mis3 = mis.clone(); // weitere Lasten am Mehrfachtraeger
       const tank = new THREE.Mesh(new THREE.LatheGeometry([[0.001, -2.6], [0.25, -2.3], [0.42, -1.4], [0.46, 0], [0.42, 1.4], [0.22, 2.4], [0.001, 2.7]].map(([r, y]) => new THREE.Vector2(r, y)), 16).rotateX(Math.PI / 2), lambert(0x8c948e));
       box(0.03, 0.5, 0.5, lambert(0x6c746e), 0, 0.15, 2.1, tank); // Leitflosse
-      for (const o of [bomb, pod, mis, bomb2, bomb3, bomb4, mis2, mis3, tank]) { o.position.set(x, -1.05 + wb, -0.6); o.visible = false; g.add(o); }
+      // Schubduese: Rohr mit Einlauf und Duese, blaue Flamme waehrend Boost
+      const boost = new THREE.Group();
+      boost.add(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 2.6, 16).rotateX(Math.PI / 2), lambert(0x5b6268)));
+      boost.add(new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.7, 16).rotateX(-Math.PI / 2).translate(0, 0, -1.65), lambert(0x8a9298)));
+      boost.add(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.4, 0.45, 16, 1, true).rotateX(Math.PI / 2).translate(0, 0, 1.5), lambert(0x2a2d30)));
+      const bglow = new THREE.Mesh(new THREE.CircleGeometry(0.27, 16).translate(0, 0, 1.72), new THREE.MeshBasicMaterial({ color: 0x223040, fog: false }));
+      const bflame = new THREE.Group(); bflame.position.z = 1.75; bflame.visible = false;
+      const fm = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+      bflame.add(new THREE.Mesh(new THREE.ConeGeometry(0.36, 1, 14, 1, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2), fm(0x3a8cff, 0.6)));
+      bflame.add(new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.6, 12, 1, true).translate(0, -0.3, 0).rotateX(-Math.PI / 2), fm(0xe8f4ff, 0.9)));
+      for (let k = 1; k <= 3; k++) { const d = new THREE.Mesh(new THREE.TorusGeometry(0.2 - k * 0.03, 0.05, 6, 16), fm(0xbfe0ff, 0.5)); d.position.z = k * 0.55; bflame.add(d); } // Stossknoten
+      boost.add(bglow, bflame); boost.userData = { glow: bglow, flame: bflame };
+      for (const o of [bomb, pod, mis, bomb2, bomb3, bomb4, mis2, mis3, tank, boost]) { o.position.set(x, -1.05 + wb, -0.6); o.visible = false; g.add(o); }
       tank.position.y = -1.15 + wb;
-      stores.push({ bomb, pod, mis, bomb2, bomb3, bomb4, mis2, mis3, tank, x, y: -1.05 + wb });
+      boost.position.y = -1.12 + wb;
+      stores.push({ bomb, pod, mis, bomb2, bomb3, bomb4, mis2, mis3, tank, boost, x, y: -1.05 + wb });
     });
     return g;
   }
@@ -915,6 +937,18 @@
         const e = u.gearK * u.gearK * (3 - 2 * u.gearK); // weich anfahren und abbremsen
         u.legs.forEach((L, i) => { L.rotation.x = (1 - e) * (i === 0 ? 1.5 : 1.42); });
         u.flaps.forEach((F) => { F.rotation.x = u.flapK * 0.75; });
+        { // Duesen: gluehen mit dem Schub, bei Vollschub schaut eine Flamme heraus
+          const thr = ac.crashed ? 0 : ac.throttle, fl = 0.85 + 0.15 * Math.sin(performance.now() / 37 + (id.length || 0));
+          u.thrK = u.thrK === undefined || R.snapAnim ? thr : u.thrK + (thr - u.thrK) * Math.min(1, 3 * dt);
+          const k = u.thrK, c1 = new THREE.Color(0x3a0a00), c2 = new THREE.Color(0xff6a1a), c3 = new THREE.Color(0xffe6a8);
+          const col = k < 0.6 ? c1.lerp(c2, k / 0.6) : c2.lerp(c3, (k - 0.6) / 0.4);
+          u.nozzles.forEach((n) => {
+            n.glow.material.color.copy(col).multiplyScalar(0.25 + 0.75 * k);
+            n.halo.material.opacity = Math.max(0, k - 0.35) * 0.5 * fl;
+            const f = Math.max(0, (k - 0.78) / 0.22); n.flame.visible = f > 0.02;
+            if (n.flame.visible) n.flame.scale.set(0.8 + 0.2 * f, 0.8 + 0.2 * f, (0.4 + 1.1 * f) * fl);
+          });
+        }
         // Ruder folgen den Steuereingaben (weich nachgefuehrt)
         const li = p.lastInput || {}, sm = (k, v) => (k === undefined || R.snapAnim ? v : k + (v - k) * Math.min(1, 10 * dt));
         u.pitchK = sm(u.pitchK, ac.crashed ? 0 : M.clamp(li.pitch || 0, -1, 1)); u.rollK = sm(u.rollK, ac.crashed ? 0 : M.clamp(li.roll || 0, -1, 1)); u.yawK = sm(u.yawK, ac.crashed ? 0 : M.clamp(li.yaw || 0, -1, 1));
@@ -936,6 +970,9 @@
         const ms = t === 'arm' ? 1.35 : t === 'aam' ? 0.85 : 1.1, mpos = n >= 3 ? [[-0.32, 0], [0.32, 0], [0, -0.42]] : multi ? [[-0.3, 0], [0.3, 0]] : [[0, 0]];
         [s.mis, s.mis2, s.mis3].forEach((o, k) => { o.visible = isMis && k < n; o.scale.setScalar(ms); if (mpos[k]) { o.position.x = s.x + mpos[k][0]; o.position.y = s.y + mpos[k][1]; } });
         s.tank.visible = has && t === 'tank';
+        s.boost.visible = t === 'boost';
+        if (t === 'boost') { const on = ac.boost > 0 && !ac.crashed, b = s.boost.userData, fl = 0.85 + 0.15 * Math.sin(performance.now() / 29 + i);
+          b.flame.visible = on; if (on) b.flame.scale.set(1, 1, (1.6 + 0.9 * fl)); b.glow.material.color.setHex(on ? 0xcfe8ff : p.boost > 0 ? 0x2a4a70 : 0x202428); }
         const on = has && (t === p.bombW || t === p.misW) && !ac.crashed, pulse = 0.8 + 0.35 * Math.sin(performance.now() / 140); // gewaehlte Waffe: rotes Licht hinten
         for (const o of [s.bomb, s.bomb2, s.bomb3, s.bomb4, s.pod, s.mis, s.mis2, s.mis3]) { const a = o.getObjectByName('armed'); if (a) { a.visible = on; if (on) a.children[1].scale.setScalar(pulse); } }
       });

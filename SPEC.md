@@ -297,6 +297,17 @@ Hauptwaffe steht dort nicht (sie hat ihr eigenes Feld links). Beide gewählten L
 Lenkwaffen überspringen Ziele, die schon eine eigene Rakete verfolgt: jeder Druck auf M nimmt das nächste Ziel.
 Erfassungskegel: Maverick 0,45 rad, HARM 0,58 rad, Sidewinder 0,52 rad.
 
+## Triebwerke und Schubdüse (Booster)
+- **Düsen glühen:** Die Triebwerksdüsen glühen mit dem Schub von dunkelrot über orange bis hellgelb, ab etwa 80 % Schub
+  schaut eine kurze Flamme heraus.
+- **Booster:** Außenlast für jede Station unter dem Flügel (260 kg, 4.000 Credits). Umschalt halten (Handy: Knopf
+  „Boost“) gibt 95 kN Zusatzschub, mehr als die beiden Triebwerke zusammen. Je Düse 10 s Brenndauer; die Ladung steht in
+  Prozent als blauer Balken über dem Kanonenfeld. Beim Brennen: blaue Flamme mit Stoßknoten am Pod, Röhren im Ton.
+  Auf dem Vorfeld laden die Düsen nach, beim Neubewaffnen sind sie voll; im freien Spiel ist die Ladung unendlich.
+- **Knopfleiste:** „Boost“ erscheint nur mit geladenen Schubdüsen; dafür fällt „Neu“ weg (Neustart über Pause → Abbrechen
+  oder Taste R).
+- Testbild: `?debug=fly&cam=show&yaw=0.35&dist=13&thr=1&boost=1&booster=1`.
+
 ## Explosionen
 Normale Explosionen (Bomben, Raketen, zerstörte Ziele): Feuerball und Rauch wie bisher, dazu ein Funkenregen in alle
 Richtungen, ein heller Blitzring, der sich in 0,55 s flach über den Boden ausbreitet (ab Größe 8), und 8–36 Trümmerbrocken,

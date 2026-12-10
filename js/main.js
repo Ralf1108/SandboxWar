@@ -39,14 +39,14 @@
     ? keyRows([
         ['Linker Knüppel', 'nach unten ziehen = steigen, seitlich = rollen'], ['Schubregler', 'rechts: Schub'],
         ['Kanone', 'Hauptwaffe feuern'], ['Bombe', 'gewählte Bombe abwerfen'], ['Rakete', 'gewählte Rakete feuern'], ['Bombe (oben)', 'nächste Bombe'], ['Rakete (oben)', 'nächste Rakete'],
-        ['Klappen', 'Landeklappen'], ['Bremse', 'Luftbremse (halten)'],
+        ['Klappen', 'Landeklappen'], ['Bremse', 'Luftbremse (halten)'], ['Boost', 'Schubdüse zünden (halten)'],
         ['Sicht', 'Außen- / Cockpitsicht'], ['Zurück', 'nach hinten schauen (halten)'], ['Kamera', 'Bombe/Rakete auslösen, Kamera folgt'], ['Aufrichten', 'nach Zusammenstoß (freies Spiel, Unverwundbar)'],
         ['Ton', 'an / aus'], ['Hilfe / Pause / Neu', 'oben rechts']]) +
       '<p class="kstart">Zum Start: Schub ganz hoch, bei etwa 230 km/h Knüppel nach unten ziehen.</p>'
     : keyRows([
         ['W / S', 'Schub mehr / weniger'], ['Pfeil runter / hoch', 'ziehen / drücken'], ['Pfeil links / rechts', 'rollen'], ['A / D', 'Seitenruder'],
         ['Leertaste', 'Hauptwaffe feuern'], ['B (oder Enter)', 'Bombe abwerfen'], ['N', 'nächste Bombe (auch Bombenteppich)'], ['M', 'Rakete feuern (Sidewinder, Maverick, HARM, Raketen)'], [',', 'nächste Rakete'],
-        ['F', 'Landeklappen'], ['X', 'Luftbremse (halten)'], ['C', 'Außen- / Cockpitsicht'], ['V', 'nach hinten schauen (halten)'], ['K', 'Bombe/Rakete auslösen, Kamera folgt (nochmal K: zurück)'],
+        ['F', 'Landeklappen'], ['X', 'Luftbremse (halten)'], ['Umschalt', 'Schubdüse / Booster (halten)'], ['C', 'Außen- / Cockpitsicht'], ['V', 'nach hinten schauen (halten)'], ['K', 'Bombe/Rakete auslösen, Kamera folgt (nochmal K: zurück)'],
         ['U', 'Aufrichten (freies Spiel, Unverwundbar)'], ['T', 'Ton an / aus'], ['H oder F1', 'diese Hilfe'], ['P / Esc', 'Pause'], ['R', 'Neustart']]) +
       '<p class="kstart">Zum Start: W halten bis 100 % Schub, bei etwa 230 km/h Pfeil runter.</p>');
 
@@ -150,7 +150,7 @@
   }
   function resumeRearmed(keep) { // neue Bewaffnung uebernehmen und im selben Flug weitermachen
     W.rearm(keep, ME, loadout); world = keep; if (world.players[ME].money !== null) account = world.players[ME].money;
-    TF.Input.reset(); TF.Input.active = true; screen.hidden = true; screen.innerHTML = '';
+    TF.Input.reset(); TF.Input.active = true; screen.hidden = true; screen.innerHTML = ''; TF.Input.setBoost(keep.players[ME].boostMax > 0);
     paused = false; acc = 0; if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     TF.Sound.play('service'); TF.Hud.say('Neu bewaffnet', 3);
   }
@@ -159,7 +159,7 @@
     TF.Sound.start(); TF.Sound.play('click');
     W.addPlayer(world, ME, Object.assign({}, loadout, { infinite: !!W.MODES[mode].infinite, money: !economy ? undefined : params.get('debug') ? W.MONEY.start : account }));
     savedMoney = null;
-    TF.Render.reset(); TF.Input.reset(); TF.Input.active = true;
+    TF.Render.reset(); TF.Input.reset(); TF.Input.active = true; TF.Input.setBoost(world.players[ME].boostMax > 0);
     screen.hidden = true; screen.innerHTML = '';
     paused = false; endShown = false; crashAt = 0; acc = 0;
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // Tastatur gehoert dem Spiel, nicht dem Start-Knopf
@@ -200,6 +200,7 @@
     if (e.type === 'explosion') S.explosion(dist, e.size);
     else if (e.type === 'destroyed') S.explosion(dist, e.big ? 40 : 22);
     else if (e.type === 'nuke') S.nuke(dist);
+    else if (e.type === 'boost' && e.id === ME) S.play('boost');
     else if (e.type === 'burst') S.play('flak', dist);
     else if (e.type === 'spark' || e.type === 'puff') S.play(e.type, dist);
     else if (e.type === 'hit' && mine) S.play('hit');
@@ -298,6 +299,7 @@
   // ---------- Testhilfen: ?debug=ground|fly|strafe|bomb, &cam=cockpit ----------
   const dbg = params.get('debug');
   if (params.get('cam') === 'cockpit') camMode = 'cockpit';
+  if (params.get('thr')) setTimeout(() => { if (world) { world.players[ME].ac.throttle = +params.get('thr'); world.players[ME].ac.boost = params.get('boost') ? 1 : 0; TF.Render.snapAnim = true; } }, 0); // Testhilfe: Schub setzen
   if (params.get('flaps')) setTimeout(() => { if (!world) return; const a0 = world.players[ME].ac; a0.flaps = params.get('flaps') === '1'; if (params.get('gear')) a0.gear = params.get('gear') === '1'; TF.Render.snapAnim = true; }, 0); // Testhilfe: &flaps=1&gear=0
   if (params.get('cam') === 'show') { TF.Render.show = +(params.get('yaw') || 0.8); TF.Render.showDist = +(params.get('dist') || 19); TF.Render.showUp = +(params.get('up') || 3.5); }
   if (dbg) {
@@ -311,7 +313,7 @@
       ac.vel = M.mul(M.rot(ac.q, { x: 0, y: 0, z: -1 }), v); ac.onGround = false; ac.gear = false;
     };
     const run = (secs, inp) => { for (let i = 0; i < secs * 60; i++) { W.step(world, { [ME]: Object.assign({ pitch: 0, roll: 0, yaw: 0, throttle: 0.5 }, inp) }, DT); TF.Render.handleEvents(world.events); world.events.length = 0; } };
-    if (dbg === 'fly') place(2600, 420, 130);
+    if (dbg === 'fly') { place(2600, 420, 130); if (params.get('booster')) { p.stations[2] = p.stations[5] = 'boost'; p.left[2] = p.left[5] = 1; p.boostMax = p.boost = 20; } }
     if (dbg === 'nukehud') { const s = TF.Terrain.SITES[0]; p.stations[3] = params.get('w') || 'hbomb'; p.left[3] = 1; p.weapon = p.stations[3]; ac.pos = { x: s.x, y: s.elev + (+params.get('h') || 1200), z: s.z + 2500 }; ac.q = M.fromEuler(0, 0, 0); ac.vel = { x: 0, y: 0, z: -140 }; ac.onGround = false; ac.gear = false; run(0.1, {}); }
     if (dbg === 'crash') { ac.pos = { x: 600, y: TF.Terrain.heightAt(600, -400) + 60, z: -400 }; ac.q = M.fromEuler(0.4, -0.5, 0.3); ac.vel = M.mul(M.rot(ac.q, { x: 0, y: 0, z: -1 }), 120); ac.onGround = false; ac.gear = false;
       run(2, {}); for (let i = 0; i < (+params.get('t') || 4) * 30; i++) TF.Render.frame(world, ME, 1 / 30, camMode); }

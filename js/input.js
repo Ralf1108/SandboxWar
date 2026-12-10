@@ -5,10 +5,10 @@
   const I = (TF.Input = { touch: false });
   const keys = {}, cmds = [];
   let stick = { pitch: 0, roll: 0 }, throttle = 0;
-  const tstate = { x: 0, y: 0, fire: false, release: false, launch: false, brake: false, back: false };
+  const tstate = { x: 0, y: 0, fire: false, release: false, launch: false, brake: false, back: false, boost: false };
 
   const ONCE = { KeyF: 'flaps', KeyN: 'weapon', Comma: 'missile', KeyC: 'camera', KeyP: 'pause', KeyT: 'sound', KeyH: 'help', F1: 'help', KeyR: 'restart', Escape: 'pause', KeyU: 'upright', KeyK: 'shotcam' };
-  const USED = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyB', 'KeyM', 'KeyX', 'KeyV'];
+  const USED = ['ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyB', 'KeyM', 'KeyX', 'KeyV'];
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (ONCE[e.code] && !e.repeat) cmds.push(ONCE[e.code]);
@@ -18,6 +18,10 @@
   window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
   I.reset = function () { throttle = 0; stick = { pitch: 0, roll: 0 }; cmds.length = 0; if (I.setThrottleKnob) I.setThrottleKnob(0); };
+  I.setBoost = function (has) { // Boost-Knopf nur mit Schubduesen; dann faellt "Neu" weg (geht ueber Pause)
+    const b = document.getElementById('bBoost'), r = document.querySelector('#smallBtns [data-c="restart"]');
+    if (b) b.style.display = has ? '' : 'none'; if (r) r.style.display = has ? 'none' : '';
+  };
   I.takeCommands = function () { return cmds.splice(0); };
   I.lookBack = () => !!keys.KeyV || tstate.back; // Rueckblick, solange gehalten
 
@@ -39,7 +43,7 @@
       yaw: rudder || stick.roll * 0.5,           // ohne Seitenruder lenkt der Knueppel am Boden mit
       rudder,                                    // nur das echte Seitenruder (fuer die Schraeglage in der Luft)
       lookBack: I.lookBack(),                    // Rueckblick: Lenkwaffen erfassen Ziele hinter dem Flugzeug
-      throttle, brake, airbrake: brake,
+      throttle, brake, airbrake: brake, boost: !!keys.ShiftLeft || !!keys.ShiftRight || tstate.boost,
       fire: !!keys.Space || tstate.fire, release: !!keys.Enter || !!keys.KeyB || tstate.release, // B: Bombe
       launch: !!keys.KeyM || tstate.launch,                        // M: Rakete
     };
@@ -50,12 +54,12 @@
   const smallBtns = (keysShown) => {
     const k = (key) => (keysShown ? ' <kbd>' + key + '</kbd>' : '');
     return '<div id="smallBtns"><button data-c="weapon">Bombe' + k('N') + '</button><button data-c="missile">Rakete' + k(',') + '</button><button data-c="flaps">Klappen' + k('F') + '</button><button data-c="shotcam">Kamera' + k('K') + '</button><button data-c="upright" class="upr">Aufrichten' + k('U') + '</button>' +
-      '<button id="bBrake">Bremse' + k('X') + '</button><button data-c="camera">Sicht' + k('C') + '</button><button id="bBack">Zurück' + k('V') + '</button><button data-c="sound">Ton' + k('T') + '</button>' +
+      '<button id="bBrake">Bremse' + k('X') + '</button><button id="bBoost">Boost' + k('⇧') + '</button><button data-c="camera">Sicht' + k('C') + '</button><button id="bBack">Zurück' + k('V') + '</button><button data-c="sound">Ton' + k('T') + '</button>' +
       '<button data-c="help">Hilfe' + k('H') + '</button><button data-c="pause">Pause' + k('P') + '</button><button data-c="restart">Neu' + k('R') + '</button></div>';
   };
   const wireSmall = (root, hold) => {
     root.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); cmds.push(b.dataset.c); }));
-    hold(root.querySelector('#bBrake'), 'brake'); hold(root.querySelector('#bBack'), 'back');
+    hold(root.querySelector('#bBrake'), 'brake'); hold(root.querySelector('#bBoost'), 'boost'); hold(root.querySelector('#bBack'), 'back');
   };
   const holdBtn = (el, key) => {
     el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); tstate[key] = true; el.classList.add('on'); });

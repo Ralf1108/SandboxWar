@@ -136,7 +136,7 @@ require('../js/world.js');
       airborne(p3, j.x, j.y, j.z + 3000, 150, 0); p3.weapon = 'aam';
       for (let i = 0; i < 60 * 20 && j.alive; i++) W.step(w3, { a: Object.assign({}, idle, { launch: i % 120 === 0 }) }, DT);
       ok(!j.alive, 'Sidewinder holt ein Jagdflugzeug ein (' + (6 - W.count(p3, 'aam')) + ' verschossen)');
-      ok(W.allowed(0).join() === 'none,aam' && W.allowed(7).join() === 'none,aam' && W.allowed(1).length === 11 && W.allowed(1).includes('tank') && W.allowed(1).includes('fbomb'), 'Fluegelspitzen nehmen nur Sidewinder'); }
+      ok(W.allowed(0).join() === 'none,aam' && W.allowed(7).join() === 'none,aam' && W.allowed(1).length === 12 && W.allowed(1).includes('tank') && W.allowed(1).includes('boost') && W.allowed(1).includes('fbomb'), 'Fluegelspitzen nehmen nur Sidewinder'); }
     const { w: w2, p: p2 } = fresh(); airborne(p2, 5000, 900, 5000, 130, 0); p2.q; p2.ac.q = M.fromEuler(Math.PI, 0, 0); p2.weapon = 'agm';
     W.step(w2, { a: Object.assign({}, idle, { launch: true }) }, DT);
     ok(W.count(p2, 'agm') === 2 && w2.events.some((e) => e.type === 'launch' && e.target === null), 'ohne Erfassung startet die Lenkwaffe trotzdem und sucht selbst');
@@ -441,6 +441,17 @@ require('../js/world.js');
     W.repair(p); W.refuel(p);
     ok(can && fuelKept && W.count(p, 'cluster') === 4 && p.bombW === 'bomb' && p.hp === 100 && Math.abs(p.fuel - p.fuelMax) < 1 && afterRearm < m0 && p.money < afterRearm,
       `Neubewaffnen am Boden: Streubomben geladen, Treibstoff bleibt bis "Tanken", Reparatur und Tanken kosten (${Math.round(m0 - p.money)})`);
+  }
+  { // Schubduese: Umschalt halten beschleunigt deutlich, Ladung sinkt und ist nach 2 x 10 s leer
+    const run = (boost) => {
+      const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { stations: ['none', 'boost', 'none', 'none', 'none', 'none', 'boost', 'none'] }));
+      airborne(p, 0, 800, -2000, 140, 0);
+      for (let i = 0; i < 60 * 6; i++) W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 1, boost } }, DT);
+      return p;
+    };
+    const a = run(false), b = run(true), pct = Math.round(100 * b.boost / b.boostMax);
+    ok(b.boostMax === 20 && M.len(b.ac.vel) > M.len(a.ac.vel) + 25 && pct === 70 && a.boost === 20,
+      `Schubduese: 6 s Boost ${Math.round(M.len(a.ac.vel) * 3.6)} -> ${Math.round(M.len(b.ac.vel) * 3.6)} km/h, Ladung noch ${pct} %`);
   }
   { // Strahllaser: Dauerstrahl mit 1000 Energie, trifft ohne Flugzeit
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { gunType: 'laser' }));

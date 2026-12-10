@@ -365,6 +365,14 @@
       gaugeVario(cockpit.vario, gy, R, ac.vel.y, small);
       gaugeWeapon(cockpit.weapon, gy, R, p.misW, 'mis', p, small);
       gaugeWeapon(cockpit.weapon2, gy, R, p.bombW, 'bomb', p, small);
+      if (p.boostMax > 0) { // Ladebalken der Schubduesen ueber dem Kanonenfeld
+        const bw = 2.5 * R, bx = cockpit.gun - bw / 2, bh = small ? 7 : 9, byy = portrait ? gy + R + (small ? 30 : 36) : gy - R - bh - (small ? 6 : 8);
+        const k = p.infinite ? 1 : p.boost / p.boostMax, on = ac.boost > 0;
+        g.fillStyle = 'rgba(10,14,16,.72)'; g.fillRect(bx, byy, bw, bh);
+        g.fillStyle = on ? (Math.floor(performance.now() / 90) % 2 ? '#bfe4ff' : '#4aa8ff') : k > 0.25 ? '#4aa8ff' : RED; g.fillRect(bx + 1, byy + 1, (bw - 2) * k, bh - 2);
+        g.strokeStyle = 'rgba(160,170,165,.85)'; g.lineWidth = 1; g.strokeRect(bx, byy, bw, bh);
+        text((on ? 'BOOST ' : 'Booster ') + (p.infinite ? '∞' : Math.round(k * 100) + ' %'), cockpit.gun, byy - 3, on ? '#bfe4ff' : '#7fc4ff', small ? 10 : 11, 'center');
+      }
     }
     if (p.service) text('WARTUNG LÄUFT', w / 2, h * 0.5, AMBER, small ? 14 : 18, 'center');
     if (!ac.crashed && fuelPct < 0.15 && Math.floor(performance.now() / 400) % 2) text(fuelPct > 0 ? 'TREIBSTOFF KNAPP' : 'TANK LEER', w / 2, h * 0.36, RED, small ? 13 : 16, 'center');
