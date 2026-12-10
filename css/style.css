@@ -477,3 +477,9 @@ body:has(#screen:not([hidden])) #coach { display: none; }
 @media (max-width: 620px) { .misgrid { grid-template-columns: 1fr; } .mislist { flex-direction: row; flex-wrap: wrap; } .mislist .st { flex: 1 1 30%; } }
 @media (max-height: 430px) { .misgrid { grid-template-columns: 1fr; } .mislist { flex-direction: row; } .mislist .st { flex: 1; padding: 4px 8px; } .mislist .st small { display: none; } }
 .stations.slots button { position: relative; } .stations.slots .cnt { position: absolute; right: 6px; top: 6px; font-style: normal; font-weight: 800; font-size: 13px; color: #1a1e20; background: #ffcf5a; border-radius: 5px; padding: 1px 6px; }
+/* Zurueck-Knoepfe: rot und groesser, damit man aus jedem Menue sofort herausfindet */
+#screen #back, #screen #menu, #screen #sback, #setclose, #screen .st.back, #screen #tomenu, #screen #quit, #screen #tomenu2 { background: #8e3a33; border-color: #d0665a; color: #fff; min-height: 48px; min-width: 150px; padding: 10px 20px; font-size: 16px; font-weight: 700; }
+#screen #tomenu:hover, #screen #quit:hover, #screen #tomenu2:hover, #screen .st.back:hover { background: #a8433a; }
+#screen #tomenu small, #screen #quit small { display: block; font-weight: 400; font-size: 11px; opacity: .9; }
+@media (max-height: 430px), (max-width: 520px) { #screen #back, #screen #menu, #screen #sback, #setclose, #screen .st.back, #screen #tomenu, #screen #quit, #screen #tomenu2 { min-height: 40px; min-width: 110px; padding: 6px 12px; font-size: 14px; } }
+#screen #srefund { background: #b8860b; border-color: #ffcf5a; color: #fff; font-weight: 700; min-height: 48px; padding: 10px 20px; font-size: 15px; } #screen #srefund:hover:not(:disabled) { background: #d09a12; } #screen #srefund:disabled { opacity: .45; }
