@@ -70,6 +70,25 @@
   W.FUEL = { idle: 0.25, full: 4.0 };     // Verbrauch kg/s im Leerlauf und bei Vollschub
   W.SERVICE = { hp: 15, fuel: 150, gun: 60, store: 1.5 }; // Wartung: je Sekunde bzw. Sekunden je Aussenlast
   // Wartungsflaeche = Vorfeld vor den Hallen
+  // ---------- Geld (Credits). p.money === null bedeutet freies Spiel ohne Geld ----------
+  W.MONEY = {
+    start: 40000,
+    stores: { none: 0, bomb: 1500, cluster: 2500, rockets: 2000, agm: 6000, arm: 8000, aam: 4000, abomb: 60000, hbomb: 150000, fbomb: 400000 },
+    round: 2, fuel: 1, hp: 150,          // je Schuss, je kg Treibstoff, je Prozent Reparatur
+    reward: { panzer: 6000, lkw: 2000, flak: 8000, halle: 5000, tanklager: 5000, baracke: 1500, radar: 7000, heli: 9000, jet: 15000 },
+    civil: 5000,                          // Abzug je zerstoertem zivilen Gebaeude
+    won: 20000,                           // Praemie fuer den erfuellten Auftrag samt Landung
+  };
+  W.fmt = (n) => (n < 0 ? '−' : '') + String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+$)/g, '.') + ' Cr';
+  const fuelOf = (loadout) => TF.Flight.P.fuelMax * (loadout.fuel === undefined ? 1 : loadout.fuel);
+  const roundsOf = (loadout) => (loadout.gunFull ? W.GUN.full : W.GUN.full / 2);
+  W.loadoutCost = function (loadout) {
+    let c = fuelOf(loadout) * W.MONEY.fuel + roundsOf(loadout) * W.MONEY.round;
+    for (const t of loadout.stations) c += W.MONEY.stores[t];
+    return Math.round(c);
+  };
+  function pay(p, amount) { if (p.money !== null) { p.money -= amount; p.spent += amount; } }
+
   W.inService = function (x, z) {
     const A = TF.Terrain.AIRFIELD;
     return x > A.x - 275 && x < A.x - 125 && z > A.z - 60 && z < A.z + 360;
@@ -162,7 +181,8 @@
     const ac = F.create(A.x + (slot % 2 ? 9 : -9) * (slot > 0), A.elev + F.P.gearHeight, A.z + A.halfLen - 80 + Math.floor(slot / 2) * 40, 0);
     const p = { id, ac, stations: loadout.stations.slice(), left: loadout.stations.map((t) => W.STORES[t].n),
       gun: loadout.gunFull ? W.GUN.full : W.GUN.full / 2, weapon: 'bomb', gunTimer: 0, relTimer: 0, kills: 0,
-      hp: 100, fuel: TF.Flight.P.fuelMax, service: false, storeTimer: 0 };
+      hp: 100, fuel: fuelOf(loadout), service: false, storeTimer: 0, money: null, earned: 0, spent: 0, fines: 0 };
+    if (typeof loadout.money === 'number') { p.money = loadout.money; pay(p, W.loadoutCost(loadout)); }
     p.full = { left: p.left.slice(), gun: p.gun }; // Sollzustand fuer die Wartung
     if (!W.count(p, p.weapon)) W.nextWeapon(p);
     W.updateMass(p);
@@ -190,7 +210,7 @@
     p.ac.mass = m; p.ac.storeDrag = d;
   };
   W.loadoutMass = function (loadout) {
-    let m = TF.Flight.P.fuelMax + (loadout.gunFull ? W.GUN.full : W.GUN.full / 2) * W.GUN.roundMass;
+    let m = fuelOf(loadout) + roundsOf(loadout) * W.GUN.roundMass;
     for (const t of loadout.stations) m += W.STORES[t].rack + W.STORES[t].unit * W.STORES[t].n;
     return m;
   };
@@ -234,8 +254,14 @@
     if (t.hp <= 0) {
       t.alive = false; t.hp = 0;
       if (W.TYPES[t.type].civil) {
-        if (!world.mission.civil++) world.events.push({ type: 'message', text: 'Zivile Gebäude getroffen!' });
-      } else if (world.players[owner]) world.players[owner].kills++;
+        const o = world.players[owner];
+        if (o && o.money !== null) { o.money -= W.MONEY.civil; o.fines += W.MONEY.civil; world.events.push({ type: 'message', owner, text: 'Ziviles Gebäude zerstört: ' + W.fmt(-W.MONEY.civil) }); }
+        else if (!world.mission.civil) world.events.push({ type: 'message', text: 'Zivile Gebäude getroffen!' });
+        world.mission.civil++;
+      } else if (world.players[owner]) {
+        const o = world.players[owner], r = W.MONEY.reward[t.type] || 0; o.kills++;
+        if (o.money !== null) { o.money += r; o.earned += r; world.events.push({ type: 'message', owner, text: W.TYPES[t.type].name + ' zerstört: +' + W.fmt(r) }); }
+      }
       world.events.push({ type: 'destroyed', id: t.id, pos: targetCenter(t), big: W.TYPES[t.type].r > 6 });
     }
   }
@@ -488,17 +514,24 @@
     p.service = ac.onGround && ac.speed < 1 && W.inService(ac.pos.x, ac.pos.z);
     if (p.service) {
       const S = W.SERVICE, before = p.hp + p.fuel + p.gun + p.left.reduce((a, b) => a + b, 0);
-      p.hp = Math.min(100, p.hp + S.hp * dt);
-      p.fuel = Math.min(F.P.fuelMax, p.fuel + S.fuel * dt);
-      p.gun = Math.min(p.full.gun, p.gun + S.gun * dt);
+      // Jede Leistung kostet; ohne Geld (money null = freies Spiel) ist alles frei. Gekauft wird nur, was das Konto hergibt.
+      const G = W.MONEY, free = p.money === null;
+      const buy = (want, price) => { const n = free ? want : Math.max(0, Math.min(want, p.money / price)); pay(p, n * price); return n; };
+      p.hp += buy(Math.min(100 - p.hp, S.hp * dt), G.hp);
+      p.fuel += buy(Math.min(F.P.fuelMax - p.fuel, S.fuel * dt), G.fuel);
+      p.gun += buy(Math.min(p.full.gun - p.gun, S.gun * dt), G.round);
       p.storeTimer -= dt;
+      let broke = !free && p.money < 1 && (p.hp < 100 || p.fuel < F.P.fuelMax || p.gun < p.full.gun);
       if (p.storeTimer <= 0) {
-        const i = p.left.findIndex((n, k) => n < p.full.left[k]);
-        if (i >= 0) { p.left[i] = p.full.left[i]; p.storeTimer = S.store; if (!W.count(p, p.weapon)) W.nextWeapon(p); }
+        const cost = (k) => G.stores[p.stations[k]] * (p.full.left[k] - p.left[k]) / p.full.left[k];
+        const open = p.left.map((n, k) => k).filter((k) => p.left[k] < p.full.left[k]);
+        const i = open.find((k) => free || cost(k) <= p.money);
+        if (i !== undefined) { pay(p, cost(i)); p.left[i] = p.full.left[i]; p.storeTimer = S.store; if (!W.count(p, p.weapon)) W.nextWeapon(p); }
+        else if (open.length) broke = true;
       }
       const after = p.hp + p.fuel + p.gun + p.left.reduce((a, b) => a + b, 0);
       if (!was) { p.serviceDone = after === before; if (!p.serviceDone) world.events.push({ type: 'message', owner: p.id, text: 'Wartung: Reparatur, Tanken, Aufmunitionieren …' }); }
-      else if (!p.serviceDone && after === before) { p.serviceDone = true; world.events.push({ type: 'message', owner: p.id, text: 'Wartung abgeschlossen – startklar' }); }
+      else if (!p.serviceDone && after === before) { p.serviceDone = true; world.events.push({ type: 'message', owner: p.id, text: broke ? 'Wartung gestoppt – das Geld reicht nicht für alles' : 'Wartung abgeschlossen – startklar' }); }
     }
     return inp;
   }
@@ -511,6 +544,7 @@
     if (m.state === 'fly' && left === 0) { m.state = 'rtb'; world.events.push({ type: 'message', text: 'Auftrag erfüllt – zurück zum Flugplatz und landen!' }); }
     if (m.state === 'rtb' && players.some((p) => !p.ac.crashed && p.hp > 0 && p.ac.onGround && p.ac.speed < 3 && TF.Terrain.onAirfield(p.ac.pos.x, p.ac.pos.z))) {
       m.state = 'won'; world.events.push({ type: 'message', text: 'Gelandet. Einsatz erfolgreich!' });
+      for (const p of players) if (p.money !== null && !p.ac.crashed) { p.money += W.MONEY.won; p.earned += W.MONEY.won; }
     }
   }
 

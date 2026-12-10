@@ -87,3 +87,13 @@ summary { cursor: pointer; font-size: 13px; margin-top: 10px; color: #b9c7d2; }
 .st.abomb, .st.hbomb, .st.fbomb { background: #4a2a1c; border-color: #ff8a2a; }
 
 .stations .st { overflow-wrap: anywhere; hyphens: auto; }
+
+/* Geld: Konto, Einkauf, Rest */
+.bank { border: 1px solid #4a6072; border-radius: 8px; padding: 8px; margin: 8px 0; background: rgba(20, 32, 44, .6); }
+.bank.bad { border-color: #e2574c; }
+.bank .sum { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 8px 0 4px; font-size: 15px; }
+.bank.bad .sum span:last-child b { color: #ff7a6e; }
+.bank small { display: block; opacity: .8; font-size: 12px; line-height: 1.35; }
+.bank #reset { margin-top: 6px; }
+.diff.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.go:disabled { background: #5a3030; border-color: #e2574c; opacity: .9; cursor: not-allowed; }

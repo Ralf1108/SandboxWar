@@ -183,6 +183,41 @@ Zustand übrig, schwer abgeschossen.
   und alle 1,5 s eine Außenlast wieder aufgehängt, bis der Stand der Bewaffnungswahl erreicht ist.
   Die Karte zeigt die Wartungsfläche als gelben Punkt.
 
+## Geld
+Auf dem Startbildschirm wählbar: **Mit Geld** (Standard) oder **Freies Spiel** (alles frei, keine Prämien).
+Währung: Credits (Cr). Alle Werte stehen in `World.MONEY`; `player.money === null` heißt freies Spiel.
+
+| Kauf | Preis |
+|---|---|
+| Bombe 250 kg | 1.500 |
+| Streubombe | 2.500 |
+| Raketenbehälter (7 Raketen) | 2.000 |
+| Maverick | 6.000 |
+| HARM | 8.000 |
+| Sidewinder | 4.000 |
+| Atombombe / Wasserstoffbombe / Fusionsbombe | 60.000 / 150.000 / 400.000 |
+| Kanonenmunition | 2 je Schuss (voll 2.200) |
+| Treibstoff | 1 je kg (voller Tank 2.800); wählbar 50, 75 oder 100 % |
+| Reparatur | 150 je Prozent Zustand |
+
+| Prämie | Betrag |
+|---|---|
+| Lastwagen 2.000 · Baracke 1.500 · Depothalle 5.000 · Treibstofftank 5.000 | |
+| Panzer 6.000 · Radarturm 7.000 · Flakpanzer 8.000 · Hubschrauber 9.000 · Jagdflugzeug 15.000 | |
+| Auftrag erfüllt und gelandet | 20.000 |
+| Zerstörtes ziviles Gebäude | −5.000 |
+
+- **Startkonto 40.000.** Die Standardbeladung kostet 34.000. Der Einkauf (`World.loadoutCost`) wird beim
+  Start abgezogen; reicht das Konto nicht, ist „Start“ gesperrt. Gekauftes wird nicht erstattet,
+  auch nicht nach Absturz oder Neustart.
+- **Wartung auf dem Vorfeld** kostet dieselben Preise und kauft nur, was das Konto hergibt (Reihenfolge:
+  Reparatur, Treibstoff, Munition, dann Außenlasten). Reicht es nicht, meldet das Spiel „Wartung gestoppt“.
+- **Konto** steht oben in der Anzeige, Prämien und Abzüge erscheinen als Meldung, der Endbildschirm zeigt
+  Ausgaben, Prämien, Abzüge und Kontostand. Das Konto wird laufend in `localStorage`
+  (`tiefflug.money`, Option in `tiefflug.economy`) gesichert und gilt für den nächsten Einsatz.
+  Unter 12.000 bietet der Startbildschirm „Neues Konto“ an. Debug-Aufrufe rechnen mit dem Startkonto
+  und speichern nichts.
+
 ## Zivile Gebäude
 Stadt und Hafenort sind keine Ziele: keine Zielmarken, Lenkwaffen erfassen sie nicht, auf der Karte
 sind sie kleine helle Punkte. Sie können aber zerstört werden. `mission.civil` zählt sie; beim ersten
@@ -233,7 +268,7 @@ Horizontleiter in der Cockpitsicht.
 ## Stand
 - Fertig: Plan-Schritte 1 bis 9 in einer ersten Fassung, dazu Lenkwaffen, Streubombe, Hubschrauber,
   Jagdflugzeuge und Flakpanzer, Gegnerfeuer mit Schwierigkeitsgraden, Zustand, Treibstoff und Wartung;
-  dazu Kernwaffen, Stadt und Hafenort; 49 Simulationstests grün.
+  dazu Kernwaffen, Stadt und Hafenort; 56 Simulationstests grün.
 - Geprüft per Screenshot: Desktop 1280 × 720, Handy quer 740 × 360, Handy hoch 360 × 726.
 - Nicht geprüft: echtes Fliegen von Hand über längere Zeit, echtes Touch-Gerät, Bildrate auf schwachen Handys.
 - Offen: Ton, Schadensfolgen am Flugverhalten, gegnerische Lenkwaffen, weitere Missionen, Mehrspieler.

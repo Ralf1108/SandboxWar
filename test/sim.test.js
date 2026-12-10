@@ -225,6 +225,30 @@ require('../js/world.js');
     const h = drop('hbomb', 60, 200);
     ok(h.boom && h.p.hp < 100, `Tiefabwurf der H-Bombe: Druckwelle trifft das Flugzeug (Zustand ${h.p.hp.toFixed(0)} %, Abstand ${(h.dist / 1000).toFixed(1)} km)`);
   }
+  { // Geld: Einkauf, Praemien, Abzug fuer zivile Gebaeude, bezahlte Wartung
+    const w = W.create({ seed: 7, difficulty: 'aus' }), L = Object.assign({}, W.DEFAULT_LOADOUT, { money: 40000 });
+    const cost = W.loadoutCost(L), p = W.addPlayer(w, 'a', L);
+    ok(cost === 34000 && p.money === 6000, `Standardbeladung kostet ${cost}, vom Startgeld bleiben ${p.money}`);
+    ok(W.loadoutCost(Object.assign({}, L, { fuel: 0.5, gunFull: false })) === cost - 1400 - 1100 && W.addPlayer(W.create({ seed: 7 }), 'b', Object.assign({}, L, { fuel: 0.5 })).fuel === F.P.fuelMax / 2, 'halber Tank und halbe Munition sind billiger');
+    const tank = w.targets.find((t) => t.type === 'panzer'), haus = w.targets.find((t) => t.type === 'wohnhaus');
+    w.shots.push({ id: 900, kind: 'bomb', owner: 'a', life: 9, pos: { x: tank.x, y: tank.y + 6, z: tank.z }, vel: { x: 0, y: -60, z: 0 } });
+    for (let i = 0; i < 30; i++) W.step(w, {}, DT);
+    ok(!tank.alive && p.money >= 6000 + 6000 && p.earned >= 6000, `Panzer zerstoert: Praemie gutgeschrieben (Konto ${p.money})`);
+    const m0 = p.money;
+    w.shots.push({ id: 901, kind: 'bomb', owner: 'a', life: 9, pos: { x: haus.x, y: haus.y + 8, z: haus.z }, vel: { x: 0, y: -60, z: 0 } });
+    for (let i = 0; i < 30; i++) W.step(w, {}, DT);
+    ok(!haus.alive && p.money <= m0 - 5000 && p.fines >= 5000, 'ziviles Gebaeude zerstoert: Abzug');
+    // Wartung kostet und hoert auf, wenn das Geld alle ist
+    const A = TF.Terrain.AIRFIELD; p.ac.pos.x = A.x - 200; p.ac.pos.z = A.z + 100; p.ac.vel = { x: 0, y: 0, z: 0 };
+    p.hp = 60; p.fuel = 800; p.money = 5000; const s0 = p.spent;
+    for (let i = 0; i < 60 * 40; i++) W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true } }, DT);
+    ok(Math.abs(p.spent - s0 - 5000) < 1 && p.money < 1 && p.money >= 0 && p.hp > 60 && p.hp < 100, `Wartung kauft nur, was das Konto hergibt (Zustand ${p.hp.toFixed(0)} %, Konto ${p.money.toFixed(0)})`);
+    p.money = 50000; p.left[3] = 0; const m1 = p.money;
+    for (let i = 0; i < 60 * 40; i++) W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true } }, DT);
+    const exp = (100 - 0) * 0 + 1500; // Bombe an Station 3
+    ok(p.hp === 100 && p.fuel === F.P.fuelMax && p.left[3] === 1 && m1 - p.money > exp, `mit Geld wird alles aufgefuellt (bezahlt ${(m1 - p.money).toFixed(0)})`);
+    ok(fresh().p.money === null, 'ohne Kontoangabe freies Spiel ohne Geld');
+  }
   { // Kolonne faehrt, Mission: alle Hauptziele weg -> Rueckflug -> Landung
     const { w, p } = fresh(); const tank = w.targets.find((q) => q.type === 'panzer'); const s0 = tank.s;
     for (let i = 0; i < 600; i++) W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true } }, DT);

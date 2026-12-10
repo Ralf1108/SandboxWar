@@ -7,6 +7,11 @@
   const screen = document.getElementById('screen');
   const params = new URLSearchParams(location.search);
   let world = null, loadout = JSON.parse(JSON.stringify(W.DEFAULT_LOADOUT));
+  // Konto und Geldoption bleiben im Browser gespeichert
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* privates Fenster */ } } };
+  let account = +store.get('tiefflug.money', W.MONEY.start), economy = store.get('tiefflug.economy', '1') === '1', savedMoney = null;
+  if (!isFinite(account)) account = W.MONEY.start;
+  loadout.fuel = 1;
   let camMode = 'chase', paused = false, acc = 0, last = 0, endShown = false, crashAt = 0;
 
   document.body.insertAdjacentHTML('beforeend', TF.Art.DEFS);
@@ -21,7 +26,7 @@
     TF.Input.active = false;
     let sel = 1; // gewaehlte Station
     const render = () => {
-      const mass = W.loadoutMass(loadout);
+      const mass = W.loadoutMass(loadout), cost = W.loadoutCost(loadout), rest = account - cost, G = W.MONEY, price = (n) => (economy ? ' · ' + W.fmt(n) : '');
       screen.innerHTML = `<div class="panel">
         <h1>Tiefflug</h1>
         <p class="brief"><b>Auftrag:</b> Eine Kolonne aus Panzern und Lastwagen rollt auf das Depot im Norden der Insel zu.
@@ -29,16 +34,24 @@
         Hubschrauber, zwei Jagdflugzeuge, Panzer und radargeführte Flakpanzer schießen zurück. Treibstoff und Zustand sind begrenzt:
         Auf dem gelb markierten Vorfeld vor den Hallen wird repariert, getankt und aufmunitioniert, sobald das Flugzeug dort steht.
         Die Stadt im Westen und der Hafenort im Osten sind zivil und keine Ziele.</p>
+        <div class="bank ${economy && rest < 0 ? 'bad' : ''}">
+          <div class="diff two"><button data-e="1" class="st ${economy ? 'sel' : ''}">Mit Geld</button><button data-e="0" class="st ${economy ? '' : 'sel'}">Freies Spiel</button></div>
+          ${economy ? `<div class="sum"><span>Konto <b>${W.fmt(account)}</b></span><span>Einkauf <b>${W.fmt(-cost)}</b></span><span>Rest <b>${W.fmt(rest)}</b></span></div>
+          <small>Waffen, Munition, Treibstoff und Wartung kosten Geld. Zerstörte militärische Ziele bringen Prämien (Lastwagen ${W.fmt(G.reward.lkw)} bis Jagdflugzeug ${W.fmt(G.reward.jet)}), der erfüllte Auftrag ${W.fmt(G.won)}. Jedes zerstörte zivile Gebäude kostet ${W.fmt(G.civil)}. Gekauftes wird nicht erstattet.
+          ${account < 12000 ? '<button id="reset" class="st">Neues Konto (' + W.fmt(G.start) + ')</button>' : ''}</small>` : '<small>Alles ist frei, es gibt keine Prämien.</small>'}
+        </div>
         <h2>Bewaffnung <small>– Station wählen, dann unten die Waffe dafür aussuchen</small></h2>
         <div class="hangar">${TF.Art.plane(loadout.stations, sel)}</div>
         <div class="stations">${loadout.stations.map((s, i) => `<button data-i="${i}" class="st ${s} ${i === sel ? 'active' : ''}">${TF.Art.store(s)}<small>${W.TIPS.includes(i) ? 'Flügelspitze' : 'Station ' + i}</small>${W.STORES[s].name}</button>`).join('')}</div>
         <h2>${W.TIPS.includes(sel) ? 'Flügelspitze ' + (sel ? 'rechts' : 'links') : 'Station ' + sel} bestücken mit</h2>
-        <div class="palette">${W.allowed(sel).map((t) => { const S = W.STORES[t]; return `<button data-t="${t}" class="st ${t} ${loadout.stations[sel] === t ? 'sel' : ''}">${TF.Art.store(t)}<b>${S.name}</b><small>${S.info}${t === 'none' ? '' : ' · ' + (S.rack + S.unit * S.n) + ' kg'}</small></button>`; }).join('')}</div>
-        <button id="gun" class="st gun">${TF.Art.gun(loadout.gunFull)}<span>${loadout.gunFull ? 'Kanone: volle Munition (' + W.GUN.full + ')' : 'Kanone: halbe Munition (' + W.GUN.full / 2 + ')'}</span></button>
+        <div class="palette">${W.allowed(sel).map((t) => { const S = W.STORES[t]; return `<button data-t="${t}" class="st ${t} ${loadout.stations[sel] === t ? 'sel' : ''}">${TF.Art.store(t)}<b>${S.name}</b><small>${S.info}${t === 'none' ? '' : ' · ' + (S.rack + S.unit * S.n) + ' kg'}${t === 'none' ? '' : price(G.stores[t])}</small></button>`; }).join('')}</div>
+        <button id="gun" class="st gun">${TF.Art.gun(loadout.gunFull)}<span>${loadout.gunFull ? 'Kanone: volle Munition (' + W.GUN.full + ')' : 'Kanone: halbe Munition (' + W.GUN.full / 2 + ')'}${price((loadout.gunFull ? 1 : 0.5) * W.GUN.full * G.round)}</span></button>
+        <h2>Treibstoff</h2>
+        <div class="diff">${[0.5, 0.75, 1].map((f) => `<button data-f="${f}" class="st ${loadout.fuel === f ? 'sel' : ''}">${f * 100} % · ${(TF.Flight.P.fuelMax * f).toFixed(0)} kg${price(TF.Flight.P.fuelMax * f * G.fuel)}</button>`).join('')}</div>
         <h2>Schwierigkeit</h2>
         <div class="diff">${['leicht', 'mittel', 'schwer', 'aus'].map((d) => `<button data-d="${d}" class="st ${loadout.difficulty === d ? 'sel' : ''}">${W.DIFFICULTY[d].name}</button>`).join('')}</div>
         <p class="mass">Zuladung mit Treibstoff ${mass.toFixed(0)} kg · Startmasse ${(TF.Flight.P.emptyMass + mass).toFixed(0)} kg</p>
-        <button id="go" class="go">Start</button>
+        <button id="go" class="go" ${economy && rest < 0 ? 'disabled' : ''}>${economy && rest < 0 ? 'Zu teuer – es fehlen ' + W.fmt(-rest) : 'Start'}</button>
         <details ${TF.Input.touch ? '' : 'open'}><summary>Steuerung</summary>
         <p class="keys">${TF.Input.touch
           ? 'Linker Knüppel: nach unten ziehen = steigen, seitlich = rollen. Rechts der Schubregler. Zum Start: Schub ganz hoch, bei etwa 230 km/h Knüppel nach unten ziehen.'
@@ -53,6 +66,9 @@
       screen.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => { loadout.difficulty = b.dataset.d; render(); }));
       screen.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => { loadout.stations[sel] = b.dataset.t; render(); }));
       screen.querySelector('#gun').addEventListener('click', () => { loadout.gunFull = !loadout.gunFull; render(); });
+      screen.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { loadout.fuel = +b.dataset.f; render(); }));
+      screen.querySelectorAll('[data-e]').forEach((b) => b.addEventListener('click', () => { economy = b.dataset.e === '1'; store.set('tiefflug.economy', economy ? '1' : '0'); render(); }));
+      const rs = screen.querySelector('#reset'); if (rs) rs.addEventListener('click', () => { account = G.start; store.set('tiefflug.money', account); render(); });
       screen.querySelector('#go').addEventListener('click', startGame);
     };
     screen.hidden = false; render();
@@ -60,7 +76,8 @@
 
   function startGame() {
     world = W.create({ seed: 7, difficulty: loadout.difficulty });
-    W.addPlayer(world, ME, loadout);
+    W.addPlayer(world, ME, Object.assign({}, loadout, { money: !economy ? undefined : params.get('debug') ? W.MONEY.start : account }));
+    savedMoney = null;
     TF.Render.reset(); TF.Input.reset(); TF.Input.active = true;
     screen.hidden = true; screen.innerHTML = '';
     paused = false; endShown = false; crashAt = 0; acc = 0;
@@ -71,6 +88,7 @@
     endShown = true; TF.Input.active = false;
     const p = world.players[ME];
     screen.innerHTML = `<div class="panel small"><h1>${title}</h1><p>${textLine}</p><p>Zerstörte militärische Ziele: ${p.kills}<br>Zerstörte zivile Gebäude: ${world.mission.civil}</p>
+      ${p.money === null ? '' : `<p>Ausgaben: ${W.fmt(-p.spent)}<br>Prämien: +${W.fmt(p.earned)}<br>Abzüge: ${W.fmt(-p.fines)}<br><b>Konto: ${W.fmt(p.money)}</b></p>`}
       <button id="again" class="go">Neuer Einsatz</button></div>`;
     screen.hidden = false;
     screen.querySelector('#again').addEventListener('click', showLoadout);
@@ -115,6 +133,7 @@
     TF.Render.frame(world, ME, paused ? 0 : dt, camMode);
     TF.Hud.draw(world, ME, camMode);
     const p = world.players[ME];
+    if (p.money !== null && !params.get('debug') && Math.round(p.money) !== savedMoney) { savedMoney = account = Math.round(p.money); store.set('tiefflug.money', account); } // Konto laufend sichern
     if (!endShown && p.ac.crashed && world.time - crashAt > 2.2) showEnd('Abgestürzt', p.ac.crashed + '.');
     if (!endShown && world.mission.state === 'won') {
       if (world.mission.civil) showEnd('Auftrag erfüllt – mit zivilen Schäden', 'Alle Hauptziele zerstört und gelandet, aber zivile Gebäude wurden getroffen.');

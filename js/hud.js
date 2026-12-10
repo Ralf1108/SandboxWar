@@ -209,7 +209,7 @@
     }
     // Auftrag und Meldungen
     const m = world.mission;
-    const line = (m.civil ? 'Zivile Gebäude zerstört: ' + m.civil + ' · ' : '') + (m.state === 'fly' ? 'Hauptziele übrig: ' + m.left : m.state === 'rtb' ? 'Zurück zum Platz und landen' : m.state === 'won' ? 'Einsatz beendet' : '');
+    const line = (p.money === null ? '' : 'Konto ' + W.fmt(p.money) + ' · ') + (m.civil ? 'Zivile Gebäude zerstört: ' + m.civil + ' · ' : '') + (m.state === 'fly' ? 'Hauptziele übrig: ' + m.left : m.state === 'rtb' ? 'Zurück zum Platz und landen' : m.state === 'won' ? 'Einsatz beendet' : '');
     text(line, mx + ms + 10, my + 12, m.state === 'fly' ? GREEN : AMBER, small ? 11 : 13);
     if (message && performance.now() < message.until) text(message.text, w / 2, h * (small ? 0.4 : 0.2), AMBER, small ? 14 : 18, 'center');
   };
