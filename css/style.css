@@ -524,3 +524,8 @@ body:has(#screen:not([hidden])) #coach { display: none; }
 @media (pointer: coarse), (max-height: 430px) { #cash.ingame { top: 44px; right: auto; left: 50%; transform: translateX(-50%); font-size: 12px; padding: 3px 10px; } }
 .hangarbtns .svc { min-height: 48px; min-width: 110px; font-weight: 700; flex: 0 0 auto; } .hangarbtns .svc small, .hangarbtns .go small { display: block; font-size: 11px; font-weight: 400; opacity: .85; } .hangarbtns .svc:disabled { opacity: .4; }
 .hangarsmall .svc { flex: 1 1 0; min-height: 48px; font-weight: 700; } .hangarsmall .svc small { display: block; font-size: 11px; font-weight: 400; opacity: .85; } .hangarsmall .svc:disabled { opacity: .4; }
+/* Nachfrage Spiel beenden: eigene Box ueber allem */
+#askov { position: fixed; inset: 0; z-index: 60; background: rgba(5,10,14,.72); display: flex; align-items: center; justify-content: center; }
+#askov .askbox { background: #1b252c; border: 1px solid #4a5a64; border-radius: 12px; padding: 22px 26px; max-width: 420px; width: calc(100% - 40px); text-align: center; color: #e6ecef; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+#askov h2 { margin: 0 0 8px; color: #ffd166; font-size: 22px; } #askov p { margin: 0 0 18px; opacity: .85; }
+#askov .askbtns { display: flex; gap: 12px; } #askov .askbtns button { flex: 1; min-height: 46px; font-weight: 700; }

@@ -822,3 +822,4 @@ current vehicle (control class, `W.hudOf` for bombs and missiles, `DRIVE` table 
 - After take-off and after the hangar the selected secondary weapon is the missile group (`p.misW || p.bombW`), so a stray right click on the ground does not drop a bomb on yourself.
 - In-flight hangar has a red "‹ Main menu" button (asks first: "End the current game…"); the pause menu's Hangar button also opens `showHangar(world)`.
 - Weapons step has no Fuel row any more: every take-off starts with a full tank (`loadout.fuel = 1`, fuel no longer in `favKeys`/`craftKeys`); refuelling during a sortie is the Refuel button in the hangar.
+- "End the current game?" is its own modal box (`confirmEndGame`, `#askov` over everything) with only the question and two buttons; used by the pause menu and the in-flight hangar.

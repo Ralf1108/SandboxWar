@@ -148,6 +148,17 @@
     loadout.paid = loadout.paid.map((t, i) => (t && p.stations[i] === t && p.left[i] < p.full.left[i] ? null : t)); saveLast();
   }
   const markPaid = () => { if (economy) { loadout.paid = loadout.stations.map((t) => (t === 'none' ? null : t)); saveLast(); } }; // beim Start ist alles bezahlt
+  // Eigene Nachfrage-Box (ueber allem): Spiel wirklich beenden? Nur Frage und zwei Knoepfe
+  function confirmEndGame() {
+    if (document.getElementById('askov')) return;
+    const ov = document.createElement('div'); ov.id = 'askov';
+    ov.innerHTML = '<div class="askbox"><h2>End the current game?</h2><p>Go to the main menu. This sortie is lost.</p><div class="askbtns"><button id="askno" class="st">No, keep playing</button><button id="askyes" class="go bad">Yes, end game</button></div></div>';
+    document.body.appendChild(ov);
+    const close = () => ov.remove();
+    ov.querySelector('#askno').addEventListener('click', close);
+    ov.querySelector('#askyes').addEventListener('click', () => { close(); hangarKeep = null; paused = false; world = null; showMenu(); });
+    ov.querySelector('#askno').focus();
+  }
   let hangarKeep = null; // laufender Einsatz, solange man im Hangar am Platz steht (H: weiterfliegen)
   function showHangar(keep) {
     keep = keep && keep.players ? keep : null; hangarKeep = keep;
@@ -175,11 +186,7 @@
     screen.querySelector('#toarms').addEventListener('click', () => { hangarKeep = null; showLoadout(null, keep, 'arms'); });
     screen.querySelectorAll('.fleet [data-c]').forEach((b) => b.addEventListener('click', () => { switchCraft(b.dataset.c); TF.Sound.play('click'); home(); }));
     screen.querySelector('#go').addEventListener('click', () => { hangarKeep = null; keep ? resumeRearmed(keep) : startGame(); });
-    screen.querySelector('#back').addEventListener('click', () => { if (!kp) return showMenu(); // im Einsatz erst nachfragen: das laufende Spiel geht verloren
-      hangarKeep = null; const box = screen.querySelector('#back').parentNode;
-      box.innerHTML = '<span class="ask">End the current game and go to the main menu?</span><button id="menuno" class="st">No, stay in the hangar</button><button id="menuyes" class="go bad">Yes, end game</button>';
-      box.querySelector('#menuyes').addEventListener('click', () => { paused = false; world = null; showMenu(); });
-      box.querySelector('#menuno').addEventListener('click', home); box.querySelector('#menuno').focus(); });
+    screen.querySelector('#back').addEventListener('click', () => (kp ? confirmEndGame() : showMenu())); // im Einsatz erst nachfragen: das laufende Spiel geht verloren
     const rf = screen.querySelector('#refuel'); if (rf) rf.addEventListener('click', () => { W.refuel(kp); if (kp.money !== null) account = kp.money; TF.Sound.play('click'); home(); });
     const rp = screen.querySelector('#repair'); if (rp) rp.addEventListener('click', () => { W.repair(kp); if (kp.money !== null) account = kp.money; TF.Sound.play('click'); home(); });
     screen.hidden = false;
@@ -634,13 +641,7 @@
       screen.innerHTML = '<div class="panel small wide pausepanel"><h1>Pause</h1><h2>Controls</h2><div class="keys help">' + controlsHtml() + '</div><div class="pausebtns"><button id="tomenu" class="st">‹ Main menu</button><button id="rearm" class="st back" ' + (atBase ? '' : 'disabled') + '>‹ Hangar' + (atBase ? '' : '<small>land at the airfield first</small>') + '</button><button id="cont" class="go">Resume</button></div></div>';
       screen.hidden = false;
       screen.querySelector('#cont').addEventListener('click', togglePause);
-      screen.querySelector('#tomenu').addEventListener('click', () => { // erst nachfragen: das laufende Spiel geht verloren
-        const box = screen.querySelector('.pausebtns');
-        box.innerHTML = '<span class="ask">End the current game and go to the main menu?</span><button id="menuno" class="st">No, keep playing</button><button id="menuyes" class="go bad">Yes, end game</button>';
-        box.querySelector('#menuyes').addEventListener('click', () => { paused = false; world = null; showMenu(); });
-        box.querySelector('#menuno').addEventListener('click', () => togglePause());
-        box.querySelector('#menuno').focus();
-      });
+      screen.querySelector('#tomenu').addEventListener('click', confirmEndGame); // erst nachfragen: das laufende Spiel geht verloren
       const ra = screen.querySelector('#rearm'); if (ra) ra.addEventListener('click', () => showHangar(world)); // am Boden: Hangar, Flug geht weiter
     } else { screen.hidden = true; screen.innerHTML = ''; }
   }
