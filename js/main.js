@@ -92,14 +92,14 @@
       ['Gun', 'fire main weapon'], HU.missiles && ['Missile', 'fire selected missile'], HU.missiles && ['Missile (top)', 'next missile'], HU.bombs && ['Bomb', 'drop selected bomb'], HU.bombs && ['Bomb (top)', 'next bomb'],
 ['Brake', plane ? 'air brake (hold)' : 'brake (hold)'], ['Boost', 'fire booster (hold)'],
       ['View', 'outside / cockpit / down / rear'], ['Back', 'look back (hold)'], ['Camera', 'fire a weapon, the camera follows it'], ['Upright', 'after a collision (free play, invulnerable)'],
-      ['Sound', 'on / off'], ['Help / Pause', 'top right; abort the flight from the pause screen']]
+      ['Sound', 'on / off'], ['Help / Pause', 'top right; the pause screen ends the game']]
     : [
       ['Mouse', 'look around and aim: the crosshair shows where the weapons fire (click captures the mouse, Esc releases it)'],
       ['Mouse buttons', 'left main weapon, right the selected missile' + (HU.bombs ? ' or bomb (yellow frame)' : '') + ' (also Space' + (HU.missiles ? ' / M' : '') + (HU.bombs ? ' / B' : '') + ')'],
       HU.missiles && HU.bombs && ['Middle button', 'switch between missiles and bombs'], ['Mouse wheel', 'choose the type of the selected weapon'],
       DRIVE[craft] || DRIVE[D.cls],
       !plane && ['X', 'brake (hold)'], ['Shift', 'booster (hold)'], ['C', 'view: outside / cockpit / down / rear'], ['V', 'look back (hold)'], ['K', 'action cam: fire the selected weapon and follow it (K again: back)'],
-      skills.sniper && ['Hold middle button', 'binoculars: four-times zoom (also Z)'], ['U', 'upright (free play, invulnerable)'], ['T', 'sound on / off'], ['F1', 'this help'], ['H', 'hangar (standing at the airfield)'], ['P / Esc', 'pause'], ['R R', 'abort the flight (press twice)']]).filter(Boolean);
+      skills.sniper && ['Hold middle button', 'binoculars: four-times zoom (also Z)'], ['U', 'upright (free play, invulnerable)'], ['T', 'sound on / off'], ['F1', 'this help'], ['H', 'hangar (standing at the airfield)'], ['P / Esc', 'pause']]).filter(Boolean);
     const start = plane ? (t ? 'Take-off: full throttle, ' + (invert ? 'push the stick up' : 'pull the stick down') + ' at about ' + kmh + ' km/h.' : 'Take-off: hold W until 100 % throttle, at about ' + kmh + ' km/h look up with the mouse. Landing: wheels down and not too fast (watch for TOO FAST) and you always touch down safely.')
       : D.cls === 'hover' ? (t ? 'Take-off: push the throttle slider up.' : 'Take-off: hold E. Landing: descend slowly with Q.') : '';
     return '<p class="kcraft">' + D.name + '</p>' + keyRows(rows) + (start ? '<p class="kstart">' + start + '</p>' : '');
