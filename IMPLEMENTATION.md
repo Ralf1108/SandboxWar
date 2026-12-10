@@ -757,3 +757,8 @@ current vehicle (control class, `W.hudOf` for bombs and missiles, `DRIVE` table 
   (‹ Vehicle) and now also Skills (the account is synchronised with `p.money` before and after the shop). "Continue flight" resumes.
 - Desktop weapon fields now come in pairs: list plus image (`wimgM`, `wimgB`) for missiles and for bombs; one 4 px amber frame encloses the active pair.
 - Missions carry their own island: `W.MISSIONS[id].seed` (strike 7, rails 31). `rails` has `armoured: true`: a third train (two rail guns, two flak cars) and one flak at each station, 14 main targets. Menus show the island of the selected mission (`menuSeed`).
+- Weapons step: a left click on a station or on the main weapon opens its list; cycling and the right-click were removed.
+- Skill screen (`showSkills`): `.panel.loadout.skillshop` with tiles (`.st.skill`: icon, name, level pips, price); a click buys the
+  next level, hover shows now/next. `TF.Art.icon(id)` holds 48 px SVG icons for all skills and for the hangar buttons
+  (`skills`, `vehicle`, `weapons`, `takeoff`). The old Quartermaster markup and `pixelIcon` are no longer used by the screen.
+- Back buttons (`#back`, `#menu`, `#sback`, `#setclose`, `.st.back`) are red in every menu.

@@ -43,7 +43,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   2 · rockets and bombs on the stations (Sidewinder, Maverick, HARM, Rocket pod, Bombs, Cluster bombs,
   Atomic, Hydrogen and Fusion bomb, Drop tank, Booster), plus Bomb bay (Carpet bombing) and Fuel.
   Favourites can be saved; the loadout is remembered per vehicle. Rearming on the ground can also switch the vehicle.
-  Stations: click switches to the next weapon, right-click (touch: tap) opens the list sorted by price. The mission map lives in the
+  Stations and main weapon: a click opens the list (stores sorted by price). The mission map lives in the
   mission screen. Back button and take-off run (speed, seconds, metres for aircraft) are shown.
   Weapons step: vehicle picture in the middle, below it one tile per station with the main weapon as an equal tile in the centre
   (hover shows a tooltip with effect, damage, blast and weight), then ammo, bomb bay and fuel.
@@ -55,7 +55,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   Touch: stick, throttle slider, buttons, tap on the weapon panel. In-game help with H.
 - **Players:** profiles in the browser (`sandboxwar.players`): account, skills, record (sorties, missions won, targets) and completed
   missions belong to the player. Loadouts and favourites are shared.
-- **Skills:** permanent upgrades bought with credits: eight base values in levels 1 to 10 (speed, armour, ammunition,
+- **Skills:** permanent upgrades bought with credits on a tile screen in the look of the weapons step (one icon per skill, click buys the next level): eight base values in levels 1 to 10 (speed, armour, ammunition,
   fuel, self-repair, rate of fire, booster, bounty, range) and abilities (Auto-aim, Auto-fire, Binoculars, Emergency repair).
   The vehicle step shows base value plus the player's upgrades. Aim assist
   for the main weapon is now the Auto-aim skill.

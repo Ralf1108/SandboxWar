@@ -140,10 +140,10 @@
     screen.innerHTML = `<div class="panel menu">
       <div class="head"><h1>Hangar</h1><span class="tag">${W.MISSIONS[missionOk()].name} · ${W.MODES[mode].name} · ${diffName(loadout.difficulty)}</span></div>
       <div class="mainbtns hangarbtns">
-        <button id="skills" class="st">Skill upgrades<small>${sl} skill levels · ${W.fmt(account)}</small></button>
-        <button id="toload" class="st">Choose vehicle<small>${D.name}</small></button>
-        <button id="toarms" class="st">Choose weapons<small>${loadout.stations.filter((t) => t !== 'none').length} stations loaded · ${W.gunOf(loadout).short}</small></button>
-        <button id="go" class="go">Take off</button>
+        <button id="skills" class="st ic">${TF.Art.icon('skills')}<span>Skill upgrades<small>${sl} skill levels · ${W.fmt(account)}</small></span></button>
+        <button id="toload" class="st ic">${TF.Art.icon('vehicle')}<span>Choose vehicle<small>${D.name}</small></span></button>
+        <button id="toarms" class="st ic">${TF.Art.icon('weapons')}<span>Choose weapons<small>${loadout.stations.filter((t) => t !== 'none').length} stations loaded · ${W.gunOf(loadout).short}</small></span></button>
+        <button id="go" class="go ic">${TF.Art.icon('takeoff')}<span>Take off</span></button>
         <button id="back" class="st">‹ Back</button></div>
     </div>`;
     screen.querySelector('#skills').addEventListener('click', () => showSkills(showHangar));
@@ -265,33 +265,28 @@
       else { skills[sel] = l + 1; account -= c; saveProfile(); TF.Sound.play('click'); note = S.feature ? 'Sold. It is yours.' : 'Sold. Now level ' + (l + 1) + '.'; }
       render(); };
     const render = () => {
-      const S = W.SKILLS[sel], l = W.skillLevel(skills, sel), top = S.feature ? 1 : S.max, max = l >= top, c = max ? 0 : W.skillCost(sel, l + 1);
-      const line = (id, n) => { const T = W.SKILLS[id], lv = W.skillLevel(skills, id), full = lv >= (T.feature ? 1 : T.max);
-        return `<button data-sel="${id}" class="${id === sel ? 'cur' : ''}"><i>${String(n + 1).padStart(2, '0')}</i><b>${T.name}</b><em>${T.feature ? (lv ? 'owned' : '–') : 'lv ' + lv + '/' + T.max}</em><u>${full ? '···' : W.fmt(W.skillCost(id, lv + 1)).replace(' Cr', '')}</u></button>`; };
-      const now = S.feature ? (l ? 'Installed.' : 'Not installed.') : 'Now: ' + (l ? '+' + l * S.per + ' ' + S.text : 'standard'), next = S.feature ? S.text : max ? 'Maximum reached.' : 'Next level: +' + (l + 1) * S.per + ' ' + S.text;
-      screen.innerHTML = `<div class="panel shop"><div class="shopin">
-        <div class="shophead"><span class="shoptitle">Quartermaster<small>upgrade catalogue</small></span><span class="cash"><small>cash</small><b>${W.fmt(account).replace(' Cr', '')}</b><small>Cr</small></span></div>
-        <div class="shopbody">
-          <div class="shoplist"><div class="lhead"><i>No</i><b>Item</b><em>Stock</em><u>Price</u></div>
-            <div class="lcap">Base values</div>${ids.filter((id) => !W.SKILLS[id].feature).map((id) => line(id, ids.indexOf(id))).join('')}
-            <div class="lcap">Abilities</div>${ids.filter((id) => W.SKILLS[id].feature).map((id) => line(id, ids.indexOf(id))).join('')}</div>
-          <div class="shopitem">
-            <div class="plate">${TF.Art.pixelIcon(sel)}<span>No ${String(ids.indexOf(sel) + 1).padStart(2, '0')}</span></div>
-            <div class="idesc"><h2>${S.name}</h2>
-              ${S.feature ? '' : `<div class="crates">${Array.from({ length: S.max }, (_, k) => `<i class="${k < l ? 'on' : ''}"></i>`).join('')}<span>level ${l} / ${S.max}</span></div>`}
-              <p>${now}</p><p class="nx">${next}</p>
-              <div class="buyrow"><button id="sbuy" class="${max || c > account ? 'off' : ''}">${max ? (S.feature ? 'Owned' : 'Maximum') : (S.feature ? 'Buy' : l ? 'Upgrade' : 'Buy') + ' · ' + W.fmt(c)}</button></div>
-              <div class="ticker">${note || (TF.Input.touch ? 'Tap an item, then Buy.' : 'Pick an item (or arrow keys), Enter buys, Esc leaves.')}</div></div>
-          </div>
+      const tile = (id) => { const T = W.SKILLS[id], lv = W.skillLevel(skills, id), top = T.feature ? 1 : T.max, full = lv >= top, c = full ? 0 : W.skillCost(id, lv + 1), poor = !full && c > account;
+        const tipTxt = T.feature ? T.text : (lv ? 'Now +' + lv * T.per + ' ' + T.text + '. ' : '') + (full ? 'Maximum reached.' : 'Next level: +' + (lv + 1) * T.per + ' ' + T.text + '.');
+        return `<button data-sel="${id}" data-tip="${tipTxt.replace(/"/g, '')}" class="st skill ${id === sel ? 'active' : ''} ${full ? 'full' : ''} ${poor ? 'poor' : ''}">${TF.Art.icon(id)}<b>${T.name}</b>
+          ${T.feature ? `<span class="pips one"><i class="${lv ? 'on' : ''}"></i></span><small>${lv ? 'owned' : 'ability'}</small>` : `<span class="pips">${Array.from({ length: T.max }, (_, k) => `<i class="${k < lv ? 'on' : ''}"></i>`).join('')}</span><small>level ${lv} / ${T.max} · +${lv * T.per}${id === 'regen' ? ' %/10 s' : ' %'}</small>`}
+          <u>${full ? 'max' : W.fmt(c)}</u></button>`; };
+      const S = W.SKILLS[sel], l = W.skillLevel(skills, sel);
+      screen.innerHTML = `<div class="panel loadout skillshop">
+        <div class="head"><h1>Skill upgrades</h1><span class="tag">${esc(me.name)} · account ${W.fmt(account)} · click a skill to buy its next level</span></div>
+        <h3 class="step first">Base values · level 1 to 10</h3>
+        <div class="stations slots skills">${ids.filter((id) => !W.SKILLS[id].feature).map(tile).join('')}</div>
+        <h3 class="step">Abilities · buy once</h3>
+        <div class="stations slots skills">${ids.filter((id) => W.SKILLS[id].feature).map(tile).join('')}</div>
+        <p class="info slothint"><b>${S.name}:</b> ${note || (S.feature ? S.text : (l ? 'now +' + l * S.per + ' ' + S.text : 'not upgraded yet') + (l >= S.max ? ' (maximum)' : ' · next level ' + W.fmt(W.skillCost(sel, l + 1))))}</p>
+        <div class="foot">
+          <button id="sback" class="st back">‹ Back</button>
+          <span class="mass">Skills stay for good and work on every vehicle and in every mode. Credits are earned in Mercenary mode.</span>
+          <button id="srefund" class="st" ${W.skillSpent(skills) ? '' : 'disabled'}>Sell all · +${W.fmt(W.skillSpent(skills))}</button>
         </div>
-        <div class="shopfoot"><span>Skills stay for good and work on every vehicle and in every mode. Credits are earned in Mercenary mode.</span>
-          <button id="srefund" ${W.skillSpent(skills) ? '' : 'disabled'}>Sell all · +${W.fmt(W.skillSpent(skills))}</button><button id="sback">Leave shop</button></div>
-      </div></div>`;
-      screen.querySelectorAll('[data-sel]').forEach((b) => b.addEventListener('click', () => { sel = b.dataset.sel; note = ''; render(); }));
-      screen.querySelector('#sbuy').addEventListener('click', buy);
+      </div>`;
+      screen.querySelectorAll('[data-sel]').forEach((b) => b.addEventListener('click', () => { sel = b.dataset.sel; buy(); }));
       screen.querySelector('#srefund').addEventListener('click', () => { account += W.skillSpent(skills); skills = {}; saveProfile(); note = 'All skills sold back.'; render(); });
       screen.querySelector('#sback').addEventListener('click', leave);
-      const cur = screen.querySelector('.shoplist .cur'); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
     };
     if (shopKeys) window.removeEventListener('keydown', shopKeys);
     shopKeys = (e) => { const k = ids.indexOf(sel);
@@ -374,7 +369,7 @@
         const K = W.skillSet(skills), up = (k, base) => (k > 1 ? ` <em class="up">${base} +${Math.round((k - 1) * 100)} %</em>` : ''), e0 = W.energyOf(c0); // Grundwert plus Skills des Spielers
         const extra = Object.keys(W.SKILLS).filter((id) => !['speed', 'armor'].includes(id) && W.skillLevel(skills, id) > 0).map((id) => { const S = W.SKILLS[id], l = W.skillLevel(skills, id); return S.feature ? S.name : S.name + ' +' + l * S.per + (id === 'regen' ? ' %/10 s' : ' %'); });
         const facts = [['Top speed', Math.round(top * K.speed / 10) * 10 + ' km/h' + up(K.speed, Math.round(top / 10) * 10) + bar(top * K.speed, 1200)], ['Energy', Math.round(e0 * K.armor) + ' points' + up(K.armor, e0) + bar(Math.sqrt(e0 * K.armor), Math.sqrt(1700))], ['Class', CLS[D.cls]],
-          ['Your skills', extra.length ? extra.join(' · ') : (K.speed > 1 || K.armor > 1 ? 'see above' : 'none yet – buy Skill upgrades in the main menu')],
+          ['Your skills', extra.length ? extra.join(' · ') : (K.speed > 1 || K.armor > 1 ? 'see above' : 'none yet – buy Skill upgrades in the hangar')],
           ['Take-off', to ? Math.round(to.speed * 3.6) + ' km/h, at least ' + to.time.toFixed(0) + ' s and ' + Math.round(to.dist / 10) * 10 + ' m with your load' + (emptyTo ? ' (empty: ' + emptyTo.time.toFixed(0) + ' s)' : '') : D.cls === 'hover' ? 'lifts off vertically, no runway' : D.cls === 'ground' ? 'stays on the ground' : 'too heavy with your load'],
           ['Main weapon', '1 slot: ' + W.gunsFor(c0).map((k) => W.GUNS[k].short).join(', ')],
           ['Stations', nSt + ' slots for ' + (HU0.bombs ? 'missiles and bombs' : 'missiles') + (c0 === 'ship' ? ' · 12 gun turrets' : '')], ['Bomb bay', D.bay ? 'up to ' + Math.max.apply(null, W.BAY.options) + ' small bombs' : 'none']];
@@ -405,7 +400,7 @@
             <div class="diff fuel" ${W.noBay(loadout.craft) ? 'style="display:none"' : ''}><span>Bomb bay</span>${W.BAY.options.map((n) => `<button data-b="${n}" class="st ${loadout.bay === n ? 'sel' : ''}">${n ? n + ' pcs' : 'empty'}${economy && n ? '<small>' + price(n * G.small) + '</small>' : ''}</button>`).join('')}</div>
             <div class="diff fuel"><span>Fuel</span>${[0.5, 0.75, 1].map((f) => `<button data-f="${f}" class="st ${loadout.fuel === f ? 'sel' : ''}">${f * 100} %${economy ? '<small>' + price(W.fuelCap(loadout.stations) * f * G.fuel) + '</small>' : ''}</button>`).join('')}</div>
         </div>
-        <p class="info slothint"><b>${slotName(sel)}:</b> ${S0[loadout.stations[sel]].info || 'empty'} <em>${coarse ? 'Tap a station to choose its weapon.' : 'Click a station to switch to the next weapon, right-click for the list.'}</em></p>
+        <p class="info slothint"><b>${slotName(sel)}:</b> ${S0[loadout.stations[sel]].info || 'empty'} <em>${coarse ? 'Tap' : 'Click'} a station to choose its weapon.</em></p>
         <div class="foot">
           ${economy ? `<div class="sum ${rest < 0 ? 'bad' : ''}"><span>Account <b>${W.fmt(account)}</b></span><span>Purchase <b>${W.fmt(-cost)}</b></span><span>Remaining <b>${W.fmt(rest)}</b></span>${account < 12000 ? '<button id="reset" class="st">New account</button>' : ''}</div>` : ''}
           <button id="menu" class="st back">‹ Vehicle</button>
@@ -427,13 +422,9 @@
         const g = W.shipGunsOf(loadout), o = ['none'].concat(W.SHIP_GUNS), i = +b.dataset.tu; g[i] = o[(o.indexOf(g[i]) + 1) % o.length]; loadout.shipGuns = g; render(); }));
       screen.querySelectorAll('[data-tall]').forEach((b) => b.addEventListener('click', () => { loadout.shipGuns = W.SHIP_TURRETS.map(() => b.dataset.tall); render(); }));
       screen.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', () => { setCraft(b.dataset.c); render(); }));
-      screen.querySelectorAll('[data-i]').forEach((b) => { const i = +b.dataset.i;
-        b.addEventListener('click', () => { sel = i; if (coarse) drop = i; else { const o = sorted(i); loadout.stations[i] = o[(o.indexOf(loadout.stations[i]) + 1) % o.length]; } render(); }); // Klick: naechste Waffe (Handy: Liste)
-        b.addEventListener('contextmenu', (e) => { e.preventDefault(); sel = i; drop = i; render(); }); }); // Rechtsklick: Liste
+      screen.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => { sel = drop = +b.dataset.i; render(); })); // Klick: Auswahlliste der Station
       screen.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => { loadout.stations[sel] = b.dataset.t; render(); }));
-      screen.querySelectorAll('[data-gun]').forEach((b) => { // Hauptwaffe: Klick = naechste, Rechtsklick = Liste
-        b.addEventListener('click', () => { if (coarse) drop = 'gun'; else { const o = W.gunsFor(loadout.craft); loadout.gunType = o[(o.indexOf(loadout.gunType) + 1) % o.length]; } render(); });
-        b.addEventListener('contextmenu', (e) => { e.preventDefault(); drop = 'gun'; render(); }); });
+      screen.querySelectorAll('[data-gun]').forEach((b) => b.addEventListener('click', () => { drop = 'gun'; render(); })); // Hauptwaffe: Klick oeffnet die Liste
       screen.querySelector('#gun').addEventListener('click', () => { loadout.gunFull = !loadout.gunFull; render(); });
       screen.querySelectorAll('[data-g]').forEach((b) => b.addEventListener('click', () => { loadout.gunType = b.dataset.g; render(); }));
       screen.querySelectorAll('[data-b]').forEach((b) => b.addEventListener('click', () => { loadout.bay = +b.dataset.b; render(); }));
@@ -797,7 +788,7 @@
   } else if (params.get('screen') === 'fly') { showSetup('fly');
   } else if (params.get('screen') === 'hangar') { showHangar();
   } else if (params.get('screen') === 'settings') { showMenu(); showSettings();
-  } else if (params.get('screen') === 'skills') { skills = me.skills = { speed: 3, armor: 5, regen: 1, autoaim: 1 }; showSkills(showMenu); // Testhilfe: ?screen=skills
+  } else if (params.get('screen') === 'skills') { skills = me.skills = { speed: 3, armor: 5, regen: 1, autoaim: 1 }; showSkills(showHangar); // Testhilfe: ?screen=skills
   } else if (params.get('screen') === 'loadout') { const dc = params.get('craft'); if (W.CRAFT[dc]) { loadout.craft = dc; loadout.gunType = W.gunFor(dc, loadout.gunType); loadout.stations = W.CRAFT[dc].demo.slice(); } showLoadout(); } else showMenu(); // Testhilfe: ?screen=loadout
   TF.Main = { get world() { return world; }, get paused() { return paused; }, ME }; // Testhilfe: Zugriff auf die laufende Welt
   requestAnimationFrame(frame);
