@@ -117,7 +117,7 @@
     if (type === 'fbomb') return nukeArt({ x0: 4, len: 68, h: 17, tail: 108, body: 'gDark', glow: '#ff3a1a', sx: 68, bands: [{ x: 18, w: 5, c: '#ff6a1a' }, { x: 27, w: 3, c: '#ff6a1a' }, { x: 100, w: 5, c: '#ff6a1a' }] });
     return svg(140, 70, // leere Station
       pylon + `<path d="M22 35c8-11 22-15 38-15h44c9 0 14 5 18 15-4 10-9 15-18 15H60c-16 0-30-4-38-15z" fill="none" stroke="#8fa0ad" stroke-width="1.3" stroke-dasharray="5 4" opacity=".55"/>` +
-      `<text x="70" y="39" text-anchor="middle" font-size="10" font-family="system-ui,sans-serif" fill="#8fa0ad" opacity=".8">frei</text>`);
+      `<text x="70" y="39" text-anchor="middle" font-size="10" font-family="system-ui,sans-serif" fill="#8fa0ad" opacity=".8">empty</text>`);
   };
 
   const storeBase = A.store;

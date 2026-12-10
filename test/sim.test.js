@@ -181,7 +181,7 @@ require('../js/world.js');
   { // Zustand 0 -> steuerlos -> "Abgeschossen"
     const { w, p } = fresh(); airborne(p, 0, 400, 0, 130); p.hp = 0;
     for (let i = 0; i < 60 * 30 && !p.ac.crashed; i++) W.step(w, { a: Object.assign({}, idle, { fire: true }) }, DT);
-    ok(p.ac.crashed === 'Abgeschossen' && p.gun === W.GUN.full, 'ohne Zustand stuerzt das Flugzeug ab (' + p.ac.crashed + ')');
+    ok(p.ac.crashed === 'Shot down' && p.gun === W.GUN.full, 'ohne Zustand stuerzt das Flugzeug ab (' + p.ac.crashed + ')');
   }
   { // Treibstoff: Verbrauch nach Schub, leer -> kein Schub
     const { w, p } = fresh(); airborne(p, 0, 900, 0, 130);
@@ -349,7 +349,7 @@ require('../js/world.js');
       return p3;
     };
     const pn = hit('normal'), pf = hit('frei');
-    ok(/Baum/.test(pn.ac.crashed || ''), `normal: Baum gerammt -> ${pn.ac.crashed}`);
+    ok(/tree/.test(pn.ac.crashed || ''), `normal: Baum gerammt -> ${pn.ac.crashed}`);
     ok(!pf.ac.crashed, 'freies Spiel: Baum gerammt, Flugzeug wird herumgeworfen statt abzustuerzen');
     W.command({ players: { a: pf } }, 'a', 'upright');
     const e = M.toEuler(pf.ac.q);
@@ -374,7 +374,7 @@ require('../js/world.js');
     const dx = 0, dz = 1, L = 1; airborne(p, j.x, j.y, j.z + 7000, 150, 0); p.weapon = 'aam';
     const n0 = W.count(p, 'aam'); let msg = '';
     for (let i = 0; i < 10; i++) { j.speed = 0; W.step(w, { a: Object.assign({}, idle, { launch: true }) }, DT); for (const e of w.events) if (e.type === 'nolock') msg = e.text; w.events.length = 0; }
-    ok(W.count(p, 'aam') === n0 && /zu weit/.test(msg), `Sidewinder auf Ziel in 7 km: nicht gestartet (${msg})`);
+    ok(W.count(p, 'aam') === n0 && /too far/.test(msg), `Sidewinder auf Ziel in 7 km: nicht gestartet (${msg})`);
   }
   { // Fahrwerk automatisch: ueber 120 m ein, unter 60 m aus
     const { w, p } = fresh(); const g0 = TF.Terrain.surfaceAt(0, 0);

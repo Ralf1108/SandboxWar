@@ -151,7 +151,7 @@
     const ag = ap.getContext('2d'); ag.fillStyle = '#56585a'; ag.fillRect(0, 0, 300, 840);
     ag.strokeStyle = '#f2c230'; ag.lineWidth = 8; ag.setLineDash([36, 22]); ag.strokeRect(10, 10, 280, 820);
     ag.fillStyle = '#f2c230'; ag.font = 'bold 44px sans-serif'; ag.textAlign = 'center';
-    for (const y of [170, 470, 770]) { ag.font = 'bold 44px sans-serif'; ag.fillText('WARTUNG', 150, y); ag.font = 'bold 20px sans-serif'; ag.fillText('REPARATUR · TANKEN · MUNITION', 150, y + 30); }
+    for (const y of [170, 470, 770]) { ag.font = 'bold 44px sans-serif'; ag.fillText('SERVICE', 150, y); ag.font = 'bold 20px sans-serif'; ag.fillText('REPAIR · FUEL · AMMO', 150, y + 30); }
     const at = new THREE.CanvasTexture(ap); at.colorSpace = THREE.SRGBColorSpace; at.anisotropy = 8;
     flat(150, 420, new THREE.MeshLambertMaterial(Object.assign({ map: at }, off)), -200, 150, 0.08);
     const wall = lambert(0x9aa0a3), dark = lambert(0x5d646b), red = lambert(0x9b4a3c);

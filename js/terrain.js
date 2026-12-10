@@ -21,8 +21,8 @@
   ];
   // Zivile Orte: Haeuserraster (cols x rows im Abstand gap), in der Mitte Hochhaeuser
   Te.TOWNS = [
-    { site: 2, name: 'Stadt', cols: 8, rows: 6, gap: 62, towers: 6 },
-    { site: 3, name: 'Hafenort', cols: 5, rows: 4, gap: 58, towers: 0 },
+    { site: 2, name: 'Town', cols: 8, rows: 6, gap: 62, towers: 6 },
+    { site: 3, name: 'Harbour village', cols: 5, rows: 4, gap: 58, towers: 0 },
   ];
   Te.ROAD = [
     { x: 3300, z: -3900 }, { x: 2500, z: -2900 }, { x: 1900, z: -1900 }, { x: 1500, z: -1300 },

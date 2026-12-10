@@ -171,16 +171,16 @@
     const ground = Terrain.surfaceAt(ac.pos.x, ac.pos.z);
     if (ac.pos.y <= ground + P.gearHeight) {
       const e = M.toEuler(ac.q);
-      if (Terrain.isWater(ac.pos.x, ac.pos.z)) return F.crash(ac, 'Ins Meer gestürzt', ground);
+      if (Terrain.isWater(ac.pos.x, ac.pos.z)) return F.crash(ac, 'Crashed into the sea', ground);
       if (!ac.onGround) { // Aufsetzen pruefen
         // tolerant: bis 9 m/s Sinken, bis rund 40 Grad Querlage, Nase zwischen -20 und +35 Grad; im Gelaende bis 270 km/h
-        if (ac.vel.y < -9) return F.crash(ac, 'Zu hart aufgesetzt', ground);
-        if (!ac.gear && ac.vel.y < -3) return F.crash(ac, 'Bauchlandung ohne Fahrwerk', ground);
-        if (Math.abs(e.roll) > 0.7 || e.pitch < -0.35 || e.pitch > 0.6) return F.crash(ac, 'Aufschlag', ground);
-        if (!Terrain.onAirfield(ac.pos.x, ac.pos.z) && V > 75) return F.crash(ac, 'Aufschlag im Gelände', ground);
+        if (ac.vel.y < -9) return F.crash(ac, 'Landed too hard', ground);
+        if (!ac.gear && ac.vel.y < -3) return F.crash(ac, 'Belly landing without landing gear', ground);
+        if (Math.abs(e.roll) > 0.7 || e.pitch < -0.35 || e.pitch > 0.6) return F.crash(ac, 'Hit the ground', ground);
+        if (!Terrain.onAirfield(ac.pos.x, ac.pos.z) && V > 75) return F.crash(ac, 'Hit rough terrain', ground);
         ac.gear = true; ac.vel.y = 0; ac.w = { x: Math.min(ac.w.x, 0), y: ac.w.y, z: 0 }; // weich aufsetzen, nicht hochspringen
       } else if (!Terrain.onAirfield(ac.pos.x, ac.pos.z) && V > 75) {
-        return F.crash(ac, 'Im Gelände überschlagen', ground);
+        return F.crash(ac, 'Flipped over in rough terrain', ground);
       }
       ac.onGround = true;
       ac.pos.y = ground + P.gearHeight;
@@ -253,8 +253,8 @@
     // Boden: Kufen, landen ueberall, nur nicht zu hart oder zu schief; Wasser ist Absturz
     const ground = Terrain.surfaceAt(ac.pos.x, ac.pos.z);
     if (ac.pos.y <= ground + P.gearHeight) {
-      if (Terrain.isWater(ac.pos.x, ac.pos.z)) return F.crash(ac, 'Ins Meer gestürzt', ground);
-      if (!ac.onGround && (ac.vel.y < -9 || Math.abs(e.roll) > 0.7 || Math.abs(e.pitch) > 0.7 || vh > 35)) return F.crash(ac, ac.vel.y < -9 ? 'Zu hart aufgesetzt' : 'Rotor hat den Boden berührt', ground);
+      if (Terrain.isWater(ac.pos.x, ac.pos.z)) return F.crash(ac, 'Crashed into the sea', ground);
+      if (!ac.onGround && (ac.vel.y < -9 || Math.abs(e.roll) > 0.7 || Math.abs(e.pitch) > 0.7 || vh > 35)) return F.crash(ac, ac.vel.y < -9 ? 'Landed too hard' : 'Rotor touched the ground', ground);
       ac.onGround = true; ac.pos.y = ground + P.gearHeight;
       if (ac.vel.y < 0) ac.vel.y = 0;
       const fr = Math.exp(-(inp.brake ? 6 : 3) * dt); ac.vel.x *= fr; ac.vel.z *= fr; // Kufen bremsen

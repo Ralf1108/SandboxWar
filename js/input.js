@@ -88,9 +88,9 @@
   // Knopfleiste oben rechts: auf Touch und Desktop gleich, am Desktop mit der Taste dazu
   const smallBtns = (keysShown) => {
     const k = (key) => (keysShown ? ' <kbd>' + key + '</kbd>' : '');
-    return '<div id="smallBtns"><button data-c="weapon">Bombe' + k('N') + '</button><button data-c="missile">Rakete' + k(',') + '</button><button data-c="flaps">Klappen' + k('F') + '</button><button data-c="shotcam">Kamera' + k('K') + '</button><button data-c="upright" class="upr">Aufrichten' + k('U') + '</button>' +
-      '<button id="bBrake">Bremse' + k('X') + '</button><button id="bBoost">Boost' + k('⇧') + '</button><button data-c="camera">Sicht' + k('C') + '</button><button id="bBack">Zurück' + k('V') + '</button><button data-c="sound">Ton' + k('T') + '</button>' +
-      '<button data-c="help">Hilfe' + k('H') + '</button><button data-c="pause">Pause' + k('P') + '</button><button data-c="restart">Neu' + k('R') + '</button></div>';
+    return '<div id="smallBtns"><button data-c="weapon">Bomb' + k('N') + '</button><button data-c="missile">Missile' + k(',') + '</button><button data-c="flaps">Flaps' + k('F') + '</button><button data-c="shotcam">Camera' + k('K') + '</button><button data-c="upright" class="upr">Upright' + k('U') + '</button>' +
+      '<button id="bBrake">Brake' + k('X') + '</button><button id="bBoost">Boost' + k('⇧') + '</button><button data-c="camera">View' + k('C') + '</button><button id="bBack">Back' + k('V') + '</button><button data-c="sound">Sound' + k('T') + '</button>' +
+      '<button data-c="help">Help' + k('H') + '</button><button data-c="pause">Pause' + k('P') + '</button><button data-c="restart">New' + k('R') + '</button></div>';
   };
   const wireSmall = (root, hold) => {
     root.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); cmds.push(b.dataset.c); }));
@@ -112,8 +112,8 @@
     I.touch = true; root.hidden = false;
     root.innerHTML =
       '<div id="stick"><div id="knob"></div></div>' +
-      '<div id="thr"><div id="thrKnob"></div><span>Schub</span></div>' +
-      '<button id="bFire" class="big">Kanone</button><button id="bRel" class="big">Bombe</button><button id="bMis" class="big">Rakete</button>' +
+      '<div id="thr"><div id="thrKnob"></div><span>Throttle</span></div>' +
+      '<button id="bFire" class="big">Gun</button><button id="bRel" class="big">Bomb</button><button id="bMis" class="big">Missile</button>' +
       smallBtns(false);
     const $ = (id) => root.querySelector(id);
     const st = $('#stick'), knob = $('#knob');

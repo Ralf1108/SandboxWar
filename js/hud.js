@@ -64,7 +64,7 @@
     needle(x, y, R * 0.86, ang(kmh), Math.max(1.6, R * 0.05), '#fff');
     g.beginPath(); g.arc(x, y, R * 0.08, 0, 7); g.fillStyle = '#888'; g.fill();
     text('×100', x, y + R * 0.38, 'rgba(232,236,232,.7)', Math.max(7, R * 0.18), 'center');
-    caption(x, y, R, kmh.toFixed(0) + ' km/h', 'Fahrt', kmh < 230 ? AMBER : GREEN, small);
+    caption(x, y, R, kmh.toFixed(0) + ' km/h', 'Speed', kmh < 230 ? AMBER : GREEN, small);
   }
   // Hoehenmesser: langer Zeiger 1000 m je Umdrehung, kurzer 10 000 m; Ziffern = Hunderter
   function gaugeAlt(x, y, R, alt, agl, onGround, small) {
@@ -73,7 +73,7 @@
     needle(x, y, R * 0.55, -Math.PI / 2 + (alt / 10000) * Math.PI * 2, Math.max(2.2, R * 0.08), '#cfd6d2');
     needle(x, y, R * 0.88, -Math.PI / 2 + ((alt % 1000) / 1000) * Math.PI * 2, Math.max(1.4, R * 0.045), '#fff');
     g.beginPath(); g.arc(x, y, R * 0.08, 0, 7); g.fillStyle = '#888'; g.fill();
-    caption(x, y, R, alt.toFixed(0) + ' m', 'Grund ' + Math.max(0, agl).toFixed(0) + ' m', agl < 60 && !onGround ? AMBER : GREEN, small);
+    caption(x, y, R, alt.toFixed(0) + ' m', 'AGL ' + Math.max(0, agl).toFixed(0) + ' m', agl < 60 && !onGround ? AMBER : GREEN, small);
   }
   // Variometer: Steigen und Sinken bis 30 m/s; null links, Steigen nach oben, Sinken nach unten
   function gaugeVario(x, y, R, vs, small) {
@@ -83,7 +83,7 @@
     text('▲', x + R * 0.28, y - R * 0.3, 'rgba(232,236,232,.6)', Math.max(7, R * 0.18), 'center'); text('▼', x + R * 0.28, y + R * 0.42, 'rgba(232,236,232,.6)', Math.max(7, R * 0.18), 'center');
     needle(x, y, R * 0.86, ang(vs), Math.max(1.6, R * 0.05), vs < -15 ? '#ffb04a' : '#fff');
     g.beginPath(); g.arc(x, y, R * 0.08, 0, 7); g.fillStyle = '#888'; g.fill();
-    caption(x, y, R, (vs >= 0 ? '+' : '') + vs.toFixed(0) + ' m/s', 'Steigen', vs < -15 ? AMBER : GREEN, small);
+    caption(x, y, R, (vs >= 0 ? '+' : '') + vs.toFixed(0) + ' m/s', 'Climb', vs < -15 ? AMBER : GREEN, small);
   }
 
   // Schubhebel: Griff faehrt nach oben (vorn) mit dem Schub
@@ -98,7 +98,7 @@
     const kg = g.createLinearGradient(x - R * 0.28, 0, x + R * 0.28, 0); kg.addColorStop(0, '#2a2f33'); kg.addColorStop(0.5, thr > 0.98 ? '#ffb04a' : '#c8d0d4'); kg.addColorStop(1, '#2a2f33');
     g.fillStyle = kg; g.beginPath(); g.roundRect(x - R * 0.27, ky - R * 0.13, R * 0.54, R * 0.26, 4); g.fill();
     g.strokeStyle = '#111'; g.lineWidth = 1; g.stroke();
-    caption(x, y, R, (thr * 100).toFixed(0) + ' %', 'Schub', thr > 0.98 ? AMBER : GREEN, small);
+    caption(x, y, R, (thr * 100).toFixed(0) + ' %', 'Throttle', thr > 0.98 ? AMBER : GREEN, small);
   }
   // Zustand: eigenes Flugzeug von oben, Farbe von gruen ueber gelb nach rot
   function hpColor(hp) {
@@ -118,7 +118,7 @@
     P([[0, 8.7], [0.75, 7.6], [1.0, 5.5], [1.0, -4.5], [0.55, -7.0], [-0.55, -7.0], [-1.0, -4.5], [-1.0, 5.5], [-0.75, 7.6]]); // Rumpf
     g.fillStyle = 'rgba(20,40,55,.85)'; g.beginPath(); g.ellipse(0, -5.6 * k, 0.55 * k, 1.3 * k, 0, 0, 7); g.fill(); // Kanzel
     g.restore();
-    caption(x, y, R, Math.ceil(hp) + ' %', 'Zustand', hp < 25 ? RED : hp < 50 ? AMBER : GREEN, small);
+    caption(x, y, R, Math.ceil(hp) + ' %', 'Health', hp < 25 ? RED : hp < 50 ? AMBER : GREEN, small);
   }
   // Treibstoff: senkrechter Fuellstand; mit Zusatztanks markiert ein Strich den Haupttank
   function gaugeFuel(x, y, R, pct, kg, mainFrac, small) {
@@ -129,8 +129,8 @@
     g.fillStyle = col; g.fillRect(x - bw / 2 + 3, top + 3 + (hgt - 6) - fh, bw - 6, fh);
     for (let q = 1; q < 4; q++) { const yy = top + 3 + (hgt - 6) * (1 - q / 4); g.fillStyle = 'rgba(232,236,232,.75)'; g.fillRect(x - bw / 2, yy - 0.5, bw * 0.3, 1); }
     if (mainFrac) { const yy = top + 3 + (hgt - 6) * (1 - mainFrac); g.fillStyle = '#ffcf5a'; g.fillRect(x - bw / 2, yy - 1, bw, 2); }
-    text('V', x, top + 11, 'rgba(232,236,232,.65)', Math.max(8, R * 0.2), 'center'); text('L', x, top + hgt - 4, 'rgba(232,236,232,.65)', Math.max(8, R * 0.2), 'center');
-    caption(x, y, R, kg === Infinity ? '∞' : Math.ceil(pct * 100) + ' %', kg === Infinity ? 'Tank' : (kg / 1000).toFixed(1).replace('.', ',') + ' t', pct < 0.15 ? RED : GREEN, small);
+    text('F', x, top + 11, 'rgba(232,236,232,.65)', Math.max(8, R * 0.2), 'center'); text('E', x, top + hgt - 4, 'rgba(232,236,232,.65)', Math.max(8, R * 0.2), 'center');
+    caption(x, y, R, kg === Infinity ? '∞' : Math.ceil(pct * 100) + ' %', kg === Infinity ? 'Tank' : (kg / 1000).toFixed(1) + ' t', pct < 0.15 ? RED : GREEN, small);
   }
   // Waffenfeld: Bild der gewaehlten Waffe, gleich hoch wie die Rundinstrumente
   function gaugeWeapon(x, y, R, type, group, p, small) {
@@ -139,10 +139,10 @@
     g.fillStyle = has ? 'rgba(10,14,16,.72)' : 'rgba(150,22,18,.78)'; g.strokeStyle = has ? 'rgba(160,170,165,.85)' : '#ff6a5a'; g.lineWidth = 1.5; // leer: rot hinterlegt
     g.beginPath(); g.roundRect(x - bw / 2, top, bw, 2 * R, 8); g.fill(); g.stroke();
     if (img && img.complete && img.naturalWidth) { g.globalAlpha = has ? 1 : 0.35; const iw = bw - 8, ih = iw / 2; g.drawImage(img, x - iw / 2, y - ih / 2 - R * 0.12, iw, ih); g.globalAlpha = 1; }
-    text(p.infinite ? '∞' : n + ' Stk', x + bw / 2 - 6, top + 2 * R - 6, has ? AMBER : '#fff', Math.max(10, R * 0.32), 'right');
-    if (!has) text('LEER', x, y + R * 0.15, '#fff', Math.max(12, R * 0.42), 'center');
+    text(p.infinite ? '∞' : n + ' pcs', x + bw / 2 - 6, top + 2 * R - 6, has ? AMBER : '#fff', Math.max(10, R * 0.32), 'right');
+    if (!has) text('EMPTY', x, y + R * 0.15, '#fff', Math.max(12, R * 0.42), 'center');
     if (active) { g.strokeStyle = AMBER; g.lineWidth = 2.5; g.beginPath(); g.roundRect(x - bw / 2 - 2, top - 2, bw + 4, 2 * R + 4, 9); g.stroke(); } // zuletzt benutzte Gruppe
-    caption(x, y, R, type ? W.STORES[type].short : (group === 'mis' ? 'keine Rakete' : 'keine Bombe'), touch() ? (group === 'mis' ? 'Rakete' : 'Bombe') : group === 'mis' ? 'M · ,' : 'B · N', has ? AMBER : RED, small);
+    caption(x, y, R, type ? W.STORES[type].short : (group === 'mis' ? 'no missile' : 'no bomb'), touch() ? (group === 'mis' ? 'Missile' : 'Bomb') : group === 'mis' ? 'M · ,' : 'B · N', has ? AMBER : RED, small);
   }
 
   const touch = () => !!(TF.Input && TF.Input.touch);
@@ -152,8 +152,8 @@
     g.beginPath(); g.roundRect(x - bw / 2, top, bw, 2 * R, 8); g.fill(); g.stroke();
     if (img && img.complete && img.naturalWidth) { g.globalAlpha = has ? 1 : 0.35; const iw = bw - 8, ih = iw * img.naturalHeight / img.naturalWidth; g.drawImage(img, x - iw / 2, y - ih / 2 - R * 0.12, iw, ih); g.globalAlpha = 1; }
     text(p.infinite ? '∞' : Math.ceil(p.gun) + (G.continuous ? ' E' : ''), x + bw / 2 - 6, top + 2 * R - 6, has ? AMBER : '#fff', Math.max(10, R * 0.32), 'right');
-    if (!has) text('LEER', x, y + R * 0.15, '#fff', Math.max(12, R * 0.42), 'center');
-    caption(x, y, R, G.short, touch() ? 'Feuer' : 'Leertaste', has ? AMBER : RED, small);
+    if (!has) text('EMPTY', x, y + R * 0.15, '#fff', Math.max(12, R * 0.42), 'center');
+    caption(x, y, R, G.short, touch() ? 'Fire' : 'Space', has ? AMBER : RED, small);
   }
   H.hits = [];
   H.hitTest = (x, y) => { for (const r of H.hits) if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) return r.a; return null; };
@@ -224,17 +224,17 @@
           }
           const s = TF.Render.project(hit);
           if (s.front) { g.beginPath(); g.arc(s.x, s.y, 14, 0, 7); g.moveTo(s.x - 4, s.y); g.lineTo(s.x + 4, s.y); g.moveTo(s.x, s.y - 4); g.lineTo(s.x, s.y + 4); stroke(RC, 2);
-            text(armed ? 'ABWERFEN' : W.NUKES[p.bombW] ? W.STORES[p.bombW].short.toUpperCase() + ' · ' + hit.time.toFixed(0) + ' s' : p.bombW === 'carpet' ? 'TEPPICH' : 'BOMBE', s.x, s.y + 30, RC, armed ? 13 : 11, 'center'); }
+            text(armed ? 'RELEASE' : W.NUKES[p.bombW] ? W.STORES[p.bombW].short.toUpperCase() + ' · ' + hit.time.toFixed(0) + ' s' : p.bombW === 'carpet' ? 'CARPET' : 'BOMB', s.x, s.y + 30, RC, armed ? 13 : 11, 'center'); }
         }
       }
       // Kernwaffe gewaehlt: Abwurfrechnung zum Ueberleben
       if (W.NUKES[p.bombW] && W.count(p, p.bombW) > 0) {
-        const n = W.nukeEscape(ac, p.bombW), km = (v) => (v / 1000).toFixed(1).replace('.', ',') + ' km';
+        const n = W.nukeEscape(ac, p.bombW), km = (v) => (v / 1000).toFixed(1) + ' km';
         // Sicher ist, wer bei der Zuendung weiter als der Wirkradius vom Einschlag entfernt ist (Hoehe zaehlt nicht)
         const ok2 = !ac.onGround && n.safe;
-        const msg = ac.onGround ? 'Wirkradius ' + km(n.radius) + ' – bei der Zündung weiter weg sein'
-          : ok2 ? 'Sicher: bei Zündung ' + km(n.dist) + ' weg (Radius ' + km(n.radius) + ')'
-          : 'Zu nah: bei Zündung nur ' + km(n.dist) + ' weg (Radius ' + km(n.radius) + ')';
+        const msg = ac.onGround ? 'Blast radius ' + km(n.radius) + ' – be farther away at detonation'
+          : ok2 ? 'Safe: ' + km(n.dist) + ' away at detonation (radius ' + km(n.radius) + ')'
+          : 'Too close: only ' + km(n.dist) + ' away at detonation (radius ' + km(n.radius) + ')';
         nukeLine = { msg, col: ac.onGround ? AMBER : ok2 ? GREEN : RED }; // wird ueber dem Zustandsbalken gezeichnet
       }
       // Kanone: Vorhaltepunkt fuer das naechste Ziel vor der Nase (Zielbewegung und Geschossfall eingerechnet)
@@ -275,7 +275,7 @@
           g.beginPath(); g.moveTo(s.x, s.y - r); g.lineTo(s.x + r, s.y); g.lineTo(s.x, s.y + r); g.lineTo(s.x - r, s.y); g.closePath(); stroke(col, 2);
           if (c.claimed) { g.beginPath(); g.moveTo(s.x - r * 0.6, s.y); g.lineTo(s.x + r * 0.6, s.y); stroke(col, 2); }
         }
-        if (p.weapon === 'rockets' || list.length) text(list.length ? 'RAKETEN: ' + list.filter((c) => !c.claimed).length + ' Ziele erfasst (bis 600 m)' : 'Raketen erfassen Ziele bis 600 m', w / 2, h * (small ? 0.62 : 0.66), list.length ? RED : AMBER, small ? 11 : 13, 'center');
+        if (p.weapon === 'rockets' || list.length) text(list.length ? 'ROCKETS: ' + list.filter((c) => !c.claimed).length + ' targets locked (up to 600 m)' : 'Rockets lock targets up to 600 m', w / 2, h * (small ? 0.62 : 0.66), list.length ? RED : AMBER, small ? 11 : 13, 'center');
       }
       if (W.MISSILES[p.misW] && W.count(p, p.misW) > 0) {
         const MS = W.MISSILES[p.misW], cand = W.findLock(world, p, p.misW, null, MS.range * 3); // auch Ziele ausserhalb der Reichweite zeigen
@@ -286,10 +286,10 @@
             const r = 20 + (inR ? 3 * Math.sin(performance.now() / 90) : 0), col = inR ? RED : AMBER;
             g.beginPath(); g.rect(s.x - r, s.y - r, r * 2, r * 2); stroke(col, 2);
             if (!inR) g.setLineDash && (g.setLineDash([5, 4]), g.beginPath(), g.rect(s.x - r - 5, s.y - r - 5, r * 2 + 10, r * 2 + 10), stroke(col, 1), g.setLineDash([]));
-            text((inR ? 'ERFASST · ' : '') + W.TYPES[cand.type].name, s.x, s.y - r - 8, col, 12, 'center');
-            text((dist / 1000).toFixed(1) + ' km · ' + (inR ? 'IN REICHWEITE' : 'ZU WEIT (max ' + (MS.range / 1000).toFixed(0) + ' km)'), s.x, s.y + r + 15, col, 12, 'center');
+            text((inR ? 'LOCKED · ' : '') + W.TYPES[cand.type].name, s.x, s.y - r - 8, col, 12, 'center');
+            text((dist / 1000).toFixed(1) + ' km · ' + (inR ? 'IN RANGE' : 'TOO FAR (max ' + (MS.range / 1000).toFixed(0) + ' km)'), s.x, s.y + r + 15, col, 12, 'center');
           }
-        } else if (p.weapon === p.misW) text('KEIN ZIEL vor der Nase – Suchkopf sucht nach dem Start selbst', w / 2, h * (small ? 0.62 : 0.66), AMBER, small ? 11 : 13, 'center');
+        } else if (p.weapon === p.misW) text('NO TARGET ahead – seeker searches by itself after launch', w / 2, h * (small ? 0.62 : 0.66), AMBER, small ? 11 : 13, 'center');
       }
       // Horizontlinie in der Cockpitsicht
       if (camMode === 'cockpit') {
@@ -327,7 +327,7 @@
       for (let d = Math.floor((heading - 50) / 10) * 10; d <= heading + 50; d += 10) {
         const x = bx + ((d - heading) / 50) * (bw / 2), dd = (d + 360) % 360;
         g.beginPath(); g.moveTo(x, by + 12); g.lineTo(x, by + (dd % 30 ? 17 : 22)); stroke(GREEN, 1.2);
-        if (dd % 30 === 0) text({ 0: 'N', 90: 'O', 180: 'S', 270: 'W' }[dd] || String(dd / 10).padStart(2, '0'), x, by + 8, GREEN, 12, 'center');
+        if (dd % 30 === 0) text({ 0: 'N', 90: 'E', 180: 'S', 270: 'W' }[dd] || String(dd / 10).padStart(2, '0'), x, by + 8, GREEN, 12, 'center');
       }
       if (nearest || world.mission.state !== 'fly') {
         const A = Te.AIRFIELD, tx = nearest ? nearest.t.x : A.x, tz = nearest ? nearest.t.z : A.z;
@@ -337,7 +337,7 @@
         g.beginPath(); g.moveTo(x, by + 24); g.lineTo(x - 6, by + 34); g.lineTo(x + 6, by + 34); g.closePath(); g.fillStyle = nearest ? RED : AMBER; g.fill();
         g.restore();
         const dist = Math.hypot(tx - ac.pos.x, tz - ac.pos.z) / 1000;
-        text((nearest ? 'ZIEL ' : 'PLATZ ') + dist.toFixed(1) + ' km', bx, by + 50, nearest ? RED : AMBER, 12, 'center');
+        text((nearest ? 'TARGET ' : 'AIRFIELD ') + dist.toFixed(1) + ' km', bx, by + 50, nearest ? RED : AMBER, 12, 'center');
       } else g.restore();
       g.beginPath(); g.moveTo(bx, by + 12); g.lineTo(bx - 5, by + 4); g.lineTo(bx + 5, by + 4); g.closePath(); g.fillStyle = GREEN; g.fill();
 
@@ -348,9 +348,9 @@
 
       // Warnungen
       let warn = '';
-      if (!ac.onGround && ac.alpha > 0.21) warn = 'ÜBERZIEHEN';
-      else if (!ac.onGround && agl < 90 && ac.vel.y < -12) warn = 'HOCHZIEHEN';
-      else if (!ac.onGround && !ac.gear && agl < 150 && ac.speed < 95 && ac.vel.y < 0) warn = 'FAHRWERK';
+      if (!ac.onGround && ac.alpha > 0.21) warn = 'STALL';
+      else if (!ac.onGround && agl < 90 && ac.vel.y < -12) warn = 'PULL UP';
+      else if (!ac.onGround && !ac.gear && agl < 150 && ac.speed < 95 && ac.vel.y < 0) warn = 'GEAR';
       if (warn && Math.floor(performance.now() / 250) % 2) text(warn, w / 2, h * 0.3, RED, fs + 6, 'center');
     }
 
@@ -365,7 +365,7 @@
     const wl = { mis: [], bomb: [], lh: small ? 13 : 15, ws: Math.round(M.clamp(R * 0.25, 8, 11)) }; // Schrift passt sich der Feldbreite an
     if (!touch && !ac.crashed) {
       const has = (t) => p.stations.includes(t) || (t === 'carpet' && p.full && p.full.bay > 0);
-      const line = (t, sel) => ({ s: (t === sel ? '▶ ' : '  ') + (t === 'carpet' ? 'Teppich' : W.STORES[t].short), n: p.infinite ? '∞' : String(W.count(p, t)), c: t === sel ? AMBER : W.count(p, t) ? GREEN : 'rgba(125,255,154,.45)' });
+      const line = (t, sel) => ({ s: (t === sel ? '▶ ' : '  ') + (t === 'carpet' ? 'Carpet' : W.STORES[t].short), n: p.infinite ? '∞' : String(W.count(p, t)), c: t === sel ? AMBER : W.count(p, t) ? GREEN : 'rgba(125,255,154,.45)' });
       wl.mis = W.MIS_ORDER.filter(has).map((t) => line(t, p.misW)); wl.bomb = W.BOMB_ORDER.filter(has).map((t) => line(t, p.bombW));
     }
     const listH = Math.max(wl.mis.length, wl.bomb.length) * wl.lh + (wl.mis.length || wl.bomb.length ? 4 : 0);
@@ -400,8 +400,8 @@
         text((on ? 'BOOST ' : 'Booster ') + (p.infinite ? '∞' : Math.round(k * 100) + ' %'), cockpit.gun, byy - 3, on ? '#bfe4ff' : '#7fc4ff', small ? 10 : 11, 'center');
       }
     }
-    if (p.service) text('WARTUNG LÄUFT', w / 2, h * 0.5, AMBER, small ? 14 : 18, 'center');
-    if (!ac.crashed && fuelPct < 0.15 && Math.floor(performance.now() / 400) % 2) text(fuelPct > 0 ? 'TREIBSTOFF KNAPP' : 'TANK LEER', w / 2, h * 0.36, RED, small ? 13 : 16, 'center');
+    if (p.service) text('SERVICE IN PROGRESS', w / 2, h * 0.5, AMBER, small ? 14 : 18, 'center');
+    if (!ac.crashed && fuelPct < 0.15 && Math.floor(performance.now() / 400) % 2) text(fuelPct > 0 ? 'FUEL LOW' : 'FUEL EMPTY', w / 2, h * 0.36, RED, small ? 13 : 16, 'center');
     const nf = TF.Render.nukeFlash ? (performance.now() - TF.Render.nukeFlash) / 1000 : 99; // Lichtblitz der Kernexplosion
     if (nf < 3.5) { g.fillStyle = 'rgba(' + (TF.Render.nukeTint || '255,252,235') + ',' + Math.max(0, 1 - nf / 3.5).toFixed(2) + ')'; g.fillRect(0, 0, w, h); }
     if (H.hitAt && performance.now() - H.hitAt < 220) { // Treffer: roter Rand
@@ -413,11 +413,11 @@
     // Status unten links: Schub, Fahrwerk, Klappen
     const by2 = h - pad - (touch ? (small ? 150 : 170) : 0);
     if (!touch) {
-      if (ac.kind === 'jet') text('Fahrwerk ' + (ac.gear ? 'AUS' : 'EIN'), pad, by2 - 6, ac.gear ? AMBER : GREEN, 12);
-      if (ac.kind === 'heli' && (ac.rotor === undefined ? 1 : ac.rotor) < 0.97) text('ROTOR ' + Math.round((ac.rotor || 0) * 100) + ' %' + (ac.throttle < TF.Flight.H.rotorIdle ? ' – läuft aus, Schub geben!' : ' – dreht hoch'), pad, by2 - 6, ac.rotor < 0.6 ? RED : AMBER, 13);
-      if (ac.kind === 'jet') text('Klappen ' + (ac.flaps ? 'AUS' : 'EIN'), pad, by2 - 24, ac.flaps ? AMBER : GREEN, 12);
+      if (ac.kind === 'jet') text('Gear ' + (ac.gear ? 'DOWN' : 'UP'), pad, by2 - 6, ac.gear ? AMBER : GREEN, 12);
+      if (ac.kind === 'heli' && (ac.rotor === undefined ? 1 : ac.rotor) < 0.97) text('ROTOR ' + Math.round((ac.rotor || 0) * 100) + ' %' + (ac.throttle < TF.Flight.H.rotorIdle ? ' – spinning down, add throttle!' : ' – spinning up'), pad, by2 - 6, ac.rotor < 0.6 ? RED : AMBER, 13);
+      if (ac.kind === 'jet') text('Flaps ' + (ac.flaps ? 'DOWN' : 'UP'), pad, by2 - 24, ac.flaps ? AMBER : GREEN, 12);
     } else {
-      text((ac.gear ? 'FW ' : '') + (ac.flaps ? 'KL' : ''), pad + 64, h * (small ? 0.36 : 0.42) + 38, AMBER, 12, 'right');
+      text((ac.gear ? 'GEAR ' : '') + (ac.flaps ? 'FLAPS' : ''), pad + 64, h * (small ? 0.36 : 0.42) + 38, AMBER, 12, 'right');
     }
     // Waffenlisten unter den beiden Waffenfeldern, linksbuendig an deren Kante
     if (wl.mis.length || wl.bomb.length) {
@@ -480,7 +480,7 @@
     }
     // Auftrag und Meldungen
     const m = world.mission;
-    const line = (p.infinite ? 'Freies Spiel · ' : '') + (p.money === null ? '' : 'Konto ' + W.fmt(p.money) + ' · ') + (m.civil ? 'Zivile Gebäude zerstört: ' + m.civil + ' · ' : '') + (m.state === 'fly' ? 'Hauptziele übrig: ' + m.left : m.state === 'rtb' ? 'Zurück zum Platz und landen' : m.state === 'won' ? 'Einsatz beendet' : '');
+    const line = (p.infinite ? 'Free play · ' : '') + (p.money === null ? '' : 'Account ' + W.fmt(p.money) + ' · ') + (m.civil ? 'Civilian buildings destroyed: ' + m.civil + ' · ' : '') + (m.state === 'fly' ? 'Main targets left: ' + m.left : m.state === 'rtb' ? 'Return to the airfield and land' : m.state === 'won' ? 'Mission over' : '');
     text(line, mx + ms + 10, my + 12, m.state === 'fly' ? GREEN : AMBER, small ? 11 : 13);
     if (message && performance.now() < message.until) text(message.text, w / 2, h * (small ? 0.4 : 0.2), AMBER, small ? 14 : 18, 'center');
   };
