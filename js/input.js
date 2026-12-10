@@ -7,7 +7,7 @@
   let stick = { pitch: 0, roll: 0 }, throttle = 0;
   const tstate = { x: 0, y: 0, fire: false, release: false, launch: false, brake: false, back: false, boost: false };
 
-  const ONCE = { KeyF: 'flaps', KeyN: 'weapon', Comma: 'missile', KeyC: 'camera', KeyP: 'pause', KeyT: 'sound', KeyH: 'help', F1: 'help', KeyR: 'restart', Escape: 'pause', KeyU: 'upright', KeyK: 'shotcam' };
+  const ONCE = { KeyO: 'mouse', KeyF: 'flaps', KeyN: 'weapon', Comma: 'missile', KeyC: 'camera', KeyP: 'pause', KeyT: 'sound', KeyH: 'help', F1: 'help', KeyR: 'restart', Escape: 'pause', KeyU: 'upright', KeyK: 'shotcam' };
   const USED = ['ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyB', 'KeyM', 'KeyX', 'KeyV'];
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -16,6 +16,30 @@
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; if (I.active && (USED.includes(e.code) || ONCE[e.code])) e.preventDefault(); }); // Leertaste loest sonst einen fokussierten Knopf aus
   window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+  // ---------- Maus ----------
+  // Zeiger: Abstand von der Bildmitte (-1..1) steuert je nach Fahrzeug; links Hauptwaffe, rechts Rakete, Mitte Bombe.
+  // Ein Tipp/Klick auf ein Waffenfeld der Anzeige loest diese Waffe aus (auch auf dem Handy). O schaltet die Maussteuerung.
+  const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  I.mouse = { on: !coarse && localStorage.getItem('tiefflug.mouse') !== 'aus', inside: false, moved: false, x: 0, y: 0, nx: 0, ny: 0 };
+  const held = {}; // pointerId -> Aktion
+  const act = () => { const a = { fire: false, launch: false, release: false }; for (const k in held) a[held[k]] = true; return a; };
+  window.addEventListener('mousemove', (e) => { const m = I.mouse; m.x = e.clientX; m.y = e.clientY; m.inside = true; m.moved = true;
+    m.nx = M.clamp((e.clientX - window.innerWidth / 2) / (window.innerWidth * 0.35), -1, 1); m.ny = M.clamp((e.clientY - window.innerHeight / 2) / (window.innerHeight * 0.35), -1, 1); });
+  document.addEventListener('mouseleave', () => { I.mouse.inside = false; });
+  window.addEventListener('pointerdown', (e) => {
+    if (!I.active || (e.target.closest && e.target.closest('button, input, #screen, .stick, .slider'))) return;
+    const hit = TF.Hud && TF.Hud.hitTest ? TF.Hud.hitTest(e.clientX, e.clientY) : null;
+    const a = hit || (e.pointerType === 'mouse' ? ['fire', 'release', 'launch'][e.button] : null);
+    if (a) { held[e.pointerId] = a; e.preventDefault(); }
+  });
+  const up = (e) => { delete held[e.pointerId]; };
+  window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); window.addEventListener('blur', () => { for (const k in held) delete held[k]; });
+  window.addEventListener('contextmenu', (e) => { if (I.active) e.preventDefault(); });
+  window.addEventListener('auxclick', (e) => { if (I.active) e.preventDefault(); });
+  I.toggleMouse = () => { I.mouse.on = !I.mouse.on; try { localStorage.setItem('tiefflug.mouse', I.mouse.on ? 'an' : 'aus'); } catch (e) { /* privat */ } return I.mouse.on; };
+  I.mouseSteer = () => I.mouse.on && I.mouse.inside && I.mouse.moved && !I.touch; // Zeiger im Fenster und Maussteuerung an
+  I.nudgeThrottle = (d) => { throttle = M.clamp(throttle + d, 0, 1); };
 
   I.reset = function () { throttle = 0; stick = { pitch: 0, roll: 0 }; cmds.length = 0; if (I.setThrottleKnob) I.setThrottleKnob(0); };
   I.setBoost = function (has) { // Boost-Knopf nur mit Schubduesen; dann faellt "Neu" weg (geht ueber Pause)
@@ -37,7 +61,7 @@
       stick.pitch += (tp - stick.pitch) * k; stick.roll += (tr - stick.roll) * k;
       throttle = M.clamp(throttle + ax('KeyS', 'KeyW') * 0.55 * dt, 0, 1);
     }
-    const rudder = ax('KeyA', 'KeyD') || ax('KeyQ', 'KeyE');
+    const rudder = ax('KeyA', 'KeyD') || ax('KeyQ', 'KeyE'), ma = act();
     const brake = !!keys.KeyX || tstate.brake;
     return {
       pitch: stick.pitch, roll: stick.roll,
@@ -45,8 +69,8 @@
       rudder,                                    // nur das echte Seitenruder (fuer die Schraeglage in der Luft)
       lookBack: I.lookBack(),                    // Rueckblick: Lenkwaffen erfassen Ziele hinter dem Flugzeug
       throttle, brake, airbrake: brake, boost: !!keys.ShiftLeft || !!keys.ShiftRight || tstate.boost,
-      fire: !!keys.Space || tstate.fire, release: !!keys.Enter || !!keys.KeyB || tstate.release, // B: Bombe
-      launch: !!keys.KeyM || tstate.launch,                        // M: Rakete
+      fire: !!keys.Space || tstate.fire || ma.fire, release: !!keys.Enter || !!keys.KeyB || tstate.release || ma.release, // B: Bombe
+      launch: !!keys.KeyM || tstate.launch || ma.launch,                        // M: Rakete
     };
   };
 

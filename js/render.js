@@ -1302,7 +1302,8 @@
           camera.position.set(ac.pos.x + Math.sin(a) * d, ac.pos.y + (R.showUp || 3.5), ac.pos.z + Math.cos(a) * d); camera.up.set(0, 1, 0); camera.lookAt(ac.pos.x, ac.pos.y, ac.pos.z);
           R.sky.position.copy(camera.position); renderer.render(scene, camera); return;
         }
-        const fl = ac.crashed ? { x: -Math.sin(orbit), y: 0, z: -Math.cos(orbit) } : f;
+        let fl = ac.crashed ? { x: -Math.sin(orbit), y: 0, z: -Math.cos(orbit) } : f;
+        if (R.mouseLook && !ac.crashed) { const ml = R.mouseLook, cy = Math.cos(ml.yaw), sy = Math.sin(ml.yaw); fl = M.norm({ x: f.x * cy - f.z * sy, y: f.y - ml.pitch, z: f.x * sy + f.z * cy }); } // Schiff: Maus dreht die Kamera um das Schiff
         const far = ac.crashed ? (ac.kind === 'ship' ? 420 : 48) : ac.kind === 'tank' ? 20 : ac.kind === 'ship' ? 330 : 44; // Verfolgersicht weiter hinten und hoeher: mehr Boden und Lasten im Bild
         const want = { x: ac.pos.x - fl.x * far, y: ac.pos.y - fl.y * far + (ac.crashed ? 16 : ac.kind === 'tank' ? 6.5 : ac.kind === 'ship' ? 70 : 13), z: ac.pos.z - fl.z * far };
         const k = camPos ? Math.min(1, 7 * dt) : 1;

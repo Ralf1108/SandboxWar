@@ -56,7 +56,7 @@
         ['W / S', 'Schub mehr / weniger'], ['Pfeil runter / hoch', 'ziehen / drücken'], ['Pfeil links / rechts', 'rollen'], ['A / D', 'Seitenruder'],
         ['Leertaste', 'Hauptwaffe feuern'], ['B (oder Enter)', 'Bombe abwerfen'], ['N', 'nächste Bombe (auch Bombenteppich)'], ['M', 'Rakete feuern (Sidewinder, Maverick, HARM, Raketen)'], [',', 'nächste Rakete'],
         ['F', 'Landeklappen'], ['X', 'Luftbremse (halten)'], ['Umschalt', 'Schubdüse / Booster (halten)'], ['C', 'Sicht: außen / Cockpit / nach unten / nach hinten'], ['V', 'nach hinten schauen (halten)'], ['K', 'Bombe/Rakete auslösen, Kamera folgt (nochmal K: zurück)'],
-        ['U', 'Aufrichten (freies Spiel, Unverwundbar)'], ['T', 'Ton an / aus'], ['H oder F1', 'diese Hilfe'], ['P / Esc', 'Pause'], ['R', 'Neustart']]) +
+        ['U', 'Aufrichten (freies Spiel, Unverwundbar)'], ['Maus', 'Flugzeug folgt dem Zeiger; Hubschrauber und Panzerturm drehen zum Zeiger; Schiff: Kamera'], ['Maustasten', 'links Hauptwaffe, rechts Rakete, Mitte Bombe'], ['Waffenfeld', 'Klick oder Tipp auf ein Waffenfeld unten feuert diese Waffe'], ['O', 'Maussteuerung an / aus'], ['T', 'Ton an / aus'], ['H oder F1', 'diese Hilfe'], ['P / Esc', 'Pause'], ['R', 'Neustart']]) +
       '<p class="kstart">Zum Start: W halten bis 100 % Schub, bei etwa 230 km/h Pfeil runter.</p>');
 
   // ---------- Startmenue: Spielmodus, Schwierigkeit, Ton (spaeter ueber "Einstellungen" erreichbar) ----------
@@ -253,6 +253,25 @@
     else if (e.type === 'message' && /Einsatz erfolgreich/.test(e.text)) S.play('won');
   }
 
+  // ---------- Maussteuerung ----------
+  // Flugzeug, Sternenjaeger: folgen dem Zeiger (seitlich = Schraeglage, oben/unten = ziehen/druecken).
+  // Hubschrauber: dreht zum Zeiger. Panzer: Turm dreht zum Zeiger, oben/unten hebt/senkt das Rohr. Schiff: Zeiger dreht die Kamera.
+  // Tasten haben Vorrang: solange Knueppel oder Seitenruder gedrueckt sind, ruht die Maus.
+  function mouseSteer(inp, p, dt) {
+    TF.Render.mouseLook = null;
+    if (!p || !TF.Input.mouseSteer() || TF.Render.follow) return;
+    const m = TF.Input.mouse, dz = (v) => (Math.abs(v) < 0.06 ? 0 : (v - Math.sign(v) * 0.06) / 0.94), nx = dz(m.nx), ny = dz(m.ny), ac = p.ac;
+    const keysBusy = Math.abs(inp.pitch) > 0.05 || Math.abs(inp.roll) > 0.05 || inp.rudder;
+    if (p.craft === 'ship') { TF.Render.mouseLook = { yaw: -nx * Math.PI, pitch: ny * 0.5 }; return; }
+    if (keysBusy) return;
+    if (p.craft === 'tank') { inp.rudder = inp.yaw = M.clamp(nx * 2.5, -1, 1); TF.Input.nudgeThrottle(-ny * 0.9 * dt); inp.throttle = M.clamp(inp.throttle - ny * 0.9 * dt, 0, 1); return; }
+    if (p.craft === 'heli') { inp.rudder = inp.yaw = M.clamp(nx * 2.2, -1, 1); return; }
+    if (ac.onGround) { inp.yaw = M.clamp(nx * 2, -1, 1); return; } // am Boden: Bugrad lenkt
+    const r = M.rot(ac.q, { x: 1, y: 0, z: 0 }), u = M.rot(ac.q, { x: 0, y: 1, z: 0 }), bank = Math.atan2(r.y, u.y);
+    inp.roll = M.clamp((nx * 1.15 + bank) * 2.5, -1, 1);                       // Schraeglage zum Zeiger
+    inp.pitch = M.clamp(-ny * 1.4 + Math.abs(Math.sin(bank)) * 0.35, -1, 1); // ziehen/druecken, in der Kurve etwas mitziehen
+  }
+
   // ---------- Schleife ----------
   function frame(now) {
     requestAnimationFrame(frame);
@@ -263,6 +282,7 @@
       else if (world && !paused && ['flaps', 'weapon', 'missile'].includes(c)) { TF.Sound.play(c === 'missile' ? 'weapon' : c); W.command(world, ME, c); }
       else if (c === 'restart') { if (world) showLoadout(); }
       else if (c === 'help' && world && !paused) { toggleHint(); continue; }
+      else if (c === 'mouse') TF.Hud.say(TF.Input.toggleMouse() ? 'Maussteuerung an (O: aus)' : 'Maussteuerung aus (O: an)', 1.6);
       else if (c === 'camera') { if (TF.Render.follow || shotCam) { TF.Render.follow = null; shotCam = null; } else { camMode = camMode === 'chase' ? 'cockpit' : camMode === 'cockpit' ? 'down' : camMode === 'down' ? 'back' : 'chase'; TF.Input.backView = camMode === 'back'; TF.Hud.say({ chase: 'Außensicht', cockpit: 'Cockpitsicht', down: 'Blick nach unten', back: 'Rückblick' }[camMode], 1.2); } } // C: Aussen -> Cockpit -> Rueckblick; beendet erst die Geschoss-Kamera
       else if (c === 'shotcam' && world && !paused) { // K: Waffe ausloesen und Geschoss mit der Kamera verfolgen; nochmal K: zurueck
         if (TF.Render.follow || shotCam) { TF.Render.follow = null; shotCam = null; }
@@ -275,6 +295,7 @@
       acc += dt;
       while (acc >= DT) {
         const myIn = TF.Input.read(DT);
+        mouseSteer(myIn, world.players[ME], DT);
         if (shotCam && shotCam.fire) { const pw = world.players[ME]; myIn[W.groupOf(pw.weapon) === 'mis' ? 'launch' : 'release'] = true; shotCam.fire = false; } // K loest die aktive Waffe einmal aus
         { const fo = TF.Render.follow, ac = world.players[ME].ac; // Geschoss-Kamera: Autopilot haelt Hoehe und Fluegel waagerecht, solange man nicht steuert
           if (fo && !ac.onGround && !ac.crashed && Math.abs(myIn.pitch) < 0.05 && Math.abs(myIn.roll) < 0.05) {
@@ -380,5 +401,12 @@
     paused = dbg !== 'ground' && params.get('run') !== '1';
     window.TFDebug = { world };
   } else showMenu();
+  if (params.get('mx')) { // Testhilfe: Mauszeiger setzen, Rechtsklick nach 2 s, Zustand in #dbgout
+    setTimeout(() => window.dispatchEvent(new MouseEvent('mousemove', { clientX: +params.get('mx'), clientY: +params.get('my') || innerHeight / 2 })), 300);
+    setTimeout(() => window.dispatchEvent(new PointerEvent('pointerdown', { clientX: 5, clientY: 5, button: 2, pointerType: 'mouse', pointerId: 9 })), +params.get('rc') || 2300);
+    const out = document.body.appendChild(document.createElement('pre')); out.id = 'dbgout';
+    setInterval(() => { if (!world) return; const p = world.players[ME], e = M.toEuler(p.ac.q); out.textContent = 'roll ' + (e.roll * 57.3).toFixed(0) + ' yaw ' + (e.yaw * 57.3).toFixed(0) + ' pitch ' + (e.pitch * 57.3).toFixed(0) + ' aam ' + W.count(p, 'aam') + ' t ' + world.time.toFixed(1); }, 200);
+  }
+  TF.Main = { get world() { return world; }, get paused() { return paused; }, ME }; // Testhilfe: Zugriff auf die laufende Welt
   requestAnimationFrame(frame);
 })();

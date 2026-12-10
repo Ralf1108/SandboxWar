@@ -155,6 +155,8 @@
     if (!has) text('LEER', x, y + R * 0.15, '#fff', Math.max(12, R * 0.42), 'center');
     caption(x, y, R, G.short, touch() ? 'Feuer' : 'Leertaste', has ? AMBER : RED, small);
   }
+  H.hits = [];
+  H.hitTest = (x, y) => { for (const r of H.hits) if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) return r.a; return null; };
   H.draw = function (world, id, camMode) {
     let nukeLine = null; // Abwurfhinweis fuer Kernwaffen
     const w = window.innerWidth, h = window.innerHeight, p = world.players[id];
@@ -376,6 +378,7 @@
     if (!ac.crashed) {
       const agl = ac.pos.y - Te.surfaceAt(ac.pos.x, ac.pos.z);
       gaugeGun(cockpit.gun, gy, R, p, small);
+      H.hits = [['fire', cockpit.gun], ['launch', cockpit.weapon], ['release', cockpit.weapon2]].map(([a, x]) => ({ a, x0: x - 1.25 * R, x1: x + 1.25 * R, y0: gy - 1.1 * R, y1: gy + 1.1 * R })); // Tipp aufs Waffenfeld feuert
       if (cockpit.lever) gaugeLever(cockpit.lever, gy, R, ac.throttle, small);
       gaugeSpeed(cockpit.speed, gy, R, ac.speed * 3.6, small);
       gaugePlane(cockpit.hp, gy, R, p.hp, small);
