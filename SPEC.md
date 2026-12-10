@@ -295,6 +295,12 @@ Hauptwaffe steht dort nicht (sie hat ihr eigenes Feld links). Beide gewählten L
 Lenkwaffen überspringen Ziele, die schon eine eigene Rakete verfolgt: jeder Druck auf M nimmt das nächste Ziel.
 Erfassungskegel: Maverick 0,45 rad, HARM 0,58 rad, Sidewinder 0,52 rad.
 
+## Explosionen
+Normale Explosionen (Bomben, Raketen, zerstörte Ziele): Feuerball und Rauch wie bisher, dazu ein Funkenregen in alle
+Richtungen, ein heller Blitzring, der sich in 0,55 s flach über den Boden ausbreitet (ab Größe 8), und 8–36 Trümmerbrocken,
+die im Bogen wegfliegen, sich drehen, teils brennend Rauch ziehen und einige Sekunden liegen bleiben (höchstens 400
+gleichzeitig). Fusionsbombe: Hut der Pilzwolke 40 % kleiner, Lichthof schwächer. Testbild: `?debug=boom&t=0.3&size=45`.
+
 ## Neu bewaffnen am Boden
 Steht das Flugzeug auf dem Flugplatz (unter 3 m/s), hat die Pause den Knopf „Bewaffnung ändern · Reparieren“. Er öffnet
 den Bewaffnungsbildschirm im selben Flug: „Reparieren“ setzt den Zustand auf 100 % (Söldner: 150 je Prozent),

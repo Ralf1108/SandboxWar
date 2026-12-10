@@ -530,8 +530,52 @@
     return { emit, update };
   }
   const rr = Math.random;
+  // Truemmer: kleine dunkle Brocken fliegen im Bogen weg, ziehen Rauch und bleiben kurz liegen
+  let debris = null; const debrisList = [], dM = new THREE.Matrix4(), dQ = new THREE.Quaternion(), dE = new THREE.Euler(), dP = new THREE.Vector3(), dS = new THREE.Vector3();
+  const shockRings = [];
+  function spawnDebris(pos, size) {
+    if (!debris) {
+      debris = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), 400);
+      debris.instanceMatrix.setUsage(THREE.DynamicDrawUsage); debris.count = 0; debris.frustumCulled = false; scene.add(debris);
+      const c = new THREE.Color(); for (let i = 0; i < 400; i++) { c.setHex([0x2a2520, 0x4a3e30, 0x6b5a45, 0x1c1a18, 0x7a6a55][i % 5]); debris.setColorAt(i, c); }
+    }
+    const k = size / 45, n = Math.round(M.clamp(size / 1.5, 8, 36));
+    for (let i = 0; i < n && debrisList.length < 400; i++) {
+      const a = rr() * Math.PI * 2, out = (8 + rr() * 22) * k + 4, upv = (14 + rr() * 30) * Math.sqrt(k) + 6;
+      debrisList.push({ p: { x: pos.x, y: pos.y + 1, z: pos.z }, v: { x: Math.cos(a) * out, y: upv, z: Math.sin(a) * out }, r: { x: rr() * 6, y: rr() * 6, z: rr() * 6 },
+        w: { x: (rr() - 0.5) * 14, y: (rr() - 0.5) * 14, z: (rr() - 0.5) * 14 }, s: (0.5 + rr() * 1.4) * Math.min(2.4, 0.6 + k), life: 4 + rr() * 2, t: 0, smoke: rr() < 0.45, burn: rr() < 0.3 });
+    }
+  }
+  function stepDebris(dt) {
+    if (!debris) return;
+    for (let i = debrisList.length - 1; i >= 0; i--) {
+      const d = debrisList[i]; d.t += dt;
+      if (d.t > d.life) { debrisList.splice(i, 1); continue; }
+      const g = Te.surfaceAt(d.p.x, d.p.z);
+      if (d.p.y > g + d.s * 0.4) {
+        d.v.y -= 9.81 * dt; d.p.x += d.v.x * dt; d.p.y += d.v.y * dt; d.p.z += d.v.z * dt;
+        d.r.x += d.w.x * dt; d.r.y += d.w.y * dt; d.r.z += d.w.z * dt;
+        if (d.smoke && rr() < dt * 22) fx.emit(d.p, { x: 0, y: 1.5, z: 0 }, 0.9 + rr() * 0.6, d.s * 1.5, d.s * 5, d.burn && d.t < 1.2 ? 0xff9a3a : 0x3a3530, d.burn && d.t < 1.2 ? 0.9 : 0.55, d.burn && d.t < 1.2);
+      } else { d.p.y = g + d.s * 0.4; d.v.x = d.v.y = d.v.z = 0; }
+    }
+    debris.count = debrisList.length;
+    debrisList.forEach((d, i) => { const sc = d.t > d.life - 1 ? d.s * (d.life - d.t) : d.s; dM.compose(dP.set(d.p.x, d.p.y, d.p.z), dQ.setFromEuler(dE.set(d.r.x, d.r.y, d.r.z)), dS.set(sc, sc * 0.6, sc * 0.8)); debris.setMatrixAt(i, dM); });
+    debris.instanceMatrix.needsUpdate = true;
+    for (let i = shockRings.length - 1; i >= 0; i--) { // flache Druckwelle am Boden
+      const r = shockRings[i]; r.t += dt; const q = r.t / 0.55;
+      if (q >= 1) { scene.remove(r.m); r.m.geometry.dispose(); r.m.material.dispose(); shockRings.splice(i, 1); continue; }
+      r.m.scale.setScalar(1 + q * r.R); r.m.material.opacity = 0.55 * (1 - q) * (1 - q);
+    }
+  }
   function explosionFx(pos, size) {
     const k = size / 45;
+    spawnDebris(pos, size);
+    if (size >= 8) { // heller Blitzring, der sich am Boden ausbreitet
+      const m = new THREE.Mesh(new THREE.RingGeometry(0.75, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+      m.position.set(pos.x, Math.max(pos.y, Te.surfaceAt(pos.x, pos.z)) + 0.6, pos.z); scene.add(m); shockRings.push({ m, t: 0, R: size * 2.2 });
+    }
+    for (let i = 0; i < 14; i++) { const a = rr() * Math.PI * 2, e = 0.3 + rr() * 1.1; // Funken in alle Richtungen
+      fx.emit(pos, { x: Math.cos(a) * Math.cos(e) * 60 * k, y: Math.sin(e) * 60 * k, z: Math.sin(a) * Math.cos(e) * 60 * k }, 0.35 + rr() * 0.3, size * 0.06 + 0.3, size * 0.02 + 0.1, 0xffd27a, 1, true); }
     fx.emit(pos, { x: 0, y: 6, z: 0 }, 0.25, size * 1.2, size * 3, 0xfff2b0, 1, true);
     for (let i = 0; i < 9; i++) fx.emit({ x: pos.x + (rr() - 0.5) * size * 0.4, y: pos.y + rr() * size * 0.2, z: pos.z + (rr() - 0.5) * size * 0.4 },
       { x: (rr() - 0.5) * 30 * k, y: 10 + rr() * 26 * k, z: (rr() - 0.5) * 30 * k }, 0.5 + rr() * 0.5, size * 0.3, size * 1.1, 0xff8a2a, 0.95, true);
@@ -655,7 +699,7 @@
   const NUKE_STYLE = {
     abomb: { fireRing: 0xff7a20, fire: 0xffc860, fire2: 0xff6a18, smoke: 0x6e5e52, glow: 0xff9a40, halo: 0xff8a30, haloA: 0.25, light: 0xffb060, tint: '255,246,220', cool: 14 },
     hbomb: { fireRing: 0xff4a50, fire: 0xfff4e0, fire2: 0xff5a30, smoke: 0x7a6a66, glow: 0xff4060, halo: 0xb860ff, haloA: 0.3, light: 0xffd8f0, tint: '255,236,250', cool: 22, collars: true },
-    fbomb: { fireRing: 0x5fd8ff, fire: 0xe8f8ff, fire2: 0x3aa8ff, smoke: 0x4e5a78, glow: 0x40c8ff, halo: 0x50e0ff, haloA: 0.4, light: 0x9ad8ff, tint: '200,230,255', cool: 30, energy: true },
+    fbomb: { fireRing: 0x5fd8ff, fire: 0xe8f8ff, fire2: 0x3aa8ff, smoke: 0x4e5a78, glow: 0x40c8ff, halo: 0x50e0ff, haloA: 0.22, light: 0x9ad8ff, tint: '200,230,255', cool: 30, energy: true, cap: 0.6 },
   };
   let nukeTex = null, nukeLight = null;
   const cA = new THREE.Color(), cB = new THREE.Color();
@@ -697,7 +741,7 @@
     for (const n of nukes) {
       n.t += dt;
       const t = n.t, R = n.R, K = n.K, P = n.pos, grow = 1 - Math.exp(-t * 1.8);
-      const up = 1 - Math.exp(-t / 9), top = P.y + R * 0.95 * up, capR = R * 0.42 * (0.4 + 0.6 * up), capH = R * 0.2 * (0.4 + 0.6 * up);
+      const cs = K.cap || 1, up = 1 - Math.exp(-t / 9), top = P.y + R * 0.95 * up * (0.6 + 0.4 * cs), capR = R * 0.42 * cs * (0.4 + 0.6 * up), capH = R * 0.2 * cs * (0.4 + 0.6 * up); // cap: Hutgroesse je Waffe
       const heat = Math.max(0, 1 - t / K.cool), fade = Math.min(1, t / 1.5) * (1 - Math.max(0, t - 70) / 40);
       // Kern und Feuerball: gleissend hell, dann steigt der Ball auf und wird zum Hut
       const br = R * 0.3 * grow, by = P.y + br * 0.6 + Math.max(0, t - 1.5) * (top - P.y - br * 0.6) / Math.max(1, t);
@@ -804,6 +848,7 @@
   };
   // Neue Welt: alte Zielmodelle und Flugzeuge verwerfen
   R.reset = function () {
+    debrisList.length = 0;
     for (const k in targetViews) scene.remove(targetViews[k].g);
     for (const k in planes) scene.remove(planes[k]);
     for (const k in wrecks) scene.remove(wrecks[k]);
@@ -935,7 +980,7 @@
         if (e.until > (e.fireEnd || 60)) fx.emit({ x: e.pos.x, y: e.pos.y + 1.5, z: e.pos.z }, { x: 0, y: 5, z: 0 }, 0.5, e.size * 0.5, e.size, 0xff7a20, 0.9, true);
       }
     }
-    fx.update(dt); stepNukes(dt); stepRails(dt);
+    fx.update(dt); stepNukes(dt); stepRails(dt); stepDebris(dt);
 
     // Kamera
     const me = world.players[localId];
