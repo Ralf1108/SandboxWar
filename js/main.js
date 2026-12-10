@@ -24,7 +24,7 @@
   // Konto und Geldoption bleiben im Browser gespeichert
   const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* privates Fenster */ } } };
   { const d0 = store.get('tiefflug.diff', 'mittel'); loadout.difficulty = d0 === 'aus' ? 'gott' : W.DIFFICULTY[d0] ? d0 : 'mittel'; }
-  let lastLB = false, shotCam = null; // K gedrueckt: wartet auf das ausgeloeste Geschoss
+  let lastLB = false, shotCam = null, restartAt = -1e9; // K gedrueckt: wartet auf das ausgeloeste Geschoss
   const SHOTCAM_KINDS = { bomb: 'Bomb', cluster: 'Bomb', nuke: 'Bomb', small: 'Bomb', rocket: 'Rocket', missile: 'Missile' };
   let account = +store.get('tiefflug.money', W.MONEY.start), mode = store.get('tiefflug.mode', 'karriere'), economy = false, savedMoney = null;
   if (!W.MODES[mode]) mode = 'karriere';
@@ -50,13 +50,13 @@
         ['Gun', 'fire main weapon'], ['Bomb', 'drop selected bomb'], ['Missile', 'fire selected missile'], ['Bomb (top)', 'next bomb'], ['Missile (top)', 'next missile'],
         ['Flaps', 'landing flaps'], ['Brake', 'air brake (hold)'], ['Boost', 'fire booster (hold)'],
         ['View', 'outside / cockpit / down / rear'], ['Back', 'look back (hold)'], ['Camera', 'release bomb/missile, camera follows'], ['Upright', 'after a collision (free play, invulnerable)'],
-        ['Sound', 'on / off'], ['Help / Pause / New', 'top right']]) +
+        ['Sound', 'on / off'], ['Help / Pause', 'top right; abort the flight from the pause screen']]) +
       '<p class="kstart">Take-off: full throttle, pull the stick down at about 230 km/h.</p>'
     : keyRows([
         ['W / S', 'throttle up / down'], ['Arrow down / up', 'pull up / push down'], ['Arrow left / right', 'roll'], ['A / D', 'rudder'],
         ['Space', 'fire main weapon'], ['B (or Enter)', 'drop bomb'], ['N', 'next bomb (including carpet bombing)'], ['M', 'fire missile (Sidewinder, Maverick, HARM, rockets)'], [',', 'next missile'],
         ['F', 'landing flaps'], ['X', 'air brake (hold)'], ['Shift', 'booster (hold)'], ['C', 'view: outside / cockpit / down / rear'], ['V', 'look back (hold)'], ['K', 'release bomb/missile, camera follows (K again: back)'],
-        ['U', 'upright (free play, invulnerable)'], ['Mouse', 'jet follows the pointer; helicopter and tank turret turn towards it; battlecruiser: camera'], ['Mouse buttons', 'left main weapon, right missile, middle bomb'], ['Weapon panel', 'click or tap a weapon panel at the bottom to fire that weapon'], ['O', 'mouse control on / off (click into the game to capture the mouse, Esc releases it)'], ['Tank', 'W/S or arrow up/down drive, A/D turn hull, mouse or Q/E turret, mouse or Page Up/Down gun elevation'], ['T', 'sound on / off'], ['H or F1', 'this help'], ['P / Esc', 'pause'], ['R', 'restart']]) +
+        ['U', 'upright (free play, invulnerable)'], ['Mouse', 'jet follows the pointer; helicopter and tank turret turn towards it; battlecruiser: camera'], ['Mouse buttons', 'left main weapon, right missile, middle bomb'], ['Weapon panel', 'click or tap a weapon panel at the bottom to fire that weapon'], ['O', 'mouse control on / off (click into the game to capture the mouse, Esc releases it)'], ['Tank', 'W/S or arrow up/down drive, A/D turn hull, mouse or Q/E turret, mouse or Page Up/Down gun elevation'], ['T', 'sound on / off'], ['H or F1', 'this help'], ['P / Esc', 'pause'], ['R R', 'abort the flight (press twice)']]) +
       '<p class="kstart">Take-off: hold W until 100 % throttle, press arrow down at about 230 km/h.</p>');
 
   // ---------- Startmenue: Spielmodus, Schwierigkeit, Ton (spaeter ueber "Einstellungen" erreichbar) ----------
@@ -186,7 +186,7 @@
     TF.Sound.start(); TF.Sound.play('click');
     W.addPlayer(world, ME, Object.assign({}, loadout, { infinite: !!W.MODES[mode].infinite, money: !economy ? undefined : params.get('debug') ? W.MONEY.start : account }));
     savedMoney = null;
-    TF.Render.reset(); TF.Input.reset(); TF.Input.active = true; TF.Input.setBoost(world.players[ME].boostMax > 0);
+    TF.Render.reset(); TF.Input.reset(); TF.Input.active = true; TF.Input.setBoost(world.players[ME].boostMax > 0); { const a = world.players[ME].ac; TF.Input.setUpright(!!(a.noCrash || a.invulnerable)); }
     screen.hidden = true; screen.innerHTML = '';
     paused = false; endShown = false; crashAt = 0; acc = 0;
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // Tastatur gehoert dem Spiel, nicht dem Start-Knopf
@@ -282,7 +282,7 @@
       if (c === 'pause') togglePause();
       else if (c === 'sound') TF.Hud.say(TF.Sound.toggle() ? 'Sound on' : 'Sound off', 1.5);
       else if (world && !paused && ['flaps', 'weapon', 'missile'].includes(c)) { TF.Sound.play(c === 'missile' ? 'weapon' : c); W.command(world, ME, c); }
-      else if (c === 'restart') { if (world) showLoadout(); }
+      else if (c === 'restart') { if (world && !paused) { if (performance.now() - restartAt < 2500) showLoadout(); else { restartAt = performance.now(); TF.Hud.say('Press R again to abort the flight', 2.5); } } } // R zweimal: kein Abbruch aus Versehen
       else if (c === 'help' && world && !paused) { toggleHint(); continue; }
       else if (c === 'lockpause') autoPause(); // Mauslock mit Esc geloest: Pause
       else if (c === 'mouse') TF.Hud.say(TF.Input.toggleMouse() ? 'Mouse control on (O: off)' : 'Mouse control off (O: on)', 1.6);

@@ -109,7 +109,10 @@ summary { cursor: pointer; font-size: 13px; margin-top: 10px; color: #b9c7d2; }
 
 /* Knopfleiste am Desktop: 9 Knoepfe in drei Reihen, Taste klein dahinter */
 #smallBtns kbd { font: 10px monospace; color: #ffcf5a; margin-left: 3px; }
-#touch.desk #smallBtns button { min-width: 74px; cursor: pointer; }
+#touch.desk #smallBtns { grid-template-columns: repeat(2, auto); }
+#touch.desk #smallBtns button { min-width: 74px; cursor: pointer; background: rgba(20,28,36,.6); }
+/* Handy hochkant: Knopfleiste als Streifen ueber die ganze Breite, 6 je Reihe */
+@media (max-aspect-ratio: 5/6) { #touch:not(.desk) #smallBtns { left: max(8px, env(safe-area-inset-left)); grid-template-columns: repeat(6, minmax(0, 1fr)); } #touch:not(.desk) #smallBtns button { padding: 4px 2px; font-size: 10.5px; } }
 #touch.desk #smallBtns button:hover { background: rgba(60,80,100,.75); }
 
 /* Knopfleiste nur im Flug, nicht ueber Start-, Pausen- und Endbildschirm */

@@ -25,9 +25,14 @@
     c.putImageData(img, 0, 0);
   }
 
-  function text(s, x, y, color, size, align) {
-    g.font = `600 ${size || 14}px ui-monospace, Consolas, monospace`; g.textAlign = align || 'left';
-    g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.55)'; g.strokeText(s, x, y);
+  const FONT = '"Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif';
+  let tiny = false; // Hochformat: sehr kleine Instrumente, nur eine Beschriftungszeile
+  // plate: dunkles Feld hinter dem Text (lesbar vor hellem Himmel)
+  function text(s, x, y, color, size, align, plate) {
+    g.font = `700 ${size || 14}px ${FONT}`; g.textAlign = align || 'left';
+    if (plate) { const tw = g.measureText(s).width, sz = size || 14, x0 = align === 'center' ? x - tw / 2 : align === 'right' ? x - tw : x;
+      g.fillStyle = 'rgba(8,12,16,.6)'; g.beginPath(); g.roundRect(x0 - 7, y - sz - 2, tw + 14, sz + 9, 5); g.fill(); }
+    g.lineWidth = 3.5; g.lineJoin = 'round'; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText(s, x, y);
     g.fillStyle = color || GREEN; g.fillText(s, x, y);
   }
   function stroke(color, w) { g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = (w || 1.5) + 2; g.stroke(); g.strokeStyle = color; g.lineWidth = w || 1.5; g.stroke(); }
@@ -52,8 +57,8 @@
   }
   function arcBand(x, y, R, a0, a1, color) { g.beginPath(); g.arc(x, y, R * 0.89, a0, a1); g.lineWidth = R * 0.1; g.strokeStyle = color; g.stroke(); }
   function caption(x, y, R, big, small2, col, small) {
-    text(big, x, y + R + (small ? 13 : 17), col || GREEN, small ? 11 : 13, 'center');
-    if (small2) text(small2, x, y + R + (small ? 25 : 32), GREEN, small ? 9 : 11, 'center');
+    text(big, x, y + R + (small ? 13 : 17), col || GREEN, tiny ? 9 : small ? 11 : 13, 'center');
+    if (small2 && !tiny) text(small2, x, y + R + (small ? 25 : 32), GREEN, small ? 9 : 11, 'center');
   }
   // Fahrtmesser: 0 bis 900 km/h ueber 300 Grad, gruener Bereich 250-700, rote Marke 800
   function gaugeSpeed(x, y, R, kmh, small) {
@@ -171,8 +176,26 @@
     const f = M.rot(ac.q, { x: 0, y: 0, z: -1 });
     const agl = ac.pos.y - TF.Flight.Pof(ac).gearHeight - Te.surfaceAt(ac.pos.x, ac.pos.z);
     const heading = ((-e.yaw * 180) / Math.PI + 360) % 360;
+    // Aufteilung: Karte oben links, Radar darunter, Kursband oben mittig; Hochformat: alles unter Knopfleiste und Instrumenten
+    const touch = !!(TF.Input && TF.Input.touch), portrait = touch && h > w * 1.2;
+    tiny = portrait;
+    const gp = small ? 6 : 10, R = Math.round(Math.min(M.clamp(Math.min(w * 0.032, h * 0.062), 24, 44), (w - (touch && !portrait ? 340 : 16) - gp * 8) / (touch ? 16.7 : 17.3))); // Leiste muss in die Breite passen
+    const sbEl = portrait && document.getElementById('smallBtns'), sbBottom = sbEl ? sbEl.getBoundingClientRect().bottom : 80; // Hochformat: unter der Knopfleiste
+    const top0 = portrait ? sbBottom + 10 + 2 * R + 24 + (p.boostMax > 0 ? 24 : 0) : pad;
+    const ms = small ? 64 : 104, rw = small ? 118 : 156, rh = rw * 0.42, rcx = pad + rw / 2, rcy = top0 + ms + 8 + rh * 0.9 + rh / 2;
 
     if (!ac.crashed) {
+      // Horizontlinie in der Cockpitsicht
+      if (camMode === 'cockpit') {
+        g.save(); g.translate(w / 2, h / 2); g.rotate(e.roll);
+        const ppd = h / 62; // Pixel pro Grad (Bildwinkel 62 Grad)
+        for (let d = -30; d <= 30; d += 10) {
+          const y = (e.pitch * 180 / Math.PI - d) * ppd; if (Math.abs(y) > h * 0.4) continue;
+          g.beginPath(); const half = d === 0 ? w * 0.3 : 46; g.moveTo(-half, y); g.lineTo(-22, y); g.moveTo(22, y); g.lineTo(half, y); stroke(GREEN, 1.2);
+          if (d) text(String(d), half + 6, y + 4, GREEN, 11);
+        }
+        g.restore();
+      }
       // Zielkreuz der Kanone: Punkt 1200 m voraus
       const aim = TF.Render.project(M.add(ac.pos, M.mul(f, 1200)));
       if (aim.front) {
@@ -286,21 +309,11 @@
             const r = 20 + (inR ? 3 * Math.sin(performance.now() / 90) : 0), col = inR ? RED : AMBER;
             g.beginPath(); g.rect(s.x - r, s.y - r, r * 2, r * 2); stroke(col, 2);
             if (!inR) g.setLineDash && (g.setLineDash([5, 4]), g.beginPath(), g.rect(s.x - r - 5, s.y - r - 5, r * 2 + 10, r * 2 + 10), stroke(col, 1), g.setLineDash([]));
-            text((inR ? 'LOCKED · ' : '') + W.TYPES[cand.type].name, s.x, s.y - r - 8, col, 12, 'center');
-            text((dist / 1000).toFixed(1) + ' km · ' + (inR ? 'IN RANGE' : 'TOO FAR (max ' + (MS.range / 1000).toFixed(0) + ' km)'), s.x, s.y + r + 15, col, 12, 'center');
+            const hi = s.y - r - 24 < top0 + 66 && Math.abs(s.x - w / 2) < Math.min(360, w * 0.5) / 2 + 110; // oben am Kursband: beide Zeilen unter den Rahmen
+            text((inR ? 'LOCKED · ' : '') + W.TYPES[cand.type].name, s.x, hi ? s.y + r + 16 : s.y - r - 8, col, 12, 'center');
+            text((dist / 1000).toFixed(1) + ' km · ' + (inR ? 'IN RANGE' : 'TOO FAR (max ' + (MS.range / 1000).toFixed(0) + ' km)'), s.x, s.y + r + (hi ? 31 : 16), col, 12, 'center');
           }
         } else if (p.weapon === p.misW) text('NO TARGET ahead – seeker searches by itself after launch', w / 2, h * (small ? 0.62 : 0.66), AMBER, small ? 11 : 13, 'center');
-      }
-      // Horizontlinie in der Cockpitsicht
-      if (camMode === 'cockpit') {
-        g.save(); g.translate(w / 2, h / 2); g.rotate(e.roll);
-        const ppd = h / 62; // Pixel pro Grad (Bildwinkel 62 Grad)
-        for (let d = -30; d <= 30; d += 10) {
-          const y = (e.pitch * 180 / Math.PI - d) * ppd; if (Math.abs(y) > h * 0.4) continue;
-          g.beginPath(); const half = d === 0 ? w * 0.3 : 46; g.moveTo(-half, y); g.lineTo(-22, y); g.moveTo(22, y); g.lineTo(half, y); stroke(GREEN, 1.2);
-          if (d) text(String(d), half + 6, y + 4, GREEN, 11);
-        }
-        g.restore();
       }
       // Zielmarken
       let nearest = null;
@@ -322,8 +335,8 @@
         }
       }
       // Kursband mit Zielpeilung
-      const bw = Math.min(360, w * 0.5), bx = w / 2, by = pad + 6;
-      g.save(); g.beginPath(); g.rect(bx - bw / 2, 0, bw, 50); g.clip();
+      const bw = Math.min(360, w * 0.5), bx = w / 2, by = top0 + 6;
+      g.save(); g.beginPath(); g.rect(bx - bw / 2, by - 22, bw, 58); g.clip();
       for (let d = Math.floor((heading - 50) / 10) * 10; d <= heading + 50; d += 10) {
         const x = bx + ((d - heading) / 50) * (bw / 2), dd = (d + 360) % 360;
         g.beginPath(); g.moveTo(x, by + 12); g.lineTo(x, by + (dd % 30 ? 17 : 22)); stroke(GREEN, 1.2);
@@ -337,7 +350,7 @@
         g.beginPath(); g.moveTo(x, by + 24); g.lineTo(x - 6, by + 34); g.lineTo(x + 6, by + 34); g.closePath(); g.fillStyle = nearest ? RED : AMBER; g.fill();
         g.restore();
         const dist = Math.hypot(tx - ac.pos.x, tz - ac.pos.z) / 1000;
-        text((nearest ? 'TARGET ' : 'AIRFIELD ') + dist.toFixed(1) + ' km', bx, by + 50, nearest ? RED : AMBER, 12, 'center');
+        text((nearest ? 'TARGET ' : 'AIRFIELD ') + dist.toFixed(1) + ' km', bx, by + 52, nearest ? RED : AMBER, small ? 12 : 13, 'center', true);
       } else g.restore();
       g.beginPath(); g.moveTo(bx, by + 12); g.lineTo(bx - 5, by + 4); g.lineTo(bx + 5, by + 4); g.closePath(); g.fillStyle = GREEN; g.fill();
 
@@ -354,13 +367,9 @@
       if (warn && Math.floor(performance.now() / 250) % 2) text(warn, w / 2, h * 0.3, RED, fs + 6, 'center');
     }
 
-    const touch = TF.Input && TF.Input.touch;
     // ---------- Cockpitleiste: Schubhebel, Fahrt, Zustand, Treibstoff, Hoehe, Steigen, Waffe ----------
     // Desktop und Handy quer: unten mittig. Handy hoch: oben unter der Knopfleiste.
     const fuelPct = p.fuel / (p.fuelMax || TF.Flight.Pof(ac).fuelMax);
-    const portrait = touch && h > w * 1.2;
-    const gp = small ? 6 : 10, R = Math.round(Math.min(M.clamp(Math.min(w * 0.032, h * 0.062), 24, 44), (w - (touch && !portrait ? 340 : 16) - gp * 8) / (touch ? 16.7 : 17.3))); // Leiste muss in die Breite passen
-    const sbEl = portrait && document.getElementById('smallBtns'), sbBottom = sbEl ? sbEl.getBoundingClientRect().bottom : 116; // Hochformat: unter der Knopfleiste
     // Waffenlisten (nur Desktop): unter dem Raketenbild die Raketen, unter dem Bombenbild die Bomben
     const wl = { mis: [], bomb: [], lh: small ? 13 : 15, ws: Math.round(M.clamp(R * 0.25, 8, 11)) }; // Schrift passt sich der Feldbreite an
     if (!touch && !ac.crashed) {
@@ -369,7 +378,7 @@
       wl.mis = W.MIS_ORDER.filter(has).map((t) => line(t, p.misW)); wl.bomb = W.BOMB_ORDER.filter(has).map((t) => line(t, p.bombW));
     }
     const listH = Math.max(wl.mis.length, wl.bomb.length) * wl.lh + (wl.mis.length || wl.bomb.length ? 4 : 0);
-    const gy = portrait ? Math.max(128, sbBottom + 12) + R : h - pad - R - (small ? 26 : 32) - listH; // beide Bilder auf gleicher Hoehe
+    const gy = portrait ? sbBottom + 10 + R : h - pad - R - (small ? 26 : 32) - listH; // beide Bilder auf gleicher Hoehe
     const items = []; // Breiten in Pixeln, von links nach rechts
     items.push({ k: 'gun', w: 2.5 * R });
     if (!touch) items.push({ k: 'lever', w: R * 0.6 });
@@ -379,7 +388,7 @@
     if (touch && !portrait) cx = M.clamp(cx, (small ? 150 : 190), w - (small ? 160 : 200) - total); // zwischen Knueppel und Feuerknoepfen
     const cockpit = {};
     for (const it of items) { cockpit[it.k] = cx + it.w / 2; cx += it.w + gp; }
-    if (nukeLine) text(nukeLine.msg, w / 2, portrait ? gy + R + (small ? 40 : 48) : gy - R - 12, nukeLine.col, small ? 12 : 15, 'center');
+    if (nukeLine) text(nukeLine.msg, w / 2, portrait ? h * 0.56 : gy - R - 12, nukeLine.col, small ? 12 : 15, 'center', true);
     if (!ac.crashed) {
       const agl = ac.pos.y - Te.surfaceAt(ac.pos.x, ac.pos.z);
       gaugeGun(cockpit.gun, gy, R, p, small);
@@ -392,7 +401,7 @@
       gaugeVario(cockpit.vario, gy, R, ac.vel.y, small);
       gaugeWeapon(cockpit.weapon, gy, R, p.misW, 'mis', p, small); gaugeWeapon(cockpit.weapon2, gy, R, p.bombW, 'bomb', p, small);
       if (p.boostMax > 0) { // Ladebalken der Schubduesen ueber dem Kanonenfeld
-        const bw = 2.5 * R, bx = cockpit.gun - bw / 2, bh = small ? 7 : 9, byy = portrait ? gy + R + (small ? 30 : 36) : gy - R - bh - (small ? 6 : 8);
+        const bw = 2.5 * R, bx = cockpit.gun - bw / 2, bh = small ? 7 : 9, byy = portrait ? gy + R + 34 : gy - R - bh - (small ? 6 : 8);
         const k = p.infinite ? 1 : p.boost / p.boostMax, on = ac.boost > 0;
         g.fillStyle = 'rgba(10,14,16,.72)'; g.fillRect(bx, byy, bw, bh);
         g.fillStyle = on ? (Math.floor(performance.now() / 90) % 2 ? '#bfe4ff' : '#4aa8ff') : k > 0.25 ? '#4aa8ff' : RED; g.fillRect(bx + 1, byy + 1, (bw - 2) * k, bh - 2);
@@ -417,7 +426,7 @@
       if (ac.kind === 'heli' && (ac.rotor === undefined ? 1 : ac.rotor) < 0.97) text('ROTOR ' + Math.round((ac.rotor || 0) * 100) + ' %' + (ac.throttle < TF.Flight.H.rotorIdle ? ' – spinning down, add throttle!' : ' – spinning up'), pad, by2 - 6, ac.rotor < 0.6 ? RED : AMBER, 13);
       if (ac.kind === 'jet') text('Flaps ' + (ac.flaps ? 'DOWN' : 'UP'), pad, by2 - 24, ac.flaps ? AMBER : GREEN, 12);
     } else {
-      text((ac.gear ? 'GEAR ' : '') + (ac.flaps ? 'FLAPS' : ''), pad + 64, h * (small ? 0.36 : 0.42) + 38, AMBER, 12, 'right');
+      text((ac.gear ? 'GEAR ' : '') + (ac.flaps ? 'FLAPS' : ''), pad + rw + 8, rcy + 4, AMBER, 12, 'left');
     }
     // Waffenlisten unter den beiden Waffenfeldern, linksbuendig an deren Kante
     if (wl.mis.length || wl.bomb.length) {
@@ -431,9 +440,9 @@
 
     // Karte oben links
     if (!map) buildMap();
-    const ms = small ? 64 : 104, mx = pad, my = pad, toMap = (x, z) => [mx + (x / Te.SIZE + 0.5) * ms, my + (z / Te.SIZE + 0.5) * ms];
-    g.globalAlpha = 0.85; g.drawImage(map, mx, my, ms, ms); g.globalAlpha = 1;
-    g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1; g.strokeRect(mx, my, ms, ms);
+    const mx = pad, my = top0, toMap = (x, z) => [mx + (x / Te.SIZE + 0.5) * ms, my + (z / Te.SIZE + 0.5) * ms];
+    g.fillStyle = 'rgba(8,16,24,.55)'; g.fillRect(mx, my, ms, ms); g.drawImage(map, mx, my, ms, ms);
+    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.5; g.strokeRect(mx, my, ms, ms);
     const A = Te.AIRFIELD, [ax, az] = toMap(A.x, A.z - A.halfLen), [bx2, bz2] = toMap(A.x, A.z + A.halfLen);
     g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(ax, az); g.lineTo(bx2, bz2); g.stroke();
     g.fillStyle = '#f2c230'; { const [hx, hz] = toMap(A.x - 200, A.z + 150); g.fillRect(hx - 2, hz - 2, 4, 4); } // Wartungsflaeche
@@ -446,9 +455,7 @@
     // Radar: Scheibe in Schraegsicht, Kurs nach oben. Jeder Kontakt sitzt an einem Stiel ueber oder unter der Ebene:
     // nach oben = hoeher als ich, nach unten = tiefer. Rot Bodenziele, gelb Luftziele, blau Mitspieler.
     if (!ac.crashed) {
-      const rw = small ? 118 : 156, rh = rw * 0.42, range = 6000;
-      // unten in der Mitte: ueber der Instrumentenreihe (Hochformat: unten mittig ueber Knueppel und Feuerknoepfen)
-      const rcx = w / 2, rcy = portrait ? h - pad - rh / 2 - (small ? 232 : 250) : gy - R - rh / 2 - (small ? 16 : 20);
+      const range = 6000; // links unter der Karte, damit die Bildmitte frei bleibt
       const yawR = M.toEuler(ac.q).yaw, cs = Math.cos(yawR), sn = Math.sin(yawR);
       g.save();
       g.fillStyle = 'rgba(8,20,14,.62)'; g.strokeStyle = 'rgba(120,230,150,.75)'; g.lineWidth = 1.2;
@@ -474,14 +481,16 @@
       }
       g.globalAlpha = 1; g.fillStyle = '#fff';
       g.beginPath(); g.moveTo(rcx, rcy - 5); g.lineTo(rcx + 3.5, rcy + 3); g.lineTo(rcx - 3.5, rcy + 3); g.closePath(); g.fill();
-      text('RADAR 6 km', rcx - rw / 2 - 4, rcy + rh / 2 - 2, 'rgba(150,240,170,.85)', small ? 9 : 10, 'right');
-      text(ac.gload.toFixed(1) + ' g', rcx + rw / 2 + 4, rcy + rh / 2 - 1, Math.abs(ac.gload) > 5 ? AMBER : GREEN, small ? 11 : 12, 'left');
+      text('RADAR 6 km', rcx - rw / 2, rcy + rh / 2 + 14, 'rgba(150,240,170,.9)', small ? 9 : 10, 'left');
+      text(ac.gload.toFixed(1) + ' g', rcx + rw / 2, rcy + rh / 2 + 14, Math.abs(ac.gload) > 5 ? AMBER : GREEN, small ? 11 : 12, 'right');
       g.restore();
     }
     // Auftrag und Meldungen
     const m = world.mission;
     const line = (p.infinite ? 'Free play · ' : '') + (p.money === null ? '' : 'Account ' + W.fmt(p.money) + ' · ') + (m.civil ? 'Civilian buildings destroyed: ' + m.civil + ' · ' : '') + (m.state === 'fly' ? 'Main targets left: ' + m.left : m.state === 'rtb' ? 'Return to the airfield and land' : m.state === 'won' ? 'Mission over' : '');
-    text(line, mx + ms + 10, my + 12, m.state === 'fly' ? GREEN : AMBER, small ? 11 : 13);
-    if (message && performance.now() < message.until) text(message.text, w / 2, h * (small ? 0.4 : 0.2), AMBER, small ? 14 : 18, 'center');
+    { const sz = small ? 12 : 15; g.font = `700 ${sz}px ${FONT}`; const fits = mx + ms + 14 + g.measureText(line).width < w / 2 - Math.min(360, w * 0.5) / 2 - 12; // passt die Zeile links neben das Kursband?
+      if (fits) text(line, mx + ms + 14, my + sz + 3, m.state === 'fly' ? GREEN : AMBER, sz, 'left', true);
+      else text(line, mx + 7, rcy + rh / 2 + 34, m.state === 'fly' ? GREEN : AMBER, sz, 'left', true); } // sonst links unter dem Radar
+    if (message && performance.now() < message.until) text(message.text, w / 2, h * (small ? 0.42 : 0.22), AMBER, small ? 14 : 19, 'center', true);
   };
 })();

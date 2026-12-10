@@ -51,10 +51,8 @@
   I.nudgeThrottle = (d) => { throttle = M.clamp(throttle + d, 0, 1); };
 
   I.reset = function () { throttle = 0; stick = { pitch: 0, roll: 0 }; cmds.length = 0; if (I.setThrottleKnob) I.setThrottleKnob(0); };
-  I.setBoost = function (has) { // Boost-Knopf nur mit Schubduesen; dann faellt "Neu" weg (geht ueber Pause)
-    const b = document.getElementById('bBoost'), r = document.querySelector('#smallBtns [data-c="restart"]');
-    if (b) b.style.display = has ? '' : 'none'; if (r) r.style.display = has ? 'none' : '';
-  };
+  I.setBoost = function (has) { const b = document.getElementById('bBoost'); if (b) b.style.display = has ? '' : 'none'; }; // Boost-Knopf nur mit Schubduesen
+  I.setUpright = function (can) { const b = document.querySelector('#smallBtns .upr'); if (b) b.style.display = can ? '' : 'none'; }; // Aufrichten nur im freien Spiel und unverwundbar
   I.takeCommands = function () { return cmds.splice(0); };
   I.backView = false; // mit C dauerhaft auf Rueckblick geschaltet
   I.lookBack = () => !!keys.KeyV || tstate.back || I.backView; // Rueckblick, solange gehalten
@@ -85,16 +83,18 @@
   };
 
   // ---------- Touch-Bedienung ----------
-  // Knopfleiste oben rechts: auf Touch und Desktop gleich, am Desktop mit der Taste dazu
+  // Knopfleiste oben rechts. Desktop: nur Hilfe und Pause (alles andere liegt auf Tasten). Touch: alle Flugfunktionen;
+  // Abbrechen geht ueber die Pause.
   const smallBtns = (keysShown) => {
     const k = (key) => (keysShown ? ' <kbd>' + key + '</kbd>' : '');
+    if (keysShown) return '<div id="smallBtns"><button data-c="help">Help' + k('H') + '</button><button data-c="pause">Pause' + k('Esc') + '</button></div>';
     return '<div id="smallBtns"><button data-c="weapon">Bomb' + k('N') + '</button><button data-c="missile">Missile' + k(',') + '</button><button data-c="flaps">Flaps' + k('F') + '</button><button data-c="shotcam">Camera' + k('K') + '</button><button data-c="upright" class="upr">Upright' + k('U') + '</button>' +
       '<button id="bBrake">Brake' + k('X') + '</button><button id="bBoost">Boost' + k('⇧') + '</button><button data-c="camera">View' + k('C') + '</button><button id="bBack">Back' + k('V') + '</button><button data-c="sound">Sound' + k('T') + '</button>' +
-      '<button data-c="help">Help' + k('H') + '</button><button data-c="pause">Pause' + k('P') + '</button><button data-c="restart">New' + k('R') + '</button></div>';
+      '<button data-c="help">Help</button><button data-c="pause">Pause</button></div>';
   };
   const wireSmall = (root, hold) => {
     root.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); cmds.push(b.dataset.c); }));
-    hold(root.querySelector('#bBrake'), 'brake'); hold(root.querySelector('#bBoost'), 'boost'); hold(root.querySelector('#bBack'), 'back');
+    for (const [id, key] of [['#bBrake', 'brake'], ['#bBoost', 'boost'], ['#bBack', 'back']]) { const el = root.querySelector(id); if (el) hold(el, key); }
   };
   const holdBtn = (el, key) => {
     el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); tstate[key] = true; el.classList.add('on'); });
