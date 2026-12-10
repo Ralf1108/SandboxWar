@@ -167,7 +167,7 @@
       <div class="mainbtns hangarbtns">
         ${kp ? `<div class="hangarsmall"><button id="repair" class="st svc" ${kp.hp >= 100 ? 'disabled' : ''}>Repair${economy && kp.hp < 100 ? '<small>' + W.fmt(W.repairCost(kp)) + '</small>' : ''}</button><button id="refuel" class="st svc" ${kp.fuel >= kp.fuelMax - 1 ? 'disabled' : ''}>Refuel${economy && kp.fuel < kp.fuelMax - 1 ? '<small>' + W.fmt(W.refuelCost(kp)) + '</small>' : ''}</button></div>` : ''}
         <button id="go" class="go ic">${TF.Art.icon('takeoff')}<span>${kp ? 'Continue flight<small>key H</small>' : 'Take off'}</span></button>
-        ${kp ? '' : '<button id="back" class="st">‹ Back</button>'}</div>
+        <button id="back" class="st">‹ ${kp ? 'Main menu' : 'Back'}</button></div>
     </div>`;
     const home = () => showHangar(keep);
     screen.querySelector('#skills').addEventListener('click', () => { hangarKeep = null; showSkills(() => { if (kp && kp.money !== null) kp.money = account; home(); }); });
@@ -175,7 +175,11 @@
     screen.querySelector('#toarms').addEventListener('click', () => { hangarKeep = null; showLoadout(null, keep, 'arms'); });
     screen.querySelectorAll('.fleet [data-c]').forEach((b) => b.addEventListener('click', () => { switchCraft(b.dataset.c); TF.Sound.play('click'); home(); }));
     screen.querySelector('#go').addEventListener('click', () => { hangarKeep = null; keep ? resumeRearmed(keep) : startGame(); });
-    const bk = screen.querySelector('#back'); if (bk) bk.addEventListener('click', showMenu);
+    screen.querySelector('#back').addEventListener('click', () => { if (!kp) return showMenu(); // im Einsatz erst nachfragen: das laufende Spiel geht verloren
+      hangarKeep = null; const box = screen.querySelector('#back').parentNode;
+      box.innerHTML = '<span class="ask">End the current game and go to the main menu?</span><button id="menuno" class="st">No, stay in the hangar</button><button id="menuyes" class="go bad">Yes, end game</button>';
+      box.querySelector('#menuyes').addEventListener('click', () => { paused = false; world = null; showMenu(); });
+      box.querySelector('#menuno').addEventListener('click', home); box.querySelector('#menuno').focus(); });
     const rf = screen.querySelector('#refuel'); if (rf) rf.addEventListener('click', () => { W.refuel(kp); if (kp.money !== null) account = kp.money; TF.Sound.play('click'); home(); });
     const rp = screen.querySelector('#repair'); if (rp) rp.addEventListener('click', () => { W.repair(kp); if (kp.money !== null) account = kp.money; TF.Sound.play('click'); home(); });
     screen.hidden = false;
@@ -639,7 +643,7 @@
         box.querySelector('#menuno').addEventListener('click', () => togglePause());
         box.querySelector('#menuno').focus();
       });
-      const ra = screen.querySelector('#rearm'); if (ra) ra.addEventListener('click', () => showLoadout(null, world)); // am Boden: neu bewaffnen, Flug geht weiter
+      const ra = screen.querySelector('#rearm'); if (ra) ra.addEventListener('click', () => showHangar(world)); // am Boden: Hangar, Flug geht weiter
     } else { screen.hidden = true; screen.innerHTML = ''; }
   }
 
