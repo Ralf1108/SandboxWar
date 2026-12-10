@@ -688,23 +688,46 @@
     world.shots = keep.concat(spawned);
   }
 
-  function shipTurrets(world, p, dt) {
+  // Welche Geschuetze dem Blick folgen: die auf der Seite, auf die man schaut (alle drei), die vorderen beim Blick nach vorn,
+  // die hinteren beim Blick nach hinten; oben/unten nur, soweit das Geschuetz dorthin schwenken kann. a = Blick im Schiffssystem.
+  W.turretBears = (tu, a) => (a.x * Math.sign(tu.x) > 0.35 || (tu.z < 0 && a.z < -0.7) || (tu.z > 0 && a.z > 0.7)) && a.x * tu.n.x + a.y * tu.n.y + a.z * tu.n.z > W.TURRET.cone;
+  function shipTurrets(world, p, inp, dt) {
     const ac = p.ac; p.turretT = p.turretT || W.SHIP_TURRETS.map((_, i) => i * 0.07);
     let fired = null;
+    // Blick der Maus: Geschuetze in dessen Richtung zielen auf den Punkt, auf den man schaut (oder den Gegner dort) und
+    // feuern mit der Feuertaste; alle anderen suchen sich wie bisher selbst ein Ziel.
+    const av = inp && inp.aim, aL = av ? M.rot({ x: -ac.q.x, y: -ac.q.y, z: -ac.q.z, w: ac.q.w }, av) : null;
+    let manual = null; p.turretsOnAim = 0;
+    if (av) {
+      let dist = 2600, hit = null;
+      for (const t of world.targets) { // Gegner nahe der Blicklinie: darauf zielen (mit Vorhalt)
+        if (!t.alive || W.TYPES[t.type].civil) continue;
+        const c = targetCenter(t), d = M.sub(c, ac.pos), L = M.len(d);
+        if (L < dist && M.dot(d, av) / L > Math.cos(0.07)) { dist = L; hit = { t, c }; }
+      }
+      if (!hit) { dist = 1800; for (let d = 100; d < 2600; d += 50) { const q = M.add(ac.pos, M.mul(av, d)); if (q.y < TF.Terrain.surfaceAt(q.x, q.z)) { dist = d; break; } } } // sonst der Punkt am Boden (oder 1,8 km voraus)
+      manual = { hit, point: hit ? hit.c : M.add(ac.pos, M.mul(av, dist)) };
+    }
     W.SHIP_TURRETS.forEach((tu, i) => {
       const k = p.shipGuns[i]; if (k === 'none') return; const T = W.turretOf(k);
+      const onAim = !!manual && W.turretBears(tu, aL); if (onAim) p.turretsOnAim++;
       p.turretT[i] -= dt; if (p.turretT[i] > 0) return;
       const pos = M.add(ac.pos, M.rot(ac.q, tu)), n = M.rot(ac.q, tu.n);
       let best = null, bd = T.range;
-      for (const t of world.targets) {
+      if (onAim) { // folgt dem Blick: feuert nur mit der Feuertaste
+        if (!inp.fire) { p.turretT[i] = 0; return; }
+        const L = M.len(M.sub(manual.point, pos)); if (L > T.range * 1.2) { p.turretT[i] = 0.1; return; }
+        best = manual.hit || { t: null, c: manual.point }; bd = L;
+      } else for (const t of world.targets) {
         if (!t.alive || W.TYPES[t.type].civil) continue;
         const c = targetCenter(t), d = M.sub(c, pos), L = M.len(d);
         if (L < bd && M.dot(d, n) / L > W.TURRET.cone) { bd = L; best = { t, c }; }
       }
       if (!best) { p.turretT[i] = 0.3; return; }
-      const prev = p.turretAim && p.turretAim[best.t.id]; let tv = { x: 0, y: 0, z: 0 };
-      if (prev && world.time > prev.time) tv = M.mul(M.sub(best.c, prev.c), 1 / (world.time - prev.time));
-      p.turretAim = p.turretAim || {}; p.turretAim[best.t.id] = { c: best.c, time: world.time };
+      let tv = { x: 0, y: 0, z: 0 };
+      if (best.t) { const prev = p.turretAim && p.turretAim[best.t.id];
+        if (prev && world.time > prev.time) tv = M.mul(M.sub(best.c, prev.c), 1 / (world.time - prev.time));
+        p.turretAim = p.turretAim || {}; p.turretAim[best.t.id] = { c: best.c, time: world.time }; }
       const aim = M.add(best.c, M.mul(M.sub(tv, ac.vel), bd / T.speed)), dir = M.norm(M.sub(aim, pos));
       world.shots.push({ id: world.nextId++, kind: 'round', owner: p.id, life: T.range / T.speed + 0.2, dmg: T.damage, beam: T.vis !== 'round', vis: T.vis, pos, vel: M.add(ac.vel, M.mul(dir, T.speed)) });
       if (T.rail) world.events.push({ type: 'gun', owner: p.id, gun: 'railgun', from: pos, dir, len: bd, turret: true });
@@ -715,7 +738,7 @@
 
   function stepWeapons(world, p, inp, dt) {
     const ac = p.ac;
-    if (p.craft === 'ship' && !ac.crashed) shipTurrets(world, p, dt);
+    if (p.craft === 'ship' && !ac.crashed) shipTurrets(world, p, inp, dt);
     p.gunTimer -= dt; p.relTimer -= dt; p.bayOpen = Math.max(0, (p.bayOpen || 0) - dt);
     if (ac.crashed) return;
     const f = M.rot(ac.q, { x: 0, y: 0, z: -1 }), u = M.rot(ac.q, { x: 0, y: 1, z: 0 }), r = M.rot(ac.q, { x: 1, y: 0, z: 0 });

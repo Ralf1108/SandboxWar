@@ -707,6 +707,30 @@ require('../js/world.js');
       W.step(w, { a: inp }, DT); const s = w.shots.find((q) => q.kind === 'round' && q.owner === 'a');
       ok(s && M.dot(M.norm(s.vel), W.aimVec(aim)) > 0.999, 'Hubschrauber: die Bordwaffe schiesst in die Blickrichtung, nicht entlang der Nase'); }
   }
+  { // Grosszuegige Landung: Fahrwerk draussen und nicht zu schnell = heil unten, kein Hochspringen; zu schnell = Absturz
+    const land = (craft, v, sink, roll, pull, x) => { const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft })), ac = p.ac, P = F.of(craft);
+      ac.pos = { x: x === undefined ? A.x : x, y: Te.surfaceAt(x === undefined ? A.x : x, A.z) + P.gearHeight + 4, z: A.z + 300 }; ac.q = M.fromEuler(0, 0.05, roll); ac.vel = { x: 0, y: -sink, z: -v }; ac.onGround = false; ac.gear = true;
+      let up = 0; for (let i = 0; i < 60 * 4 && !ac.crashed; i++) { W.step(w, { a: { pitch: up ? 0 : pull, roll: 0, yaw: 0, throttle: 0 } }, DT); if (ac.onGround) up = up || 1; else if (up) up = 2; }
+      return { ac, bounced: up === 2 }; };
+    const hard = land('jet', 70, 18, 0.6, 0.4), fast = land('jet', 95, 8, 0, 0), bus = land('bus', 75, 15, -0.5, 0.4), fr = land('freighter', 95, 12, 0.3, 0.4);
+    ok(hard.ac.onGround && !hard.ac.crashed && !hard.bounced && Math.abs(M.toEuler(hard.ac.q).roll) < 0.05, 'Landung grosszuegig: 250 km/h, 18 m/s Sinken, 34 Grad Querlage, voll gezogen: steht heil auf den Raedern und springt nicht hoch');
+    ok(fast.ac.crashed === 'Landed too fast' && F.P.landMax === 85, 'Landung zu schnell (342 km/h): Absturz');
+    ok(bus.ac.onGround && !bus.ac.crashed && fr.ac.onGround && !fr.ac.crashed && !fr.bounced, 'Raketenbus und Sternenfrachter landen ebenso grosszuegig');
+  }
+  { // Schlachtkreuzer: Geschuetze auf der Blickseite folgen der Maus und feuern mit der Feuertaste, die anderen zielen selbst
+    const cnt = (ax, ay, az) => W.SHIP_TURRETS.filter((tu) => W.turretBears(tu, M.norm({ x: ax, y: ay, z: az }))).length;
+    ok(cnt(0, 0, -1) === 4 && cnt(0, 0, 1) === 4 && cnt(1, 0, 0) === 6 && cnt(-1, 0, 0) === 6 && cnt(1, -0.5, 0) === 3 && cnt(0.7, 0, -0.75) === 8,
+      'Schlachtkreuzer: nach vorn 4 Geschuetze, nach hinten 4, zur Seite 6 (schraeg nach unten 3), schraeg voraus 8');
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'ship', stations: W.CRAFT.ship.demo.slice() })), ac = p.ac;
+    for (const t of w.targets) t.alive = false; // keine Gegner: selbst zielende Geschuetze bleiben still
+    ac.pos = { x: 0, y: 900, z: 0 }; ac.q = M.fromEuler(0, 0, 0); ac.onGround = false;
+    const aim = { yaw: -Math.PI / 2, pitch: 0 }, key = (fire) => { const i = W.control(p, { pitch: 0, roll: 0, yaw: 0, rudder: 0, throttle: 0, raw: { ws: 0, ad: 0, qe: 0, pg: 0 } }, aim); i.fire = fire; return i; };
+    for (let i = 0; i < 30; i++) W.step(w, { a: key(false) }, DT); const quiet = w.shots.filter((s) => s.kind === 'round').length;
+    p.gun = 0; // Buggeschuetz leer: es zaehlen nur die Geschuetztuerme
+    for (let i = 0; i < 30; i++) W.step(w, { a: key(true) }, DT);
+    const rounds = w.shots.filter((s) => s.kind === 'round' && Math.abs(s.pos.x) > 5), right = rounds.filter((s) => M.dot(M.norm(M.sub(s.vel, ac.vel)), W.aimVec(aim)) > 0.97);
+    ok(quiet === 0 && p.turretsOnAim === 6 && right.length >= 6 && right.length === rounds.length, `Schlachtkreuzer: Blick nach rechts, Feuertaste: ${right.length} Schuesse der sechs Seitengeschuetze in die Blickrichtung, ohne Taste keiner`);
+  }
   process.exitCode = failCountNow() ? 1 : 0;
 }
 function failCountNow() { return fail; }

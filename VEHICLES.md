@@ -37,6 +37,16 @@ drives. The logic lives in `W.CONTROLS` (`js/world.js`) and is covered by simula
 - **Ground:** `turret: true` turns turret and gun to the view at their own rates.
 - **Weapons:** `gimbal` (rad) is how far main weapon, rockets and the missile seeker swivel from the nose to the view:
   aircraft 0.1, helicopter 0.9, battlecruiser 1.2, motorbike 0.6, tank 0 (its turret is the aim).
+- **Battlecruiser turrets** (`W.turretBears`): the turrets facing the view follow it and fire with the fire button:
+  looking ahead the 4 bow turrets, astern the 4 stern turrets, to a side all 6 on that side (3 when looking steeply up
+  or down, since top turrets cannot fire down), diagonally ahead 8. They aim at the enemy near the line of sight
+  (within 4°, with lead) or at the ground point looked at. All other turrets keep choosing targets themselves. The HUD
+  shows how many turrets follow the view.
+- **Generous landing** (aircraft, `landMax` in the flight parameters: 85 m/s, star fighter and freighter 100 m/s): with
+  the gear down and no faster than `landMax` an aircraft always touches down safely, however hard or tilted; it is set
+  upright, sticks to the ground for 2 s (`holdT`, no bounce) and rolls. Crashes remain for: faster than `landMax`
+  ("Landed too fast", HUD warning TOO FAST below 70 m), a dive steeper than 30 m/s sink or 40° nose down, inverted,
+  belly landing, rough terrain above 270 km/h, water.
 - A new vehicle only picks a class; a new kind of handling is a new entry in `W.CONTROLS`.
 
 ## `W.CRAFT` fields (`js/world.js`)

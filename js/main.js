@@ -61,12 +61,12 @@
         ['Mouse buttons', 'left main weapon, right missile, middle bomb (also Space / M / B)'],
         ['Aircraft', 'W / S set the throttle and it stays; the aircraft flies to where you look; A / D rudder; arrow keys fly by hand'],
         ['Helicopter', 'W A S D fly forward, back and sideways; E / Q climb and descend; released it hovers and holds its height; the nose turns to your view'],
-        ['Battlecruiser', 'W / S move, A / D turn, E / Q climb and descend; released it stops and holds its height; the bow gun follows your view'],
+        ['Battlecruiser', 'W / S move, A / D turn, E / Q climb and descend; released it stops and holds its height; the turrets on the side you look at follow your view and fire with the left mouse button, the others aim by themselves'],
         ['Tank, motorbike', 'W / S drive, A / D steer; released they slow down; turret or front weapon follows your view'],
         ['N', 'next bomb (including carpet bombing)'], [',', 'next missile'],
         ['F', 'landing flaps'], ['X', 'air brake / brake (hold)'], ['Shift', 'booster (hold)'], ['C', 'view: outside / cockpit / down / rear'], ['V', 'look back (hold)'], ['K', 'release bomb/missile, camera follows (K again: back)'],
         ['U', 'upright (free play, invulnerable)'], ['Weapon panel', 'click a weapon panel at the bottom to fire that weapon'], ['T', 'sound on / off'], ['H or F1', 'this help'], ['P / Esc', 'pause'], ['R R', 'abort the flight (press twice)']]) +
-      '<p class="kstart">Take-off: hold W until 100 % throttle, at about 230 km/h look up with the mouse.</p>');
+      '<p class="kstart">Take-off: hold W until 100 % throttle, at about 230 km/h look up with the mouse. Landing: wheels down and not too fast (watch for TOO FAST) and you always touch down safely.</p>');
 
   // ---------- Startmenue: Spielmodus, Schwierigkeit, Ton (spaeter ueber "Einstellungen" erreichbar) ----------
   function showMenu() {
@@ -254,7 +254,7 @@
       const kmh = { bus: 250, freighter: 190 }[c] || 230, cls = W.craftDef(c).cls;
       const D = c === 'tank' ? ['<b>W / S</b> drive, <b>A / D</b> turn the hull. Let go and the tank rolls to a stop.', 'The turret follows your view. <b>Left mouse button</b> fires the 120 mm gun, <b>right</b> a missile.']
         : c === 'bike' ? ['Hold <b>W</b> to accelerate, <b>S</b> brakes, <b>A / D</b> steer. Let go and the bike slows down.', 'The front weapon follows your view: <b>left mouse button</b> fires, <b>right</b> a missile. <b>Shift</b> lights the booster.']
-        : c === 'ship' ? ['Hold <b>E</b> to climb, <b>Q</b> descends; released, the ship holds its height. <b>W / S</b> move, <b>A / D</b> turn.', 'The 12 turrets fire on their own. The bow gun follows your view: <b>left mouse button</b> fires it, <b>middle</b> drops bombs.', 'Follow the red <b>▲</b> on the compass to the targets in the north.']
+        : c === 'ship' ? ['Hold <b>E</b> to climb, <b>Q</b> descends; released, the ship holds its height. <b>W / S</b> move, <b>A / D</b> turn.', 'The turrets on the side you look at follow your view: <b>left mouse button</b> fires them and the bow gun. The other turrets aim by themselves. <b>Middle button</b> drops bombs.', 'Follow the red <b>▲</b> on the compass to the targets in the north.']
         : cls === 'hover' ? ['Hold <b>E</b>: the rotor spins up and the helicopter climbs. <b>Q</b> descends; release both and it holds its height.', '<b>W A S D</b> fly forward, back and sideways. The nose turns to where you look with the mouse.', 'Follow the red <b>▲</b> on the compass to the targets in the north.', fireD]
         : ['Hold <b>W</b> for full throttle. The throttle stays where you set it.', 'At ' + kmh + ' km/h look <b>up</b> with the mouse: the aircraft follows your view. The landing gear retracts by itself.', 'Follow the red <b>▲</b> on the compass to the targets in the north. Look where you want to fly and the aircraft turns there.', fireD];
       steps.forEach((st, i) => { if (D[i]) st.h = D[i]; });

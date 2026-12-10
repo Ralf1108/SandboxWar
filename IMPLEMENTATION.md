@@ -424,6 +424,7 @@ vehicle buttons: jet 200, helicopter 160, star fighter 200, tank 500, battlecrui
   craft stop and hold their height when the keys are released, ground vehicles slow down.
 - **Weapons follow the view** (`W.aimDir`): main weapon, rockets and the missile seeker point at `inp.aim` as far as the
   weapon swivels (`gimbal` in `W.CRAFT`); beyond that they stay at the edge of the swivel range.
+- **Battlecruiser turrets and generous landing:** see VEHICLES.md, section "Control classes".
 - **HUD:** crosshair = where the weapons fire; small yellow ring = where the mouse looks; green angle = nose, shown when
   it points elsewhere.
 - **Mouse lock:** the first click into the game captures the pointer (Pointer Lock). Esc releases the mouse and pauses;

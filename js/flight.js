@@ -56,6 +56,7 @@
     sideForce: 2.1,                               // Seitenkraft je Schiebewinkel: Seitenruder lenkt
     gLimit: 7.2,
     gearHeight: 2.2,    // Schwerpunkt ueber Boden, wenn das Flugzeug steht
+    landMax: 85,        // m/s: bis hierher (rund 305 km/h) setzt es mit ausgefahrenem Fahrwerk immer heil auf
   };
   // Kampfhubschrauber (eigener Entwurf): Rotorschub ueber den Schubhebel (Kollektiv), Knueppel neigt die Zelle
   F.H = {
@@ -74,7 +75,7 @@
   F.S = Object.assign({}, F.P, {
     emptyMass: 6500, fuelMax: 2200, wingArea: 40, thrust: 190000,
     cl0: 0.35, clAlpha: 6.0, stall: 0.5, cd0: 0.032, k: 0.04, idleDrag: 0.18,
-    pitchRate: 2.7, rollRate: 4.2, yawRate: 0.6, gLimit: 9, gearHeight: 1.7,
+    pitchRate: 2.7, rollRate: 4.2, yawRate: 0.6, gLimit: 9, gearHeight: 1.7, landMax: 100,
   });
   // Kampfpanzer: faehrt nur am Boden. Knueppel vor/zurueck = fahren, links/rechts = Wanne drehen, Seitenruder = Turm drehen,
   // Schubhebel = Rohrerhoehung. ac.q ist die Blickrichtung von Turm und Rohr (damit zielen Kamera, Zielkreuz und Waffen mit),
@@ -109,7 +110,7 @@
   F.G = Object.assign({}, F.P, {
     emptyMass: 15000, fuelMax: 4200, wingArea: 95, thrust: 300000,
     cl0: 0.3, clAlpha: 5.2, stall: 0.42, cd0: 0.04, k: 0.05, idleDrag: 0.18,
-    pitchRate: 2.3, rollRate: 3.2, yawRate: 0.6, gLimit: 8, gearHeight: 2.4,
+    pitchRate: 2.3, rollRate: 3.2, yawRate: 0.6, gLimit: 8, gearHeight: 2.4, landMax: 100,
   });
   // Fahrmodelle: je Fahrzeug die Kennwerte und (ausser beim Flugzeugmodell) eine eigene Schrittfunktion.
   // Neues Fahrzeug: F.KINDS.name = { P: Kennwerte, step: (ac, inp, dt, Terrain) => ... } (ohne step: Flugzeugmodell mit P)
@@ -192,16 +193,20 @@
 
     // Bodenkontakt
     const ground = Terrain.surfaceAt(ac.pos.x, ac.pos.z);
-    if (ac.pos.y <= ground + P.gearHeight) {
-      const e = M.toEuler(ac.q);
+    if (ac.holdT > 0) ac.holdT -= dt;
+    // nach dem Aufsetzen klebt das Flugzeug kurz am Boden (holdT): es springt nicht wieder hoch, sondern rollt gleich
+    if (ac.pos.y <= ground + P.gearHeight || (ac.holdT > 0 && ac.pos.y < ground + P.gearHeight + 3)) {
+      let e = M.toEuler(ac.q);
       if (Terrain.isWater(ac.pos.x, ac.pos.z)) return F.crash(ac, 'Crashed into the sea', ground);
-      if (!ac.onGround) { // Aufsetzen pruefen
-        // tolerant: bis 9 m/s Sinken, bis rund 40 Grad Querlage, Nase zwischen -20 und +35 Grad; im Gelaende bis 270 km/h
-        if (ac.vel.y < -9) return F.crash(ac, 'Landed too hard', ground);
+      if (!ac.onGround && !(ac.holdT > 0)) { // Aufsetzen pruefen
+        // Grosszuegig: mit ausgefahrenem Fahrwerk und nicht schneller als landMax setzt das Flugzeug immer heil auf,
+        // egal wie hart oder schief. Zum Absturz fuehren nur: zu schnell, Sturzflug, Rueckenlage, Bauchlandung, Gelaende ueber 270 km/h.
+        if (V > P.landMax) return F.crash(ac, 'Landed too fast', ground);
         if (!ac.gear && ac.vel.y < -3) return F.crash(ac, 'Belly landing without landing gear', ground);
-        if (Math.abs(e.roll) > 0.7 || e.pitch < -0.35 || e.pitch > 0.6) return F.crash(ac, 'Hit the ground', ground);
+        if (ac.vel.y < -30 || Math.abs(e.roll) > 1.4 || e.pitch < -0.7) return F.crash(ac, 'Hit the ground', ground);
         if (!Terrain.onAirfield(ac.pos.x, ac.pos.z) && V > 75) return F.crash(ac, 'Hit rough terrain', ground);
-        ac.gear = true; ac.vel.y = 0; ac.w = { x: Math.min(ac.w.x, 0), y: ac.w.y, z: 0 }; // weich aufsetzen, nicht hochspringen
+        ac.gear = true; ac.vel.y = 0; ac.w = { x: 0, y: 0, z: 0 }; ac.holdT = 2;
+        ac.q = M.fromEuler(e.yaw, M.clamp(e.pitch, 0, 0.1), 0); e = M.toEuler(ac.q); // gerade hinstellen: kein Hochspringen, rollt sofort
       } else if (!Terrain.onAirfield(ac.pos.x, ac.pos.z) && V > 75) {
         return F.crash(ac, 'Flipped over in rough terrain', ground);
       }

@@ -371,6 +371,7 @@
       let warn = '';
       if (!ac.onGround && ac.alpha > 0.21) warn = 'STALL';
       else if (!ac.onGround && agl < 90 && ac.vel.y < -12) warn = 'PULL UP';
+      else if (TF.Flight.Pof(ac).landMax && !ac.onGround && agl < 70 && ac.vel.y < -1 && ac.speed > TF.Flight.Pof(ac).landMax) warn = 'TOO FAST';
       else if (ac.kind === 'jet' && !ac.onGround && !ac.gear && agl < 150 && ac.speed < 95 && ac.vel.y < 0) warn = 'GEAR';
       if (warn && Math.floor(performance.now() / 250) % 2) text(warn, w / 2, h * 0.3, RED, fs + 6, 'center');
     }
@@ -431,6 +432,7 @@
     const by2 = h - pad - (touch ? (small ? 150 : 170) : 0);
     if (!touch) {
       if (ac.kind === 'jet') text('Gear ' + (ac.gear ? 'DOWN' : 'UP'), pad, by2 - 6, ac.gear ? AMBER : GREEN, 12);
+      if (ac.kind === 'ship' && TF.Render.aim && p.turretsOnAim !== undefined) text(p.turretsOnAim ? p.turretsOnAim + ' turrets follow your view' : 'No turret bears on your view', pad, by2 - 6, p.turretsOnAim ? AMBER : GREEN, 12);
       if (ac.kind === 'heli' && (ac.rotor === undefined ? 1 : ac.rotor) < 0.97) text('ROTOR ' + Math.round((ac.rotor || 0) * 100) + ' %' + (ac.throttle < TF.Flight.H.rotorIdle ? ' – spinning down, add throttle!' : ' – spinning up'), pad, by2 - 6, ac.rotor < 0.6 ? RED : AMBER, 13);
       if (ac.kind === 'jet') text('Flaps ' + (ac.flaps ? 'DOWN' : 'UP'), pad, by2 - 24, ac.flaps ? AMBER : GREEN, 12);
     } else {
