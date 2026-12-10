@@ -63,3 +63,65 @@ ok(Te.ROAD.every((p) => !Te.isWater(p.x, p.z)), 'Strasse liegt an Land');
 }
 if (process.exitCode === undefined) process.exitCode = fail ? 1 : 0;
 module.exports = { ok, startAc, DT, failCount: () => fail };
+
+// ================= Welt, Waffen, Mission =================
+require('../js/world.js');
+{
+  const W = TF.World;
+  const idle = { pitch: 0, roll: 0, yaw: 0, throttle: 0.45 };
+  const fresh = () => { const w = W.create({ seed: 7 }); const p = W.addPlayer(w, 'a'); return { w, p }; };
+  const airborne = (p, x, y, z, v, pitch) => { p.ac.pos = { x, y, z }; p.ac.q = M.fromEuler(0, pitch || 0, 0);
+    p.ac.vel = M.mul(M.rot(p.ac.q, { x: 0, y: 0, z: -1 }), v); p.ac.onGround = false; p.ac.gear = false; };
+
+  { const { w, p } = fresh();
+    ok(w.targets.length === 20 && w.targets.every((t) => t.y > 1), `20 Ziele an Land`);
+    ok(p.bombs === 4 && p.rockets === 14 && p.ac.mass > F.P.emptyMass + 2000, `Standardbeladung: 4 Bomben, 14 Raketen, ${p.ac.mass.toFixed(0)} kg`); }
+
+  { // Bombe trifft den vorhergesagten Punkt und zerstoert ein stehendes Ziel dort
+    const { w, p } = fresh(); const t = w.targets.find((q) => q.type === 'tanklager');
+    airborne(p, t.x, t.y + 400, t.z + 1500, 130);
+    let pred = null, dropped = false;
+    for (let i = 0; i < 60 * 40 && t.alive; i++) {
+      pred = W.predictBomb(p.ac);
+      const rel = !dropped && pred && pred.z <= t.z + 5;
+      if (rel) dropped = true;
+      W.step(w, { a: Object.assign({}, idle, { release: rel }) }, DT);
+    }
+    ok(dropped && !t.alive, 'Bombe nach Zielkreuz zerstoert den Treibstofftank');
+    ok(p.bombs === 3, 'Bombe verbraucht');
+  }
+  { // Tiefangriff mit der Kanone auf einen Panzer
+    const { w, p } = fresh(); const t = w.targets.find((q) => q.type === 'panzer'); t.speed = 0;
+    const d = 900, h = 220;
+    p.ac.pos = { x: t.x, y: t.y + h, z: t.z + d }; p.ac.q = M.fromEuler(0, -Math.atan2(h - 6, d), 0);
+    p.ac.vel = M.mul(M.rot(p.ac.q, { x: 0, y: 0, z: -1 }), 130); p.ac.onGround = false; p.ac.gear = false;
+    const gun0 = p.gun;
+    for (let i = 0; i < 60 * 3 && t.alive; i++) W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0.4, fire: true } }, DT);
+    ok(!t.alive, `Kanone zerstoert Panzer (${gun0 - p.gun} Schuss)`);
+  }
+  { // Raketen
+    const { w, p } = fresh(); const t = w.targets.find((q) => q.type === 'halle');
+    const d = 1200, h = 300;
+    p.ac.pos = { x: t.x, y: t.y + h, z: t.z + d }; p.ac.q = M.fromEuler(0, -Math.atan2(h - 5, d), 0);
+    p.ac.vel = M.mul(M.rot(p.ac.q, { x: 0, y: 0, z: -1 }), 130); p.ac.onGround = false; p.ac.gear = false;
+    W.command(w, 'a', 'weapon');
+    for (let i = 0; i < 60 * 4 && t.alive; i++) W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0.4, release: i < 90 } }, DT);
+    ok(p.weapon === 'rocket' && p.rockets < 14 && !t.alive, `Raketen zerstoeren die Halle (${14 - p.rockets} Raketen)`);
+  }
+  { // Kolonne faehrt, Mission: alle Hauptziele weg -> Rueckflug -> Landung
+    const { w, p } = fresh(); const tank = w.targets.find((q) => q.type === 'panzer'); const s0 = tank.s;
+    for (let i = 0; i < 600; i++) W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true } }, DT);
+    ok(tank.s > s0 + 50 && w.mission.state === 'fly' && w.mission.left === 9, 'Kolonne faehrt, 9 Hauptziele offen');
+    for (const t of w.targets) if (W.TYPES[t.type].primary) { t.alive = false; t.hp = 0; }
+    p.ac.vel.z = -20; // rollt noch
+    W.step(w, {}, DT);
+    ok(w.mission.state === 'rtb', 'alle Hauptziele zerstoert -> Rueckflug');
+    for (let i = 0; i < 600; i++) W.step(w, {}, DT);
+    ok(w.mission.state === 'won', 'steht auf dem Flugplatz -> gewonnen');
+    const snap = W.snapshot(w), w2 = W.restore(snap);
+    W.step(w, { a: idle }, DT); W.step(w2, { a: idle }, DT);
+    ok(JSON.stringify(W.snapshot(w)) === JSON.stringify(W.snapshot(w2)), 'Snapshot laesst sich laden und laeuft gleich weiter');
+  }
+  process.exitCode = failCountNow() ? 1 : 0;
+}
+function failCountNow() { return fail; }
