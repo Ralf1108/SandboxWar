@@ -343,7 +343,15 @@
     const portrait = touch && h > w * 1.2;
     const gp = small ? 6 : 10, R = Math.round(Math.min(M.clamp(Math.min(w * 0.032, h * 0.062), 24, 44), (w - (touch && !portrait ? 340 : 16) - gp * 8) / (touch ? 16.7 : 17.3))); // Leiste muss in die Breite passen
     const sbEl = portrait && document.getElementById('smallBtns'), sbBottom = sbEl ? sbEl.getBoundingClientRect().bottom : 116; // Hochformat: unter der Knopfleiste
-    const gy = portrait ? Math.max(128, sbBottom + 12) + R : h - pad - R - (small ? 26 : 32);
+    // Waffenlisten (nur Desktop): unter dem Raketenbild die Raketen, unter dem Bombenbild die Bomben
+    const wl = { mis: [], bomb: [], lh: small ? 13 : 15, ws: small ? 10 : 11 };
+    if (!touch && !ac.crashed) {
+      const has = (t) => p.stations.includes(t) || (t === 'carpet' && p.full && p.full.bay > 0);
+      const line = (t, sel) => ({ s: (t === sel ? '▶ ' : '  ') + (t === 'carpet' ? 'Teppich' : W.STORES[t].short), n: p.infinite ? '∞' : String(W.count(p, t)), c: t === sel ? AMBER : W.count(p, t) ? GREEN : 'rgba(125,255,154,.45)' });
+      wl.mis = W.MIS_ORDER.filter(has).map((t) => line(t, p.misW)); wl.bomb = W.BOMB_ORDER.filter(has).map((t) => line(t, p.bombW));
+    }
+    const listH = Math.max(wl.mis.length, wl.bomb.length) * wl.lh + (wl.mis.length || wl.bomb.length ? 4 : 0);
+    const gy = portrait ? Math.max(128, sbBottom + 12) + R : h - pad - R - (small ? 26 : 32) - listH; // beide Bilder auf gleicher Hoehe
     const items = []; // Breiten in Pixeln, von links nach rechts
     items.push({ k: 'gun', w: 2.5 * R });
     if (!touch) items.push({ k: 'lever', w: R * 0.6 });
@@ -392,15 +400,14 @@
     } else {
       text((ac.gear ? 'FW ' : '') + (ac.flaps ? 'KL' : ''), pad + 64, h * (small ? 0.36 : 0.42) + 38, AMBER, 12, 'right');
     }
-    // Waffenliste rechts neben dem Waffenfeld (nur Desktop; auf dem Handy zeigt das Waffenfeld Waffe und Kanone)
-    if (!touch && !ac.crashed) {
-      const ws = small ? 11 : 12, lh = small ? 14 : 16;
-      const has = (t) => p.stations.includes(t) || (t === 'carpet' && p.full && p.full.bay > 0);
-      const line = (t, sel) => ({ s: (t === sel ? '▶ ' : '  ') + W.STORES[t].short + ' ' + (p.infinite ? '∞' : W.count(p, t)), c: t === sel ? AMBER : W.count(p, t) ? GREEN : 'rgba(125,255,154,.45)' });
-      const mis = W.MIS_ORDER.filter(has).map((t) => line(t, p.misW)), bombs = W.BOMB_ORDER.filter(has).map((t) => line(t, p.bombW));
-      const lines = mis.concat(mis.length && bombs.length ? [{ s: '', c: GREEN }] : [], bombs); // Raketen (M / ,) oben, Bomben (B / N) unten
-      const lx = cockpit.weapon2 + 1.25 * R + 10, ly0 = gy + R + (small ? 25 : 32) - (lines.length - 1) * lh;
-      lines.forEach((l, i) => text(l.s, lx, ly0 + i * lh, l.c, ws, 'left'));
+    // Waffenlisten unter den beiden Waffenfeldern, linksbuendig an deren Kante
+    if (wl.mis.length || wl.bomb.length) {
+      const ly0 = gy + R + (small ? 26 : 32) + wl.lh;
+      const col = (list, cx) => list.forEach((l, i) => { // Name links, Stueckzahl rechts in der Breite des Waffenfelds
+        text(l.s, cx - 1.25 * R, ly0 + i * wl.lh, l.c, wl.ws, 'left');
+        text(l.n, cx + 1.25 * R, ly0 + i * wl.lh, l.c, wl.ws, 'right');
+      });
+      col(wl.mis, cockpit.weapon); col(wl.bomb, cockpit.weapon2);
     }
 
     // Karte oben links
