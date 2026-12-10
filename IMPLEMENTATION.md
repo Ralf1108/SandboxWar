@@ -833,3 +833,4 @@ current vehicle (control class, `W.hudOf` for bombs and missiles, `DRIVE` table 
 - Action cam test setting: no slow motion at launch either (`TF.Render.SLOWMO = true` brings it back); the yellow gaze ring is hidden while the action cam runs.
 - Action cam launch slow motion back, a bit faster: 20 % speed (was 10 %), ramping to full within 0.6 s after the swoop.
 - Destroyed targets: the `destroyed` event carries `dir` (unit velocity of the hitting missile/bomb/rocket; null for gun rounds). Debris gets 45–115 m/s along it, less sideways and upward scatter (in the air almost none upward), and horizontal air drag exp(-0.5·t): the missile seems to punch through.
+- Hangar button (desktop): bottom centre, 10 px above the instrument bar and weapon tabs (`TF.Hud.barTop`); touch keeps its old place.
