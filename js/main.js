@@ -99,7 +99,7 @@
       HU.missiles && HU.bombs && ['Middle button', 'switch between missiles and bombs'], ['Mouse wheel', 'choose the type of the selected weapon'],
       DRIVE[craft] || DRIVE[D.cls],
       plane && ['F', 'landing flaps'], !plane && ['X', 'brake (hold)'], ['Shift', 'booster (hold)'], ['C', 'view: outside / cockpit / down / rear'], ['V', 'look back (hold)'], ['K', 'fire a weapon, the camera follows it (K again: back)'],
-      skills.sniper && ['Z', 'binoculars: four-times zoom (hold)'], ['U', 'upright (free play, invulnerable)'], ['T', 'sound on / off'], ['H or F1', 'this help'], ['P / Esc', 'pause'], ['R R', 'abort the flight (press twice)']]).filter(Boolean);
+      skills.sniper && ['Hold middle button', 'binoculars: four-times zoom (also Z)'], ['U', 'upright (free play, invulnerable)'], ['T', 'sound on / off'], ['H or F1', 'this help'], ['P / Esc', 'pause'], ['R R', 'abort the flight (press twice)']]).filter(Boolean);
     const start = plane ? (t ? 'Take-off: full throttle, ' + (invert ? 'push the stick up' : 'pull the stick down') + ' at about ' + kmh + ' km/h.' : 'Take-off: hold W until 100 % throttle, at about ' + kmh + ' km/h look up with the mouse. Landing: wheels down and not too fast (watch for TOO FAST) and you always touch down safely.')
       : D.cls === 'hover' ? (t ? 'Take-off: push the throttle slider up.' : 'Take-off: hold E. Landing: descend slowly with Q.') : '';
     return '<p class="kcraft">' + D.name + '</p>' + keyRows(rows) + (start ? '<p class="kstart">' + start + '</p>' : '');
@@ -168,13 +168,14 @@
           <div class="mislist">${Object.keys(W.MISSIONS).map(row).join('')}</div>
           <div class="briefing"><canvas id="bmap" width="440" height="440"></canvas><div class="legend"><b>${MI.name}</b>
             <span><i class="k1"></i>Main targets: ${MI.info.toLowerCase()}</span>
-            <span><i class="k2"></i>Defences: flak, radar tower, helicopters, fighters, trains, air base</span>
+            <span><i class="k2"></i>Defences: flak, radar tower, helicopters, fighters, trains, air base</span>${MI.layout === 'isles' ? '<span><i class="k2"></i>Carrier deck: ground vehicles cannot leave it – take something that flies</span>' : ''}
             <span><i class="k3"></i>Civilian towns and stations: do not hit</span>
-            <span><i class="k4"></i>Then land at the airfield. Repair, fuel and ammo in the hangar</span>
+            <span><i class="k4"></i>${MI.layout === 'isles' ? 'Take off from and land on the carrier' : 'Then land at the airfield'}. Repair, fuel and ammo in the hangar</span>
             <small>Tip: take out the radar tower first. While it stands, enemies see and shoot twice as far.</small></div></div>
         </div>
         <h2>Difficulty</h2>
-        <div class="diff">${['leicht', 'mittel', 'schwer', 'gott'].map((d) => `<button data-d="${d}" class="st ${loadout.difficulty === d ? 'sel' : ''}">${W.DIFFICULTY[d].name}</button>`).join('')}</div>
+        <div class="diff">${['leicht', 'mittel', 'schwer', 'gott'].map((d) => `<button data-d="${d}" class="st ${loadout.difficulty === d ? 'sel' : ''}" title="${W.DIFFICULTY[d].info}">${W.DIFFICULTY[d].name}</button>`).join('')}</div>
+        <small class="modeinfo" id="diffinfo">${W.DIFFICULTY[loadout.difficulty].info}</small>
         <div class="menubtns"><button id="back" class="st">‹ Back</button><button id="gomis" class="go">Hangar ›</button></div>
       </div>`;
       drawBriefMap(screen.querySelector('#bmap'));
@@ -330,9 +331,9 @@
       if (g0) { const q = (sum[g0] = sum[g0] || { x: 0, z: 0, n: 0, top: 1e9 }); q.x += x; q.z += z; q.n++; q.top = Math.min(q.top, z); } }
     const label = (txt, x, y, col) => { c.font = '700 27px "Segoe UI", system-ui, sans-serif'; c.textAlign = 'center'; c.lineWidth = 6; c.lineJoin = 'round'; c.strokeStyle = 'rgba(0,0,0,.85)'; c.strokeText(txt, x, y); c.fillStyle = col; c.fillText(txt, x, y); };
     for (const k in sum) label(k, sum[k].x / sum[k].n, sum[k].top - 12, k === 'Radar' ? '#ffcf5a' : '#ff8a7a');
-    for (const tw of Te.TOWNS) { const st = Te.SITES[tw.site], [x, z] = P(st.x, st.z); label(tw.name === 'Harbour village' ? 'Harbour' : tw.name, x, z - 26, '#e8ecf5'); }
+    for (const tw of Te.TOWNS) { const st = Te.SITES[tw.site], [x, z] = P(st.x, st.z); label(tw.name, x, z - 26, '#e8ecf5'); }
     { const b = Te.SITES.find((q) => q.name === 'basis'), [x, z] = P(b.x, b.z); label('Air base', x, z - 14, '#ffd76a'); }
-    { const [x, z] = P(A.x, A.z + A.halfLen); label('Airfield', x + 62, z + 4, '#fff'); }
+    { const [x, z] = P(A.x, A.z + A.halfLen); label(A.carrier ? 'Carrier' : 'Airfield', x + 62, z + 4, '#fff'); }
     c.fillStyle = '#fff'; c.font = '700 15px "Segoe UI", system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('N', S - 20, 22); c.beginPath(); c.moveTo(S - 20, 26); c.lineTo(S - 25, 40); c.lineTo(S - 15, 40); c.closePath(); c.fill();
   }
   function showLoadout(result, keep, first) { // keep: laufende Welt (Neubewaffnen am Boden), sonst neuer Flug
@@ -343,6 +344,7 @@
     const sorted = (i) => W.allowed(i, loadout.craft).slice().sort((a, b) => (a === 'none' ? -1 : b === 'none' ? 1 : W.MONEY.stores[a] - W.MONEY.stores[b])); // leer zuerst, dann nach Preis
     // Kurzerklaerung fuer Tooltip und Liste: was die Waffe kann, Schaden, Radius, Gewicht
     const tip = (t) => { if (t === 'none') return 'Nothing on this station'; const S = W.STORES[t], D = W.MISSILES[t] || W.NUKES[t] || (t === 'bomb' ? W.BOMB : t === 'cluster' ? W.BOMBLET : t === 'rockets' ? W.ROCKET : null);
+      if (t === 'boost') { const g = W.boostGain(loadout.craft); return S.info + (g > 0.01 ? ' · about +' + Math.round(g * 20) * 5 + ' % top speed per booster on this vehicle' : ' · no effect on this vehicle') + ' · ' + S.rack + ' kg'; }
       return S.info + (D ? ' · damage ' + D.damage + (t === 'cluster' ? ' per bomblet' : '') + ', blast ' + (D.radius >= 1000 ? D.radius / 1000 + ' km' : D.radius + ' m') : '') + ' · ' + (S.n > 1 ? S.n + ' pieces, ' : '') + (S.rack + S.unit * S.n) + ' kg'; };
     const gunTip = (k) => { const Gk = W.GUNS[k]; return (Gk.rate >= 1 ? Gk.rate + ' shots per second' : 'one shot every ' + (1 / Gk.rate).toFixed(1) + ' s') + ' · damage ' + Gk.damage + ' · range ' + (W.gunReach(Gk) / 1000).toFixed(1) + ' km · ' + Gk.full + ' rounds'; };
     const slotName = (i) => (W.TIPS.includes(i) ? (i ? 'Right' : 'Left') + ' wingtip' : W.craftDef(loadout.craft).slots ? W.craftDef(loadout.craft).slots[i] : 'Station ' + i);
@@ -377,7 +379,7 @@
           ['Stations', nSt + ' slots for ' + (HU0.bombs ? 'missiles and bombs' : 'missiles') + (c0 === 'ship' ? ' · 12 gun turrets' : '')], ['Bomb bay', D.bay ? 'up to ' + Math.max.apply(null, W.BAY.options) + ' small bombs' : 'none']];
         screen.innerHTML = `<div class="panel loadout pick">
           <div class="head"><h1>Choose your vehicle</h1><span class="tag">Step 1 of 2 · ${W.MODES[mode].name} · ${W.DIFFICULTY[loadout.difficulty].name}</span></div>
-          <div class="pickgrid">${Object.keys(W.CRAFT).map((k) => `<button data-c="${k}" class="st ${c0 === k ? 'sel' : ''}"><span class="mini">${TF.Art.plane([], -1, k)}</span><b>${W.CRAFT[k].name}</b><small class="tag2">${W.CRAFT[k].info}</small><small class="pts">${Math.round(W.topSpeed(k) * 3.6 / 10) * 10} km/h · ${W.energyOf(k)} points</small><small class="cost ${owns(k) ? 'own' : ''}">${W.priceOf(k) ? W.fmt(W.priceOf(k)) + (economy ? (owns(k) ? ' · owned' : '') : ' · free in this mode') : 'free'}</small></button>`).join('')}</div>
+          <div class="pickgrid">${W.CRAFT_ORDER.map((k) => `<button data-c="${k}" class="st ${c0 === k ? 'sel' : ''}"><span class="mini">${TF.Art.plane([], -1, k)}</span><b>${W.CRAFT[k].name}</b><small class="tag2">${W.CRAFT[k].info}</small><small class="pts">${Math.round(W.topSpeed(k) * 3.6 / 10) * 10} km/h · ${W.energyOf(k)} points</small><small class="cost ${owns(k) ? 'own' : ''}">${W.priceOf(k) ? W.fmt(W.priceOf(k)) + (economy ? (owns(k) ? ' · owned' : '') : ' · free in this mode') : 'free'}</small></button>`).join('')}</div>
           <div class="pickinfo"><div class="hangar">${TF.Art.plane(loadout.stations, -1, c0)}</div>
             <div class="pfacts"><h2>${D.name}</h2>${facts.map(([a, b]) => `<div class="fact"><i>${a}</i><b>${b}</b></div>`).join('')}</div></div>
           <div class="foot"><button id="menu" class="st back">‹ ${kp ? 'Main menu' : 'Back'}</button><button id="next" class="go" ${!owns(c0) && account < W.priceOf(c0) ? 'disabled' : ''}>${owns(c0) ? 'Next: weapons ›' : account < W.priceOf(c0) ? 'Too expensive · ' + W.fmt(W.priceOf(c0)) : 'Buy · ' + W.fmt(W.priceOf(c0))}</button></div>
@@ -532,8 +534,8 @@
   function startGame() {
     if (economy && !owns(loadout.craft) && !params.get('debug')) return showLoadout(); // Fahrzeug noch nicht gekauft: erst zur Fahrzeugwahl
     if (!params.get('debug')) saveLast();
-    TF.Render.follow = null; shotCam = null; aim.of = null; const mid = forceMission || missionOk(); levelSeed = W.MISSIONS[mid].random ? 100 + Math.floor(Math.random() * 9000) : W.MISSIONS[mid].seed || 7; if (+params.get('seed')) levelSeed = +params.get('seed');
-    world = W.create({ seed: levelSeed, difficulty: loadout.difficulty, mission: params.get('mission') || mid });
+    TF.Render.follow = null; shotCam = null; aim.of = null; const mid = W.MISSIONS[params.get('mission')] ? params.get('mission') : forceMission || missionOk(); levelSeed = W.MISSIONS[mid].random ? 100 + Math.floor(Math.random() * 9000) : W.MISSIONS[mid].seed || 7; if (+params.get('seed')) levelSeed = +params.get('seed');
+    world = W.create({ seed: levelSeed, difficulty: loadout.difficulty, mission: mid });
     TF.Sound.start(); TF.Sound.play('click');
     W.addPlayer(world, ME, Object.assign({}, loadout, { skills, infinite: !!W.MODES[mode].infinite, money: !economy ? undefined : params.get('debug') ? W.MONEY.start : account }));
     savedMoney = null;
@@ -726,7 +728,7 @@
   // Hinter dem Bewaffnungsbildschirm: das Flugzeug steht auf der Bahn
   let idle = null;
   function idleView() {
-    if (!idle) { idle = W.create({ seed: levelSeed }); W.addPlayer(idle, ME, loadout); TF.Render.reset(); } // gleiche Insel wie der laufende Einsatz (Neubewaffnen am Boden)
+    if (!idle) { idle = W.create({ seed: levelSeed, mission: world ? world.mission.id : missionOk() }); W.addPlayer(idle, ME, loadout); TF.Render.reset(); } // gleiche Insel wie der laufende Einsatz (Neubewaffnen am Boden)
     idle.players[ME].stations = loadout.stations; idle.players[ME].left = loadout.stations.map((t) => W.STORES[t].n);
     TF.Render.frame(idle, ME, 0.016, 'chase');
   }
@@ -761,6 +763,7 @@
     if (dbg === 'train' || dbg === 'base') { // Testbild: Zug am Bahnhof bzw. Militaerbasis von schraeg oben
       const tr = world.trains[0], c = world.targets.find((t) => t.id === tr.cars[+params.get('car') || 2]), b = world.base, tx = dbg === 'train' ? c.x : b.x, tz = dbg === 'train' ? c.z : b.z - 20, ty = TF.Terrain.heightAt(tx, tz), d = dbg === 'train' ? 75 : 330;
       ac.pos = { x: tx + d * 0.35, y: ty + d * 0.42, z: tz + d }; ac.q = M.fromEuler(Math.atan2(d * 0.35, d), -0.36, 0); ac.vel = { x: 0, y: 0, z: -1 }; ac.onGround = false; camMode = 'cockpit'; TF.Render.frame(world, ME, 1 / 30, camMode); }
+    if (dbg === 'bridge') { const b = world.targets.filter((t) => t.type === 'bruecke')[+params.get('n') || 2]; if (b) { ac.pos = { x: b.x + 260, y: 110, z: b.z + 420 }; ac.q = M.fromEuler(0.55, -0.2, 0); ac.vel = { x: -55, y: -10, z: -95 }; ac.onGround = false; ac.gear = 0; } }
     if (dbg === 'town') { const s = TF.Terrain.SITES[2]; ac.pos = { x: s.x - 150, y: s.elev + 170, z: s.z + 900 }; ac.q = M.fromEuler(0, -0.12, 0); ac.vel = { x: 0, y: -10, z: -110 }; ac.onGround = false; ac.gear = false; }
     if (dbg === 'nuke') { const s = TF.Terrain.SITES[0]; p.stations[3] = params.get('w') || 'hbomb'; p.left[3] = 1; p.weapon = p.stations[3]; ac.pos = { x: s.x + 600 + (+params.get('dx') || 0), y: s.elev + (+params.get('alt') || 900), z: s.z + 5200 + (+params.get('dz') || 0) }; ac.q = M.fromEuler(0.1, 0, 0); ac.vel = { x: -13, y: 0, z: -130 }; ac.onGround = false; ac.gear = false;
       world.shots.push({ id: 9999, kind: 'nuke', sub: p.weapon, owner: ME, life: 99, pos: { x: s.x, y: s.elev + 40, z: s.z }, vel: { x: 0, y: -30, z: 0 } }); run(2.5, {}); TF.Render.frame(world, ME, 0.016, camMode); for (let i = 0; i < 30; i++) TF.Render.frame(world, ME, (+params.get('t') || 14) / 30, camMode); /* grosse Schritte: schont die CPU */ TF.Render.nukeFlash = 0; }

@@ -59,6 +59,8 @@
       demo: ['none', 'aam', 'agm', 'bomb', 'bomb', 'rockets', 'aam', 'none'] },
   };
   for (const k of Object.keys(W.CRAFT)) W.CRAFT[k] = Object.assign({}, W.CRAFT_BASE, W.CRAFT[k]);
+  // Reihenfolge in der Fahrzeugwahl: Boden, Hubschrauber und Bus, Jets, grosse Schiffe (neue Fahrzeuge ohne Eintrag kommen ans Ende)
+  W.CRAFT_ORDER = ['tank', 'bike', 'heli', 'bus', 'jet', 'star', 'freighter', 'ship'].filter((k) => W.CRAFT[k]); for (const k of Object.keys(W.CRAFT)) if (!W.CRAFT_ORDER.includes(k)) W.CRAFT_ORDER.push(k);
   W.craftDef = (c) => W.CRAFT[c] || W.CRAFT.jet;
   // ---------- Steuerklassen (PC: Maus schaut und zielt, WASD faehrt) ----------
   // aim = { yaw, pitch }: Blickrichtung in Weltwinkeln. inp.raw = { ws, ad, qe }: Tasten als -1 / 0 / 1.
@@ -148,7 +150,7 @@
   };
   // Kurzbeschreibung fuer die Waffenauswahl
   const INFO = { none: 'Leave the station empty: less weight and drag', bomb: 'Four free-fall bombs, large blast radius', cluster: 'Opens into 24 bomblets, good against columns',
-    rockets: 'Eleven unguided rockets, can be fired in a salvo', agm: 'Three guided missiles against ground targets, up to 8 km', arm: 'Two guided missiles, radar targets only, up to 9 km', aam: 'Four guided missiles, air targets only, up to 4 km', boost: 'Extra rocket engine: hold Shift = 100 kN more thrust per booster, 10 s, charge shown in percent', tank: 'More fuel (+1100 kg) for long missions, not a weapon',
+    rockets: 'Eleven unguided rockets, can be fired in a salvo', agm: 'Three guided missiles against ground targets, up to 8 km', arm: 'Two guided missiles, radar targets only, up to 9 km', aam: 'Four guided missiles, air targets only, up to 4 km', boost: 'Extra rocket engine: hold Shift for a burst of speed, burns 10 s, charge shown in percent', tank: 'More fuel (+1100 kg) for long missions, not a weapon',
     abomb: 'Nuclear fission. Destroys everything within 700 m', hbomb: 'Nuclear fusion. Destroys everything within 2 km', fbomb: 'The biggest fusion bomb. Radius 4.8 km – almost the whole island' };
   for (const k in INFO) W.STORES[k].info = INFO[k];
   // Zwei Waffengruppen: Raketen (M feuert, Komma schaltet) und Bomben (B wirft ab, N schaltet), je nach Staerke geordnet
@@ -294,10 +296,10 @@
   W.ARMOR = 0.5; // eigenes Flugzeug haelt doppelt so viel aus: Schaden durch Gegnerfeuer halbiert
   W.DIFFICULTY = {
     aus:    { name: 'Practice (enemies hold fire)', spread: 1, dmg: 0, rate: 0 }, // nur fuer Tests, nicht im Menue
-    gott:   { name: 'Invulnerable', spread: 1.0, dmg: 1.0, rate: 1.0, god: true }, // Gegner schiessen, man nimmt keinen Schaden
-    leicht: { name: 'Easy', spread: 1.9, dmg: 0.6, rate: 0.7 },
-    mittel: { name: 'Medium', spread: 1.0, dmg: 1.0, rate: 1.0 },
-    schwer: { name: 'Hard', spread: 0.6, dmg: 1.4, rate: 1.3 },
+    gott:   { name: 'Invulnerable', spread: 1.0, dmg: 1.0, rate: 1.0, god: true, info: 'Enemies shoot as on Medium, but you take no damage and cannot crash. For sightseeing and trying weapons.' }, // Gegner schiessen, man nimmt keinen Schaden
+    leicht: { name: 'Easy', spread: 1.9, dmg: 0.6, rate: 0.7, info: 'Enemies aim badly, fire slower and hit for 40 % less. Good for learning to fly.' },
+    mittel: { name: 'Medium', spread: 1.0, dmg: 1.0, rate: 1.0, info: 'The standard: flak and fighters hurt, but a careful pilot gets home.' },
+    schwer: { name: 'Hard', spread: 0.6, dmg: 1.4, rate: 1.3, info: 'Enemies aim much better, fire 30 % faster and hit 40 % harder. More fighters take off from the air base.' },
   };
   W.HIT_RADIUS = 6;                       // Trefferkugel des eigenen Flugzeugs
   W.FUEL = { idle: 0.25, full: 4.0 };     // Verbrauch kg/s im Leerlauf und bei Vollschub
@@ -359,7 +361,7 @@
     stores: { none: 0, bomb: 3000, cluster: 2500, rockets: 3000, agm: 12000, arm: 8000, aam: 8000, tank: 1500, boost: 4000, abomb: 60000, hbomb: 150000, fbomb: 400000 },
     round: 2, fuel: 1, hp: 150, small: 40, // je Schuss, je kg Treibstoff, je Prozent Reparatur, je Kleinbombe im Schacht
     reward: { panzer: 6000, lkw: 2000, flak: 8000, halle: 5000, tanklager: 5000, baracke: 1500, radar: 10000, heli: 9000, jet: 15000,
-              wohnhaus: 1000, kirche: 2000, hochhaus: 3000, lok: 8000, waggon: 1500, flakwagen: 8000, kanonenwagen: 15000, bahnhof: 2000, hangar: 8000, jagdpanzer: 6000 }, // Soeldner: alles Zerstoerte bringt Geld, auch zivile Gebaeude
+              wohnhaus: 1000, kirche: 2000, hochhaus: 3000, lok: 8000, waggon: 1500, flakwagen: 8000, kanonenwagen: 15000, bahnhof: 2000, hangar: 8000, jagdpanzer: 6000, bruecke: 10000 }, // Soeldner: alles Zerstoerte bringt Geld, auch zivile Gebaeude
     civil: 0,                             // frueher Abzug je zivilem Gebaeude; Soeldner bekommen jetzt Geld dafuer
     won: 20000,                           // Praemie fuer den erfuellten Auftrag samt Landung
   };
@@ -410,7 +412,8 @@
 
   W.inService = function (x, z) {
     const A = TF.Terrain.AIRFIELD;
-    return x > A.x - 275 && x < A.x - 125 && z > A.z - 60 && z < A.z + 360;
+    const v = A.svc || [-275, -125, -60, 360]; // Wartungsflaeche relativ zum Platz (Traeger: schmaler Streifen neben der Bahn)
+    return x > A.x + v[0] && x < A.x + v[1] && z > A.z + v[2] && z < A.z + v[3];
   };
 
   // ---------- Zieltypen: r = Trefferkugel, h = Hoehe der Kugelmitte ----------
@@ -434,11 +437,13 @@
     bahnhof: { name: 'Station', hp: 150, r: 11, h: 5, civil: true },
     hangar: { name: 'Hangar', hp: 220, r: 17, h: 8, building: true }, // Militaerbasis: solange ein Hangar steht, kommt Verstaerkung
     jagdpanzer: { name: 'Hunter tank', hp: 100, r: 5, h: 1.6 },    // faehrt von der Basis auf den Spieler zu
+    bruecke: { name: 'Bridge', hp: 260, r: 40, h: 0, building: true }, // ein Brueckenfeld (80 m) zwischen zwei Inseln
   };
   // Auftraege: welche Zieltypen Hauptziele sind. random: zufaellige Insel mit zufaelliger Besatzung (nur freies Spiel).
   W.MISSIONS = {
     strike: { name: 'Strike in the north', info: 'Destroy the tank column, the depot halls and the fuel tanks', primary: ['panzer', 'halle', 'tanklager'], seed: 7 },
-    rails:  { name: 'Iron road', info: 'Stop all three trains (locomotives, rail guns and flak cars) and level the hangars of the air base', primary: ['lok', 'kanonenwagen', 'flakwagen', 'hangar'], seed: 31, armoured: true }, // eigene Insel: bergiger (Gipfel 340 m), dritter Panzerzug, Flak an den Bahnhoefen
+    rails:  { name: 'Iron road', info: 'Stop all three trains (locomotives, rail guns and flak cars) and level the hangars of the air base', primary: ['lok', 'kanonenwagen', 'flakwagen', 'hangar'], seed: 31, armoured: true, layout: 'twin' }, // Zwillingsinsel mit Meeresarm, dritter Panzerzug, Flak an den Bahnhoefen
+    carrier: { name: 'Island hopping', info: 'Take off from the carrier, cut the bridges between the islands and destroy the radar, the depot and the outposts', primary: ['bruecke', 'radar', 'halle', 'tanklager'], seed: 53, layout: 'isles' },
     random: { name: 'Random island', info: 'A new island with unknown defences every time. Scout it and destroy the main targets', primary: null, random: true },
   };
   W.isPrimary = (world, t) => world.mission.primary.includes(t.type);
@@ -467,9 +472,11 @@
   W.create = function (opts) {
     opts = opts || {};
     const Te = TF.Terrain;
-    if (Te.seed !== (opts.seed || 7)) Te.init(opts.seed || 7);
+    const MI0 = W.MISSIONS[opts.mission] || W.MISSIONS.strike, seed = opts.seed || 7;
+    const layout = opts.layout || MI0.layout || (MI0.random ? ['classic', 'twin'][seed % 2] : 'classic'); // Zufallsinsel: Grundriss aus dem Startwert
+    if (Te.key !== seed + ':' + layout) Te.init(seed, layout);
     Te.resetCraters();
-    const world = { craters: [], seed: Te.seed, difficulty: W.DIFFICULTY[opts.difficulty] ? opts.difficulty : 'mittel', time: 0, rng: Te.seed * 7919, nextId: 1, players: {}, targets: [], shots: [], events: [], mission: { state: 'fly', left: 0, civil: 0, id: W.MISSIONS[opts.mission] ? opts.mission : 'strike', primary: [] } };
+    const world = { craters: [], seed: Te.seed, layout, difficulty: W.DIFFICULTY[opts.difficulty] ? opts.difficulty : 'mittel', time: 0, rng: Te.seed * 7919, nextId: 1, players: {}, targets: [], shots: [], events: [], mission: { state: 'fly', left: 0, civil: 0, id: W.MISSIONS[opts.mission] ? opts.mission : 'strike', primary: [] } };
     const MI = W.MISSIONS[world.mission.id];
     const add = (type, x, z, heading, extra) => {
       const T = W.TYPES[type];
@@ -516,11 +523,18 @@
       TRAINS.push([Te.railLength() * 0.78, ['lok', 'kanonenwagen', 'flakwagen', 'flakwagen', 'kanonenwagen']]);
       for (const st of Te.railStops()) { const q = Te.railPoint(st.s); add('flak', q.x + Math.cos(q.heading) * 45 + 30, q.z + Math.sin(q.heading) * 45 + 30, rnd(world) * 6); }
     }
-    TRAINS.forEach(([s0, cars], k) => {
+    TRAINS.slice(0, MI.armoured ? 3 : Te.L.trains).forEach(([s0, cars], k) => {
       const tr = { s: s0, speed: 0, wait: W.TRAIN.wait * (k ? 0.5 : 1), last: -1, cars: [] };
       cars.forEach((type, i) => { const rs = s0 - i * W.TRAIN.gap, p = Te.railPoint(rs); add(type, p.x, p.z, p.heading, { rs, train: k }); tr.cars.push(world.targets[world.targets.length - 1].id); });
       world.trains.push(tr);
     });
+    // Bruecken zwischen Inseln: entlang der Verbindungslinie das Wasser suchen und mit Feldern von 80 m ueberspannen
+    for (const [ia, ib] of Te.L.bridges) { const a = Te.L.ISLANDS[ia], b = Te.L.ISLANDS[ib], L = Math.hypot(b.x - a.x, b.z - a.z), ux = (b.x - a.x) / L, uz = (b.z - a.z) / L;
+      let s0 = -1, s1 = -1; for (let d = 0; d <= L; d += 10) if (Te.heightAt(a.x + ux * d, a.z + uz * d) < 3) { if (s0 < 0) s0 = d; s1 = d; }
+      if (s0 < 0) continue; s0 -= 30; s1 += 30; const n = Math.max(1, Math.ceil((s1 - s0) / 80)), len = (s1 - s0) / n;
+      for (let k = 0; k < n; k++) { const d = s0 + (k + 0.5) * len; add('bruecke', a.x + ux * d, a.z + uz * d, Math.atan2(-ux, -uz), { len }); world.targets[world.targets.length - 1].y = 13; } }
+    // Aussenposten auf kleinen Inseln: Treibstoff, Halle, Flak
+    for (const q of Te.SITES) if (q.name === 'outpost') { add('halle', q.x - 30, q.z - 20, rnd(world) * 3); add('tanklager', q.x + 40, q.z + 10); add('tanklager', q.x + 62, q.z + 30); add('flak', q.x - 20, q.z + 70, rnd(world) * 6); }
     // Militaerbasis: drei Hangars und Flak; Verstaerkung in Wellen (stepBase)
     { const b = Te.SITES.find((q) => q.name === 'basis');
       for (const dx of [-110, 0, 110]) add('hangar', b.x + dx, b.z - 70, 0);
@@ -623,6 +637,21 @@
       for (let i = 0; i < 60 * 90 && !p.ac.crashed; i++) { if (!p.ac.onGround && p.ac.pos.y > 150) aim.pitch = 0.01; W.step(w, { t: W.control(p, raw, aim) }, 1 / 60); top = Math.max(top, p.ac.speed); }
     }
     return (topMemo[craft] = top);
+  };
+  // Booster: gemessener Tempogewinn mit n Boostern gegenueber der Hoechstfahrt ohne (0.6 = +60 %); haengt stark vom Fahrzeug ab
+  const gainMemo = {};
+  W.boostGain = function (craft, n) {
+    craft = W.craftOf(craft); n = n || 1; const key = craft + n; if (key in gainMemo) return gainMemo[key];
+    const st = W.DEFAULT_LOADOUT.stations.map(() => 'none'); let k = 0; for (let i = 0; i < st.length && k < n; i++) if (W.allowed(i, craft).includes('boost')) { st[i] = 'boost'; k++; }
+    if (!k) return (gainMemo[key] = 0);
+    const cls = W.craftDef(craft).cls, w = W.create({ seed: 1, difficulty: 'gott' }), p = W.addPlayer(w, 't', Object.assign({}, W.DEFAULT_LOADOUT, { craft, stations: st, bay: 0, fuel: 0.5, gunType: W.gunFor(craft, 'minigun') }));
+    for (const t of w.targets) t.alive = false;
+    const aim = { yaw: M.toEuler(p.ac.q).yaw, pitch: 0.21 }; let base = 0, top = 0;
+    for (let i = 0; i < 60 * 70 && !p.ac.crashed; i++) { const on = i >= 60 * 55;
+      if (cls !== 'plane') aim.pitch = 0; else if (!p.ac.onGround && p.ac.pos.y > 150) aim.pitch = 0.01;
+      W.step(w, { t: W.control(p, { pitch: 0, roll: 0, yaw: 0, rudder: 0, throttle: 1, boost: on, raw: { ws: 1, ad: 0, qe: cls === 'hover' && i < 240 ? 1 : 0, pg: 0 } }, aim) }, 1 / 60);
+      const v = Math.hypot(p.ac.vel.x, p.ac.vel.z); if (!on) base = Math.max(base, v); top = Math.max(top, v); }
+    return (gainMemo[key] = base > 5 ? top / base - 1 : 0);
   };
   W.loadoutMass = function (loadout) {
     let m = fuelOf(loadout) + roundsOf(loadout) * gunL(loadout).roundMass + (W.noBay(loadout.craft) ? 0 : loadout.bay || 0) * W.BAY.unit;

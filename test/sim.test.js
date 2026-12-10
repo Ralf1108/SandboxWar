@@ -871,6 +871,22 @@ require('../js/world.js');
     W.step(w, { a: idle }, DT); const g0 = W.groupOf(p.weapon); W.command(w, 'a', 'swapgroup'); const w1 = p.weapon; W.command(w, 'a', 'swapgroup'); const w2 = p.weapon;
     ok(W.groupOf(w1) !== g0 && W.groupOf(w2) === g0 && W.count(p, w1) > 0 && W.count(p, w2) > 0, `Mitteltaste: ohne Sidewinder und ohne normale Bomben wechselt sie zwischen ${w2} und ${w1}`);
   }
+  { // Grundrisse: Iron road liegt auf der Zwillingsinsel, Island hopping startet vom Traeger zwischen kleinen Inseln mit Bruecken
+    const r = W.create({ mission: 'rails', seed: W.MISSIONS.rails.seed }), dry = (w) => w.targets.every((t) => W.TYPES[t.type].air || t.type === 'bruecke' || !Te.isWater(t.x, t.z));
+    let wet = 0; for (let s = 0; s < Te.railLength(); s += 25) { const q = Te.railPoint(s); if (Te.heightAt(q.x, q.z) < 1) wet++; }
+    const mid = Te.heightAt(200, -300); // Meeresarm zwischen West- und Ostinsel
+    ok(r.layout === 'twin' && Te.AIRFIELD.x === 2900 && wet === 0 && dry(r) && mid < 0 && r.trains.length === 3, `Iron road: Zwillingsinsel, Meeresarm in der Mitte (${mid.toFixed(0)} m), Bahn und Ziele an Land`);
+    const c = W.create({ mission: 'carrier', seed: W.MISSIONS.carrier.seed }), A2 = Te.AIRFIELD, br = c.targets.filter((t) => t.type === 'bruecke');
+    const p = W.addPlayer(c, 'a', W.DEFAULT_LOADOUT);
+    ok(c.layout === 'isles' && A2.carrier && Te.heightAt(A2.x, A2.z) === A2.elev && Te.isWater(A2.x + 220, A2.z) && Te.isWater(A2.x, A2.z - A2.flatZ - 120) && dry(c), 'Island hopping: Traegerdeck steht im Meer, alle Bodenziele an Land');
+    ok(br.length >= 6 && br.filter((t) => Te.isWater(t.x, t.z)).length >= br.length - 6 && br.every((t) => W.isPrimary(c, t)) && c.trains.length === 1, `Island hopping: ${br.length} Brueckenfelder ueber Wasser sind Hauptziele`);
+    for (let i = 0; i < 60; i++) W.step(c, { a: idle }, DT);
+    ok(!p.ac.crashed && p.ac.onGround && W.canRearm(p) && Math.abs(p.ac.pos.y - A2.elev) < 4, 'Island hopping: der Spieler steht auf dem Deck und kann dort neu bewaffnen');
+    const left0 = c.mission.left; W.damageTarget(c, br[0], 1e6, 'a'); W.step(c, { a: idle }, DT);
+    ok(!br[0].alive && c.mission.left === left0 - 1, 'Island hopping: ein zerstoertes Brueckenfeld zaehlt als Hauptziel');
+    const s = W.create({ mission: 'strike', seed: 7 }); ok(s.layout === 'classic' && Te.AIRFIELD === A, 'Strike in the north: wieder die klassische Insel');
+    ok(W.CRAFT_ORDER.join() === 'tank,bike,heli,bus,jet,star,freighter,ship' && W.boostGain('bike') > 0.4 && W.boostGain('ship') === 0, 'Fahrzeugreihenfolge und gemessener Booster-Gewinn');
+  }
   process.exitCode = failCountNow() ? 1 : 0;
 }
 function failCountNow() { return fail; }

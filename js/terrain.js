@@ -10,31 +10,100 @@
   Te.N = Te.SIZE / Te.CELL + 1;
   Te.SEA = 0;               // Meereshoehe
 
-  // Flugplatz: Bahn verlaeuft in Nord-Sued-Richtung (entlang z)
-  Te.AIRFIELD = { x: 0, z: 2600, halfLen: 1000, halfWid: 23, elev: 12, flatX: 320, flatZ: 1250 };
-  // Ortslagen (werden eingeebnet) und Strasse der Kolonne
-  Te.SITES = [
-    { name: 'depot', x: -900, z: -2700, r: 260 },
-    { name: 'dorf', x: 1500, z: -1300, r: 320 },
-    { name: 'stadt', x: -2400, z: 400, r: 340 },
-    { name: 'hafen', x: 2500, z: 1700, r: 230 },
-    { name: 'ost', x: 3000, z: -600, r: 250 },
-    { name: 'west', x: -3300, z: -1900, r: 230 },
-    { name: 'basis', x: 900, z: -3750, r: 330 }, // Militaerbasis: Hangars, von hier starten Jaeger und Jagdpanzer
-  ];
-  // Zivile Orte: Haeuserraster (cols x rows im Abstand gap), in der Mitte Hochhaeuser
-  Te.TOWNS = [
-    { site: 2, name: 'Town', cols: 8, rows: 6, gap: 62, towers: 6 },
-    { site: 3, name: 'Harbour village', cols: 5, rows: 4, gap: 58, towers: 0 },
-    { site: 4, name: 'Eastfield', cols: 5, rows: 5, gap: 58, towers: 2 },
-    { site: 5, name: 'Westport', cols: 4, rows: 4, gap: 58, towers: 0 },
-  ];
-  // Bahnstrecke: geschlossener Ring von Ort zu Ort (stop: Bahnhof mit Namen, house: Bahnhofsgebaeude steht dort)
-  Te.RAIL = [
-    { x: -2400, z: 670, stop: 'Town', house: true }, { x: -3050, z: -300 }, { x: -3300, z: -1630, stop: 'Westport', house: true }, { x: -2700, z: -2500 }, { x: -1700, z: -3050 },
-    { x: -900, z: -3010, stop: 'Depot' }, { x: 100, z: -3380 }, { x: 900, z: -3380, stop: 'Base' }, { x: 2000, z: -2900 }, { x: 2800, z: -1700 },
-    { x: 3000, z: -890, stop: 'Eastfield', house: true }, { x: 3420, z: -500 }, { x: 3350, z: 500 }, { x: 2500, z: 1430, stop: 'Harbour', house: true }, { x: 1400, z: 1250 }, { x: 0, z: 950 }, { x: -1300, z: 1200 },
-  ];
+  // Grundrisse (Layouts): jede Insel hat eigenen Flugplatz, Orte, Bahnring und Strasse. Te.use() schaltet um;
+  // Te.AIRFIELD, Te.SITES, Te.TOWNS, Te.RAIL, Te.ROAD zeigen immer auf den aktiven Grundriss.
+  // SITES: [0] Depot, [1] Stellung mit Radar, 'basis' Militaerbasis, 'outpost' Aussenposten; TOWNS verweisen per Index.
+  // land(x, z, noise) -> 0 (Meer) .. 1 (Land). peak: Hoehe der Berge. trains: Zuege auf dem Ring. bridges: Paare von Orten.
+  const sm = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  Te.LAYOUTS = {
+    classic: {
+      AIRFIELD: { x: 0, z: 2600, halfLen: 1000, halfWid: 23, elev: 12, flatX: 320, flatZ: 1250 }, // Bahn in Nord-Sued-Richtung (entlang z)
+      SITES: [
+        { name: 'depot', x: -900, z: -2700, r: 260 },
+        { name: 'dorf', x: 1500, z: -1300, r: 320 },
+        { name: 'stadt', x: -2400, z: 400, r: 340 },
+        { name: 'hafen', x: 2500, z: 1700, r: 230 },
+        { name: 'ost', x: 3000, z: -600, r: 250 },
+        { name: 'west', x: -3300, z: -1900, r: 230 },
+        { name: 'basis', x: 900, z: -3750, r: 330 }, // Militaerbasis: Hangars, von hier starten Jaeger und Jagdpanzer
+      ],
+      // Zivile Orte: Haeuserraster (cols x rows im Abstand gap), in der Mitte Hochhaeuser
+      TOWNS: [
+        { site: 2, name: 'Town', cols: 8, rows: 6, gap: 62, towers: 6 },
+        { site: 3, name: 'Harbour', cols: 5, rows: 4, gap: 58, towers: 0 },
+        { site: 4, name: 'Eastfield', cols: 5, rows: 5, gap: 58, towers: 2 },
+        { site: 5, name: 'Westport', cols: 4, rows: 4, gap: 58, towers: 0 },
+      ],
+      // Bahnstrecke: geschlossener Ring von Ort zu Ort (stop: Bahnhof mit Namen, house: Bahnhofsgebaeude steht dort)
+      RAIL: [
+        { x: -2400, z: 670, stop: 'Town', house: true }, { x: -3050, z: -300 }, { x: -3300, z: -1630, stop: 'Westport', house: true }, { x: -2700, z: -2500 }, { x: -1700, z: -3050 },
+        { x: -900, z: -3010, stop: 'Depot' }, { x: 100, z: -3380 }, { x: 900, z: -3380, stop: 'Base' }, { x: 2000, z: -2900 }, { x: 2800, z: -1700 },
+        { x: 3000, z: -890, stop: 'Eastfield', house: true }, { x: 3420, z: -500 }, { x: 3350, z: 500 }, { x: 2500, z: 1430, stop: 'Harbour', house: true }, { x: 1400, z: 1250 }, { x: 0, z: 950 }, { x: -1300, z: 1200 },
+      ],
+      ROAD: [{ x: 3300, z: -3900 }, { x: 2500, z: -2900 }, { x: 1900, z: -1900 }, { x: 1500, z: -1300 }, { x: 700, z: -1500 }, { x: -100, z: -2200 }, { x: -900, z: -2700 }],
+      trains: 2, peak: 520, bridges: [],
+      land: (x, z, noise) => sm(5900, 4500, Math.hypot(x, z) + (noise(x / 1700 + 9, z / 1700 + 4) - 0.5) * 1600),
+    },
+    // Zwillingsinsel: ein gewundener Meeresarm ("Fluss") trennt West- und Ostinsel, die Bahn quert ihn auf zwei Daemmen
+    twin: {
+      AIRFIELD: { x: 2900, z: 1400, halfLen: 1000, halfWid: 23, elev: 12, flatX: 320, flatZ: 1250 },
+      SITES: [
+        { name: 'depot', x: -3600, z: 1500, r: 260 },
+        { name: 'dorf', x: -2300, z: -900, r: 320 },
+        { name: 'stadt', x: -1500, z: 1700, r: 340 },
+        { name: 'hafen', x: 1500, z: -1500, r: 230 },
+        { name: 'ost', x: -2600, z: -2900, r: 250 },
+        { name: 'west', x: -4300, z: -500, r: 230 },
+        { name: 'basis', x: 3300, z: -2400, r: 330 },
+      ],
+      TOWNS: [
+        { site: 2, name: 'Kingsford', cols: 8, rows: 6, gap: 62, towers: 6 },
+        { site: 3, name: 'Quayside', cols: 5, rows: 4, gap: 58, towers: 0 },
+        { site: 4, name: 'Northam', cols: 5, rows: 5, gap: 58, towers: 2 },
+        { site: 5, name: 'Westerly', cols: 4, rows: 4, gap: 58, towers: 0 },
+      ],
+      RAIL: [
+        { x: -1500, z: 1970, stop: 'Kingsford', house: true }, { x: -2600, z: 2050 }, { x: -3600, z: 1810, stop: 'Depot' }, { x: -4350, z: 900 }, { x: -4020, z: -500, stop: 'Westerly', house: true },
+        { x: -3700, z: -1900 }, { x: -2600, z: -2620, stop: 'Northam', house: true }, { x: -1400, z: -3000 }, { x: 600, z: -2850 }, { x: 1500, z: -1770, stop: 'Quayside', house: true },
+        { x: 2400, z: -2250 }, { x: 3300, z: -2030, stop: 'Base' }, { x: 3950, z: -1000 }, { x: 2900, z: -400 }, { x: 1900, z: 400 }, { x: 1700, z: 1500 }, { x: 700, z: 2200 }, { x: -400, z: 2250 },
+      ],
+      ROAD: [{ x: -1500, z: -200 }, { x: -2200, z: 300 }, { x: -3000, z: 800 }, { x: -3600, z: 1500 }],
+      trains: 2, peak: 640, bridges: [],
+      land: (x, z, noise) => {
+        const q = Math.hypot(x / 5600, (z + 300) / 4200) + (noise(x / 1500 + 3, z / 1500 + 8) - 0.5) * 0.28;
+        const c = 200 + 500 * Math.sin(z / 1400) + (noise(x / 900 + 1, z / 900 + 5) - 0.5) * 260; // Mittellinie des Meeresarms
+        return Math.min(sm(1.0, 0.8, q), sm(170, 430, Math.abs(x - c)));
+      },
+    },
+    // Inselgruppe: Start vom Flugzeugtraeger im Sueden; kleine Inseln, drei davon mit Bruecken verbunden
+    isles: {
+      AIRFIELD: { x: 0, z: 4300, halfLen: 700, halfWid: 23, elev: 22, flatX: 100, flatZ: 760, carrier: true, margin: 0, svc: [-92, -34, -60, 360] },
+      ISLANDS: [{ x: -1500, z: -1200, r: 1900 }, { x: 1600, z: -2000, r: 1100 }, { x: 2500, z: 0, r: 850 }, { x: -4100, z: 500, r: 800 }, { x: -300, z: 1500, r: 650 }, { x: -4300, z: -2600, r: 750 }, { x: 4300, z: -1500, r: 650 }],
+      SITES: [
+        { name: 'depot', x: -2100, z: -1900, r: 240 },
+        { name: 'dorf', x: 2500, z: 0, r: 250 },
+        { name: 'stadt', x: -4100, z: 500, r: 250 },
+        { name: 'hafen', x: -900, z: -500, r: 230 },
+        { name: 'basis', x: 1600, z: -2000, r: 330 },
+        { name: 'outpost', x: -300, z: 1500, r: 200 },
+        { name: 'outpost', x: -4300, z: -2600, r: 200 },
+        { name: 'outpost', x: 4300, z: -1500, r: 200 },
+      ],
+      TOWNS: [
+        { site: 2, name: 'Palm Cove', cols: 5, rows: 4, gap: 58, towers: 0 },
+        { site: 3, name: 'Port Reya', cols: 5, rows: 5, gap: 58, towers: 2 },
+      ],
+      RAIL: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => { const a = (i / 12) * Math.PI * 2, p = { x: Math.round(-1500 + Math.sin(a) * 1380), z: Math.round(-1200 + Math.cos(a) * 1380) };
+        if (i === 0) { p.stop = 'Port Reya'; p.house = true; } if (i === 7) p.stop = 'Depot'; return p; }),
+      ROAD: [{ x: -700, z: -2000 }, { x: -1300, z: -1300 }, { x: -1900, z: -1500 }, { x: -2100, z: -1900 }],
+      trains: 1, peak: 300, bridges: [[0, 1], [1, 2], [0, 3]], // Paare aus ISLANDS
+      land(x, z, noise) { let m = 0; const w = (noise(x / 700 + 2, z / 700 + 6) - 0.5) * 320;
+        for (const I of this.ISLANDS) m = Math.max(m, sm(I.r + 110, I.r - 110, Math.hypot(x - I.x, z - I.z) + w)); return m; },
+    },
+  };
+  Te.use = function (name) { const L = Te.LAYOUTS[name] ? name : 'classic'; Te.layout = L; Te.L = Te.LAYOUTS[L];
+    for (const k of ['AIRFIELD', 'SITES', 'TOWNS', 'RAIL', 'ROAD']) Te[k] = Te.L[k]; return Te.L; };
+  Te.use('classic');
   Te.railLength = () => Te.RAIL.reduce((s, p, i, R) => { const q = R[(i + 1) % R.length]; return s + Math.hypot(q.x - p.x, q.z - p.z); }, 0);
   // Punkt auf dem Ring nach Weglaenge s (laeuft um), mit Fahrtrichtung
   Te.railPoint = function (s) {
@@ -46,10 +115,6 @@
     }
   };
   Te.railStops = function () { let s = 0; const out = []; Te.RAIL.forEach((p, i, R) => { if (p.stop) out.push({ s, name: p.stop, house: !!p.house, x: p.x, z: p.z }); const q = R[(i + 1) % R.length]; s += Math.hypot(q.x - p.x, q.z - p.z); }); return out; };
-  Te.ROAD = [
-    { x: 3300, z: -3900 }, { x: 2500, z: -2900 }, { x: 1900, z: -1900 }, { x: 1500, z: -1300 },
-    { x: 700, z: -1500 }, { x: -100, z: -2200 }, { x: -900, z: -2700 },
-  ];
 
   const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
   Te.smooth = smooth;
@@ -97,16 +162,15 @@
   };
   Te.treesNear = function (x, z) { const g = Te.trees().grid, cx = Math.floor(x / 100), cz = Math.floor(z / 100), out = [];
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const a = g.get((cx + i) + ',' + (cz + j)); if (a) out.push(...a); } return out; };
-  Te.init = function (seed) {
-    Te.seed = seed; Te._trees = null;
+  Te.init = function (seed, layout) {
+    const L = Te.use(layout); Te.seed = seed; Te.key = seed + ':' + Te.layout; Te._trees = null;
     const noise = makeNoise(seed), A = Te.AIRFIELD;
     Te.noise = noise;
     const raw = (x, z) => {
-      const r = Math.hypot(x, z) + (noise(x / 1700 + 9, z / 1700 + 4) - 0.5) * 1600;
-      const island = smooth(5900, 4500, r);                 // 1 = Land, 0 = Meer
+      const island = L.land(x, z, noise);                   // 1 = Land, 0 = Meer
       const calm = smooth(300, 2600, rectDist(x, z, A.x, A.z, A.flatX, A.flatZ)); // flach um den Platz
       const n = noise(x / 2600, z / 2600);
-      const hills = Math.pow(Math.max(0, n - 0.18) / 0.82, 2.1) * 520 * (0.12 + 0.88 * calm);
+      const hills = Math.pow(Math.max(0, n - 0.18) / 0.82, 2.1) * L.peak * (0.12 + 0.88 * calm);
       return island * (9 + hills) - (1 - island) * 26;
     };
     for (const s of Te.SITES) s.elev = Math.max(8, raw(s.x, s.z));
@@ -118,7 +182,7 @@
         const k = 1 - smooth(s.r * 0.6, s.r * 1.6, Math.hypot(x - s.x, z - s.z));
         h += (s.elev - h) * k;
       }
-      const k = 1 - smooth(0, 450, rectDist(x, z, A.x, A.z, A.flatX, A.flatZ));
+      const k = 1 - smooth(0, A.carrier ? 40 : 450, rectDist(x, z, A.x, A.z, A.flatX, A.flatZ)); // Traeger: Deck mit steiler Bordwand
       h += (A.elev - h) * k;                                // Flugplatz einebnen
       H[j * N + i] = h;
     }
@@ -167,10 +231,10 @@
   Te.isWater = (x, z) => Te.heightAt(x, z) < Te.SEA + 0.3;
   Te.onAirfield = function (x, z) {
     const A = Te.AIRFIELD;
-    return Math.abs(x - A.x) < A.flatX && Math.abs(z - A.z) < A.flatZ;
+    return Math.abs(x - A.x) <= A.flatX && Math.abs(z - A.z) <= A.flatZ;
   };
   // Grosszuegig: auch das Gras rund um den Platz zaehlt als "am Flugplatz gelandet" (Auftrag erfuellt)
-  Te.nearAirfield = function (x, z) { const A = Te.AIRFIELD; return Math.abs(x - A.x) < A.flatX + 450 && Math.abs(z - A.z) < A.flatZ + 450; };
+  Te.nearAirfield = function (x, z) { const A = Te.AIRFIELD; const m = A.margin === undefined ? 450 : A.margin; return Math.abs(x - A.x) < A.flatX + m && Math.abs(z - A.z) < A.flatZ + m; };
   Te.onRunway = function (x, z) {
     const A = Te.AIRFIELD;
     return Math.abs(x - A.x) < A.halfWid && Math.abs(z - A.z) < A.halfLen;

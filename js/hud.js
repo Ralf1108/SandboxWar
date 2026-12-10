@@ -13,7 +13,7 @@
     g.setTransform(d, 0, 0, d, 0, 0);
   };
   let mapSeed = null; // die Karte gehoert zu einer Insel (Startwert)
-  H.mapImage = function () { if (!map || mapSeed !== Te.seed) buildMap(); return map; }; // Inselkarte, auch fuer die Auftragskarte
+  H.mapImage = function () { if (!map || mapSeed !== Te.key) buildMap(); return map; }; // Inselkarte, auch fuer die Auftragskarte
   // Rueckmeldung: Treffer am Zielkreuz (hitMark) und Text, der am zerstoerten Ziel aufsteigt (pop)
   let pops = [];
   H.hitMark = 0;
@@ -23,7 +23,7 @@
   H.say = function (text, secs) { message = { text, until: performance.now() + (secs || 5) * 1000 }; };
 
   function buildMap() { // Inselkarte einmal vorzeichnen
-    const N = 256; mapSeed = Te.seed;
+    const N = 256; mapSeed = Te.key;
     map = document.createElement('canvas'); map.width = map.height = N;
     const c = map.getContext('2d'), img = c.createImageData(N, N);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -508,7 +508,7 @@
     }
 
     // Karte oben links
-    if (!map || mapSeed !== Te.seed) buildMap();
+    if (!map || mapSeed !== Te.key) buildMap();
     const mx = pad, my = top0, toMap = (x, z) => [mx + (x / Te.SIZE + 0.5) * ms, my + (z / Te.SIZE + 0.5) * ms];
     g.fillStyle = 'rgba(8,16,24,.55)'; g.fillRect(mx, my, ms, ms); g.drawImage(map, mx, my, ms, ms);
     g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.5; g.strokeRect(mx, my, ms, ms);

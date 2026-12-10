@@ -157,6 +157,18 @@
     const flat = (w, l, mat, x, z, dy) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l), mat); m.receiveShadow = true; m.rotation.x = -Math.PI / 2; m.position.set(A.x + x, y + dy, A.z + z); scene.add(m); statics.push({ obj: m, x: A.x + x, z: A.z + z, flat: true, r: Math.max(w, l) / 2 }); return m; };
     const off = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
     flat(A.halfWid * 2, A.halfLen * 2, new THREE.MeshLambertMaterial(Object.assign({ map: runwayTexture() }, off)), 0, 0, 0.12);
+    if (A.carrier) { // Flugzeugtraeger: Rumpf um das Deck (das Deck selbst ist Gelaende), Insel mit Bruecke, Wartungsstreifen
+      const hull = lambert(0x5b626a), dk = lambert(0x3d4146, off), W2 = A.flatX + 56, L2 = A.flatZ + 56, g = new THREE.Group(); g.position.set(A.x, 0, A.z); scene.add(g);
+      box(W2 * 2, y + 8, L2 * 2, hull, 0, (y - 8) / 2 - 0.4, 0, g); box(W2 * 2 - 40, 6, L2 * 2 + 60, lambert(0x7a2c26), 0, -3, 0, g);
+      const bow = new THREE.Mesh(new THREE.CylinderGeometry(W2, W2 * 0.8, y + 6, 3, 1), hull); bow.rotation.y = Math.PI; bow.scale.z = 1.6; bow.position.set(0, (y - 8) / 2 - 0.4, -L2 - W2 * 0.75); g.add(bow);
+      flat(W2 * 2, L2 * 2, dk, 0, 0, 0.04);
+      const edge = lambert(0xf2c230, off); for (const sx of [-1, 1]) flat(1.2, A.flatZ * 2, edge, sx * (A.flatX - 2), 0, 0.1); // gelbe Linie: bis hierher traegt das Deck
+      const v = A.svc, sv = lambert(0x56585a, off); flat(v[1] - v[0], v[3] - v[2], sv, (v[0] + v[1]) / 2, (v[2] + v[3]) / 2, 0.08);
+      for (const sx of [v[0], v[1]]) flat(1, v[3] - v[2], edge, sx, (v[2] + v[3]) / 2, 0.1);
+      const isl = new THREE.Group(); isl.position.set(A.x + A.flatX + 26, y, A.z - 120); scene.add(isl);
+      box(22, 26, 70, lambert(0x8e959b), 0, 13, 0, isl); box(26, 6, 40, new THREE.MeshLambertMaterial({ color: 0x24445a, emissive: 0x0a1c26 }), 0, 29, 0, isl); box(1.2, 26, 1.2, hull, 0, 45, 8, isl); box(14, 1, 5, hull, 0, 52, 8, isl);
+      statics.push({ obj: g, x: A.x, z: A.z, r: L2 + 200 }); statics.push({ obj: isl, x: isl.position.x, z: isl.position.z, r: 40 });
+    } else {
     const tar = lambert(0x4a4c4d, off);
     flat(16, 1900, tar, -110, 0, 0.1);                           // Rollweg
     for (const z of [-930, 0, 930]) flat(110, 16, tar, -62, z, 0.1); // Verbindungen
@@ -183,6 +195,7 @@
     for (let i = 0; i < 4; i++) {                                 // Tanklager am Platz
       const c = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 8, 14), lambert(0xd9d9d2)); c.position.set(A.x - 290 + (i % 2) * 20, y + 4, A.z - 260 - Math.floor(i / 2) * 20); scene.add(c);
       statics.push({ obj: c, x: c.position.x, z: c.position.z, r: 7 });
+    }
     }
     strip(Te.ROAD, 9, 0.5, lambert(0x6d675c, off));
     { const ring = Te.RAIL.concat([Te.RAIL[0]]); // Bahnstrecke: Schotterbett und Gleis
@@ -253,6 +266,9 @@
   }
   // Truemmerhaufen fuer zerstoerte Gebaeude: Groesse aus dem Zieltyp
   function rubbleModel(type, seed) {
+    if (type === 'bruecke') { const g = new THREE.Group(), con = lambert(0x6f706c); // eingestuerztes Feld: Pfeilerstuempfe und ein abgeknicktes Fahrbahnstueck
+      for (const sz of [-26, 26]) { const b = new THREE.Mesh(new THREE.BoxGeometry(8, 13, 5), con); b.position.set(0, -17, sz); g.add(b); }
+      const d = new THREE.Mesh(new THREE.BoxGeometry(11, 1.6, 30), lambert(0x2b2a28)); d.position.set(1, -10, -30); d.rotation.x = 0.5; g.add(d); return g; }
     const g = new THREE.Group(), T = TF.World.TYPES[type], r = T.r, tall = type === 'hochhaus' ? 2.2 : type === 'kirche' ? 1.5 : 1;
     let s = seed * 7919 + 17; const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
     const mats = [lambert(0x26231f), lambert(0x3b3631), lambert(0x57504a), lambert(0x1a1715)];
@@ -397,7 +413,12 @@
     const g = new THREE.Group(), olive = lambert(0x55603a), dk = lambert(0x2e3326), grey = lambert(0x8d8f86), rf = lambert(0x5f4f43);
     if (RAILCARS[type]) RAILCARS[type](g, seed || 0);
     else if (unitModel(type === 'jagdpanzer' ? 'panzer' : type, (seed || 0) + (type === 'jagdpanzer' ? 1 : 0), g)) { /* Fahrzeuge und Luftfahrzeuge: eigene Modelle oben */ }
-    else if (type === 'bahnhof') { // Bahnhof: Empfangsgebaeude mit Uhrturm, Bahnsteig mit Dach zum Gleis hin
+    else if (type === 'bruecke') { // Brueckenfeld: Fahrbahn, Gelaender, zwei Pfeiler bis unter die Wasserlinie (Laenge kommt als Massstab in z)
+      const con = lambert(0x9a9c98), dk2 = lambert(0x3f4347);
+      box(11, 1.6, 80, con, 0, -0.8, 0, g); box(8, 0.2, 80, dk2, 0, 0.1, 0, g);
+      for (const sx of [-5.2, 5.2]) box(0.4, 1.3, 80, con, sx, 0.7, 0, g);
+      for (const sz of [-26, 26]) box(8, 22, 5, con, 0, -12.5, sz, g);
+    } else if (type === 'bahnhof') { // Bahnhof: Empfangsgebaeude mit Uhrturm, Bahnsteig mit Dach zum Gleis hin
       const st = lambert(0xc9b79a);
       box(10, 6, 26, st, 4, 3, 0, g); roof(11, 3, 27, lambert(0x7a3d33), 6, g).position.x = 4; box(4.5, 12, 4.5, st, 4, 6, -9, g); box(5.2, 0.6, 5.2, dk, 4, 12.3, -9, g);
       box(5, 0.9, 44, grey, -6, 0.45, 0, g); box(5.4, 0.3, 30, lambert(0x4f5559), -6, 4.4, 0, g); for (const z of [-13, 0, 13]) box(0.3, 4, 0.3, dk, -6, 2.4, z, g);
@@ -1276,7 +1297,7 @@
     for (const o of worldObjs) { scene.remove(o); o.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); }
     const before = new Set(scene.children); strips = []; statics = []; craterViews = 0; scorched = false;
     buildTerrain(); buildAirfield(); buildTrees();
-    worldObjs = scene.children.filter((o) => !before.has(o)); R.builtSeed = Te.seed;
+    worldObjs = scene.children.filter((o) => !before.has(o)); R.builtSeed = Te.key;
   }
   R.init = function (canvas) {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -1303,7 +1324,7 @@
   };
   // Neue Welt: alte Zielmodelle und Flugzeuge verwerfen
   R.reset = function () {
-    if (R.builtSeed !== Te.seed) buildWorld();
+    if (R.builtSeed !== Te.key) buildWorld();
     debrisList.length = 0;
     for (const k in targetViews) scene.remove(targetViews[k].g);
     for (const k in planes) scene.remove(planes[k]);

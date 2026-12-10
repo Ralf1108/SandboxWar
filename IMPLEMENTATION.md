@@ -772,3 +772,16 @@ current vehicle (control class, `W.hudOf` for bombs and missiles, `DRIVE` table 
 - Middle button (`swapgroup`): if the remembered type of the other group is missing or empty, the next loaded type of that group is taken.
 - Mouse buttons without pointer lock: a click requests the lock and acts at once. Before, a refused lock swallowed every click (no fire, no switching).
   Checked with real mouse events through the DevTools protocol (headless Edge refuses the lock, so this case is reproducible there).
+- Island layouts: `Te.LAYOUTS` (`classic`, `twin`, `isles`), each with `AIRFIELD`, `SITES`, `TOWNS`, `RAIL`, `ROAD`, `land(x, z, noise)`, `peak`, `trains`, `bridges`.
+  `Te.init(seed, layout)` calls `Te.use(layout)`, which points `Te.AIRFIELD` … `Te.ROAD` at the active layout; `Te.key = seed + ':' + layout` is what
+  render and map compare to rebuild. `W.create` picks the layout from `opts.layout`, the mission (`W.MISSIONS[id].layout`) or, for the random island, from the seed (classic or twin).
+  Site convention: `[0]` depot, `[1]` position with radar, name `basis` = air base, name `outpost` = small outpost (hall, two fuel tanks, flak).
+- `twin` (Iron road): elliptic landmass cut by a winding sea arm; the rail ring crosses it on two embankments. `isles` (Island hopping, seed 53): seven round islands (`ISLANDS`),
+  one small rail ring with a single train, `bridges` as pairs of islands. `W.create` samples the line between two islands, finds the water and spans it with
+  `bruecke` targets of at most 80 m (y = 13, primary in this mission, 10,000 Cr bounty). Vehicles cannot drive on bridges.
+- Carrier (`AIRFIELD.carrier`): the deck is terrain (flat rectangle at 22 m with a 40 m ramp instead of 450 m), the hull is drawn around it (`buildAirfield`). `margin: 0` for `Te.nearAirfield`,
+  `svc` = service strip relative to the deck (`W.inService`). The yellow lines mark the edge of the load-bearing deck.
+- Difficulty: `W.DIFFICULTY[k].info` is shown under the buttons of the Fly screen and as tooltip.
+- Binoculars: middle button held for 0.25 s (`Input.mid`); a shorter press sends `swapgroup`. Z still works.
+- `W.CRAFT_ORDER`: order of the vehicle cards (ground, helicopter, bus, jets, freighter, battlecruiser). `W.boostGain(craft, n)`: measured speed gain with n boosters; the booster tooltip shows it in percent.
+- Test helpers: `&mission=` now also selects the island; `?debug=bridge&mission=carrier` (`&n=`) looks at a bridge.
