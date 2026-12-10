@@ -742,6 +742,7 @@
   if (params.get('cam') === 'cockpit' || params.get('cam') === 'down') camMode = params.get('cam');
   if (params.get('thr')) setTimeout(() => { if (world) { world.players[ME].ac.throttle = +params.get('thr'); world.players[ME].ac.boost = params.get('boost') ? 1 : 0; TF.Render.snapAnim = true; } }, 0); // Testhilfe: Schub setzen
   if (params.get('flaps')) setTimeout(() => { if (!world) return; const a0 = world.players[ME].ac; a0.flaps = params.get('flaps') === '1'; if (params.get('gear')) a0.gear = params.get('gear') === '1'; TF.Render.snapAnim = true; }, 0); // Testhilfe: &flaps=1&gear=0
+  if (params.get('keys')) setTimeout(() => { for (const c of params.get('keys').split(',')) window.dispatchEvent(new KeyboardEvent('keydown', { code: c, bubbles: true })); }, 0); // Testhilfe &keys=KeyW,ShiftLeft: Tasten gedrueckt halten
   if (params.get('cam') === 'show') { TF.Render.show = +(params.get('yaw') || 0.8); TF.Render.showDist = +(params.get('dist') || 19); TF.Render.showUp = +(params.get('up') || 3.5); }
   if (dbg) {
     if (params.get('gun')) loadout.gunType = params.get('gun'); // Testhilfen: &gun=laser|dlaser|railgun, &bay=300, &w=carpet
@@ -764,6 +765,7 @@
       const tr = world.trains[0], c = world.targets.find((t) => t.id === tr.cars[+params.get('car') || 2]), b = world.base, tx = dbg === 'train' ? c.x : b.x, tz = dbg === 'train' ? c.z : b.z - 20, ty = TF.Terrain.heightAt(tx, tz), d = dbg === 'train' ? 75 : 330;
       ac.pos = { x: tx + d * 0.35, y: ty + d * 0.42, z: tz + d }; ac.q = M.fromEuler(Math.atan2(d * 0.35, d), -0.36, 0); ac.vel = { x: 0, y: 0, z: -1 }; ac.onGround = false; camMode = 'cockpit'; TF.Render.frame(world, ME, 1 / 30, camMode); }
     if (dbg === 'bridge') { const b = world.targets.filter((t) => t.type === 'bruecke')[+params.get('n') || 2]; if (b) { ac.pos = { x: b.x + 260, y: 110, z: b.z + 420 }; ac.q = M.fromEuler(0.55, -0.2, 0); ac.vel = { x: -55, y: -10, z: -95 }; ac.onGround = false; ac.gear = 0; } }
+    if (params.get('drive')) run(+params.get('drive'), { pitch: -1, roll: 0, yaw: 0, throttle: 1 }); // Testhilfe &drive=8: Bodenfahrzeug so viele Sekunden Vollgas fahren lassen
     if (dbg === 'town') { const s = TF.Terrain.SITES[2]; ac.pos = { x: s.x - 150, y: s.elev + 170, z: s.z + 900 }; ac.q = M.fromEuler(0, -0.12, 0); ac.vel = { x: 0, y: -10, z: -110 }; ac.onGround = false; ac.gear = false; }
     if (dbg === 'nuke') { const s = TF.Terrain.SITES[0]; p.stations[3] = params.get('w') || 'hbomb'; p.left[3] = 1; p.weapon = p.stations[3]; ac.pos = { x: s.x + 600 + (+params.get('dx') || 0), y: s.elev + (+params.get('alt') || 900), z: s.z + 5200 + (+params.get('dz') || 0) }; ac.q = M.fromEuler(0.1, 0, 0); ac.vel = { x: -13, y: 0, z: -130 }; ac.onGround = false; ac.gear = false;
       world.shots.push({ id: 9999, kind: 'nuke', sub: p.weapon, owner: ME, life: 99, pos: { x: s.x, y: s.elev + 40, z: s.z }, vel: { x: 0, y: -30, z: 0 } }); run(2.5, {}); TF.Render.frame(world, ME, 0.016, camMode); for (let i = 0; i < 30; i++) TF.Render.frame(world, ME, (+params.get('t') || 14) / 30, camMode); /* grosse Schritte: schont die CPU */ TF.Render.nukeFlash = 0; }

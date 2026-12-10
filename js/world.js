@@ -656,6 +656,10 @@
       const v = Math.hypot(p.ac.vel.x, p.ac.vel.z); if (!on) base = Math.max(base, v); top = Math.max(top, v); }
     return (gainMemo[key] = base > 5 ? top / base - 1 : 0);
   };
+  // Messfluege (Startlauf, Hoechstfahrt, Booster) laufen auf einer eigenen Probeinsel; danach steht das Gelaende des laufenden Einsatzes wieder da
+  const probed = (fn) => function () { const Te = TF.Terrain, keep = { heights: Te.heights, base: Te.base, craters: Te.craters, seed: Te.seed, key: Te.key, _trees: Te._trees }, lay = Te.layout;
+    try { return fn.apply(this, arguments); } finally { if (keep.heights) { Te.use(lay); Object.assign(Te, keep); } } };
+  for (const k of ['takeoff', 'topSpeed', 'boostGain']) if (W[k]) W[k] = probed(W[k]);
   W.loadoutMass = function (loadout) {
     let m = fuelOf(loadout) + roundsOf(loadout) * gunL(loadout).roundMass + (W.noBay(loadout.craft) ? 0 : loadout.bay || 0) * W.BAY.unit;
     for (const t of loadout.stations) m += W.STORES[t].rack + W.STORES[t].unit * W.STORES[t].n;

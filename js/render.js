@@ -1368,7 +1368,12 @@
     if (R.seaTex) { R.seaTex.offset.x += dt * 0.0012; R.seaTex.offset.y += dt * 0.0007; }
   }
   R.frame = function (world, localId, dt, camMode) {
-    { const fov = 62 / (R.zoom || 1); if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); } } // Fernglas (Skill): engerer Bildwinkel
+    { // Tempoeffekt: der Bildwinkel weitet sich mit der Fahrt (Bodenfahrzeuge stark, Flugzeuge leicht, Booster extra); Fernglas (Skill) verengt ihn
+      const me = world.players && world.players[localId], a = me && me.ac; let rush = 0, wide = 0;
+      if (a && !a.crashed) { const D = TF.World.craftDef(a.kind), P = TF.Flight.of(a.kind), ground = D.cls === 'ground', v = Math.hypot(a.vel.x, a.vel.y, a.vel.z);
+        rush = Math.min(1, Math.max(0, v / (ground ? P.speedMax || 60 : 250) - 0.25) / 0.75); wide = rush * (ground ? 20 : 9) + (a.boost > 0 ? 6 : 0); }
+      const k = Math.min(1, (dt || 0.016) * 3); R.rush = (R.rush || 0) + (rush - (R.rush || 0)) * k; R.wide = (R.wide || 0) + (wide - (R.wide || 0)) * k;
+      const fov = (62 + R.wide) / (R.zoom || 1); R.fov = fov; if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); } }
     while (world.craters && craterViews < world.craters.length) showCrater(world.craters[craterViews++]);
     // Ziele
     for (const t of world.targets) {
@@ -1537,12 +1542,12 @@
         }
         let fl = ac.crashed ? { x: -Math.sin(orbit), y: 0, z: -Math.cos(orbit) } : f;
         if (R.aim && !ac.crashed) fl = R.aim; // am PC: die Kamera schaut dorthin, wohin die Maus zeigt (R.aim, von main.js gesetzt)
-        const V = TF.World.craftDef(ac.kind).view, far = ac.crashed ? V.farCrash : V.far; // Verfolgersicht weiter hinten und hoeher: mehr Boden und Lasten im Bild
-        const want = { x: ac.pos.x - fl.x * far, y: ac.pos.y - fl.y * far + (ac.crashed ? 16 : V.up), z: ac.pos.z - fl.z * far };
+        const V = TF.World.craftDef(ac.kind).view, low = TF.World.craftDef(ac.kind).cls === 'ground' && !ac.crashed ? (R.rush || 0) : 0, far = ac.crashed ? V.farCrash : V.far * (1 - 0.18 * low); // Bodenfahrzeuge: bei Tempo rueckt die Kamera naeher und tiefer // Verfolgersicht weiter hinten und hoeher: mehr Boden und Lasten im Bild
+        const want = { x: ac.pos.x - fl.x * far, y: ac.pos.y - fl.y * far + (ac.crashed ? 16 : V.up * (1 - 0.35 * low)), z: ac.pos.z - fl.z * far };
         const k = camPos ? Math.min(1, 7 * dt) : 1;
         camPos = camPos || want;
         camPos = { x: camPos.x + (want.x - camPos.x) * k, y: camPos.y + (want.y - camPos.y) * k, z: camPos.z + (want.z - camPos.z) * k };
-        camPos.y = Math.max(camPos.y, Te.surfaceAt(camPos.x, camPos.z) + 2.5);
+        camPos.y = Math.max(camPos.y, Te.surfaceAt(camPos.x, camPos.z) + (low > 0 ? 1.4 : 2.5));
         camera.position.set(camPos.x, camPos.y, camPos.z);
         camera.up.set(0, 1, 0);
         if (ac.crashed) camera.lookAt(ac.pos.x + fl.x * 8, Te.heightAt(ac.pos.x, ac.pos.z) + 1, ac.pos.z + fl.z * 8);

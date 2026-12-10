@@ -213,7 +213,7 @@
       // Horizontlinie in der Cockpitsicht
       if (camMode === 'cockpit' && HU.marks.includes('horizon')) {
         g.save(); g.translate(w / 2, h / 2); g.rotate(e.roll);
-        const ppd = h / (62 / (TF.Render.zoom || 1)); // Pixel pro Grad (Bildwinkel 62 Grad, mit Fernglas enger)
+        const ppd = h / (TF.Render.fov || 62 / (TF.Render.zoom || 1)); // Pixel pro Grad (Bildwinkel 62 Grad, mit Fernglas enger)
         for (let d = -30; d <= 30; d += 10) {
           const y = (e.pitch * 180 / Math.PI - d) * ppd; if (Math.abs(y) > h * 0.4) continue;
           g.beginPath(); const half = d === 0 ? w * 0.3 : 46; g.moveTo(-half, y); g.lineTo(-22, y); g.moveTo(22, y); g.lineTo(half, y); stroke(GREEN, 1.2);
@@ -504,6 +504,13 @@
         text(l.n, cx + 1.25 * R, ly0 + i * wl.lh, l.c, wl.ws, 'right');
       });
       col(wl.gun, cockpit.gun);
+    }
+    { // nicht nur beim Schlachtkreuzer: Fahrtstreifen und Fernglas-Hinweis gelten fuer alle Fahrzeuge
+      { const rush = TF.Render.rush || 0; // Fahrtstreifen am Bildrand ab etwa zwei Dritteln der Hoechstfahrt
+        if (rush > 0.55 && !ac.crashed) { g.save(); g.strokeStyle = '#fff'; g.lineCap = 'round'; const n = Math.round((rush - 0.55) * 60), R0 = Math.hypot(w, h) / 2;
+          for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r0 = R0 * (0.62 + Math.random() * 0.3), len = R0 * (0.05 + Math.random() * 0.12) * rush;
+            g.globalAlpha = 0.12 + Math.random() * 0.22; g.lineWidth = 1 + Math.random() * 2; g.beginPath(); g.moveTo(w / 2 + Math.cos(a) * r0, h / 2 + Math.sin(a) * r0); g.lineTo(w / 2 + Math.cos(a) * (r0 + len), h / 2 + Math.sin(a) * (r0 + len)); g.stroke(); }
+          g.restore(); } }
       if ((TF.Render.zoom || 1) > 1) text('BINOCULARS ×' + TF.Render.zoom, w / 2, h * 0.62, AMBER, small ? 11 : 13, 'center', true);
     }
 
