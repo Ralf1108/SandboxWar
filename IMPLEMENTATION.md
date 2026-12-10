@@ -736,3 +736,6 @@ current vehicle (control class, `W.hudOf` for bombs and missiles, `DRIVE` table 
 - Desktop weapon fields: right of the two lists one image tile (`wimg`) shows the selected store of the active group; it changes with the middle button and the wheel.
 - Main menu: Quick start sets `forceMission = 'random'` (random island in every mode, counts as a sortie only); "Choose weapons" opens
   `showLoadout(null, null, 'arms')`; "Choose mission" (`showSetup`) holds the per-player mission record and a "Start mission" button.
+- Weapons step without palette: a click on a station (button or picture) switches to the next allowed store, a right-click opens the
+  list (`.slotmenu`, sorted by price, empty first); on touch a tap opens the list. Test: `?screen=loadout&step=arms&drop=3`.
+  The mission map and legend moved to the mission screen (`?screen=mission`). The retro draft still shows its own palette.

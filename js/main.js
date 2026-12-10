@@ -140,7 +140,7 @@
   // Neues Spiel: Spielart und Schwierigkeit, dann zur Bewaffnung oder gleich starten
   function showSetup() {
     const render = () => {
-      screen.innerHTML = `<div class="panel menu">
+      screen.innerHTML = `<div class="panel menu mis">
         <div class="head"><h1>Choose mission</h1><span class="tag">${esc(me.name)} · ${W.fmt(account)}</span></div>
         <h2>Game mode</h2>
         <div class="diff">${Object.keys(W.MODES).map((k) => `<button data-e="${k}" class="st ${mode === k ? 'sel' : ''}">${W.MODES[k].name}</button>`).join('')}</div>
@@ -148,11 +148,18 @@
         <h2>Mission</h2>
         <div class="diff">${Object.keys(W.MISSIONS).filter((k) => !W.MISSIONS[k].random || W.MODES[mode].infinite).map((k) => `<button data-m="${k}" class="st ${missionOk() === k ? 'sel' : ''}">${W.MISSIONS[k].name}${me.missions[k] ? ' ✔' : ''}</button>`).join('')}</div>
         <small class="modeinfo">${W.MISSIONS[missionOk()].info}, then land at the airfield.${W.MODES[mode].infinite ? '' : ' The random island is available in Free play and with Quick start.'}</small>
+        <div class="briefing"><canvas id="bmap" width="440" height="440"></canvas><div class="legend"><b>${W.MISSIONS[missionOk()].name}</b>
+          <span><i class="k1"></i>Main targets: ${W.MISSIONS[missionOk()].info.toLowerCase()}</span>
+          <span><i class="k2"></i>Defences: flak, radar tower, helicopters, fighters, trains, air base</span>
+          <span><i class="k3"></i>Civilian towns and stations: do not hit</span>
+          <span><i class="k4"></i>Then land at the airfield. Repair, fuel and ammo on the yellow apron</span>
+          <small>Tip: take out the radar tower first. While it stands, enemies see and shoot twice as far.</small></div></div>
         <div class="mlist">${missionRows()}</div>
         <h2>Difficulty</h2>
         <div class="diff">${['leicht', 'mittel', 'schwer', 'gott'].map((d) => `<button data-d="${d}" class="st ${loadout.difficulty === d ? 'sel' : ''}">${W.DIFFICULTY[d].name}</button>`).join('')}</div>
         <div class="menubtns"><button id="back" class="st">Back</button><button id="gomis" class="go">Start mission</button></div>
       </div>`;
+      drawBriefMap(screen.querySelector('#bmap'));
       screen.querySelectorAll('[data-e]').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.e; economy = !!W.MODES[mode].money; store.set('sandboxwar.mode', mode); render(); }));
       screen.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => { loadout.difficulty = b.dataset.d; store.set('sandboxwar.diff', loadout.difficulty); render(); }));
       screen.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => { mission = b.dataset.m; store.set('sandboxwar.mission', mission); briefWorld = null; render(); }));
@@ -313,6 +320,10 @@
   function showLoadout(result, keep, first) { // keep: laufende Welt (Neubewaffnen am Boden), sonst neuer Flug
     TF.Input.active = false; world = null; toggleHint(false); coach.hidden = true; coachSt = null;
     const kp = keep && keep.players[ME]; if (kp && kp.money !== null) account = kp.money;
+    let drop = params.get('drop') !== null && !keep ? +params.get('drop') : null; // Testhilfe &drop=n; Station, deren Auswahlliste offen ist (Rechtsklick, am Handy Tipp)
+    const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || params.get('touch') === '1';
+    const sorted = (i) => W.allowed(i, loadout.craft).slice().sort((a, b) => (a === 'none' ? -1 : b === 'none' ? 1 : W.MONEY.stores[a] - W.MONEY.stores[b])); // leer zuerst, dann nach Preis
+    const slotName = (i) => (W.TIPS.includes(i) ? (i ? 'Right' : 'Left') + ' wingtip' : W.craftDef(loadout.craft).slots ? W.craftDef(loadout.craft).slots[i] : 'Station ' + i);
     let sel = W.craftDef(loadout.craft).sel, favOpen = false, favNew = false; // gewaehlte Station, Favoritenmenue
     let retro = (params.get('look') || store.get('sandboxwar.look', 'classic')) === 'retro'; // Entwurf im Stil des Skill-Ladens
     let step = kp || result || first === 'arms' || params.get('step') === 'arms' ? 'arms' : 'craft'; // zwei Schritte: erst das Fahrzeug, dann die Waffen (am Boden und nach einem Flug gleich die Waffen)
@@ -401,24 +412,16 @@
         <div class="cols">
           <div class="left">
             <div class="hangar">${TF.Art.plane(loadout.stations, sel, loadout.craft)}${favMenu(favOpen, favNew)}</div>
+          </div>
+          <div class="right">
             <h3 class="step">1 · Main weapon${loadout.craft === 'ship' ? ' at the bow (Space) and 12 turrets (fire on their own)' : ''}</h3>${loadout.craft === 'ship' ? turretGrid() : ''}<div class="gunrow"><button id="gun" class="st gun" title="Click: full or half ammo">${TF.Art.gun(loadout.gunFull, loadout.gunType)}<span>${W.gunOf(loadout).name}: ${Math.round((loadout.gunFull ? 1 : 0.5) * W.gunOf(loadout).full)}× ${price((loadout.gunFull ? 1 : 0.5) * W.gunOf(loadout).full * W.gunOf(loadout).price)}</span></button>
               <div class="guntypes">${W.gunsFor(loadout.craft).map((k) => `<button data-g="${k}" class="st ${loadout.gunType === k ? 'sel' : ''}">${W.GUNS[k].short}</button>`).join('')}</div></div>
             <h3 class="step">2 · ${W.craftDef(loadout.craft).storesTitle}</h3><div class="stations">${loadout.stations.map((st, i) => (W.allowed(i, loadout.craft).length < 2) ? '' : `<button data-i="${i}" class="st ${st} ${i === sel ? 'active' : ''}">${TF.Art.store(st)}<small>${W.TIPS.includes(i) ? 'Wingtip' : W.craftDef(loadout.craft).slots ? W.craftDef(loadout.craft).slots[i] : 'Station ' + i}</small><b>${S0[st].short || 'empty'}</b></button>`).join('')}</div>
             <div class="diff fuel" ${W.noBay(loadout.craft) ? 'style="display:none"' : ''}><span>Bomb bay</span>${W.BAY.options.map((n) => `<button data-b="${n}" class="st ${loadout.bay === n ? 'sel' : ''}">${n ? n + ' pcs' : 'empty'}${economy && n ? '<small>' + price(n * G.small) + '</small>' : ''}</button>`).join('')}</div>
             <div class="diff fuel"><span>Fuel</span>${[0.5, 0.75, 1].map((f) => `<button data-f="${f}" class="st ${loadout.fuel === f ? 'sel' : ''}">${f * 100} %${economy ? '<small>' + price(W.fuelCap(loadout.stations) * f * G.fuel) + '</small>' : ''}</button>`).join('')}</div>
           </div>
-          <div class="right">${`
-            <h2>${W.TIPS.includes(sel) ? (sel ? 'Right' : 'Left') + ' wingtip' : W.craftDef(loadout.craft).slots ? 'Load ' + W.craftDef(loadout.craft).slots[sel].toLowerCase() : 'Load station ' + sel}</h2>
-            <div class="palette">${W.allowed(sel, loadout.craft).map((t) => { const S = S0[t]; return `<button data-t="${t}" title="${S.info}" class="st ${t} ${loadout.stations[sel] === t ? 'sel' : ''}">${TF.Art.store(t)}<b>${t === 'none' ? 'empty' : S.short}</b><small>${t === 'none' ? '–' : (S.rack + S.unit * S.n) + ' kg' + (economy ? ' · ' + price(G.stores[t]) : '')}</small></button>`; }).join('')}</div>
-            <p class="info">${S0[loadout.stations[sel]].info}</p>`}
-            <div class="briefing"><canvas id="bmap" width="440" height="440"></canvas><div class="legend"><b>Mission</b>
-              <span><i class="k1"></i>${W.MISSIONS[kp ? keep.mission.id : missionOk()].name}: ${W.MISSIONS[kp ? keep.mission.id : missionOk()].info.toLowerCase()}</span>
-              <span><i class="k2"></i>Defences: flak, radar tower, helicopters, fighters</span>
-              <span><i class="k3"></i>Civilian town and harbour village: do not hit</span>
-              <span><i class="k4"></i>Then land at the airfield. Repair, fuel and ammo on the yellow apron</span>
-              <small>Tip: take out the radar tower first. While it stands, enemies see and shoot twice as far.</small></div></div>
-          </div>
         </div>
+        <p class="info slothint"><b>${slotName(sel)}:</b> ${S0[loadout.stations[sel]].info || 'empty'} <em>${coarse ? 'Tap a station to choose its weapon.' : 'Click a station to switch to the next weapon, right-click for the list.'}</em></p>
         <div class="foot">
           ${economy ? `<div class="sum ${rest < 0 ? 'bad' : ''}"><span>Account <b>${W.fmt(account)}</b></span><span>Purchase <b>${W.fmt(-cost)}</b></span><span>Remaining <b>${W.fmt(rest)}</b></span>${account < 12000 ? '<button id="reset" class="st">New account</button>' : ''}</div>` : ''}
           <button id="menu" class="st back">‹ Vehicle</button>
@@ -426,13 +429,19 @@
           ${goBtn}
         </div>
       </div>`;
-      { const bm = screen.querySelector('#bmap'); if (bm) drawBriefMap(bm, keep); }
+      if (drop !== null) { // Auswahlliste der Station: nach Preis sortiert
+        screen.insertAdjacentHTML('beforeend', `<div class="slotmenu"><div class="slotlist"><h2>${slotName(drop)}</h2>${sorted(drop).map((t) => { const S = S0[t]; return `<button data-pick="${t}" class="st ${loadout.stations[drop] === t ? 'sel' : ''}">${TF.Art.store(t)}<b>${t === 'none' ? 'empty' : S.short}</b><u>${t === 'none' ? '–' : (S.rack + S.unit * S.n) + ' kg' + (economy ? ' · ' + W.fmt(G.stores[t]) : '')}</u><small>${t === 'none' ? 'Nothing on this station' : S.info}</small></button>`; }).join('')}</div></div>`);
+        screen.querySelector('.slotmenu').addEventListener('click', (e) => { if (e.target.classList.contains('slotmenu')) { drop = null; render(); } });
+        screen.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => { loadout.stations[drop] = b.dataset.pick; drop = null; render(); }));
+      }
       bindLook();
       screen.querySelectorAll('[data-tu]').forEach((b) => b.addEventListener('click', () => { // Turm: naechste Waffe
         const g = W.shipGunsOf(loadout), o = ['none'].concat(W.SHIP_GUNS), i = +b.dataset.tu; g[i] = o[(o.indexOf(g[i]) + 1) % o.length]; loadout.shipGuns = g; render(); }));
       screen.querySelectorAll('[data-tall]').forEach((b) => b.addEventListener('click', () => { loadout.shipGuns = W.SHIP_TURRETS.map(() => b.dataset.tall); render(); }));
       screen.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', () => { setCraft(b.dataset.c); render(); }));
-      screen.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => { sel = +b.dataset.i; render(); }));
+      screen.querySelectorAll('[data-i]').forEach((b) => { const i = +b.dataset.i;
+        b.addEventListener('click', () => { sel = i; if (coarse) drop = i; else { const o = sorted(i); loadout.stations[i] = o[(o.indexOf(loadout.stations[i]) + 1) % o.length]; } render(); }); // Klick: naechste Waffe (Handy: Liste)
+        b.addEventListener('contextmenu', (e) => { e.preventDefault(); sel = i; drop = i; render(); }); }); // Rechtsklick: Liste
       screen.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => { loadout.stations[sel] = b.dataset.t; render(); }));
       screen.querySelector('#gun').addEventListener('click', () => { loadout.gunFull = !loadout.gunFull; render(); });
       screen.querySelectorAll('[data-g]').forEach((b) => b.addEventListener('click', () => { loadout.gunType = b.dataset.g; render(); }));
@@ -782,6 +791,7 @@
   } else if (params.get('screen') === 'menu') { me.name = 'Biggs'; me.stats = { sorties: 7, won: 2, kills: 41, earned: 0 }; me.missions = { strike: { won: 2, best: 312, diffs: ['mittel', 'schwer'], clean: true } }; showMenu(); // Testhilfen: ?screen=menu|players|newplayer|skills|loadout
   } else if (params.get('screen') === 'players') { players = TF.Art.PORTRAITS.slice(0, 3).map((P, k) => Object.assign(newPlayer(P.name, k * 2, 70000 + k * 12500, {}), { temp: true })); players[0] = me; showPlayers();
   } else if (params.get('screen') === 'newplayer') { showNewPlayer();
+  } else if (params.get('screen') === 'mission') { showSetup();
   } else if (params.get('screen') === 'skills') { skills = me.skills = { speed: 3, armor: 5, regen: 1, autoaim: 1 }; showSkills(showMenu); // Testhilfe: ?screen=skills
   } else if (params.get('screen') === 'loadout') { const dc = params.get('craft'); if (W.CRAFT[dc]) { loadout.craft = dc; loadout.gunType = W.gunFor(dc, loadout.gunType); loadout.stations = W.CRAFT[dc].demo.slice(); } showLoadout(); } else showMenu(); // Testhilfe: ?screen=loadout
   TF.Main = { get world() { return world; }, get paused() { return paused; }, ME }; // Testhilfe: Zugriff auf die laufende Welt
