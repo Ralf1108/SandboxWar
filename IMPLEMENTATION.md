@@ -739,3 +739,7 @@ current vehicle (control class, `W.hudOf` for bombs and missiles, `DRIVE` table 
 - Weapons step without palette: a click on a station (button or picture) switches to the next allowed store, a right-click opens the
   list (`.slotmenu`, sorted by price, empty first); on touch a tap opens the list. Test: `?screen=loadout&step=arms&drop=3`.
   The mission map and legend moved to the mission screen (`?screen=mission`). The retro draft still shows its own palette.
+- Menu flow: `showMenu` (Quick start, Choose mission, Fly) → `showSetup('mission' | 'fly')` → `showHangar` (skills, vehicle, weapons, Take off).
+  `showSetup('mission')` sets Career; `'fly'` offers Mercenary and Free play plus the random island. The vehicle step's Back returns to the hangar.
+  Settings are an overlay (`#setov`) opened by the gear (`#gear`), which shows whenever a menu is visible and no sortie runs.
+  Test: `?screen=mission|fly|hangar|settings`.

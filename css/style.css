@@ -431,3 +431,10 @@ body:has(#screen:not([hidden])) #coach { display: none; }
 @media (max-width: 820px) { .loadout .cols { grid-template-columns: 1fr; } .loadout .hangar .art { max-height: 22vh; } }
 @media (max-height: 430px) { .slotlist .st small { display: none; } .slotlist { display: grid; grid-template-columns: 1fr 1fr; } .slotlist h2 { grid-column: 1 / -1; } .slothint em { display: none; } }
 .slotlist .st { flex: 0 0 auto; padding: 5px 8px; }
+#gear { position: fixed; top: 10px; right: 10px; z-index: 60; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #55697a; background: rgba(27, 37, 46, .9); color: #e8ecf5; font-size: 24px; line-height: 1; cursor: pointer; padding: 0; }
+#gear:hover { border-color: #ffcf5a; color: #ffcf5a; } #gear[hidden], #setov[hidden] { display: none; }
+#setov { position: fixed; inset: 0; z-index: 55; background: rgba(4, 8, 12, .65); display: flex; align-items: center; justify-content: center; padding: 8px; overflow: auto; }
+.hangarbtns .go { min-height: 58px; }
+@media (max-height: 430px) { #gear { width: 36px; height: 36px; font-size: 19px; top: 4px; right: 4px; } .hangarbtns { grid-template-columns: 1fr 1fr 1fr; } }
+.hangarbtns .go { margin: 0; }
+@media (max-height: 430px) { .hangarbtns .go { grid-column: 2 / 4; grid-row: 2; min-height: 44px; height: auto; } .hangarbtns #back { grid-column: 1; grid-row: 2; } }
