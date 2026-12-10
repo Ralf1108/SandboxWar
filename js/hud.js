@@ -246,12 +246,12 @@
         }
       }
       // Flugrichtung
-      if (ac.speed > 30 && HU.marks.includes('path')) {
+      if (!TF.Render.follow && ac.speed > 30 && HU.marks.includes('path')) {
         const fp = TF.Render.project(M.add(ac.pos, M.mul(ac.vel, 10)));
         if (fp.front) { g.beginPath(); g.arc(fp.x, fp.y, 5, 0, 7); g.moveTo(fp.x - 14, fp.y); g.lineTo(fp.x - 5, fp.y); g.moveTo(fp.x + 5, fp.y); g.lineTo(fp.x + 14, fp.y); g.moveTo(fp.x, fp.y - 5); g.lineTo(fp.x, fp.y - 10); stroke(GREEN, 1.2); }
       }
       // Bomben-Zielpunkt
-      if ((p.bombW === 'bomb' || p.bombW === 'cluster' || p.bombW === 'carpet' || W.NUKES[p.bombW]) && W.count(p, p.bombW) > 0 && !ac.onGround) {
+      if (!TF.Render.follow && (p.bombW === 'bomb' || p.bombW === 'cluster' || p.bombW === 'carpet' || W.NUKES[p.bombW]) && W.count(p, p.bombW) > 0 && !ac.onGround) {
         const hit = W.predictBomb(ac, p.bombW);
         if (hit) {
           // Wirkradius am Boden (nicht bei Kernwaffen: dort nur der Punkt), Ziele darin hervorheben
@@ -282,7 +282,7 @@
         }
       }
       // Kernwaffe gewaehlt: Abwurfrechnung zum Ueberleben
-      if (W.NUKES[p.bombW] && W.count(p, p.bombW) > 0) {
+      if (!TF.Render.follow && W.NUKES[p.bombW] && W.count(p, p.bombW) > 0) {
         const n = W.nukeEscape(ac, p.bombW), km = (v) => (v / 1000).toFixed(1) + ' km';
         // Sicher ist, wer bei der Zuendung weiter als der Wirkradius vom Einschlag entfernt ist (Hoehe zaehlt nicht)
         const ok2 = !ac.onGround && n.safe;
@@ -292,7 +292,7 @@
         nukeLine = { msg, col: ac.onGround ? AMBER : ok2 ? GREEN : RED }; // wird ueber dem Zustandsbalken gezeichnet
       }
       // Kanone: Vorhaltepunkt fuer das naechste Ziel vor der Nase (Zielbewegung und Geschossfall eingerechnet)
-      if (!ac.onGround && p.gun > 0) {
+      if (!TF.Render.follow && !ac.onGround && p.gun > 0) {
         const fwd = M.rot(ac.q, { x: 0, y: 0, z: -1 }), now = world.time;
         H.tracks = H.tracks || {};
         let best = null, bestAng = 0.45;
@@ -320,7 +320,7 @@
         }
       }
       // Lenkwaffe: erfasstes Ziel einrahmen
-      if (p.misW === 'rockets' && W.count(p, 'rockets') > 0) { // Raketen: Ziele bis 600 m, je Ziel eine Rakete
+      if (!TF.Render.follow && p.misW === 'rockets' && W.count(p, 'rockets') > 0) { // Raketen: Ziele bis 600 m, je Ziel eine Rakete
         const list = W.rocketTargets(world, p);
         for (const c of list) {
           const s = TF.Render.project({ x: c.t.x, y: c.t.y + W.TYPES[c.t.type].h, z: c.t.z });
@@ -331,7 +331,7 @@
         }
         if (p.weapon === 'rockets' || list.length) text(list.length ? 'ROCKETS: ' + list.filter((c) => !c.claimed).length + ' targets locked (up to 600 m)' : 'Rockets lock targets up to 600 m', w / 2, h * (small ? 0.62 : 0.66), list.length ? RED : AMBER, small ? 11 : 13, 'center');
       }
-      if (W.MISSILES[p.misW] && W.count(p, p.misW) > 0) {
+      if (!TF.Render.follow && W.MISSILES[p.misW] && W.count(p, p.misW) > 0) {
         const MS = W.MISSILES[p.misW], cand = W.findLock(world, p, p.misW, null, MS.range * 3); // auch Ziele ausserhalb der Reichweite zeigen
         if (cand) {
           const s = TF.Render.project({ x: cand.x, y: cand.y + W.TYPES[cand.type].h, z: cand.z });
@@ -353,7 +353,7 @@
         const T = W.TYPES[t.type], d = Math.hypot(t.x - ac.pos.x, t.y - ac.pos.y, t.z - ac.pos.z);
         if (T.civil) continue; // zivile Gebaeude sind keine Ziele
         if (W.isPrimary(world, t) && (!nearest || d < nearest.d)) nearest = { t, d };
-        if (d > W.radarRange(p)) continue; // Zielmarken nur im Radar
+        if (d > W.radarRange(p) || TF.Render.follow) continue; // Zielmarken nur im Radar (nicht in der Action cam)
         const s = TF.Render.project({ x: t.x, y: t.y + T.h, z: t.z });
         if (!s.front) continue;
         const r = Math.max(6, Math.min(26, (T.r * 900) / d));

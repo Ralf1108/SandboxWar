@@ -742,7 +742,8 @@
         { const lb = TF.Input.lookBack(); if (TF.Render.follow && lb && !lastLB) TF.Render.follow = null; lastLB = lb; } // neues V beendet die Geschoss-Kamera; mit gehaltenem V und K folgt sie trotzdem der Rakete
         { const fo = TF.Render.follow; // Verfolgung: Geschoss weg = Einschlag, dann noch 3 s stehen bleiben
           if (fo) { const s = fo.hold ? null : world.shots.find((q) => q.id === fo.id);
-            if (s) { fo.pos = Object.assign({}, s.pos); fo.vel = Object.assign({}, s.vel); }
+            if (s) { fo.pos = Object.assign({}, s.pos); fo.vel = Object.assign({}, s.vel); const tg = s.target && world.targets.find((q) => q.id === s.target && q.alive); // Ziel fuer die Einschlag-Einstellung der Action cam
+              fo.tgt = tg ? { x: tg.x, y: tg.y + W.TYPES[tg.type].h * 0.5, z: tg.z, r: W.TYPES[tg.type].r } : null; }
             else if ((fo.hold += DT) > 3) TF.Render.follow = null; } }
         acc -= DT; stepCoach(DT);
         for (const e of world.events) {
