@@ -500,6 +500,14 @@ require('../js/world.js');
     run(30, { throttle: 0.3 });
     ok(ac.onGround && !ac.crashed, 'Hubschrauber setzt mit wenig Schub sanft auf');
   }
+  { // Hubschrauber: Knueppel vor = vorwaerts, loslassen = bremst bis zum Schweben, zurueck = rueckwaerts
+    const L = Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'heli', stations: ['none', 'none', 'rockets', 'agm', 'agm', 'rockets', 'none', 'none'] });
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'h', L), ac = p.ac;
+    const run = (s, inp) => { for (let i = 0; i < s * 60; i++) W.step(w, { h: Object.assign({ pitch: 0, roll: 0, yaw: 0, throttle: 0.5 }, inp) }, 1 / 60); };
+    const fwd = () => { const e = M.toEuler(ac.q); return (ac.vel.x * -Math.sin(e.yaw) + ac.vel.z * -Math.cos(e.yaw)) * 3.6; };
+    run(10, { throttle: 0.9 }); run(20, { pitch: -1 }); const v1 = fwd(); run(15, {}); const v2 = fwd(); run(10, { pitch: 1 }); const v3 = fwd();
+    ok(v1 > 150 && Math.abs(v2) < 5 && v3 < -30 && !ac.crashed, `Knueppel vor: ${v1.toFixed(0)} km/h; losgelassen nach 15 s: ${v2.toFixed(0)} km/h (Schweben); zurueck: ${v3.toFixed(0)} km/h`);
+  }
   { // Hubschrauber: 50 % Schub haelt die Hoehe, 75 % steigt, 25 % sinkt
     const L = Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'heli', stations: ['none', 'none', 'rockets', 'agm', 'agm', 'rockets', 'none', 'none'] });
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'h', L), ac = p.ac;

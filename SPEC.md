@@ -346,7 +346,8 @@ Kufen.
   Flugzeug. Leermasse 5,2 t, Treibstoff 1300 kg.
 - **Flugmodell** (`F.stepHeli` in `js/flight.js`): Der Schubhebel stellt die Steig-/Sinkrate ein: 50 % hält die Höhe,
   darüber steigt er (100 %: 18 m/s), darunter sinkt er (0 %: 18 m/s). Der Rotor regelt den nötigen Schub selbst, höchstens
-  170 kN. Knüppel vor/zurück neigt die Nase (bis 24°) und er fliegt vorwärts bzw. bremst; links/rechts legt ihn schräg
+  170 kN. Knüppel vor gibt die Fahrt vor (ganz vor: Höchstfahrt), losgelassen bremst er selbst bis zum Schweben
+  (aus 180 km/h in rund 10 s), zurück fliegt er rückwärts (bis 54 km/h); die Nase neigt sich dafür selbst (bis 24°); links/rechts legt ihn schräg
   (seitwärts, im Vorwärtsflug Kurve). Seitenruder dreht auf der Stelle. Ohne Eingabe richtet er sich gerade. Höchstfahrt
   rund 230 km/h; Booster schieben nach vorn. Raketen starten immer entlang der Nase.
 - **Rotor:** Unter 12 % Schub läuft er in rund 4,5 s aus, der Hubschrauber fällt dann frei (im Test 34 m/s nach 5 s).

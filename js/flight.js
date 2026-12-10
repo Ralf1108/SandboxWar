@@ -65,6 +65,7 @@
     dragH: 3.6, dragV: 40, damp: 0.9, // Luftwiderstand waagerecht / senkrecht (quadratisch) und lineare Daempfung je kg
     tiltMax: 0.42, bankMax: 0.62, yawRate: 1.3, attRate: 3.2, // max. Neigung, Querlage (rad), Drehrate, Nachfuehren der Lage
     gearHeight: 1.35, stall: 9,
+    speedMax: 64, backMax: 15, // m/s: Knueppel ganz vor = Hoechstfahrt vorwaerts, ganz zurueck = rueckwaerts; los = Schweben
     climbMax: 18,       // m/s Steigen bei 100 % bzw. Sinken bei 0 %; 50 % haelt die Hoehe
     rotorIdle: 0.12,    // unter diesem Schub laeuft der Rotor aus (freier Fall); darueber dreht er wieder hoch
     spinDown: 0.22, spinUp: 0.4, // Anteil Drehzahl je Sekunde
@@ -189,8 +190,15 @@
     const rud = inp.rudder !== undefined ? inp.rudder : inp.yaw || 0;
     // Lage: Ziele aus dem Knueppel, weich nachgefuehrt
     const k = Math.min(1, P.attRate * dt);
-    let pitch = e.pitch + (M.clamp(inp.pitch, -1, 1) * P.tiltMax - e.pitch) * k;
-    let roll = e.roll + (-M.clamp(inp.roll, -1, 1) * P.bankMax - e.roll) * k;
+    // Knueppel vor/zurueck gibt eine Fahrt vor (vor = vorwaerts bis Hoechstfahrt, los = Schweben, zurueck = rueckwaerts);
+    // die Nase neigt sich selbst so weit, dass er beschleunigt bzw. abbremst. Links/rechts ohne Eingabe: seitliches Treiben wird abgefangen.
+    const hf = { x: -Math.sin(e.yaw), z: -Math.cos(e.yaw) }, hr = { x: -hf.z, z: hf.x };
+    const vF = ac.vel.x * hf.x + ac.vel.z * hf.z, vS = ac.vel.x * hr.x + ac.vel.z * hr.z;
+    const st = -M.clamp(inp.pitch, -1, 1), vCmd = st >= 0 ? st * P.speedMax : st * P.backMax;
+    const pitchT = M.clamp(-(vCmd - vF) * 0.035, -P.tiltMax, P.tiltMax);
+    const rollIn = M.clamp(inp.roll, -1, 1), rollT = Math.abs(rollIn) > 0.05 ? -rollIn * P.bankMax : M.clamp(vS * 0.04, -0.3, 0.3);
+    let pitch = e.pitch + (pitchT - e.pitch) * k;
+    let roll = e.roll + (rollT - e.roll) * k;
     const fwd = Math.max(0, -(ac.vel.x * Math.sin(e.yaw) + ac.vel.z * Math.cos(e.yaw))); // Vorwaertsfahrt
     let yaw = e.yaw + (-rud * P.yawRate + roll * 0.9 * Math.min(1, fwd / 30)) * dt;        // im Vorwaertsflug: Kurve aus der Querlage
     ac.q = M.fromEuler(yaw, pitch, roll);
