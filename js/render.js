@@ -10,6 +10,8 @@
   // Zerstoerbare Kulisse: Gelaende, Strassen, Baeume, Flugplatzbauten
   let terrainGeo = null, baseColors = null, strips = [], statics = [], trees = null, craterViews = 0, scorched = false;
 
+  const SUN_DIR = new THREE.Vector3(0.45, 0.8, 0.35).normalize();
+  const cast = (o) => { o.traverse((m) => { if (m.isMesh && !m.material.transparent) m.castShadow = true; }); return o; }; // Modell wirft Schatten
   function rng(seed) { let s = seed | 0; return () => ((s = (Math.imul(s, 1664525) + 1013904223) | 0) >>> 0) / 4294967296; }
 
   // ---------- Texturen aus dem Code ----------
@@ -26,8 +28,8 @@
     return t;
   }
   function runwayTexture() {
-    const c = document.createElement('canvas'); c.width = 128; c.height = 2048;
-    const g = c.getContext('2d'), r = rng(3);
+    const c = document.createElement('canvas'); c.width = 256; c.height = 4096; // doppelte Aufloesung, gezeichnet wird in 128 x 2048
+    const g = c.getContext('2d'), r = rng(3); g.scale(2, 2);
     g.fillStyle = '#3b3d3f'; g.fillRect(0, 0, 128, 2048);
     for (let i = 0; i < 5000; i++) { g.fillStyle = r() < 0.5 ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.05)'; g.fillRect(r() * 128, r() * 2048, 2 + r() * 3, 3 + r() * 14); }
     g.fillStyle = 'rgba(20,20,20,.35)'; g.fillRect(40, 60, 48, 380); g.fillRect(40, 1608, 48, 380); // Gummiabrieb
@@ -51,14 +53,15 @@
   // ---------- Gelaende, Meer, Himmel ----------
   function buildTerrain() {
     const N = Te.N, half = Te.SIZE / 2, pos = new Float32Array(N * N * 3), colr = new Float32Array(N * N * 3), uv = new Float32Array(N * N * 2);
-    const sand = col(0xc9b98a), g1 = col(0x556b2f), g2 = col(0x6f7f3a), dry = col(0x9a8f58), rock = col(0x7d776c), field = col(0x74863f), tmp = new THREE.Color();
+    const sand = col(0xd8c794), g1 = col(0x46682a), g2 = col(0x7c9440), dry = col(0xa99a5a), rock = col(0x857d70), field = col(0x74863f), meadow = col(0x9bb04e), wood = col(0x355424), tmp = new THREE.Color();
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const k = j * N + i, x = i * Te.CELL - half, z = j * Te.CELL - half, h = Te.heights[k];
       pos[k * 3] = x; pos[k * 3 + 1] = h; pos[k * 3 + 2] = z;
       uv[k * 2] = x / 60; uv[k * 2 + 1] = z / 60;
       const slope = Math.hypot(Te.heightAt(x + 25, z) - Te.heightAt(x - 25, z), Te.heightAt(x, z + 25) - Te.heightAt(x, z - 25)) / 50;
       const n = Te.noise(x / 420 + 3, z / 420 + 8), n2 = Te.noise(x / 1300 + 20, z / 1300);
-      tmp.copy(g1).lerp(g2, n).lerp(dry, Te.smooth(0.5, 0.75, n2) * 0.7);
+      tmp.copy(g1).lerp(g2, Te.smooth(0.25, 0.75, n)).lerp(dry, Te.smooth(0.5, 0.75, n2) * 0.7);
+      tmp.lerp(meadow, Te.smooth(0.58, 0.8, Te.noise(x / 230 + 40, z / 230 + 7)) * 0.5).lerp(wood, Te.smooth(0.6, 0.85, Te.noise(x / 310 + 90, z / 310 + 51)) * 0.55); // helle Wiesen, dunkle Waldflecken
       if (Te.onAirfield(x, z)) tmp.lerp(field, 0.7);
       tmp.lerp(rock, Te.smooth(0.28, 0.5, slope)).lerp(rock, Te.smooth(240, 380, h) * 0.6);
       tmp.lerp(sand, 1 - Te.smooth(1.5, 5, h));
@@ -77,10 +80,18 @@
     geo.setIndex(new THREE.BufferAttribute(idx, 1));
     geo.computeVertexNormals();
     terrainGeo = geo; baseColors = colr.slice();
-    scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: noiseTexture() })));
+    { const tm = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: noiseTexture() })); tm.receiveShadow = true; scene.add(tm); }
 
-    const sea = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000), lambert(0x2f6f8f));
-    sea.rotation.x = -Math.PI / 2; sea.position.y = Te.SEA; scene.add(sea);
+    // Meer in zwei Schichten: dunkler Grund in 7 m Tiefe, darueber die durchscheinende Oberflaeche mit wandernden Wellen.
+    // Wo der Meeresboden flacher liegt, scheint der Sand durch: helles Wasser am Strand.
+    const deep = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000), new THREE.MeshBasicMaterial({ color: 0x123a5c }));
+    deep.rotation.x = -Math.PI / 2; deep.position.y = Te.SEA - 7; scene.add(deep);
+    const wc = document.createElement('canvas'); wc.width = wc.height = 128; { const wg = wc.getContext('2d'), wr = rng(21); wg.fillStyle = '#808080'; wg.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 260; i++) { const x = wr() * 128, y = wr() * 128, l = 8 + wr() * 22, v = wr() < 0.5 ? 255 : 0; wg.strokeStyle = `rgba(${v},${v},${v},.22)`; wg.lineWidth = 1.5 + wr() * 2.5;
+        for (const [ox, oy] of [[0, 0], [128, 0], [-128, 0], [0, 128], [0, -128]]) { wg.beginPath(); wg.moveTo(x + ox, y + oy); wg.quadraticCurveTo(x + ox + l / 2, y + oy + 4 * (wr() - 0.5), x + ox + l, y + oy); wg.stroke(); } } }
+    const wt = new THREE.CanvasTexture(wc); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(1100, 1100); R.seaTex = wt;
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000), new THREE.MeshPhongMaterial({ color: 0x2f8fb4, transparent: true, opacity: 0.8, shininess: 70, specular: 0x8fb4c4, bumpMap: wt, bumpScale: 2.2, depthWrite: false }));
+    sea.rotation.x = -Math.PI / 2; sea.position.y = Te.SEA; sea.renderOrder = -1; scene.add(sea);
 
     // Himmelskuppel: Dunst am Horizont, Blau im Zenit
     const sky = new THREE.SphereGeometry(40000, 24, 12), sc = new Float32Array(sky.attributes.position.count * 3);
@@ -92,6 +103,8 @@
     sky.setAttribute('color', new THREE.BufferAttribute(sc, 3));
     R.sky = new THREE.Mesh(sky, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
     scene.add(R.sky);
+    { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDot(), color: 0xfff1c4, blending: THREE.AdditiveBlending, fog: false, depthWrite: false })); // Sonne
+      sp.position.copy(SUN_DIR).multiplyScalar(36000); sp.scale.setScalar(9000); R.sky.add(sp); }
 
     // Wolken: flache helle Ballen
     const r = rng(11), cm = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.86, emissive: 0x666666 });
@@ -124,13 +137,13 @@
     });
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, mat); m.material.side = THREE.DoubleSide; scene.add(m);
+    const m = new THREE.Mesh(geo, mat); m.material.side = THREE.DoubleSide; m.receiveShadow = true; scene.add(m);
     if (!rebuild) strips.push({ points, width, y0, mat, mesh: m });
     return m;
   }
 
   function box(w, h, d, mat, x, y, z, parent) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); (parent || scene).add(m); return m;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.castShadow = !mat.transparent; m.position.set(x, y, z); (parent || scene).add(m); return m;
   }
   // Satteldach als Prisma
   function roof(w, h, d, mat, y, parent) {
@@ -141,7 +154,7 @@
 
   function buildAirfield() {
     const A = Te.AIRFIELD, y = A.elev;
-    const flat = (w, l, mat, x, z, dy) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l), mat); m.rotation.x = -Math.PI / 2; m.position.set(A.x + x, y + dy, A.z + z); scene.add(m); statics.push({ obj: m, x: A.x + x, z: A.z + z, flat: true, r: Math.max(w, l) / 2 }); return m; };
+    const flat = (w, l, mat, x, z, dy) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l), mat); m.receiveShadow = true; m.rotation.x = -Math.PI / 2; m.position.set(A.x + x, y + dy, A.z + z); scene.add(m); statics.push({ obj: m, x: A.x + x, z: A.z + z, flat: true, r: Math.max(w, l) / 2 }); return m; };
     const off = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
     flat(A.halfWid * 2, A.halfLen * 2, new THREE.MeshLambertMaterial(Object.assign({ map: runwayTexture() }, off)), 0, 0, 0.12);
     const tar = lambert(0x4a4c4d, off);
@@ -181,14 +194,19 @@
 
   function buildTrees() {
     const list = Te.trees().list;
-    const crown = new THREE.InstancedMesh(new THREE.ConeGeometry(5, 13, 6), lambert(0xffffff), list.length);
+    // Tanne aus drei Stufen (ein Netz, damit es bei einem Zeichenaufruf bleibt)
+    const tiers = [new THREE.ConeGeometry(5.3, 6.2, 7).translate(0, -3.4, 0), new THREE.ConeGeometry(4.1, 5.6, 7).translate(0, 0.4, 0), new THREE.ConeGeometry(2.8, 5.4, 7).translate(0, 4.0, 0)].map((q) => q.toNonIndexed());
+    const fir = new THREE.BufferGeometry(); { let n = 0; for (const q of tiers) n += q.attributes.position.count; const pp = new Float32Array(n * 3), nn = new Float32Array(n * 3); let o = 0;
+      for (const q of tiers) { pp.set(q.attributes.position.array, o * 3); nn.set(q.attributes.normal.array, o * 3); o += q.attributes.position.count; }
+      fir.setAttribute('position', new THREE.BufferAttribute(pp, 3)); fir.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); }
+    const crown = new THREE.InstancedMesh(fir, lambert(0xffffff), list.length); crown.castShadow = true;
     const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.7, 0.9, 4, 5), lambert(0x4a3a28), list.length);
     const d = new THREE.Object3D(), c = new THREE.Color();
     list.forEach((t, i) => {
-      trunk.setColorAt(i, c.setHex(0xffffff)); t.crownCol = i % 4 ? 0x3d6a2c : 0x55782f;
+      trunk.setColorAt(i, c.setHex(0xffffff)); t.crownCol = [0x2f5a26, 0x3d6a2c, 0x4a7430, 0x5b7f33, 0x35622a][i % 5];
       d.scale.setScalar(t.s); d.rotation.y = i;
       d.position.set(t.x, t.y + 9.5 * t.s, t.z); d.updateMatrix(); crown.setMatrixAt(i, d.matrix);
-      crown.setColorAt(i, c.setHex(i % 4 ? 0x3d6a2c : 0x55782f).offsetHSL(0, 0, (t.s - 1.1) * 0.1));
+      crown.setColorAt(i, c.setHex(t.crownCol).offsetHSL(0, 0, (t.s - 1.1) * 0.1));
       d.position.set(t.x, t.y + 2 * t.s, t.z); d.updateMatrix(); trunk.setMatrixAt(i, d.matrix);
     });
     scene.add(crown, trunk);
@@ -487,14 +505,18 @@
 
   // Kampfhubschrauber, eigener Entwurf: schlanker Rumpf mit Tandemkanzel, Stummelfluegel, Rotor mit fuenf Blaettern
   function heliBody(g, phong, add, lathe) {
-    const hull = phong({ color: 0x3b4238, shininess: 28, map: skinTexture(2, 1) }), belly = phong({ color: 0x8a9289, shininess: 20 });
-    const dark = phong({ color: 0x1c2124, shininess: 30 }), metal = phong({ color: 0x8d969a, shininess: 70, specular: 0x777777 });
-    const glass = new THREE.MeshPhongMaterial({ color: 0x14262f, specular: 0xc8e2f0, shininess: 120, transparent: true, opacity: 0.88 });
+    const hull = phong({ color: 0xa9b884, shininess: 28, map: skinTexture(2, 1) }), belly = phong({ color: 0xb9c2b4, shininess: 20 });
+    const dark = phong({ color: 0x2b3236, shininess: 30 }), mark = phong({ color: 0xe8862a, shininess: 20 }), tip = phong({ color: 0xf2c230, shininess: 20 }), metal = phong({ color: 0x8d969a, shininess: 70, specular: 0x777777 });
+    const glass = new THREE.MeshPhongMaterial({ color: 0x2c6488, specular: 0xd8f0ff, shininess: 140, transparent: true, opacity: 0.82 });
     const fus = add(lathe([[0.001, -6.2], [0.3, -6.0], [0.62, -5.3], [0.82, -4.0], [0.9, -2.0], [0.9, 0.8], [0.7, 2.6], [0.38, 4.2], [0.26, 8.6], [0.001, 8.9]], 22), hull);
     fus.scale.set(0.82, 1.15, 1);
     const keel = add(new THREE.BoxGeometry(1.2, 0.4, 7.4), belly, 0, -0.95, -0.9); keel.scale.set(1, 1, 1);
     const can = add(new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), glass, 0, 0.62, -3.6); can.scale.set(0.62, 0.7, 2.1); // Tandemkanzel
     add(new THREE.BoxGeometry(0.05, 0.62, 0.08), dark, 0, 1.0, -3.4);
+    for (const z of [-4.6, -3.4, -2.3]) { const fr = add(new THREE.TorusGeometry(0.6, 0.035, 5, 14, Math.PI), dark, 0, 0.62, z); fr.scale.set(1.04, 1.18, 1); } // Kanzelrahmen
+    add(new THREE.SphereGeometry(0.3, 12, 8), metal, 0, -0.25, -6.05);                                  // Sensorkugel in der Nase
+    for (const sx of [-1, 1]) { add(new THREE.BoxGeometry(0.03, 0.42, 1.7), mark, sx * 0.745, 0.15, 1.3); add(new THREE.BoxGeometry(0.03, 0.42, 0.45), belly, sx * 0.745, 0.15, 2.5); } // Seitenstreifen
+    add(new THREE.CylinderGeometry(0.3, 0.3, 0.5, 14).rotateX(Math.PI / 2), mark, 0, 0.1, 7.2);         // Heckring
     add(new THREE.BoxGeometry(1.5, 0.8, 3.2), hull, 0, 1.25, 0.6);                                     // Triebwerksbuckel
     for (const sx of [-1, 1]) { add(new THREE.CylinderGeometry(0.32, 0.32, 0.2, 14).rotateX(Math.PI / 2), dark, sx * 0.62, 1.25, -1.05);  // Einlaeufe
       add(new THREE.CylinderGeometry(0.22, 0.3, 0.6, 12).rotateZ(sx * 1.2), dark, sx * 0.95, 1.4, 2.2); }   // Auspuff seitlich nach oben
@@ -511,7 +533,8 @@
     add(new THREE.CylinderGeometry(0.16, 0.2, 0.9, 10), metal, 0, 2.05, 0);
     const rot = new THREE.Group(); rot.position.set(0, 2.55, 0); g.add(rot); g.userData.rotor = rot;
     rot.add(new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 12), dark));
-    for (let k = 0; k < 5; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 6.9).translate(0, 0, -3.55), dark); b.rotation.y = (k * 2 * Math.PI) / 5; rot.add(b); }
+    for (let k = 0; k < 5; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 6.9).translate(0, 0, -3.55), dark); b.rotation.y = (k * 2 * Math.PI) / 5; rot.add(b);
+      const tp = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.06, 0.7).translate(0, 0, -6.7), tip); tp.rotation.y = b.rotation.y; rot.add(tp); } // gelbe Blattspitzen
     const disc = new THREE.Mesh(new THREE.CircleGeometry(7.2, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1a1e20, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide }));
     disc.position.y = 2.56; g.add(disc); g.userData.disc = disc;
     // Kufen
@@ -586,7 +609,7 @@
   // Schlachtkreuzer, eigener Entwurf (280 m): langer, runder Spindelrumpf, zwei seitliche Rumpfgondeln, Mittelaufbau mit
   // Masten, Triebwerksblock mit vier blau leuchtenden Duesen am Heck, Geschuetzkuppeln oben, unten und an den Seiten
   function shipBody(g, phong, add, lathe) {
-    const hull = phong({ color: 0x7c8590, shininess: 30, map: skinTexture(18, 4) }), dark = phong({ color: 0x2b3036, shininess: 20 });
+    const hull = phong({ color: 0xc9d2de, shininess: 34, map: skinTexture(18, 4) }), dark = phong({ color: 0x2b3036, shininess: 20 }), stripe = phong({ color: 0xe8862a, shininess: 20 }), cyan = new THREE.MeshBasicMaterial({ color: 0x38e0d0 });
     const deck = phong({ color: 0x5d656e, shininess: 25 }), glow = new THREE.MeshBasicMaterial({ color: 0x6fc8ff });
     const lamp = new THREE.MeshBasicMaterial({ color: 0xffd27a });
     const L = (prof, m, x, y, z, sx, sy) => { const o = add(lathe(prof, 28), m, x, y, z); o.scale.set(sx || 1, sy || 1, 1); return o; };
@@ -597,6 +620,22 @@
       for (let k = 0; k < 14; k++) add(new THREE.BoxGeometry(0.3, 0.6, 1.6), lamp, sx * 21.6, 0.8, -80 + k * 12);   // Fensterreihe
     }
     add(new THREE.BoxGeometry(12, 3, 80), deck, 0, 8, 15);                          // Deckaufbau, flach
+    L([[0.001, -140], [4, -132], [11, -110], [17, -70], [19, -20], [19, 50], [17, 100], [14, 125], [12, 132], [0.001, 133]], dark, 0, 0, 0, 1.17, 0.09); // dunkler Guertel rund um den Rumpf
+    for (const sx of [-1, 1]) {
+      add(new THREE.BoxGeometry(0.5, 0.7, 64), cyan, sx * 22.3, 0, 15);             // Leuchtband am Guertel
+      add(new THREE.BoxGeometry(0.4, 0.5, 40), cyan, sx * 29.6, -1, 20);            // Leuchtband an der Gondel
+      const fin = add(new THREE.BoxGeometry(1.4, 24, 26), hull, sx * 14, 15, 116); fin.rotation.z = -sx * 0.3; fin.rotation.x = 0.18; // Heckflossen, nach aussen geneigt
+      const fs = add(new THREE.BoxGeometry(1.6, 3, 26.2), stripe, sx * 16.6, 23.5, 117.5); fs.rotation.z = -sx * 0.3; fs.rotation.x = 0.18;
+      add(new THREE.CylinderGeometry(0.7, 0.7, 20, 10).rotateX(Math.PI / 2), dark, sx * 1.6, -1.2, -146); // Buggeschuetz, zwei Rohre
+      add(new THREE.BoxGeometry(7, 2.2, 30), deck, sx * 4.5, 7.6, -62);            // vordere Aufbauten
+    }
+    add(new THREE.BoxGeometry(7, 4, 14), deck, 0, 9.6, -60);
+    add(new THREE.BoxGeometry(7.2, 0.9, 3), lamp, 0, 10.4, -67.1);                 // vordere Bruecke
+    add(new THREE.BoxGeometry(6, 3.5, 12), deck, 0, 18, 37); add(new THREE.BoxGeometry(6.2, 0.8, 3), lamp, 0, 18.6, 31.1); // oberes Brueckendeck
+    add(new THREE.SphereGeometry(2.6, 16, 10), phong({ color: 0xe8ecf0, shininess: 60 }), 0, 13.2, 52);                    // Radarkuppel
+    for (let k = 0; k < 7; k++) add(new THREE.BoxGeometry(0.6, 0.12, 5), lamp, 0, 9.56, -22 + k * 9);                   // Mittellinie auf dem Deck
+    add(new THREE.BoxGeometry(2.2, 9, 70), dark, 0, -9, 45);                       // Kielflosse
+    add(new THREE.BoxGeometry(12, 0.3, 26), cyan, 0, -7.5, -30);                   // Hangarlicht unten
     add(new THREE.BoxGeometry(9, 7, 22), deck, 0, 13, 35);                          // Kommandoturm
     add(new THREE.BoxGeometry(9.2, 1.1, 4), lamp, 0, 15, 24.1);                     // Bruecke (Fensterband)
     for (const [x, h, z] of [[-2.5, 12, 38], [2.5, 9, 42], [0, 16, 30]]) add(new THREE.CylinderGeometry(0.35, 0.5, h, 6), dark, x, 16.5 + h / 2, z); // Masten
@@ -604,6 +643,7 @@
     for (const [x, y] of [[-12, 0], [-4, 0], [4, 0], [12, 0]]) {
       add(new THREE.CylinderGeometry(3.4, 3.8, 6, 20).rotateX(Math.PI / 2), hull, x, y, 138);
       add(new THREE.CircleGeometry(2.9, 20), glow, x, y, 141.1);
+      { const hs = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDot(), color: 0x6fc8ff, blending: THREE.AdditiveBlending, depthWrite: false })); hs.position.set(x, y, 143); hs.scale.setScalar(20); g.add(hs); } // Triebwerksschein
     }
     for (const tu of TF.World.SHIP_TURRETS) { // Geschuetzkuppel mit Zwillingsrohr, schaut nach aussen
       const t = new THREE.Group(); t.position.set(tu.x, tu.y, tu.z); g.add(t);
@@ -674,7 +714,7 @@
     for (const sx of [-1, 1]) {
       const fg = new THREE.ExtrudeGeometry(fin, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.05, bevelSegments: 2 });
       fg.computeBoundingBox(); const uv = fg.attributes.uv; // Kennung passend auf die Flaeche legen
-      for (let i = 0; i < uv.count; i++) { const u = (uv.getX(i) + 1.0) / 2.0; uv.setXY(i, sx > 0 ? 1 - u : u, uv.getY(i) / 2.9); } // Kennung aussen lesbar
+      for (let i = 0; i < uv.count; i++) { const u = (uv.getX(i) + 1.0) / 2.0; const nz = fg.attributes.normal.getZ(i), inner = sx > 0 ? nz > 0.5 : nz < -0.5; uv.setXY(i, (sx > 0) !== inner ? 1 - u : u, uv.getY(i) / 2.9); } // Kennung aussen und innen lesbar (Innenseite gespiegelt belegen)
       fg.rotateY(-Math.PI / 2);
       add(fg, finMat, sx * 2.9 - 0.05, 0.1, 6.2);
     }
@@ -955,9 +995,9 @@
   // Atombombe: klassisch gelb-orange, braune Pilzwolke. Wasserstoffbombe: weissglühend, violetter Ionisationsschein,
   // Kondensringe am Stiel, roter Glutkern unter dem Hut. Fusionsbombe: blaues Plasma, Energieringe, Blitze.
   const NUKE_STYLE = {
-    abomb: { fireRing: 0xff7a20, fire: 0xffc860, fire2: 0xff6a18, smoke: 0x6e5e52, glow: 0xff9a40, halo: 0xff8a30, haloA: 0.25, light: 0xffb060, tint: '255,246,220', cool: 14 },
-    hbomb: { fireRing: 0xff4a50, fire: 0xfff4e0, fire2: 0xff5a30, smoke: 0x7a6a66, glow: 0xff4060, halo: 0xb860ff, haloA: 0.3, light: 0xffd8f0, tint: '255,236,250', cool: 22, collars: true },
-    fbomb: { fireRing: 0x5fd8ff, fire: 0xe8f8ff, fire2: 0x3aa8ff, smoke: 0x4e5a78, glow: 0x40c8ff, halo: 0x50e0ff, haloA: 0.22, light: 0x9ad8ff, tint: '200,230,255', cool: 30, energy: true, cap: 0.6 },
+    abomb: { fireRing: 0xff7a20, fire: 0xffc860, fire2: 0xff6a18, smoke: 0x4a3f38, glow: 0xff8a30, halo: 0xff8a30, haloA: 0.25, light: 0xffb060, tint: '255,246,220', cool: 14 },
+    hbomb: { fireRing: 0xff4a50, fire: 0xfff4e0, fire2: 0xff5a30, smoke: 0x4c4340, glow: 0xff6a24, halo: 0xb860ff, haloA: 0.3, light: 0xffd8f0, tint: '255,236,250', cool: 22, collars: true },
+    fbomb: { fireRing: 0x5fd8ff, fire: 0xe8f8ff, fire2: 0x3aa8ff, smoke: 0x3a4460, glow: 0x40c8ff, halo: 0x50e0ff, haloA: 0.22, light: 0x9ad8ff, tint: '200,230,255', cool: 30, energy: true, cap: 0.6 },
   };
   let nukeTex = null, nukeLight = null;
   const cA = new THREE.Color(), cB = new THREE.Color();
@@ -1093,7 +1133,11 @@
     scene.fog = new THREE.Fog(0xc4d9ea, 1500, 15000);
     camera = new THREE.PerspectiveCamera(62, 1, 1.5, 60000);
     scene.add(new THREE.HemisphereLight(0xcfe3f5, 0x6b6a4f, 2.2));
-    sun = new THREE.DirectionalLight(0xfff3dc, 2.6); sun.position.set(0.45, 0.8, 0.35); scene.add(sun);
+    sun = new THREE.DirectionalLight(0xfff3dc, 2.6); sun.position.copy(SUN_DIR); scene.add(sun);
+    // Echte Schatten am Desktop: die Schattenkarte folgt dem eigenen Fahrzeug (840 m Kantenlaenge). Handy: nur der weiche Fleck.
+    R.shadows = !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) && !/[?&](shadows=0|touch=1)/.test(location.search);
+    if (R.shadows) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+      const sc = sun.shadow.camera; sc.left = sc.bottom = -420; sc.right = sc.top = 420; sc.near = 10; sc.far = 3000; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.7; scene.add(sun.target); }
     nukeLight = new THREE.PointLight(0xffffff, 0, 1, 0); scene.add(nukeLight); // Licht der Kernexplosion (von Anfang an da: kein Ruckeln beim ersten Einsatz)
     buildTerrain(); buildAirfield(); buildTrees();
     fx = makeFx(); shotPools = makeShotPools();
@@ -1144,12 +1188,16 @@
 
   const W_AIR = (t) => TF.World.TYPES[t.type].air;
   const q3 = new THREE.Quaternion(), v3 = new THREE.Vector3(), look = new THREE.Vector3();
+  function lightAt(pos, dt) { // Schattenkarte mitfuehren, Wellen wandern lassen
+    if (R.shadows) { const k = 840 / 2048 * 8; sun.target.position.set(Math.round(pos.x / k) * k, Math.round(pos.y / k) * k, Math.round(pos.z / k) * k); sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 1500); }
+    if (R.seaTex) { R.seaTex.offset.x += dt * 0.004; R.seaTex.offset.y += dt * 0.0025; }
+  }
   R.frame = function (world, localId, dt, camMode) {
     while (world.craters && craterViews < world.craters.length) showCrater(world.craters[craterViews++]);
     // Ziele
     for (const t of world.targets) {
       let v = targetViews[t.id];
-      if (!v) { v = targetViews[t.id] = { g: targetModel(t.type, t.id), alive: true }; scene.add(v.g); }
+      if (!v) { v = targetViews[t.id] = { g: cast(targetModel(t.type, t.id)), alive: true }; scene.add(v.g); }
       v.g.position.set(t.x, t.y, t.z); v.g.rotation.y = t.heading;
       if ((t.type === 'radar' || t.type === 'flak' || t.type === 'radarcar') && t.alive) { const d = v.g.getObjectByName('dish'); if (d) d.rotation.y = world.time * (t.type === 'flak' ? 4 : t.type === 'radarcar' ? 2.2 : 1.5); }
       if (t.type === 'heli') { const r = v.g.getObjectByName('rotor'), tr = v.g.getObjectByName('tailrotor'); if (tr && t.alive) tr.rotation.x = world.time * 40; if (r && t.alive) r.rotation.y = world.time * 25; if (t.alive) v.g.rotation.z = 0.12; }
@@ -1158,7 +1206,7 @@
         v.alive = false;
         if (W_AIR(t)) { v.g.rotation.z = 0.7; v.g.traverse((o) => { if (o.material) o.material = lambert(0x1c1a18); }); }
         else if (['panzer', 'lkw', 'flak', 'radarcar'].includes(t.type)) { v.g.rotation.z = 0.12; v.g.rotation.x = -0.06; v.g.traverse((o) => { if (o.material) o.material = lambert(0x1c1a18); }); const tur = v.g.getObjectByName('dish'); if (tur) tur.rotation.z = 0.5; }
-        else { scene.remove(v.g); v.g = rubbleModel(t.type, t.id); scene.add(v.g); v.g.position.set(t.x, t.y, t.z); v.g.rotation.y = t.heading; }
+        else { scene.remove(v.g); v.g = cast(rubbleModel(t.type, t.id)); scene.add(v.g); v.g.position.set(t.x, t.y, t.z); v.g.rotation.y = t.heading; }
       }
       if (!t.alive && !W_AIR(t)) v.g.visible = !Te.inCrater(t.x, t.z, 0.9);
     }
@@ -1167,7 +1215,7 @@
       const p = world.players[id], ac = p.ac;
       let m = planes[id];
       if (m && m.userData.craft !== (p.craft || 'jet')) { scene.remove(m); m = null; } // Fluggeraet gewechselt
-      if (!m) { m = planes[id] = planeModel(p.craft); m.userData.craft = p.craft || 'jet'; scene.add(m); }
+      if (!m) { m = planes[id] = cast(planeModel(p.craft)); m.userData.craft = p.craft || 'jet'; scene.add(m); }
       m.position.set(ac.pos.x, ac.pos.y, ac.pos.z);
       if (ac.kind === 'tank' && ac.hull) { // Panzer: Wanne nach Gelaende, Turm und Rohr nach der Zielrichtung
         m.quaternion.set(ac.hull.x, ac.hull.y, ac.hull.z, ac.hull.w);
@@ -1222,7 +1270,7 @@
       });
       m.visible = !ac.crashed && !(id === localId && (camMode === 'cockpit' || camMode === 'down'));
       if (p.beamTo) beamFx(id, M.add(ac.pos, M.rot(ac.q, { x: 0, y: -0.6, z: -9 })), p.beamTo, p.beamHit); else if (beams[id]) beamFx(id, null);
-      if (ac.crashed && !wrecks[id]) { wrecks[id] = wreckModel(ac, Object.keys(wrecks).length + 7); scene.add(wrecks[id]); }
+      if (ac.crashed && !wrecks[id]) { wrecks[id] = cast(wreckModel(ac, Object.keys(wrecks).length + 7)); scene.add(wrecks[id]); }
       if (!ac.crashed && p.hp < 45 && rr() < 0.5) { // beschaedigt: Rauchfahne, bei schwerem Schaden mit Feuer
         const b = M.add(ac.pos, M.rot(ac.q, { x: 1.5, y: 1.1, z: 5 }));
         fx.emit(b, { x: 0, y: 2, z: 0 }, 2.2, 2, 10, 0x1f1d1b, 0.55, false);
@@ -1302,7 +1350,7 @@
         if (R.show !== undefined && !ac.crashed) { // Testansicht: Flugzeug von schraeg aussen
           const a = R.show, d = R.showDist || 19;
           camera.position.set(ac.pos.x + Math.sin(a) * d, ac.pos.y + (R.showUp || 3.5), ac.pos.z + Math.cos(a) * d); camera.up.set(0, 1, 0); camera.lookAt(ac.pos.x, ac.pos.y, ac.pos.z);
-          R.sky.position.copy(camera.position); renderer.render(scene, camera); return;
+          R.sky.position.copy(camera.position); lightAt(ac.pos, dt); renderer.render(scene, camera); return;
         }
         let fl = ac.crashed ? { x: -Math.sin(orbit), y: 0, z: -Math.cos(orbit) } : f;
         if (R.mouseLook && !ac.crashed) { const ml = R.mouseLook, cy = Math.cos(ml.yaw), sy = Math.sin(ml.yaw); fl = M.norm({ x: f.x * cy - f.z * sy, y: f.y - ml.pitch, z: f.x * sy + f.z * cy }); } // Schiff: Maus dreht die Kamera um das Schiff
@@ -1319,7 +1367,8 @@
       }
       R.sky.position.copy(camera.position);
       const gy = Te.surfaceAt(ac.pos.x, ac.pos.z), agl = ac.pos.y - gy;
-      shadow.visible = !ac.crashed && agl < 400;
+      lightAt(ac.pos, dt);
+      shadow.visible = !R.shadows && !ac.crashed && agl < 400;
       shadow.position.set(ac.pos.x, gy + 0.3, ac.pos.z); shadow.scale.setScalar(6 + agl * 0.02); shadow.material.opacity = 0.38 * (1 - agl / 400);
     }
     renderer.render(scene, camera);
