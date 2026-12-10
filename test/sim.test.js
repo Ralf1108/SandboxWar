@@ -74,9 +74,9 @@ require('../js/world.js');
     p.ac.vel = M.mul(M.rot(p.ac.q, { x: 0, y: 0, z: -1 }), v); p.ac.onGround = false; p.ac.gear = false; };
 
   { const { w, p } = fresh();
-    ok(w.targets.length === 24 && w.targets.every((t) => t.y > 1), `24 Ziele (davon 2 in der Luft)`);
-    ok(W.count(p, 'bomb') === 2 && W.count(p, 'rockets') === 14 && W.count(p, 'agm') === 2 && W.count(p, 'arm') === 1 && W.count(p, 'aam') === 1 && p.ac.mass > F.P.emptyMass + 2000,
-      `Standardbeladung auf 8 Stationen, ${p.ac.mass.toFixed(0)} kg`); }
+    ok(w.targets.length === 26 && w.targets.filter((t) => W.TYPES[t.type].air).length === 4, `26 Ziele (davon 4 in der Luft)`);
+    ok(W.count(p, 'bomb') === 2 && W.count(p, 'rockets') === 14 && W.count(p, 'agm') === 2 && W.count(p, 'arm') === 1 && W.count(p, 'aam') === 2 && W.count(p, 'cluster') === 1 && p.ac.mass > F.P.emptyMass + 2000,
+      `Standardbeladung auf 10 Stationen, ${p.ac.mass.toFixed(0)} kg`); }
 
   { // Bombe trifft den vorhergesagten Punkt und zerstoert ein stehendes Ziel dort
     const { w, p } = fresh(); const t = w.targets.find((q) => q.type === 'tanklager');
@@ -130,13 +130,18 @@ require('../js/world.js');
     W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true } }, DT);
     airborne(p, t.x, t.y + 100, t.z + 2500, 130, 0); p.weapon = 'aam';
     for (let i = 0; i < 60 * 15 && t.alive; i++) W.step(w, { a: Object.assign({}, idle, { release: i === 0 }) }, DT);
-    ok(!t.alive && W.count(p, 'aam') === 0 && p.weapon !== 'aam', 'Sidewinder schiesst den Hubschrauber ab, Waffe wechselt weiter');
+    ok(!t.alive && W.count(p, 'aam') === 1, 'Sidewinder schiesst den Hubschrauber ab');
+    { const { w: w3, p: p3 } = fresh(); const j = w3.targets.find((q) => q.type === 'jet'); W.step(w3, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true } }, DT);
+      airborne(p3, j.x, j.y, j.z + 3000, 150, 0); p3.weapon = 'aam';
+      for (let i = 0; i < 60 * 20 && j.alive; i++) W.step(w3, { a: Object.assign({}, idle, { release: i % 120 === 0 }) }, DT);
+      ok(!j.alive, 'Sidewinder holt ein Jagdflugzeug ein (' + (2 - W.count(p3, 'aam')) + ' verschossen)');
+      ok(W.allowed(0).join() === 'none,aam' && W.allowed(3).length === 7, 'Fluegelspitzen nehmen nur Sidewinder'); }
     const { w: w2, p: p2 } = fresh(); airborne(p2, 5000, 900, 5000, 130, 0); p2.q; p2.ac.q = M.fromEuler(Math.PI, 0, 0); p2.weapon = 'agm';
     W.step(w2, { a: Object.assign({}, idle, { release: true }) }, DT);
     ok(W.count(p2, 'agm') === 2 && w2.events.some((e) => e.type === 'nolock'), 'ohne Erfassung bleibt die Lenkwaffe am Flugzeug');
   }
   { // Streubombe zerlegt sich und trifft die geparkten Lastwagen
-    const w = W.create({ seed: 7 }); const p = W.addPlayer(w, 'a', { stations: ['cluster', 'none', 'none', 'none', 'none', 'none', 'none', 'cluster'], gunFull: false });
+    const w = W.create({ seed: 7 }); const p = W.addPlayer(w, 'a', { stations: ['none', 'cluster', 'none', 'none', 'none', 'none', 'none', 'none', 'cluster', 'none'], gunFull: false });
     const t = w.targets.find((q) => q.type === 'lkw' && q.s === undefined);
     airborne(p, t.x, t.y + 400, t.z + 1500, 130); p.ac.mass;
     let dropped = false, sawBomblets = false;

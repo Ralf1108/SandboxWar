@@ -7,12 +7,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #9fc4e8; fon
 /* Bildschirme: Bewaffnung, Pause, Ende */
 #screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(12, 20, 28, .45); padding: 8px; overflow: auto; touch-action: pan-y; }
 #screen[hidden] { display: none; }
-.panel { background: rgba(22, 30, 38, .93); color: #e6e9e4; border: 1px solid #4b5b68; border-radius: 10px; padding: 16px 20px; width: min(860px, 100%); max-height: 100%; overflow: auto; }
+.panel { background: rgba(22, 30, 38, .93); color: #e6e9e4; border: 1px solid #4b5b68; border-radius: 10px; padding: 16px 20px; width: min(980px, 100%); max-height: 100%; overflow: auto; }
 .panel.small { width: min(380px, 100%); text-align: center; }
 .panel h1 { margin: 0 0 6px; font-size: 26px; color: #ffcf5a; letter-spacing: 1px; }
 .panel h2 { margin: 12px 0 6px; font-size: 15px; color: #b9c7d2; font-weight: 600; }
 .panel p { margin: 6px 0; font-size: 14px; line-height: 1.45; }
-.stations { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; margin-bottom: 6px; }
+.stations { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; margin-bottom: 6px; }
 .stations .st { padding: 6px 3px; font-size: 12px; }
 button { font: inherit; font-size: 13px; color: #e6e9e4; background: #2e3d4a; border: 1px solid #55697a; border-radius: 6px; padding: 8px 6px; min-height: 42px; cursor: pointer; }
 .st small { display: block; font-size: 10px; opacity: .65; }
@@ -42,7 +42,8 @@ summary { cursor: pointer; font-size: 13px; margin-top: 10px; color: #b9c7d2; }
 #smallBtns button { min-height: 34px; padding: 4px 6px; font-size: 11px; pointer-events: auto; }
 
 @media (max-width: 620px) {
-  .stations { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .stations { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .stations .st { font-size: 10px; padding: 4px 2px; }
   .panel { padding: 12px 12px; } .panel h1 { font-size: 21px; } .panel p { font-size: 13px; }
 }
 @media (max-height: 430px) {

@@ -131,7 +131,7 @@
         const r = s === 'agm' ? 7.5 : s === 'arm' ? 6 : 4;
         stores += fins(r + 7, '#aeb7bc') + `<circle cx="${x}" cy="${y + 16}" r="${r}" fill="url(#gWhite)" stroke="#15191b"/><circle cx="${x}" cy="${y + 16}" r="${r * 0.55}" fill="url(#${s === 'arm' ? 'gSteel' : 'gSeeker'})"/>`;
       } else stores += `<circle cx="${x}" cy="${y + 16}" r="9" fill="none" stroke="#8fa0ad" stroke-dasharray="3 3" opacity=".5"/>`;
-      stores += `<text x="${x}" y="${y + 46}" text-anchor="middle" font-size="11" font-family="monospace" fill="#b9c7d2">${i + 1}</text></g>`;
+      stores += `<text x="${x}" y="${y + 46}" text-anchor="middle" font-size="11" font-family="monospace" fill="#b9c7d2">${TF.World.TIPS.includes(i) ? 'S' : i}</text></g>`;
     });
     const GX = [350 - 5.2 * 31, 350 + 5.2 * 31];
     return svg(700, 176,

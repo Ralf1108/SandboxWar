@@ -207,6 +207,13 @@
       const rot = new THREE.Group(); rot.position.y = 2.55; rot.name = 'rotor'; g.add(rot);
       box(13, 0.06, 0.5, dk, 0, 0, 0, rot); box(0.5, 0.06, 13, dk, 0, 0, 0, rot);
       box(2.6, 0.12, 0.25, dk, 0, -1.9, -0.5, g); box(0.12, 0.12, 4, dk, 1.3, -1.9, 0, g); box(0.12, 0.12, 4, dk, -1.3, -1.9, 0, g);
+    } else if (type === 'jet') { // einfaches Jagdflugzeug mit gepfeilten Fluegeln
+      const gy = lambert(0x7b8794), dg = lambert(0x4d5660);
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.5, 11, 8), gy); b.rotation.x = Math.PI / 2; g.add(b);
+      const n = new THREE.Mesh(new THREE.ConeGeometry(0.8, 3, 8), dg); n.rotation.x = -Math.PI / 2; n.position.z = -7; g.add(n);
+      for (const sx of [-1, 1]) { const w = box(5, 0.15, 2.6, gy, sx * 2.8, 0, 1, g); w.rotation.y = sx * -0.5; const t = box(2.2, 0.12, 1.4, gy, sx * 1.4, 0.1, 5, g); t.rotation.y = sx * -0.4; }
+      box(0.15, 2.2, 1.8, dg, 0, 1.2, 4.8, g);
+      const c = new THREE.Mesh(new THREE.SphereGeometry(0.7, 8, 6), new THREE.MeshLambertMaterial({ color: 0x1d2f3a, emissive: 0x0b151b })); c.scale.set(0.8, 0.8, 2); c.position.set(0, 0.6, -3); g.add(c);
     } else if (type === 'halle') {
       box(18, 8, 30, grey, 0, 4, 0, g); const r = roof(19, 3.5, 31, rf, 8, g); r.material = lambert(0x4f5559); box(7, 6, 0.4, dk, 0, 3, -15.1, g);
     } else if (type === 'tanklager') {
@@ -342,6 +349,7 @@
     }
   };
 
+  const W_AIR = (t) => TF.World.TYPES[t.type].air;
   const q3 = new THREE.Quaternion(), v3 = new THREE.Vector3(), look = new THREE.Vector3();
   R.frame = function (world, localId, dt, camMode) {
     // Ziele
@@ -351,8 +359,9 @@
       v.g.position.set(t.x, t.y, t.z); v.g.rotation.y = t.heading;
       if ((t.type === 'radar' || t.type === 'flak') && t.alive) { const d = v.g.getObjectByName('dish'); if (d) d.rotation.y = world.time * (t.type === 'flak' ? 4 : 1.5); }
       if (t.type === 'heli') { const r = v.g.getObjectByName('rotor'); if (r && t.alive) r.rotation.y = world.time * 25; if (t.alive) v.g.rotation.z = 0.12; }
+      if (t.type === 'jet' && t.alive) v.g.rotation.z = 0.35;
       if (v.alive && !t.alive) { // Wrack: zusammengesackt und verkohlt
-        v.alive = false; if (t.type === 'heli') v.g.rotation.z = 0.7; else { v.g.scale.set(1.05, 0.35, 1.05); v.g.rotation.z = 0.08; }
+        v.alive = false; if (W_AIR(t)) v.g.rotation.z = 0.7; else { v.g.scale.set(1.05, 0.35, 1.05); v.g.rotation.z = 0.08; }
         v.g.traverse((o) => { if (o.material) o.material = lambert(0x1c1a18); });
       }
     }

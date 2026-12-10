@@ -6,7 +6,7 @@ bekämpft Bodenziele mit Bordkanone, Bomben und Raketen und landet wieder. Name,
 alle Modelle sind eigene Entwürfe; es werden keine Inhalte eines anderen Spiels verwendet.
 
 ## Ablauf
-1. **Bewaffnungsbildschirm:** Auftrag lesen, acht Stationen per Klick durchschalten
+1. **Bewaffnungsbildschirm:** Auftrag lesen, zehn Stationen per Klick durchschalten
    (leer → Bombe → Streubombe → Raketenbehälter → Maverick → HARM → Sidewinder), Kanonenmunition voll oder halb, dann „Start“.
    Oben zeigt eine Frontansicht des Flugzeugs die gewählten Lasten an den Stationen (auch dort
    anklickbar), darunter hat jede Station ein Bild ihrer Last, die Kanone ein Bild mit Munitionsgurt
@@ -86,9 +86,11 @@ Die Liste ist nicht aus einem anderen Spiel übernommen.
 | Raketenbehälter | 7 | 80 kg + 20 kg je Rakete | ungelenkt, 1,2 s Brenndauer mit 420 m/s², Sprengradius 14 m, Schaden 170 |
 | Maverick (Luft-Boden) | 1 | 220 kg | erfasst Bodenziele, 8 km, Erfassungskegel 20°, 320 m/s, Schaden 330 |
 | HARM (Anti-Radar) | 1 | 360 kg | erfasst nur Radarziele (Radarturm, Flakpanzer), 9 km, Kegel 26°, 600 m/s, Schaden 260 |
-| Sidewinder (Luft-Luft) | 1 | 85 kg | erfasst nur Luftziele (Hubschrauber), 7 km, Kegel 23°, 700 m/s, Schaden 140 |
+| Sidewinder (Luft-Luft) | 1 | 85 kg | erfasst nur Luftziele (Hubschrauber, Jagdflugzeuge), 7 km, Kegel 23°, 700 m/s, Schaden 140 |
 
-- **Acht Stationen** unter dem Flügel bei ±2,4 / ±3,9 / ±6,6 / ±8,3 m (`World.STATION_X`); Spannweite 20,5 m.
+- **Zehn Stationen** (`World.STATION_X`): acht unter dem Flügel bei ±2,4 / ±3,9 / ±6,6 / ±8,3 m und zwei
+  an den Flügelspitzen bei ±10,25 m. Die Spitzen (`World.TIPS`) nehmen nur „leer“ oder Sidewinder
+  (`World.allowed(i)`). Spannweite des Modells 20,5 m (auf Wunsch größer als beim echten Vorbild mit 17,5 m).
   Vorrat je Station in `player.left`; verbraucht wird abwechselnd links und rechts.
 - Masse und Zusatzwiderstand der Lasten gehen in das Flugmodell ein und sinken beim Abwurf.
   Abwurf nur in der Luft. Ist eine Waffenart leer, schaltet die Auswahl zur nächsten vorhandenen.
@@ -96,7 +98,7 @@ Die Liste ist nicht aus einem anderen Spiel übernommen.
   (`World.findLock`). Ohne Erfassung bleibt die Waffe am Flugzeug („Kein Ziel erfasst“). Die Anzeige
   rahmt das erfasste Ziel rot ein. Im Flug drehen sie mit begrenzter Drehrate auf das Ziel; Bodenziele
   werden von oben angeflogen, damit kein Hügel im Weg ist. Ist das Ziel schon zerstört, fliegen sie geradeaus weiter.
-- Standard: Sidewinder, Maverick, Raketen, 2 Bomben, Raketen, Maverick, HARM.
+- Standard: Sidewinder an beiden Spitzen; innen Maverick, Streubombe, Raketen, 2 Bomben, Raketen, Maverick, HARM.
 
 ## Ziele
 | Typ | Trefferpunkte | Trefferkugel | Besonderheit |
@@ -109,6 +111,7 @@ Die Liste ist nicht aus einem anderen Spiel übernommen.
 | Baracke (6) | 120 | 9 m | |
 | Radarturm (1) | 90 | 6 m | Radarziel |
 | Hubschrauber (2) | 45 | 7 m | Luftziel; kreist mit 38 m/s über Depot und Stellung, stürzt nach Abschuss ab |
+| Jagdflugzeug (2) | 60 | 8 m | Luftziel; patrouilliert mit 110 m/s in 750 und 900 m Höhe im Kreis über der Inselmitte; schießt noch nicht |
 
 Die Kolonne fährt mit 6 m/s zum Depot und hält dort; ein Wrack blockiert die Nachfolger.
 Zerstörte Ziele sacken zusammen, werden schwarz und rauchen 90 s.
@@ -152,8 +155,8 @@ Horizontleiter in der Cockpitsicht.
 (Kanonenangriff vorgespult), `?debug=bomb&t=3` (Bombenwurf vorgespult), `&cam=cockpit`, `&run=1` (nicht pausieren).
 
 ## Stand
-- Fertig: Plan-Schritte 1 bis 9 in einer ersten Fassung, dazu Lenkwaffen, Streubombe, Hubschrauber und
-  Flakpanzer; 29 Simulationstests grün.
+- Fertig: Plan-Schritte 1 bis 9 in einer ersten Fassung, dazu Lenkwaffen, Streubombe, Hubschrauber,
+  Jagdflugzeuge und Flakpanzer; 31 Simulationstests grün.
 - Geprüft per Screenshot: Desktop 1280 × 720, Handy quer 740 × 360, Handy hoch 360 × 726.
 - Nicht geprüft: echtes Fliegen von Hand über längere Zeit, echtes Touch-Gerät, Bildrate auf schwachen Handys.
-- Offen: Ton, schießende Flugabwehr (die Flakpanzer sind bisher nur Ziele), Schäden am eigenen Flugzeug, Treibstoff, weitere Missionen, Mehrspieler.
+- Offen: Ton, schießende Gegner (Flakpanzer und Jagdflugzeuge sind bisher nur Ziele), Schäden am eigenen Flugzeug, Treibstoff, weitere Missionen, Mehrspieler.

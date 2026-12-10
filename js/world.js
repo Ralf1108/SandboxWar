@@ -7,7 +7,8 @@
   const W = (TF.World = {});
 
   // ---------- Aussenlasten ----------
-  W.STATIONS = 8;
+  W.STATIONS = 10;
+  W.TIPS = [0, 9]; // Fluegelspitzen: nur leer oder Sidewinder
   // kind = Waffenart beim Ausloesen, n = Stueck je Station, unit = Masse je Stueck, rack = Masse des Traegers
   W.STORES = {
     none:    { name: 'leer',                    short: '–',          n: 0, unit: 0,   rack: 0,  drag: 0 },
@@ -29,7 +30,9 @@
     arm: { seek: 'radar',  range: 9000, cone: 0.45, speed: 600, accel: 320, turn: 0.8, radius: 15, damage: 260, life: 30 },
     aam: { seek: 'air',    range: 7000, cone: 0.40, speed: 700, accel: 420, turn: 1.7, radius: 12, damage: 140, life: 20 },
   };
-  W.DEFAULT_LOADOUT = { stations: ['aam', 'agm', 'rockets', 'bomb', 'bomb', 'rockets', 'agm', 'arm'], gunFull: true };
+  W.DEFAULT_LOADOUT = { stations: ['aam', 'agm', 'cluster', 'rockets', 'bomb', 'bomb', 'rockets', 'agm', 'arm', 'aam'], gunFull: true };
+  // Was an einer Station haengen darf
+  W.allowed = (i) => (W.TIPS.includes(i) ? ['none', 'aam'] : ['none'].concat(W.ORDER));
 
   // ---------- Zieltypen: r = Trefferkugel, h = Hoehe der Kugelmitte ----------
   W.TYPES = {
@@ -41,6 +44,7 @@
     baracke: { name: 'Baracke', hp: 120, r: 9, h: 3 },
     radar:  { name: 'Radarturm', hp: 90, r: 6, h: 8, radar: true },
     heli:   { name: 'Hubschrauber', hp: 45, r: 7, h: 0, air: true },
+    jet:    { name: 'Jagdflugzeug', hp: 60, r: 8, h: 0, air: true },
   };
 
   function rnd(world) { // eigener Zufall im Zustand -> auf allen Rechnern gleich
@@ -81,6 +85,9 @@
     // Hubschrauber kreisen ueber Depot und Stellung
     add('heli', depot.x, depot.z, 0, { cx: depot.x, cz: depot.z, rad: 420, ang: 0, alt: depot.elev + 150 });
     add('heli', post.x, post.z, 0, { cx: post.x, cz: post.z, rad: 520, ang: 2.5, alt: post.elev + 190 });
+    // Zwei Jagdflugzeuge patrouillieren in weitem Kreis ueber der Inselmitte
+    add('jet', 0, 0, 0, { cx: 300, cz: -1800, rad: 2600, ang: 1.0, alt: 750, spd: 110 });
+    add('jet', 0, 0, 0, { cx: 300, cz: -1800, rad: 2600, ang: 1.0 + Math.PI, alt: 900, spd: 110 });
     // Kolonne: 4 Panzer und 2 Lastwagen fahren die Strasse entlang zum Depot
     ['panzer', 'panzer', 'lkw', 'panzer', 'lkw', 'panzer'].forEach((type, i) => {
       const s = 700 - i * 45, p = W.roadPoint(s);
@@ -115,7 +122,7 @@
     const i = W.count(p, type) % 2 ? idx[idx.length - 1] : idx[0];
     p.left[i]--; return i;
   }
-  W.STATION_X = [-8.3, -6.6, -3.9, -2.4, 2.4, 3.9, 6.6, 8.3]; // Lage der Stationen unter dem Fluegel (m)
+  W.STATION_X = [-10.25, -8.3, -6.6, -3.9, -2.4, 2.4, 3.9, 6.6, 8.3, 10.25]; // Lage der Stationen unter dem Fluegel (m)
   // Masse und Zusatzwiderstand aus den noch vorhandenen Lasten
   W.updateMass = function (p) {
     let m = TF.Flight.P.emptyMass + p.gun * W.GUN.roundMass, d = 0;
@@ -288,7 +295,7 @@
     for (const t of world.targets) {
       if (t.cx === undefined) continue;
       if (t.alive) {
-        t.ang += (38 / t.rad) * dt; // etwa 38 m/s auf der Kreisbahn
+        t.ang += ((t.spd || 38) / t.rad) * dt; // Hubschrauber 38 m/s, Jagdflugzeuge 110 m/s
         t.x = t.cx + Math.cos(t.ang) * t.rad; t.z = t.cz + Math.sin(t.ang) * t.rad; t.y = t.alt;
         t.heading = -t.ang + Math.PI;
       } else { // abgeschossen: faellt zu Boden
