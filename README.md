@@ -32,6 +32,7 @@ Works on desktop and on phones and tablets (touch controls).
   jets and a radar tower.
 - **Loadout screen:** choose a vehicle, main weapon and stores per hardpoint, with a mission map. Favourites can
   be saved, and each vehicle remembers its own loadout.
+- **Players:** create a pilot, captain or racing driver with a silly portrait; account, skills and mission record are saved per player in the browser.
 - **Skills:** spend your bounties on permanent upgrades: more speed, armour, ammunition, fuel, self-repair, and
   abilities such as Auto-aim and Auto-fire.
 - **Easy start:** Quick start from the menu, step-by-step flight tips on the first sorties, a debrief with your

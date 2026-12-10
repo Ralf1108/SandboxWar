@@ -641,6 +641,19 @@ horizon ladder in the cockpit view.
 - Open: behaviour behind strict corporate firewalls (would need a relay service).
 
 ## Test helpers
+`?screen=menu|players|newplayer|skills|loadout` open these screens with a test profile that is never saved (`&look=retro`: loadout draft in the shop style).
+
+### Player profiles (main.js)
+`sandboxwar.players` holds `[{ id, name, face, money, skills, stats: { sorties, won, kills, earned }, missions: { strike: { won, best, diffs, clean } } }]`,
+`sandboxwar.player` the active id. `usePlayer()` makes the profile's account and skills current, `saveProfile()` writes them back (after purchases
+and while flying), `record()` updates the record when the debrief appears (not in debug runs). The first player created takes over an old
+`sandboxwar.money` / `sandboxwar.skills`. Portraits: `A.PORTRAITS` and `A.portrait(i)` in art.js (SVG, original designs). Missions are listed in `MISSIONS`.
+
+### Take-off run and help
+`W.takeoff(loadout)` simulates full throttle with the view 12° up until the wheels leave the ground: `{ time, speed, dist }`, `null` for vehicles
+that are not aircraft; results are memoised. The loadout screen shows it next to the take-off mass. `controlsHtml()` lists only the keys of the
+current vehicle (control class, `W.hudOf` for bombs and missiles, `DRIVE` table for the driving line).
+
 `?screen=skills` opens the Skills page with a few sample skills. Skills: see [SKILLS.md](SKILLS.md).
 `&craft=heli|star|tank|ship|bike` (vehicle with its demo loadout from `W.CRAFT`, also with `?screen=loadout`). Vehicles in general: see [VEHICLES.md](VEHICLES.md).
 `?screen=loadout` (opens the loadout screen directly, for screenshots), `?debug=ground` (immediately on the runway), `?debug=service&run=1` (damaged on the apron),

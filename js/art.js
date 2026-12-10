@@ -239,6 +239,40 @@
     bus: (i) => (i === 1 || i === 6 ? [350 + (i === 1 ? -30 : 30), 0] : i >= 2 && i <= 5 ? [350 + TF.World.CRAFT.bus.x[i] * 40, 106] : null), // Dach und Stummelfluegel
     bike: (i) => (i === 1 ? [350, 4] : i === 3 ? [258, 88] : i === 4 ? [442, 88] : null), // Booster hinten (oben im Bild), Raketen links und rechts
   };
+  // ---------- Portraets fuer die Spielerprofile: sechs Figuren, drei Berufe (eigene Entwuerfe, absichtlich albern) ----------
+  A.PORTRAITS = [
+    { role: 'Pilot', name: 'Biggs' }, { role: 'Pilot', name: 'Amelia' }, { role: 'Captain', name: 'Barnacle' },
+    { role: 'Captain', name: 'Scarlet' }, { role: 'Racing driver', name: 'Turbo' }, { role: 'Racing driver', name: 'Dizzy' },
+  ];
+  A.portrait = function (i) {
+    const O = 'stroke="#1b1b1b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"', L = (w, c) => `fill="none" stroke="${c || '#1b1b1b'}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
+    const bg = (c, c2) => `<rect width="100" height="100" fill="${c}"/><circle cx="50" cy="46" r="42" fill="${c2}"/>`;
+    const body = (c) => `<path d="M12 101 Q14 78 38 74 L62 74 Q86 78 88 101Z" fill="${c}" ${O}/>`;
+    const head = (skin) => `<rect x="43" y="62" width="14" height="16" fill="${skin}" ${O}/><circle cx="28.500" cy="48" r="5" fill="${skin}" ${O}/><circle cx="71.500" cy="48" r="5" fill="${skin}" ${O}/><ellipse cx="50" cy="46" rx="21" ry="25" fill="${skin}" ${O}/>`;
+    const eyes = (dx) => `<circle cx="42" cy="44" r="6" fill="#fff" ${O}/><circle cx="58" cy="44" r="6" fill="#fff" ${O}/><circle cx="${42 + dx}" cy="45" r="2.600" fill="#1b1b1b"/><circle cx="${58 - dx}" cy="45" r="2.600" fill="#1b1b1b"/>`;
+    const nose = (big) => (big ? `<ellipse cx="50" cy="52" rx="5" ry="4" fill="#e58f7a" ${O}/>` : `<path d="M50 46 q5 8 -1 9" ${L(2)}/>`);
+    const grin = (y, lip, gap) => `<path d="M39 ${y} Q50 ${y + 13} 61 ${y} Z" fill="#fff" stroke="${lip || '#1b1b1b'}" stroke-width="${lip ? 3 : 2}" stroke-linejoin="round"/>${gap ? `<rect x="48.500" y="${y}" width="3" height="5" fill="#1b1b1b"/>` : `<path d="M45 ${y + 0.5} v4 M50 ${y + 0.5} v6 M55 ${y + 0.5} v4" ${L(1)}/>`}`;
+    const cap = (c) => `<path d="M27 46 Q24 15 50 15 Q76 15 73 46 Q62 33 50 33 Q38 33 27 46Z" fill="${c}" ${O}/><rect x="24" y="40" width="8" height="24" rx="4" fill="${c}" ${O}/><rect x="68" y="40" width="8" height="24" rx="4" fill="${c}" ${O}/>`;
+    const goggles = (y, r, op) => `<path d="M27 ${y} H73" ${L(4, '#3a2a1a')}/><circle cx="41" cy="${y}" r="${r}" fill="#bfe6ff" fill-opacity="${op}" stroke="#3a2a1a" stroke-width="3"/><circle cx="59" cy="${y}" r="${r}" fill="#bfe6ff" fill-opacity="${op}" stroke="#3a2a1a" stroke-width="3"/><path d="M${41 - r * 0.5} ${y - r * 0.4} l${r * 0.5} -${r * 0.4} M${59 - r * 0.5} ${y - r * 0.4} l${r * 0.5} -${r * 0.4}" ${L(1.5, '#fff')}/>`;
+    const peaked = (top, band) => `<path d="M25 31 Q50 4 75 31 L72 37 L28 37Z" fill="${top}" ${O}/><rect x="28" y="33" width="44" height="7" fill="${band}" ${O}/><path d="M28 40 Q50 45 72 40 L74 44 Q50 53 26 44Z" fill="#15181f" ${O}/><circle cx="50" cy="25" r="5" fill="#ffcf3a" ${O}/><path d="M50 22 v6 M47.500 26.500 q2.500 2.500 5 0" ${L(1.2)}/>`;
+    const helmet = (c, deco) => `<path d="M24 56 Q19 12 50 12 Q81 12 76 56 L70 56 Q72 31 50 31 Q28 31 30 56Z" fill="${c}" ${O}/>${deco}<path d="M29 29 Q50 19 71 29" ${L(5, '#8fd3ff')}/><path d="M29 29 Q50 19 71 29" ${L(1, '#1b1b1b')}/><path d="M30 56 Q50 80 70 56" ${L(2.5, '#333')}/>`;
+    const F = [
+      () => bg('#6fb6e0', '#a5d8f3') + body('#7a4a25') + `<path d="M34 74 Q50 86 66 74 L70 82 Q50 96 30 82Z" fill="#f0e2c0" ${O}/><path d="M62 77 L90 64 L93 73 L66 85Z" fill="#fff" ${O}/>` + head('#f1c59b') + eyes(1.5) + nose(true)
+        + grin(61) + `<path d="M50 57 Q40 50 31 58 Q27 62 23 55 M50 57 Q60 50 69 58 Q73 62 77 55" ${L(5, '#5a3310')}/>` + cap('#6b3f1d') + goggles(27, 7, 0.9),
+      () => bg('#f2a65a', '#ffd29a') + [58, 65, 72, 79].map((y, k) => `<circle cx="${22 - (k % 2)}" cy="${y}" r="5" fill="#e0702a" ${O}/><circle cx="${78 + (k % 2)}" cy="${y}" r="5" fill="#e0702a" ${O}/>`).join('') + body('#5d6b3a') + `<path d="M40 74 L50 86 L60 74" ${L(2)}/>`
+        + head('#f6d2b0') + eyes(-1) + nose(false) + grin(58, '#d8243a') + [[37, 54], [40, 56], [60, 56], [63, 54], [35, 57], [65, 57]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="0.900" fill="#b5713d"/>`).join('') + cap('#4d5a2e') + goggles(44, 9.5, 0.3),
+      () => bg('#2f6f8f', '#5fa3c2') + body('#1d2c4d') + `<rect x="16" y="80" width="14" height="5" fill="#ffcf3a" ${O}/><rect x="70" y="80" width="14" height="5" fill="#ffcf3a" ${O}/><circle cx="50" cy="94" r="2.500" fill="#ffcf3a"/>` + head('#e9b58c') + eyes(0)
+        + `<path d="M35 36 l11 3 M65 36 l-11 3" ${L(4.5, '#f4f4f4')}/>` + nose(true) + `<path d="M29 50 Q26 86 50 90 Q74 86 71 50 Q64 60 50 59 Q36 60 29 50Z" fill="#f4f4f4" ${O}/><ellipse cx="50" cy="66" rx="5" ry="3" fill="#5b2a2a"/><path d="M54 66 L74 72" ${L(3, '#6b3f1d')}/><rect x="72" y="65" width="9" height="9" rx="2" fill="#6b3f1d" ${O}/><circle cx="79" cy="58" r="2.500" fill="#fff" opacity=".8"/><circle cx="84" cy="51" r="3.500" fill="#fff" opacity=".6"/>` + peaked('#ffffff', '#1d2c4d'),
+      () => bg('#7c4a8a', '#b684c4') + `<path d="M24 46 Q20 12 50 12 Q80 12 76 46 L82 86 Q66 80 66 60 L34 60 Q34 80 18 86Z" fill="#c8402a" ${O}/>` + body('#f4f4f4') + `<rect x="16" y="80" width="14" height="5" fill="#ffcf3a" ${O}/><rect x="70" y="80" width="14" height="5" fill="#ffcf3a" ${O}/><path d="M42 74 L50 84 L58 74" ${L(2)}/>` + head('#f3cfae')
+        + `<circle cx="42" cy="44" r="6" fill="#fff" ${O}/><circle cx="43.500" cy="44" r="2.600" fill="#1b1b1b"/><path d="M36 39 l-3 -2 M39 37 l-1 -3" ${L(1.5)}/><path d="M29 34 L71 50" ${L(2)}/><ellipse cx="58" cy="45" rx="7.500" ry="6.500" fill="#15181f" ${O}/>` + nose(false) + `<path d="M41 60 Q53 67 63 55" ${L(3, '#d8243a')}/><circle cx="38" cy="57" r="1.200" fill="#1b1b1b"/><circle cx="28.500" cy="55" r="3" fill="#ffcf3a" ${O}/>` + peaked('#1d2c4d', '#ffcf3a'),
+      () => bg('#d94a3a', '#f08a70') + body('#f4f4f4') + `<path d="M12 101 Q14 82 30 77 L34 101Z M88 101 Q86 82 70 77 L66 101Z" fill="#e02b2b" ${O}/>` + head('#d9a074') + eyes(2) + nose(true) + grin(58, null, true)
+        + [[36, 62], [39, 66], [44, 69], [56, 69], [61, 66], [64, 62], [50, 70]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="0.800" fill="#5a3a22"/>`).join('') + helmet('#e02b2b', `<path d="M46 12.500 h8 v18.500 h-8z" fill="#fff" ${O}/>`),
+      () => bg('#3aa57a', '#84d9b4') + `<path d="M72 30 Q98 24 92 62 Q86 46 74 48Z" fill="#f4d35e" ${O}/>` + body('#2b5fc4') + `<path d="M42 74 L50 84 L58 74" ${L(2)}/>` + head('#f6d2b0') + eyes(-1.500) + `<path d="M35 39 l-3 -2 M38 37 l-1 -3 M65 39 l3 -2 M62 37 l1 -3" ${L(1.5)}/>` + nose(false)
+        + `<circle cx="51" cy="64" r="9.500" fill="#ff8ac2" ${O}/><path d="M46 60 q2 -4 6 -4" ${L(1.5, '#fff')}/>` + helmet('#ffcf3a', `<path d="M50 14 l2 5 h5 l-4 3 1.500 5 -4.500 -3 -4.500 3 1.500 -5 -4 -3 h5z" fill="#fff" ${O}/>`),
+    ];
+    return `<svg class="portrait" viewBox="0 0 100 100" aria-hidden="true">${(F[i] || F[0])()}</svg>`;
+  };
+
   // Pixelbilder fuer den Skill-Laden (12 x 12, eigene Entwuerfe). Zeichen = Farbe aus PIX, Punkt = leer.
   const PIX = { a: '#ffcf5a', o: '#d8662a', g: '#7fd67f', w: '#e8ecf5', s: '#8d979c', d: '#2a3034', r: '#e0483a', b: '#4f8fb5' };
   const ICONS = {

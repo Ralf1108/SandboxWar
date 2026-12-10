@@ -514,6 +514,21 @@
     p.stations.forEach((t, i) => { const S = W.STORES[t]; m += S.rack + S.unit * p.left[i]; if (p.left[i] > 0) d += S.drag; });
     p.ac.mass = m; p.ac.storeDrag = d;
   };
+  // Startlauf eines Flugzeugs mit dieser Beladung: Vollgas, Blick 12 Grad nach oben; gemessen bis die Raeder den Boden verlassen.
+  // Liefert { time (s), speed (m/s), dist (m) } oder null (kein Flugzeug oder hebt in 90 s nicht ab). Ergebnis wird gemerkt.
+  const takeoffMemo = {};
+  W.takeoff = function (loadout) {
+    const craft = W.craftOf(loadout.craft); if (W.craftDef(craft).cls !== 'plane') return null;
+    const key = JSON.stringify([craft, loadout.stations, loadout.bay, loadout.fuel, loadout.gunFull, loadout.gunType, loadout.skills]);
+    if (key in takeoffMemo) return takeoffMemo[key];
+    const w = W.create({ seed: 1, difficulty: 'gott' }), p = W.addPlayer(w, 't', Object.assign({}, loadout, { money: undefined, infinite: false })), x0 = p.ac.pos.x, z0 = p.ac.pos.z;
+    for (const t of w.targets) t.alive = false; // nur der Startlauf
+    const aim = { yaw: M.toEuler(p.ac.q).yaw, pitch: 0.21 }, raw = { pitch: 0, roll: 0, yaw: 0, rudder: 0, throttle: 1, raw: { ws: 1, ad: 0, qe: 0, pg: 0 } };
+    let res = null;
+    for (let i = 0; i < 60 * 90; i++) { W.step(w, { t: W.control(p, raw, aim) }, 1 / 60); if (p.ac.crashed) break;
+      if (!p.ac.onGround) { res = { time: (i + 1) / 60, speed: p.ac.speed, dist: Math.hypot(p.ac.pos.x - x0, p.ac.pos.z - z0) }; break; } }
+    return (takeoffMemo[key] = res);
+  };
   W.loadoutMass = function (loadout) {
     let m = fuelOf(loadout) + roundsOf(loadout) * gunL(loadout).roundMass + (W.noBay(loadout.craft) ? 0 : loadout.bay || 0) * W.BAY.unit;
     for (const t of loadout.stations) m += W.STORES[t].rack + W.STORES[t].unit * W.STORES[t].n;

@@ -355,3 +355,45 @@ body:has(#screen:not([hidden])) #coach { display: none; }
   .crates { margin-bottom: 4px; } .shop button#sbuy { padding: 6px; font-size: 13px; } .ticker { display: none; } .shopfoot { margin-top: 6px; } .shopfoot span { display: none; } .shopfoot { justify-content: flex-end; } }
 @media (max-height: 430px) { .menubtns { grid-template-columns: 1.2fr 1fr 1fr; } .menubtns .wide { grid-column: auto; min-height: 38px; font-size: 12px; } }
 #touch .big[hidden] { display: none; }
+
+/* Hauptmenue, Spielerprofile */
+.pcard { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); }
+.portrait { display: block; width: 100%; height: auto; border-radius: 8px; border: 2px solid #1b1b1b; }
+.pinfo b { display: block; font-size: 20px; color: #ffd76a; } .pinfo span { display: block; font-size: 14px; } .pinfo small { display: block; opacity: .8; font-size: 12px; margin-top: 2px; }
+.mlist { margin: 8px 0; } .mrow { display: flex; gap: 8px; align-items: baseline; font-size: 13px; padding: 4px 10px; } .mrow i { font-style: normal; opacity: .6; } .mrow.done i { color: #7fd67f; opacity: 1; } .mrow span { opacity: .8; font-size: 12px; }
+.mainbtns { display: grid; gap: 8px; } .mainbtns .go { margin: 0; min-height: 58px; font-size: 20px; } .mainbtns .go small { display: block; font-size: 12px; font-weight: 400; opacity: .9; } .mainbtns .st { min-height: 44px; font-size: 15px; }
+.mainrow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .mainrow .st { min-height: 38px; font-size: 13px; }
+.pgrid, .fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin: 10px 0; } .fgrid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.ppick, .fpick { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px; border-radius: 8px; background: rgba(255,255,255,.06); border: 2px solid rgba(255,255,255,.12); color: inherit; font: inherit; cursor: pointer; }
+.ppick b { font-size: 15px; margin-top: 4px; } .ppick span, .fpick span { font-size: 12px; opacity: .85; } .ppick small { font-size: 11px; opacity: .7; }
+.pslot.sel .ppick, .fpick.sel { border-color: #ffcf5a; background: rgba(255,207,90,.14); } .ppick.new { justify-content: center; height: 100%; min-height: 150px; } .ppick.new em { font-style: normal; font-size: 44px; line-height: 1; opacity: .7; }
+.pdel { width: 100%; margin-top: 4px; background: none; border: 0; color: #e8a59c; font: inherit; font-size: 11px; cursor: pointer; opacity: .8; }
+.nrow { display: flex; gap: 8px; margin: 6px 0; } .nrow input { flex: 1; min-width: 0; font: inherit; font-size: 17px; padding: 8px 10px; border-radius: 8px; border: 1px solid #4b5b68; background: #0f161c; color: #fff; } .nrow .go { margin: 0; min-height: 42px; padding: 0 16px; }
+.panel.menu .head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; } .panel.menu .head h1 { margin: 0 0 6px; }
+.foot .back { min-height: 38px; }
+@media (max-width: 620px) { .fgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pcard { grid-template-columns: 56px minmax(0, 1fr); } .pcard > .st { grid-column: 1 / -1; min-height: 32px; } .pinfo b { font-size: 17px; } }
+@media (max-height: 430px) { .panel.main .hero { height: 40px; } .pcard { grid-template-columns: 44px minmax(0, 1fr) auto; padding: 3px 8px; } .pinfo b { font-size: 15px; display: inline; } .pinfo span { display: inline; font-size: 12px; margin-left: 8px; } .mlist { margin: 2px 0; } .mrow { padding: 0 10px; font-size: 12px; }
+  .mainbtns { grid-template-columns: 1.2fr 1fr 1fr; gap: 6px; } .mainbtns .go { min-height: 44px; font-size: 16px; } .mainbtns .go small { display: none; } .mainbtns .st { min-height: 44px; font-size: 13px; } .mainrow { grid-column: 1 / -1; } .mainrow .st { min-height: 32px; }
+  .fgrid { gap: 6px; margin: 4px 0; } .fpick { padding: 3px; } .fpick .portrait { width: 62px; } .pgrid { margin: 4px 0; } .ppick .portrait { width: 60px; } .ppick.new { min-height: 90px; } }
+
+/* Bewaffnung im Stil des Skill-Ladens (Entwurf) */
+.panel.shop.arm { width: min(1080px, 100%); }
+.arm .shoptitle small { letter-spacing: .08em; } .arm .cash b { font-size: 16px; } .arm .cash.neg b:last-of-type { color: #ff6a5a; text-shadow: none; }
+.arm .shopbody { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+.arm .shoplist button { padding: 3px 6px; grid-template-columns: 24px minmax(0, 1fr) 96px 62px; } .arm .shoplist em { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .arm .shoplist u { font-size: 10.5px; }
+.arm .chips { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 6px 4px; } .arm .shoplist .chips button { display: block; width: auto; padding: 4px 8px; background: #2b3023; border: 1px solid #4a4f3c; font-size: 11.5px; } .arm .shoplist .chips button.cur { background: #ffcf5a; color: #14160f; }
+.armitem { grid-template-columns: 1fr; } .plate.wide { aspect-ratio: auto; padding: 4px 4px 18px; } .plate.wide svg { display: block; width: 100%; height: auto; max-height: 190px; }
+.rpal { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 5px; margin-bottom: 8px; }
+.rpal button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px; background: #1a1d15; border: 2px solid; border-color: #6f775f #14160f #14160f #6f775f; color: #d9d3b0; font: inherit; font-size: 11px; text-transform: uppercase; cursor: pointer; }
+.rpal button svg { width: 100%; height: 30px; } .rpal button small { font-size: 9.5px; opacity: .8; } .rpal button.cur { background: #ffcf5a; color: #14160f; border-color: #fff0b0 #a8791a #a8791a #fff0b0; }
+.arm .ticker { text-transform: none; letter-spacing: 0; } .arm .ticker.dim { color: #a9ad8c; min-height: 0; margin-top: 5px; }
+.arm .shopfoot span { flex: 1; } .arm .shopfoot .takeoff { background: #7fd67f; border-color: #d2ffd2 #2f6b2f #2f6b2f #d2ffd2; font-size: 15px; padding: 9px 22px; }
+.arm .result { margin-top: 8px; text-transform: none; letter-spacing: 0; font-size: 12px; }
+@media (max-width: 700px) { .arm .shopbody { grid-template-columns: 1fr; } .arm .shoplist { max-height: none; } .arm .shopfoot { flex-wrap: wrap; } }
+@media (max-height: 430px) { .arm .shoplist { max-height: none; overflow: visible; } .arm .ticker { display: block; } .plate.wide svg { max-height: 110px; } }
+.kcraft { margin: 0 0 4px; font-weight: 700; color: #ffd76a; font-size: 13px; }
+.loadout .foot .back { grid-column: 1; grid-row: 1; justify-self: start; } .loadout .foot .sum { grid-column: 1 / -1; grid-row: 2; }
+.loadout .foot .mass { max-width: 300px; text-align: right; }
+.panel.menu .nrow input { flex: 1 1 180px; min-width: 120px; } .panel.menu .nrow .go, .panel.menu .nrow .st { width: auto; flex: 0 0 auto; margin: 0; }
+.mrow b { white-space: nowrap; }
+.arm .shoplist button { min-height: 0; } .arm .shoplist .chips button { min-height: 0; }

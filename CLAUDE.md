@@ -13,13 +13,14 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
 
 ## Running and testing
 - Play: open `index.html` in the browser (works directly from disk, no server needed).
-- Test: `node test/sim.test.js` (148 simulation tests: flight, vehicles, weapons, mission, money; no browser).
+- Test: `node test/sim.test.js` (150 simulation tests: flight, vehicles, weapons, mission, money; no browser).
 - Screenshots: Edge headless on the GPU, **one at a time** (parallel software-rendered runs froze the PC):
   `msedge --headless=new --enable-gpu --use-angle=d3d11 --window-size=900,500 --virtual-time-budget=7000 --screenshot=out.png "file:///.../index.html?debug=..."`.
   Phone sizes via a helper page with an `<iframe>` (`&touch=1`); `?screen=loadout` opens the loadout screen. Debug parameters: see IMPLEMENTATION.md, section "Test helpers".
 
 ## The game in brief
-- **Flow:** Start menu (title picture, game mode, difficulty, sound, pitch direction; Quick start or Loadout) → sortie
+- **Flow:** first visit: create a player (name, one of six funny portraits: pilots, captains, racing drivers). Main menu (player card with
+  account and record, Quick start, Skill upgrades, Choose vehicle and weapons, Game mode and difficulty, Settings, Change player) → sortie
   from the airfield with step-by-step flight tips → debrief with numbers (fly again, change loadout, main menu). Esc: pause with Main menu (with confirmation), Abort and, on the ground, "Change loadout"
   including repair and refuelling. Leaving the tab or window pauses.
 - **Game modes:** Career (mission, limited supplies), Mercenary (everything costs, everything destroyed pays),
@@ -35,12 +36,15 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   3 · rockets and bombs on the stations (Sidewinder, Maverick, HARM, Rocket pod, Bombs, Cluster bombs,
   Atomic, Hydrogen and Fusion bomb, Drop tank, Booster), plus Bomb bay (Carpet bombing) and Fuel.
   Favourites can be saved; the loadout is remembered per vehicle. Rearming on the ground can also switch the vehicle.
-  The screen shows vehicle cards and a mission map.
+  The screen shows vehicle cards, a mission map, a Back button and the take-off run (speed, seconds, metres for aircraft).
+  A second look in the style of the skills shop exists as a draft (button "Retro look (draft)", `&look=retro`).
 - **Controls (PC):** the mouse always looks around and aims (crosshair = where the weapons fire), W A S D drive, E/Q
   climb and descend; one command set per control class (aircraft: throttle stays, flies to the view; hover: stops and
   holds height when released; ground: slows down when released), see VEHICLES.md. Left/right/middle button or
   Space/M/B fire, N/Comma switch, C view, V rear view, K projectile camera, arrow keys fly aircraft by hand.
   Touch: stick, throttle slider, buttons, tap on the weapon panel. In-game help with H.
+- **Players:** profiles in the browser (`sandboxwar.players`): account, skills, record (sorties, missions won, targets) and completed
+  missions belong to the player. Loadouts and favourites are shared.
 - **Skills:** permanent upgrades bought with credits: eight base values in levels 1 to 10 (speed, armour, ammunition,
   fuel, self-repair, rate of fire, booster, bounty) and abilities (Auto-aim, Auto-fire, Emergency repair). Aim assist
   for the main weapon is now the Auto-aim skill.
@@ -78,7 +82,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 - All user-facing text (game UI, README, docs) is in English.
 
 ## Status
-- Playable with eight vehicles, all weapons, three modes, money, sound, mouse and touch control; 148 tests green.
+- Playable with eight vehicles, all weapons, three modes, money, sound, mouse and touch control; 150 tests green.
 - Desktop renders real shadows; sea with waves and shallows; reworked helicopter and battlecruiser models.
 - Checked by screenshot (desktop, phone landscape/portrait) and by simulation; mouse control via browser test helper.
 - Not checked: longer manual flying, a real touch device, frame rate on weak phones.

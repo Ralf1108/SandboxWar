@@ -772,6 +772,12 @@ require('../js/world.js');
     ok(['tank', 'bike'].every((c) => !has(c, 'alt') && !has(c, 'vario') && !has(c, 'lever') && has(c, 'speed') && has(c, 'fuel') && !hu(c).warn.length && !hu(c).bombs && hu(c).missiles), 'Anzeigen Boden: nur Fahrt, Zustand, Treibstoff; kein Bombenfeld');
     ok(Object.keys(W.CRAFT).every((c) => { const p = TF.Flight.of(c), top = (p.speedMax || 0) * 3.6; return hu(c).speed.max >= top && has(c, 'hp'); }) && hu('heli').bombs && hu('tank').speed.max === 100, 'Anzeigen: Fahrtmesser-Skala reicht je Fahrzeug bis zur Hoechstfahrt');
   }
+  { // Startlauf: Zeit bis zum Abheben je Beladung
+    const L = (craft, st, extra) => Object.assign({}, W.DEFAULT_LOADOUT, { craft, stations: st || W.CRAFT[craft].demo.slice(), fuel: 1 }, extra);
+    const full = W.takeoff(L('jet')), light = W.takeoff(L('jet', Array(8).fill('none'), { bay: 0, fuel: 0.5 }));
+    ok(full && light && light.time < full.time - 3 && light.speed < full.speed && full.time > 8 && full.time < 30, `Startlauf Jet: beladen ${full.time.toFixed(1)} s bis ${Math.round(full.speed * 3.6)} km/h (${Math.round(full.dist)} m), leer ${light.time.toFixed(1)} s`);
+    ok(W.takeoff(L('heli')) === null && W.takeoff(L('tank')) === null && W.takeoff(L('bus')).time > 5, 'Startlauf: nur Flugzeuge haben einen (Hubschrauber und Panzer nicht)');
+  }
   process.exitCode = failCountNow() ? 1 : 0;
 }
 function failCountNow() { return fail; }
