@@ -620,7 +620,7 @@
     if (paused) {
       toggleHint(false);
       const atBase = W.canRearm(world.players[ME]); // Hangar nur, wenn man am Platz steht
-      screen.innerHTML = '<div class="panel small wide"><h1>Pause</h1><div class="pausebtns"><button id="tomenu" class="st">‹ Main menu</button><button id="rearm" class="st back" ' + (atBase ? '' : 'disabled') + '>‹ Hangar' + (atBase ? '' : '<small>land at the airfield first</small>') + '</button><button id="cont" class="go">Resume</button></div><h2>Controls</h2><div class="keys help">' + controlsHtml() + '</div></div>';
+      screen.innerHTML = '<div class="panel small wide pausepanel"><h1>Pause</h1><h2>Controls</h2><div class="keys help">' + controlsHtml() + '</div><div class="pausebtns"><button id="tomenu" class="st">‹ Main menu</button><button id="rearm" class="st back" ' + (atBase ? '' : 'disabled') + '>‹ Hangar' + (atBase ? '' : '<small>land at the airfield first</small>') + '</button><button id="cont" class="go">Resume</button></div></div>';
       screen.hidden = false;
       screen.querySelector('#cont').addEventListener('click', togglePause);
       screen.querySelector('#tomenu').addEventListener('click', () => { // erst nachfragen: das laufende Spiel geht verloren

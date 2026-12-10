@@ -514,3 +514,5 @@ body:has(#screen:not([hidden])) #coach { display: none; }
 #cash { max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Pause: eine Zeile mit Hauptmenue, Hangar (nur am Platz) und Weiter */
 .pausebtns { grid-template-columns: 1fr 1fr 1.3fr; } .pausebtns #tomenu, .pausebtns #rearm { justify-self: stretch; min-width: 0; } #screen #rearm:disabled { opacity: .45; cursor: not-allowed; } #screen #rearm small { display: block; font-size: 11px; font-weight: 400; }
+/* Pause: Knoepfe unten immer sichtbar, die Tastenliste scrollt */
+.panel.pausepanel { display: flex; flex-direction: column; max-height: 94vh; overflow: hidden; } .pausepanel .keys.help { overflow-y: auto; flex: 1 1 auto; min-height: 0; } .pausepanel .pausebtns { flex: none; }
