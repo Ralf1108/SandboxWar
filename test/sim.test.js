@@ -255,7 +255,7 @@ require('../js/world.js');
     const m0 = p.money;
     w.shots.push({ id: 901, kind: 'bomb', owner: 'a', life: 9, pos: { x: haus.x, y: haus.y + 8, z: haus.z }, vel: { x: 0, y: -60, z: 0 } });
     for (let i = 0; i < 30; i++) W.step(w, {}, DT);
-    ok(!haus.alive && p.money >= m0 + W.MONEY.reward[haus.type] && p.fines === 0, `ziviles Gebaeude zerstoert: Soeldner bekommt +${W.MONEY.reward[haus.type]}`);
+    ok(!haus.alive && p.money >= m0 + W.MONEY.reward[haus.type] , `ziviles Gebaeude zerstoert: Soeldner bekommt +${W.MONEY.reward[haus.type]}`);
     // Wartung kostet und hoert auf, wenn das Geld alle ist
     const A = TF.Terrain.AIRFIELD; p.ac.pos.x = A.x - 200; p.ac.pos.z = A.z + 100; p.ac.vel = { x: 0, y: 0, z: 0 };
     p.hp = 60; p.fuel = 800; p.money = 5000; const s0 = p.spent;

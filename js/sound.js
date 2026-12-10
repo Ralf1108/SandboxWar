@@ -4,7 +4,7 @@
   const TF = globalThis.TF = globalThis.TF || {};
   const S = TF.Sound = { on: true };
   let ctx = null, master = null, noiseBuf = null, eng = null, last = {};
-  try { S.on = localStorage.getItem('tiefflug.sound') !== '0'; } catch (e) { /* privates Fenster */ }
+  try { S.on = localStorage.getItem('sandboxwar.sound') !== '0'; } catch (e) { /* privates Fenster */ }
 
   // Erst nach einer Eingabe des Spielers moeglich (Vorgabe der Browser)
   S.start = function () {
@@ -20,7 +20,7 @@
     if (ctx.state === 'suspended') ctx.resume();
   };
   S.set = function (on) {
-    S.on = on; try { localStorage.setItem('tiefflug.sound', on ? '1' : '0'); } catch (e) { /* egal */ }
+    S.on = on; try { localStorage.setItem('sandboxwar.sound', on ? '1' : '0'); } catch (e) { /* egal */ }
     if (master) master.gain.setTargetAtTime(on ? 0.8 : 0, ctx.currentTime, 0.05);
   };
   S.toggle = () => { S.set(!S.on); return S.on; };
