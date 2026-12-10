@@ -780,6 +780,15 @@ require('../js/world.js');
     ok(full && light && light.time < full.time - 3 && light.speed < full.speed && full.time > 8 && full.time < 30, `Startlauf Jet: beladen ${full.time.toFixed(1)} s bis ${Math.round(full.speed * 3.6)} km/h (${Math.round(full.dist)} m), leer ${light.time.toFixed(1)} s`);
     ok(W.takeoff(L('heli')) === null && W.takeoff(L('tank')) === null && W.takeoff(L('bus')).time > 5, 'Startlauf: nur Flugzeuge haben einen (Hubschrauber und Panzer nicht)');
   }
+  { // Panzer am Hang: Wanne neigt sich zur Talseite (quer) und hangauf/-ab (laengs)
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'tank', stations: W.DEFAULT_LOADOUT.stations.map(() => 'none'), bay: 0 }));
+    let b = null; for (let x = -3000; x < 3000; x += 97) for (let z = -3000; z < 3000; z += 89) { if (Te.isWater(x, z)) continue; const gx = (Te.heightAt(x + 5, z) - Te.heightAt(x - 5, z)) / 10, gz = (Te.heightAt(x, z + 5) - Te.heightAt(x, z - 5)) / 10, sl = Math.hypot(gx, gz); if (sl < 0.5 && (!b || sl > b.sl)) b = { x, z, sl, gx, gz }; }
+    const tilt = (yaw) => { const ac = p.ac; ac.pos.x = b.x; ac.pos.z = b.z; ac.hullYaw = yaw; ac.turret = 0; ac.spd = 0; W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0 } }, DT);
+      const hr = { x: Math.cos(yaw), z: -Math.sin(yaw) }, hf = { x: -Math.sin(yaw), z: -Math.cos(yaw) }, at = (d, k) => Te.heightAt(ac.pos.x + d.x * k, ac.pos.z + d.z * k);
+      return { side: (at(hr, 5) - at(hr, -5)) * M.rot(ac.hull, { x: 1, y: 0, z: 0 }).y, len: (at(hf, 5) - at(hf, -5)) * M.rot(ac.hull, { x: 0, y: 0, z: -1 }).y }; };
+    const across = tilt(Math.atan2(b.gz, -b.gx)), along = tilt(Math.atan2(b.gx, b.gz));
+    ok(across.side > 0.5 && along.len > 0.5, 'Panzer am Hang: die Wanne neigt sich mit dem Gelaende (quer zur Talseite, laengs hangab)');
+  }
   { // Eigene Flak am Flugplatz holt feindliche Jaeger herunter, schadet dem Spieler nicht und ist kein Ziel
     const w = W.create({ seed: 7, difficulty: 'mittel' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT)); p.ac.invulnerable = true;
     for (let i = 0; i < 60 * 240; i++) W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0 } }, DT);

@@ -337,7 +337,7 @@
     // Wanne folgt dem Gelaende: Neigung aus Hoehen vorn/hinten und links/rechts
     const hF = Terrain.surfaceAt(ac.pos.x + hf.x * 3.5, ac.pos.z + hf.z * 3.5), hB = Terrain.surfaceAt(ac.pos.x - hf.x * 3.5, ac.pos.z - hf.z * 3.5);
     const hR = Terrain.surfaceAt(ac.pos.x + hr.x * 1.8, ac.pos.z + hr.z * 1.8), hL = Terrain.surfaceAt(ac.pos.x - hr.x * 1.8, ac.pos.z - hr.z * 1.8);
-    const pitch = Math.atan2(hF - hB, 7), roll = Math.atan2(hL - hR, 3.6);
+    const pitch = Math.atan2(hF - hB, 7), roll = Math.atan2(hR - hL, 3.6); // Talseite tiefer (Vorzeichen geprueft im Test)
     ac.hull = M.fromEuler(ac.hullYaw, pitch, roll);
     ac.q = M.fromEuler(ac.hullYaw + ac.turret, elev + pitch * 0.5, 0);
     const vy = (g + P.gearHeight - ac.pos.y) / Math.max(dt, 1e-3);
