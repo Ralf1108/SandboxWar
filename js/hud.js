@@ -279,8 +279,13 @@
         const s = TF.Render.project({ x: t.x, y: t.y + T.h, z: t.z });
         if (!s.front) continue;
         const r = Math.max(6, Math.min(26, (T.r * 900) / d));
-        g.beginPath(); g.moveTo(s.x, s.y - r); g.lineTo(s.x + r, s.y); g.lineTo(s.x, s.y + r); g.lineTo(s.x - r, s.y); g.closePath();
-        stroke(T.primary ? RED : AMBER, 1.2);
+        if (T.air) { // Luftziele: Viereck, rot in Reichweite der Sidewinder (4 km), sonst gelb
+          const inR = d <= W.MISSILES.aam.range, q = Math.max(r, 8);
+          g.beginPath(); g.rect(s.x - q, s.y - q, q * 2, q * 2); stroke(inR ? RED : AMBER, inR ? 2 : 1.2);
+        } else { // Bodenziele: Raute, rot Einheiten (Fahrzeuge), gelb Gebaeude
+          g.beginPath(); g.moveTo(s.x, s.y - r); g.lineTo(s.x + r, s.y); g.lineTo(s.x, s.y + r); g.lineTo(s.x - r, s.y); g.closePath();
+          stroke(T.building ? AMBER : RED, T.primary ? 1.8 : 1.2);
+        }
       }
       // Kursband mit Zielpeilung
       const bw = Math.min(360, w * 0.5), bx = w / 2, by = pad + 6;
