@@ -414,7 +414,7 @@
     }
     wl.gun = []; // mehrere Hauptwaffen (Bordwaffe und Geschuetztuerme): je Waffenart eine Zeile mit dem gemeinsamen Vorrat
     if (!touch && !ac.crashed && p.pool) { const am = W.ammoByGun(p); wl.gun = Object.keys(am).map((k) => ({ s: (k === p.gunType ? '▶ ' : '  ') + W.GUNS[k].short, n: p.infinite ? '∞' : String(Math.ceil(am[k])), c: am[k] > 0 || p.infinite ? (k === p.gunType ? AMBER : GREEN) : RED })); }
-    const listH = Math.max(wl.mis.length, wl.bomb.length, wl.gun.length) * wl.lh + (wl.mis.length || wl.bomb.length || wl.gun.length ? 4 : 0);
+    const listH = wl.gun.length * wl.lh + (wl.gun.length ? 4 : 0); // nur noch die Zeilen unter der Hauptwaffe (Schlachtkreuzer) brauchen Platz unter der Leiste
     const gy = portrait ? sbBottom + 10 + R : h - pad - R - (small ? 26 : 32) - listH; // beide Bilder auf gleicher Hoehe
     const items = []; // Breiten in Pixeln, von links nach rechts
     const GW = { lever: 0.6, fuel: 1.2 }; // Breite in R; alle anderen Instrumente 2 R
@@ -438,7 +438,17 @@
       gaugeFuel(cockpit.fuel, gy, R, fuelPct, p.infinite ? Infinity : p.fuel, (p.fuelMax || 0) > TF.Flight.Pof(ac).fuelMax ? TF.Flight.Pof(ac).fuelMax / p.fuelMax : 0, small);
       if (cockpit.alt) gaugeAlt(cockpit.alt, gy, R, Math.max(0, ac.pos.y), agl, ac.onGround, small);
       if (cockpit.vario) gaugeVario(cockpit.vario, gy, R, ac.vel.y, small);
-      if (cockpit.weapon) gaugeWeapon(cockpit.weapon, gy, R, p.misW, 'mis', p, small); if (cockpit.weapon2) gaugeWeapon(cockpit.weapon2, gy, R, p.bombW, 'bomb', p, small);
+      if (touch) { if (cockpit.weapon) gaugeWeapon(cockpit.weapon, gy, R, p.misW, 'mis', p, small); if (cockpit.weapon2) gaugeWeapon(cockpit.weapon2, gy, R, p.bombW, 'bomb', p, small); }
+      else { // Desktop: statt des Waffenbilds gleich die Auswahlliste im Feld (spart die Zeilen unter der Leiste)
+        const panel = (cx, list, grp, title) => { if (cx === undefined) return;
+          const bw = 2.5 * R, top = gy - R, ph = 2 * R + (small ? 24 : 30), act = W.groupOf(p.weapon) === grp && list.length;
+          g.fillStyle = 'rgba(10,14,16,.72)'; g.strokeStyle = act ? AMBER : 'rgba(160,170,165,.85)'; g.lineWidth = act ? 2.5 : 1.5; g.beginPath(); g.roundRect(cx - bw / 2, top, bw, ph, 8); g.fill(); g.stroke();
+          const lh = Math.min(wl.lh, (ph - 20) / Math.max(1, list.length));
+          text(title, cx, top + 13, act ? AMBER : 'rgba(220,228,224,.8)', wl.ws, 'center');
+          if (!list.length) text('none', cx, top + ph / 2 + 6, RED, wl.ws + 1, 'center');
+          list.forEach((l, i) => { const y = top + 15 + (i + 1) * lh; text(l.s, cx - bw / 2 + 6, y, l.c, wl.ws, 'left'); text(l.n, cx + bw / 2 - 6, y, l.c, wl.ws, 'right'); }); };
+        panel(cockpit.weapon, wl.mis, 'mis', 'Missiles'); panel(cockpit.weapon2, wl.bomb, 'bomb', 'Bombs');
+      }
       if (p.boostMax > 0) { // Ladebalken der Schubduesen ueber dem Kanonenfeld
         const bw = 2.5 * R, bx = cockpit.gun - bw / 2, bh = small ? 7 : 9, byy = portrait ? gy + R + 34 : gy - R - bh - (small ? 6 : 8);
         const k = p.infinite ? 1 : p.boost / p.boostMax, on = ac.boost > 0;
@@ -470,13 +480,13 @@
       if (HU.status.includes('gear')) text((ac.gear ? 'GEAR ' : '') + (ac.flaps ? 'FLAPS' : ''), pad + rw + 8, rcy + 4, AMBER, 12, 'left');
     }
     // Waffenlisten unter den beiden Waffenfeldern, linksbuendig an deren Kante
-    if (wl.mis.length || wl.bomb.length) {
+    if (wl.gun.length) {
       const ly0 = gy + R + (small ? 26 : 32) + wl.lh;
       const col = (list, cx) => list.forEach((l, i) => { // Name links, Stueckzahl rechts in der Breite des Waffenfelds
         text(l.s, cx - 1.25 * R, ly0 + i * wl.lh, l.c, wl.ws, 'left');
         text(l.n, cx + 1.25 * R, ly0 + i * wl.lh, l.c, wl.ws, 'right');
       });
-      if (cockpit.weapon) col(wl.mis, cockpit.weapon); if (cockpit.weapon2) col(wl.bomb, cockpit.weapon2); col(wl.gun, cockpit.gun);
+      col(wl.gun, cockpit.gun);
       if ((TF.Render.zoom || 1) > 1) text('BINOCULARS ×' + TF.Render.zoom, w / 2, h * 0.62, AMBER, small ? 11 : 13, 'center', true);
     }
 
