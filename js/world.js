@@ -424,6 +424,13 @@
     hangar: { name: 'Hangar', hp: 220, r: 17, h: 8, building: true }, // Militaerbasis: solange ein Hangar steht, kommt Verstaerkung
     jagdpanzer: { name: 'Hunter tank', hp: 100, r: 5, h: 1.6 },    // faehrt von der Basis auf den Spieler zu
   };
+  // Auftraege: welche Zieltypen Hauptziele sind. random: zufaellige Insel mit zufaelliger Besatzung (nur freies Spiel).
+  W.MISSIONS = {
+    strike: { name: 'Strike in the north', info: 'Destroy the tank column, the depot halls and the fuel tanks', primary: ['panzer', 'halle', 'tanklager'] },
+    rails:  { name: 'Iron road', info: 'Stop both trains (locomotives, rail gun and flak cars) and level the hangars of the air base', primary: ['lok', 'kanonenwagen', 'flakwagen', 'hangar'] },
+    random: { name: 'Random island', info: 'A new island with unknown defences every time. Scout it and destroy the main targets', primary: null, random: true },
+  };
+  W.isPrimary = (world, t) => world.mission.primary.includes(t.type);
   W.TRAIN = { speed: 24, accel: 1.2, brake: 2.5, gap: 15, wait: 12 }; // m/s, m/s2, Wagenabstand m, Halt am Bahnhof s
   W.BASE = { every: 60, jets: 4, tanks: 4, tankSpeed: 11, standoff: 500 }; // Welle alle 60 s; Obergrenzen lebender Verstaerkung (Jaeger x Schwierigkeit)
 
@@ -451,7 +458,8 @@
     const Te = TF.Terrain;
     if (Te.seed !== (opts.seed || 7)) Te.init(opts.seed || 7);
     Te.resetCraters();
-    const world = { craters: [], seed: Te.seed, difficulty: W.DIFFICULTY[opts.difficulty] ? opts.difficulty : 'mittel', time: 0, rng: Te.seed * 7919, nextId: 1, players: {}, targets: [], shots: [], events: [], mission: { state: 'fly', left: 0, civil: 0 } };
+    const world = { craters: [], seed: Te.seed, difficulty: W.DIFFICULTY[opts.difficulty] ? opts.difficulty : 'mittel', time: 0, rng: Te.seed * 7919, nextId: 1, players: {}, targets: [], shots: [], events: [], mission: { state: 'fly', left: 0, civil: 0, id: W.MISSIONS[opts.mission] ? opts.mission : 'strike', primary: [] } };
+    const MI = W.MISSIONS[world.mission.id];
     const add = (type, x, z, heading, extra) => {
       const T = W.TYPES[type];
       world.targets.push(Object.assign({ id: world.nextId++, type, x, y: Te.heightAt(x, z), z, heading: heading || 0, hp: T.hp, alive: true }, extra));
@@ -502,7 +510,17 @@
       for (const dx of [-110, 0, 110]) add('hangar', b.x + dx, b.z - 70, 0);
       add('flak', b.x - 190, b.z + 60, 1.0); add('flak', b.x + 190, b.z + 40, 2.6);
       world.base = { timer: W.BASE.every, wave: 0, x: b.x, z: b.z }; }
-    world.mission.left = world.targets.filter((t) => W.TYPES[t.type].primary).length;
+    if (MI.random) { // Levelgenerator: Besatzung wuerfeln (Insel kommt aus dem Startwert)
+      const site = () => Te.SITES[Math.floor(rnd(world) * Te.SITES.length)], off = (r) => (rnd(world) - 0.5) * 2 * r;
+      for (let i = 1 + Math.floor(rnd(world) * 4); i > 0; i--) { const q = site(); add('flak', q.x + off(q.r), q.z + off(q.r), rnd(world) * 6); }
+      for (let i = Math.floor(rnd(world) * 3); i > 0; i--) { const q = site(); add('heli', q.x, q.z, 0, { cx: q.x, cz: q.z, rad: 350 + rnd(world) * 300, ang: rnd(world) * 6, alt: q.elev + 140 + rnd(world) * 80 }); }
+      for (let i = Math.floor(rnd(world) * 3); i > 0; i--) { const ang = rnd(world) * 6, rad = 1800 + rnd(world) * 1200, alt = 600 + rnd(world) * 500;
+        add('jet', Math.cos(ang) * rad, -1500 + Math.sin(ang) * rad, 0, { px: 0, pz: -1500, rad, alt, a: ang + Math.PI / 2, spd: 110 }); world.targets[world.targets.length - 1].y = alt; }
+      for (let i = Math.floor(rnd(world) * 4); i > 0; i--) { const s = 700 - (6 + i) * 45, p = W.roadPoint(Math.max(0, s)); add(rnd(world) < 0.6 ? 'panzer' : 'lkw', p.x, p.z, p.heading, { s: Math.max(0, s), speed: 6 }); }
+      for (let i = Math.floor(rnd(world) * 4); i > 0; i--) { const q = Te.SITES[0]; add(rnd(world) < 0.5 ? 'tanklager' : 'baracke', q.x + off(170), q.z + off(170), rnd(world) * 3); }
+      world.mission.primary = (rnd(world) < 0.5 ? W.MISSIONS.strike : W.MISSIONS.rails).primary.slice();
+    } else world.mission.primary = MI.primary.slice();
+    world.mission.left = world.targets.filter((t) => W.isPrimary(world, t)).length;
     return world;
   };
 
@@ -1181,10 +1199,10 @@
   function stepMission(world) {
     const m = world.mission, players = Object.values(world.players);
     if (m.state === 'won') return;
-    const left = world.targets.filter((t) => t.alive && W.TYPES[t.type].primary).length;
+    const left = world.targets.filter((t) => t.alive && W.isPrimary(world, t)).length;
     m.left = left;
     if (m.state === 'fly' && left === 0) { m.state = 'rtb'; world.events.push({ type: 'message', text: 'Mission complete – return to the airfield and land!' }); }
-    if (m.state === 'rtb' && players.some((p) => !p.ac.crashed && p.hp > 0 && p.ac.onGround && p.ac.speed < 3 && TF.Terrain.onAirfield(p.ac.pos.x, p.ac.pos.z))) {
+    if (m.state === 'rtb' && players.some((p) => !p.ac.crashed && p.hp > 0 && p.ac.onGround && p.ac.speed < 3 && TF.Terrain.nearAirfield(p.ac.pos.x, p.ac.pos.z))) {
       m.state = 'won'; world.events.push({ type: 'message', text: 'Landed. Mission successful!' });
       for (const p of players) if (p.money !== null && !p.ac.crashed) { p.money += W.MONEY.won; p.earned += W.MONEY.won; }
     }

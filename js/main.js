@@ -36,7 +36,9 @@
   if (!isFinite(account)) account = W.MONEY.start;
   let skills = {}; try { skills = JSON.parse(store.get('sandboxwar.skills', '{}')) || {}; } catch (e) { skills = {}; } // gekaufte Skills: { id: Stufe }
   // ---------- Spielerprofile: Name, Portraet, Konto, Skills, Bilanz und erledigte Auftraege (sandboxwar.players) ----------
-  const MISSIONS = { strike: { name: 'Strike in the north' } }; // bisher ein Auftrag; weitere bekommen hier einen Eintrag
+  const MISSIONS = {}; for (const id in W.MISSIONS) if (!W.MISSIONS[id].random) MISSIONS[id] = W.MISSIONS[id]; // Auftraege mit Bilanz (ohne Zufallsinsel)
+  let mission = store.get('sandboxwar.mission', 'strike'), levelSeed = 7; // gewaehlter Auftrag; Startwert der Insel (7 = die feste Insel)
+  const missionOk = () => { if (!W.MISSIONS[mission] || (W.MISSIONS[mission].random && !W.MODES[mode].infinite)) mission = 'strike'; return mission; }; // Zufallsinsel nur im freien Spiel
   const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const clock = (sec) => Math.floor(sec / 60) + ':' + String(Math.round(sec) % 60).padStart(2, '0');
   let players = [], me = null;
@@ -54,7 +56,7 @@
   function record(p, m, won) { // Bilanz nach einem Einsatz; won: Auftrag erfuellt und gelandet
     if (!me || params.get('debug')) return;
     const st = me.stats; st.sorties++; st.kills += p.kills; if (p.money !== null) st.earned += Math.round(p.earned);
-    if (won) { st.won++; const r = me.missions.strike || (me.missions.strike = { won: 0, best: null, diffs: [] });
+    if (won && MISSIONS[world.mission.id]) { st.won++; const r = me.missions[world.mission.id] || (me.missions[world.mission.id] = { won: 0, best: null, diffs: [] });
       r.won++; if (r.best === null || world.time < r.best) r.best = Math.round(world.time); if (!r.diffs.includes(world.difficulty)) r.diffs.push(world.difficulty); if (!m.civil) r.clean = true; }
     saveProfile();
   }
@@ -107,6 +109,7 @@
   function showMenu() {
     TF.Input.active = false; world = null; coach.hidden = true; coachSt = null;
     if (!me) return showNewPlayer();
+    if (levelSeed !== 7) { levelSeed = 7; idle = null; briefWorld = null; } // Menues zeigen wieder die feste Insel
     const P = TF.Art.PORTRAITS[me.face] || TF.Art.PORTRAITS[0], st = me.stats, sl = Object.keys(W.SKILLS).reduce((n, id) => n + W.skillLevel(skills, id), 0);
     const mis = Object.keys(MISSIONS).map((id) => { const r = me.missions[id];
       return `<div class="mrow ${r ? 'done' : ''}"><i>${r ? '✔' : '○'}</i><b>${MISSIONS[id].name}</b><span>${r ? 'completed ' + r.won + '× · best ' + clock(r.best) + ' · ' + r.diffs.map(diffName).join(', ') + (r.clean ? ' · no civilian damage' : '') : 'not completed yet'}</span></div>`; }).join('');
@@ -120,7 +123,7 @@
       <div class="mainbtns"><button id="quick" class="go">Quick start<small>${W.CRAFT[W.craftOf(loadout.craft)].name} with your last loadout</small></button>
         <button id="skills" class="st">Skill upgrades</button>
         <button id="toload" class="st">Choose vehicle and weapons</button>
-        <div class="mainrow"><button id="newgame" class="st">Game: ${W.MODES[mode].name} · ${diffName(loadout.difficulty)}</button><button id="settings" class="st">Settings</button></div></div>
+        <div class="mainrow"><button id="newgame" class="st">${W.MISSIONS[missionOk()].name} · ${W.MODES[mode].name} · ${diffName(loadout.difficulty)}</button><button id="settings" class="st">Settings</button></div></div>
     </div>`;
     screen.querySelector('#quick').addEventListener('click', () => { TF.Sound.start(); startGame(); });
     screen.querySelector('#newgame').addEventListener('click', () => { TF.Sound.start(); showSetup(); });
@@ -134,16 +137,20 @@
   function showSetup() {
     const render = () => {
       screen.innerHTML = `<div class="panel menu">
-        <div class="head"><h1>Game mode and difficulty</h1><span class="tag">${esc(me.name)} · ${W.fmt(account)}</span></div>
+        <div class="head"><h1>Mission, game mode and difficulty</h1><span class="tag">${esc(me.name)} · ${W.fmt(account)}</span></div>
         <h2>Game mode</h2>
         <div class="diff">${Object.keys(W.MODES).map((k) => `<button data-e="${k}" class="st ${mode === k ? 'sel' : ''}">${W.MODES[k].name}</button>`).join('')}</div>
         <small class="modeinfo">${W.MODES[mode].info}</small>
+        <h2>Mission</h2>
+        <div class="diff">${Object.keys(W.MISSIONS).filter((k) => !W.MISSIONS[k].random || W.MODES[mode].infinite).map((k) => `<button data-m="${k}" class="st ${missionOk() === k ? 'sel' : ''}">${W.MISSIONS[k].name}${me.missions[k] ? ' ✔' : ''}</button>`).join('')}</div>
+        <small class="modeinfo">${W.MISSIONS[missionOk()].info}, then land at the airfield.${W.MODES[mode].infinite ? '' : ' The random island is available in Free play.'}</small>
         <h2>Difficulty</h2>
         <div class="diff">${['leicht', 'mittel', 'schwer', 'gott'].map((d) => `<button data-d="${d}" class="st ${loadout.difficulty === d ? 'sel' : ''}">${W.DIFFICULTY[d].name}</button>`).join('')}</div>
         <div class="menubtns"><button id="back" class="st wide">Back</button></div>
       </div>`;
       screen.querySelectorAll('[data-e]').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.e; economy = !!W.MODES[mode].money; store.set('sandboxwar.mode', mode); render(); }));
       screen.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => { loadout.difficulty = b.dataset.d; store.set('sandboxwar.diff', loadout.difficulty); render(); }));
+      screen.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => { mission = b.dataset.m; store.set('sandboxwar.mission', mission); briefWorld = null; render(); }));
       screen.querySelector('#back').addEventListener('click', showMenu);
     };
     screen.hidden = false; render();
@@ -274,19 +281,21 @@
   };
   // Auftragskarte: Insel mit Flugplatz, Zielen und Orten
   let briefWorld = null;
-  function drawBriefMap(cv) {
+  function drawBriefMap(cv, keepWorld) {
     if (!cv) return;
+    if (W.MISSIONS[missionOk()].random && !keepWorld) { const c = cv.getContext('2d'); c.fillStyle = '#14304a'; c.fillRect(0, 0, cv.width, cv.height); c.fillStyle = '#e8ecf5'; c.font = '700 150px sans-serif'; c.textAlign = 'center'; c.fillText('?', cv.width / 2, cv.height / 2 + 50); c.font = '600 20px sans-serif'; c.fillText('Unknown island', cv.width / 2, cv.height - 40); return; }
+    if (keepWorld) briefWorld = keepWorld; else if (!briefWorld || briefWorld.mission.id !== mission || briefWorld.seed !== 7) briefWorld = null;
     const c = cv.getContext('2d'), S = cv.width, Te = TF.Terrain, P = (x, z) => [(x / Te.SIZE + 0.5) * S, (z / Te.SIZE + 0.5) * S];
-    briefWorld = briefWorld || W.create({ seed: 7 });
+    briefWorld = briefWorld || W.create({ seed: 7, mission });
     c.fillStyle = '#14304a'; c.fillRect(0, 0, S, S); c.drawImage(TF.Hud.mapImage(), 0, 0, S, S);
     const A = Te.AIRFIELD, [ax, az] = P(A.x, A.z - A.halfLen), [bx, bz] = P(A.x, A.z + A.halfLen);
     c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.moveTo(ax, az); c.lineTo(bx, bz); c.stroke();
     const sum = {};
     for (const t of briefWorld.targets) { const T = W.TYPES[t.type], [x, z] = P(t.x, t.z);
-      c.fillStyle = T.civil ? 'rgba(235,240,255,.8)' : T.primary ? '#ff5a4a' : '#ffcf5a';
-      if (T.civil) c.fillRect(x - 1.5, z - 1.5, 3, 3); else if (!T.air) { c.beginPath(); c.arc(x, z, T.primary ? 4.5 : 3.5, 0, 7); c.fill(); c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 1; c.stroke(); }
-      if (t.wave || t.rs !== undefined) continue; // Zuege und Verstaerkung bewegen sich: nicht in die Auftragskarte
-      const g0 = t.type === 'panzer' ? 'Tank column' : t.type === 'halle' || t.type === 'tanklager' ? 'Depot' : t.type === 'radar' ? 'Radar' : null;
+      const prim = W.isPrimary(briefWorld, t); c.fillStyle = T.civil ? 'rgba(235,240,255,.8)' : prim ? '#ff5a4a' : '#ffcf5a';
+      if (T.civil) c.fillRect(x - 1.5, z - 1.5, 3, 3); else if (!T.air) { c.beginPath(); c.arc(x, z, prim ? 4.5 : 3.5, 0, 7); c.fill(); c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 1; c.stroke(); }
+      if (t.wave) continue; // Verstaerkung bewegt sich: nicht in die Auftragskarte
+      const g0 = t.type === 'lok' ? 'Train' + (t.train ? ' ' : '') : t.type === 'panzer' ? 'Tank column' : t.type === 'halle' || t.type === 'tanklager' ? 'Depot' : t.type === 'radar' ? 'Radar' : null;
       if (g0) { const q = (sum[g0] = sum[g0] || { x: 0, z: 0, n: 0, top: 1e9 }); q.x += x; q.z += z; q.n++; q.top = Math.min(q.top, z); } }
     const label = (txt, x, y, col) => { c.font = '700 27px "Segoe UI", system-ui, sans-serif'; c.textAlign = 'center'; c.lineWidth = 6; c.lineJoin = 'round'; c.strokeStyle = 'rgba(0,0,0,.85)'; c.strokeText(txt, x, y); c.fillStyle = col; c.fillText(txt, x, y); };
     for (const k in sum) label(k, sum[k].x / sum[k].n, sum[k].top - 12, k === 'Radar' ? '#ffcf5a' : '#ff8a7a');
@@ -397,7 +406,7 @@
             <div class="palette">${W.allowed(sel, loadout.craft).map((t) => { const S = S0[t]; return `<button data-t="${t}" title="${S.info}" class="st ${t} ${loadout.stations[sel] === t ? 'sel' : ''}">${TF.Art.store(t)}<b>${t === 'none' ? 'empty' : S.short}</b><small>${t === 'none' ? '–' : (S.rack + S.unit * S.n) + ' kg' + (economy ? ' · ' + price(G.stores[t]) : '')}</small></button>`; }).join('')}</div>
             <p class="info">${S0[loadout.stations[sel]].info}</p>`}
             <div class="briefing"><canvas id="bmap" width="440" height="440"></canvas><div class="legend"><b>Mission</b>
-              <span><i class="k1"></i>Destroy all main targets: tank column, depot halls, fuel tanks</span>
+              <span><i class="k1"></i>${W.MISSIONS[kp ? keep.mission.id : missionOk()].name}: ${W.MISSIONS[kp ? keep.mission.id : missionOk()].info.toLowerCase()}</span>
               <span><i class="k2"></i>Defences: flak, radar tower, helicopters, fighters</span>
               <span><i class="k3"></i>Civilian town and harbour village: do not hit</span>
               <span><i class="k4"></i>Then land at the airfield. Repair, fuel and ammo on the yellow apron</span>
@@ -411,7 +420,7 @@
           ${goBtn}
         </div>
       </div>`;
-      { const bm = screen.querySelector('#bmap'); if (bm) drawBriefMap(bm); }
+      { const bm = screen.querySelector('#bmap'); if (bm) drawBriefMap(bm, keep); }
       bindLook();
       screen.querySelectorAll('[data-tu]').forEach((b) => b.addEventListener('click', () => { // Turm: naechste Waffe
         const g = W.shipGunsOf(loadout), o = ['none'].concat(W.SHIP_GUNS), i = +b.dataset.tu; g[i] = o[(o.indexOf(g[i]) + 1) % o.length]; loadout.shipGuns = g; render(); }));
@@ -519,7 +528,8 @@
   }
   function startGame() {
     if (!params.get('debug')) saveLast();
-    TF.Render.follow = null; shotCam = null; aim.of = null; world = W.create({ seed: 7, difficulty: loadout.difficulty });
+    TF.Render.follow = null; shotCam = null; aim.of = null; levelSeed = W.MISSIONS[missionOk()].random ? 100 + Math.floor(Math.random() * 9000) : 7; if (+params.get('seed')) levelSeed = +params.get('seed');
+    world = W.create({ seed: levelSeed, difficulty: loadout.difficulty, mission: params.get('mission') || mission });
     TF.Sound.start(); TF.Sound.play('click');
     W.addPlayer(world, ME, Object.assign({}, loadout, { skills, infinite: !!W.MODES[mode].infinite, money: !economy ? undefined : params.get('debug') ? W.MONEY.start : account }));
     savedMoney = null;
@@ -535,7 +545,7 @@
   function showEnd(title, textLine, good) {
     record(world.players[ME], world.mission, good);
     endShown = true; TF.Input.active = false; toggleHint(false); coach.hidden = true; coachSt = null; TF.Input.unlock();
-    const p = world.players[ME], m = world.mission, total = world.targets.filter((t) => W.TYPES[t.type].primary).length, tm = Math.round(world.time);
+    const p = world.players[ME], m = world.mission, total = world.targets.filter((t) => W.isPrimary(world, t)).length, tm = Math.round(world.time);
     const stat = (v, l, cls) => `<div class="${cls || ''}"><b>${v}</b><span>${l}</span></div>`;
     screen.innerHTML = `<div class="panel debrief ${good ? 'good' : 'bad'}">
       <span class="badge">${good ? 'Mission report' : 'Flight over'}</span><h1>${title}</h1><p class="lead">${textLine}</p>
@@ -702,7 +712,7 @@
   // Hinter dem Bewaffnungsbildschirm: das Flugzeug steht auf der Bahn
   let idle = null;
   function idleView() {
-    if (!idle) { idle = W.create({ seed: 7 }); W.addPlayer(idle, ME, loadout); TF.Render.reset(); }
+    if (!idle) { idle = W.create({ seed: levelSeed }); W.addPlayer(idle, ME, loadout); TF.Render.reset(); } // gleiche Insel wie der laufende Einsatz (Neubewaffnen am Boden)
     idle.players[ME].stations = loadout.stations; idle.players[ME].left = loadout.stations.map((t) => W.STORES[t].n);
     TF.Render.frame(idle, ME, 0.016, 'chase');
   }

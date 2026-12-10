@@ -828,6 +828,17 @@ require('../js/world.js');
     const sum1 = Object.values(p.pool).reduce((x, y) => x + y, 0); for (const k in p.pool) p.pool[k] = 0; const n = w.nextId; for (let i = 0; i < 60 * 3; i++) W.step(w, { a: idle }, DT);
     ok(types.length >= 1 && types.every((k) => p.fullPool[k] > 0) && am[p.gunType] >= p.gun && sum1 < sum0 && !w.shots.some((s) => s.id >= n && s.kind === 'round'), `Schlachtkreuzer: Turmmunition je Waffenart (${types.join(', ')}), Tuerme verbrauchen sie (${sum0} -> ${sum1}) und schweigen, wenn sie leer ist`);
   }
+  { // Auftraege und Zufallsinsel
+    const r = W.create({ seed: 7, difficulty: 'aus', mission: 'rails' }), s = W.create({ seed: 7, difficulty: 'aus' });
+    ok(r.mission.left === 9 && s.mission.left === 9 && s.mission.id === 'strike' && r.targets.filter((t) => W.isPrimary(r, t)).every((t) => ['lok', 'kanonenwagen', 'flakwagen', 'hangar'].includes(t.type)) && !W.isPrimary(r, r.targets.find((t) => t.type === 'panzer')),
+      'Auftrag Iron road: Hauptziele sind Loks, Schienengeschuetz, Flakwagen und Hangars (9), die Panzerkolonne nicht');
+    { const p = W.addPlayer(r, 'a'); for (const t of r.targets) if (W.isPrimary(r, t)) W.damageTarget(r, t, 1e6, 'a'); W.step(r, { a: idle }, DT); const st = r.mission.state; W.step(r, { a: idle }, DT);
+      ok((st === 'rtb' || st === 'won') && r.mission.state === 'won', 'Auftrag Iron road: alle Hauptziele zerstoert und am Platz gelandet = gewonnen'); }
+    const gen = (seed) => W.create({ seed, difficulty: 'mittel', mission: 'random' }), a = gen(4711), a2 = gen(4711), b = gen(815), key = (w) => w.targets.map((t) => t.type + Math.round(t.x)).join();
+    const A = TF.Terrain.AIRFIELD, landB = b.targets.filter((t) => !W.TYPES[t.type].air).every((t) => t.y > 0.5), flatB = Math.abs(TF.Terrain.heightAt(A.x, A.z) - A.elev) < 0.01;
+    ok(key(a) === key(a2) && key(a) !== key(b) && a.mission.left > 0 && b.mission.left > 0 && landB && flatB && b.seed === 815, `Zufallsinsel: gleicher Startwert = gleiche Insel, anderer = andere Besatzung (${a.targets.length} und ${b.targets.length} Ziele); alles steht an Land, der Flugplatz ist eben`);
+    W.create({ seed: 7 }); // feste Insel fuer die folgenden Tests
+  }
   process.exitCode = failCountNow() ? 1 : 0;
 }
 function failCountNow() { return fail; }

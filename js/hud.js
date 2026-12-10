@@ -12,7 +12,8 @@
     cv.width = window.innerWidth * d; cv.height = window.innerHeight * d;
     g.setTransform(d, 0, 0, d, 0, 0);
   };
-  H.mapImage = function () { if (!map) buildMap(); return map; }; // Inselkarte, auch fuer die Auftragskarte
+  let mapSeed = null; // die Karte gehoert zu einer Insel (Startwert)
+  H.mapImage = function () { if (!map || mapSeed !== Te.seed) buildMap(); return map; }; // Inselkarte, auch fuer die Auftragskarte
   // Rueckmeldung: Treffer am Zielkreuz (hitMark) und Text, der am zerstoerten Ziel aufsteigt (pop)
   let pops = [];
   H.hitMark = 0;
@@ -22,7 +23,7 @@
   H.say = function (text, secs) { message = { text, until: performance.now() + (secs || 5) * 1000 }; };
 
   function buildMap() { // Inselkarte einmal vorzeichnen
-    const N = 256;
+    const N = 256; mapSeed = Te.seed;
     map = document.createElement('canvas'); map.width = map.height = N;
     const c = map.getContext('2d'), img = c.createImageData(N, N);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -344,25 +345,27 @@
           }
         } else if (p.weapon === p.misW) text('NO TARGET ahead – seeker searches by itself after launch', w / 2, h * (small ? 0.62 : 0.66), AMBER, small ? 11 : 13, 'center');
       }
-      // Zielmarken
-      let nearest = null;
+      // Zielmarken; das Ziel, das dem Zielkreuz am naechsten liegt, bekommt Namen und Entfernung
+      let nearest = null, named = null; const ch = TF.Render.project(M.add(ac.pos, M.mul(fa, 1200)));
       for (const t of world.targets) {
         if (!t.alive) continue;
         const T = W.TYPES[t.type], d = Math.hypot(t.x - ac.pos.x, t.y - ac.pos.y, t.z - ac.pos.z);
         if (T.civil) continue; // zivile Gebaeude sind keine Ziele
-        if (T.primary && (!nearest || d < nearest.d)) nearest = { t, d };
+        if (W.isPrimary(world, t) && (!nearest || d < nearest.d)) nearest = { t, d };
         if (d > 9000) continue;
         const s = TF.Render.project({ x: t.x, y: t.y + T.h, z: t.z });
         if (!s.front) continue;
         const r = Math.max(6, Math.min(26, (T.r * 900) / d));
+        if (ch.front) { const pd = Math.hypot(s.x - ch.x, s.y - ch.y); if (pd < Math.max(70, r * 2.5) && (!named || pd < named.pd)) named = { pd, s, r, T, d, prim: W.isPrimary(world, t) }; }
         if (T.air) { // Luftziele: Viereck, rot in Reichweite der Sidewinder (4 km), sonst gelb
           const inR = d <= W.MISSILES.aam.range, q = Math.max(r, 8);
           g.beginPath(); g.rect(s.x - q, s.y - q, q * 2, q * 2); stroke(inR ? RED : AMBER, inR ? 2 : 1.2);
         } else { // Bodenziele: Raute, rot Einheiten (Fahrzeuge), gelb Gebaeude
           g.beginPath(); g.moveTo(s.x, s.y - r); g.lineTo(s.x + r, s.y); g.lineTo(s.x, s.y + r); g.lineTo(s.x - r, s.y); g.closePath();
-          stroke(T.building ? AMBER : RED, T.primary ? 1.8 : 1.2);
+          stroke(T.building ? AMBER : RED, W.isPrimary(world, t) ? 1.8 : 1.2);
         }
       }
+      if (named) text(named.T.name + (named.prim ? ' ★' : '') + ' · ' + (named.d < 1000 ? Math.round(named.d / 10) * 10 + ' m' : (named.d / 1000).toFixed(1) + ' km'), named.s.x, named.s.y + named.r + 16, named.prim ? RED : AMBER, small ? 11 : 13, 'center', true);
       // Kursband mit Zielpeilung
       const bw = Math.min(360, w * 0.5), bx = w / 2, by = top0 + 6;
       g.save(); g.beginPath(); g.rect(bx - bw / 2, by - 22, bw, 58); g.clip();
@@ -478,14 +481,14 @@
     }
 
     // Karte oben links
-    if (!map) buildMap();
+    if (!map || mapSeed !== Te.seed) buildMap();
     const mx = pad, my = top0, toMap = (x, z) => [mx + (x / Te.SIZE + 0.5) * ms, my + (z / Te.SIZE + 0.5) * ms];
     g.fillStyle = 'rgba(8,16,24,.55)'; g.fillRect(mx, my, ms, ms); g.drawImage(map, mx, my, ms, ms);
     g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.5; g.strokeRect(mx, my, ms, ms);
     const A = Te.AIRFIELD, [ax, az] = toMap(A.x, A.z - A.halfLen), [bx2, bz2] = toMap(A.x, A.z + A.halfLen);
     g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(ax, az); g.lineTo(bx2, bz2); g.stroke();
     g.fillStyle = '#f2c230'; { const [hx, hz] = toMap(A.x - 200, A.z + 150); g.fillRect(hx - 2, hz - 2, 4, 4); } // Wartungsflaeche
-    for (const t of world.targets) if (t.alive) { const [x, z] = toMap(t.x, t.z), T = W.TYPES[t.type]; g.fillStyle = T.civil ? 'rgba(235,240,255,.75)' : T.primary ? RED : AMBER; if (T.civil) g.fillRect(x - 0.7, z - 0.7, 1.4, 1.4); else g.fillRect(x - 1.5, z - 1.5, 3, 3); }
+    for (const t of world.targets) if (t.alive) { const [x, z] = toMap(t.x, t.z), T = W.TYPES[t.type]; g.fillStyle = T.civil ? 'rgba(235,240,255,.75)' : W.isPrimary(world, t) ? RED : AMBER; if (T.civil) g.fillRect(x - 0.7, z - 0.7, 1.4, 1.4); else g.fillRect(x - 1.5, z - 1.5, 3, 3); }
     for (const k in world.players) {
       const o = world.players[k].ac, [x, z] = toMap(o.pos.x, o.pos.z), yaw = M.toEuler(o.q).yaw;
       g.save(); g.translate(x, z); g.rotate(-yaw); g.fillStyle = k === id ? '#fff' : '#7fd0ff';

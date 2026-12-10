@@ -169,6 +169,8 @@
     const A = Te.AIRFIELD;
     return Math.abs(x - A.x) < A.flatX && Math.abs(z - A.z) < A.flatZ;
   };
+  // Grosszuegig: auch das Gras rund um den Platz zaehlt als "am Flugplatz gelandet" (Auftrag erfuellt)
+  Te.nearAirfield = function (x, z) { const A = Te.AIRFIELD; return Math.abs(x - A.x) < A.flatX + 450 && Math.abs(z - A.z) < A.flatZ + 450; };
   Te.onRunway = function (x, z) {
     const A = Te.AIRFIELD;
     return Math.abs(x - A.x) < A.halfWid && Math.abs(z - A.z) < A.halfLen;

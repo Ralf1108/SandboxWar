@@ -89,8 +89,8 @@
     const wc = document.createElement('canvas'); wc.width = wc.height = 128; { const wg = wc.getContext('2d'), wr = rng(21); wg.fillStyle = '#808080'; wg.fillRect(0, 0, 128, 128);
       for (let i = 0; i < 260; i++) { const x = wr() * 128, y = wr() * 128, l = 8 + wr() * 22, v = wr() < 0.5 ? 255 : 0; wg.strokeStyle = `rgba(${v},${v},${v},.22)`; wg.lineWidth = 1.5 + wr() * 2.5;
         for (const [ox, oy] of [[0, 0], [128, 0], [-128, 0], [0, 128], [0, -128]]) { wg.beginPath(); wg.moveTo(x + ox, y + oy); wg.quadraticCurveTo(x + ox + l / 2, y + oy + 4 * (wr() - 0.5), x + ox + l, y + oy); wg.stroke(); } } }
-    const wt = new THREE.CanvasTexture(wc); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(1100, 1100); R.seaTex = wt;
-    const sea = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000), new THREE.MeshPhongMaterial({ color: 0x2f8fb4, transparent: true, opacity: 0.8, shininess: 70, specular: 0x8fb4c4, bumpMap: wt, bumpScale: 2.2, depthWrite: false }));
+    const wt = new THREE.CanvasTexture(wc); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(600, 600); wt.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); R.seaTex = wt; // grosse, ruhige Wellen (150 m je Kachel); die Filterung nimmt das Flimmern aus der Hoehe
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000), new THREE.MeshPhongMaterial({ color: 0x2f8fb4, transparent: true, opacity: 0.8, shininess: 34, specular: 0x5f8494, bumpMap: wt, bumpScale: 1.1, depthWrite: false }));
     sea.rotation.x = -Math.PI / 2; sea.position.y = Te.SEA; sea.renderOrder = -1; scene.add(sea);
 
     // Himmelskuppel: Dunst am Horizont, Blau im Zenit
@@ -1270,6 +1270,14 @@
   }
 
   // ---------- oeffentliche Schnittstelle ----------
+  // Gelaende, Flugplatz, Strassen und Baeume gehoeren zu einer Insel (Startwert). Wechselt sie, wird alles neu gebaut.
+  let worldObjs = [];
+  function buildWorld() {
+    for (const o of worldObjs) { scene.remove(o); o.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); }
+    const before = new Set(scene.children); strips = []; statics = []; craterViews = 0; scorched = false;
+    buildTerrain(); buildAirfield(); buildTrees();
+    worldObjs = scene.children.filter((o) => !before.has(o)); R.builtSeed = Te.seed;
+  }
   R.init = function (canvas) {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -1283,7 +1291,7 @@
     if (R.shadows) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
       const sc = sun.shadow.camera; sc.left = sc.bottom = -420; sc.right = sc.top = 420; sc.near = 10; sc.far = 3000; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.7; scene.add(sun.target); }
     nukeLight = new THREE.PointLight(0xffffff, 0, 1, 0); scene.add(nukeLight); // Licht der Kernexplosion (von Anfang an da: kein Ruckeln beim ersten Einsatz)
-    buildTerrain(); buildAirfield(); buildTrees();
+    buildWorld();
     fx = makeFx(); shotPools = makeShotPools();
     shadow = new THREE.Mesh(new THREE.CircleGeometry(1, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
     shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
@@ -1295,6 +1303,7 @@
   };
   // Neue Welt: alte Zielmodelle und Flugzeuge verwerfen
   R.reset = function () {
+    if (R.builtSeed !== Te.seed) buildWorld();
     debrisList.length = 0;
     for (const k in targetViews) scene.remove(targetViews[k].g);
     for (const k in planes) scene.remove(planes[k]);
@@ -1334,7 +1343,7 @@
   const q3 = new THREE.Quaternion(), v3 = new THREE.Vector3(), look = new THREE.Vector3();
   function lightAt(pos, dt) { // Schattenkarte mitfuehren, Wellen wandern lassen
     if (R.shadows) { const k = 840 / 2048 * 8; sun.target.position.set(Math.round(pos.x / k) * k, Math.round(pos.y / k) * k, Math.round(pos.z / k) * k); sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 1500); }
-    if (R.seaTex) { R.seaTex.offset.x += dt * 0.004; R.seaTex.offset.y += dt * 0.0025; }
+    if (R.seaTex) { R.seaTex.offset.x += dt * 0.0012; R.seaTex.offset.y += dt * 0.0007; }
   }
   R.frame = function (world, localId, dt, camMode) {
     { const fov = 62 / (R.zoom || 1); if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); } } // Fernglas (Skill): engerer Bildwinkel

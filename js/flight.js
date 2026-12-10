@@ -205,7 +205,7 @@
         if (V > P.landMax) return F.crash(ac, 'Landed too fast', ground);
         if (!ac.gear && ac.vel.y < -3) return F.crash(ac, 'Belly landing without landing gear', ground);
         if (ac.vel.y < -F.LAND_SINK || Math.abs(e.roll) > 1.4 || e.pitch < -0.7) return F.crash(ac, 'Hit the ground', ground);
-        if (!Terrain.onAirfield(ac.pos.x, ac.pos.z) && V > 75) return F.crash(ac, 'Hit rough terrain', ground);
+        // Gras neben der Bahn zaehlt wie die Bahn: wer langsam genug aufsetzt, landet auch dort (nur die Fahrtgrenze gilt)
         ac.gear = true; ac.vel.y = 0; ac.w = { x: 0, y: 0, z: 0 }; ac.holdT = 2;
         ac.q = M.fromEuler(e.yaw, M.clamp(e.pitch, 0, 0.1), 0); e = M.toEuler(ac.q); // gerade hinstellen: kein Hochspringen, rollt sofort
       } else if (!Terrain.onAirfield(ac.pos.x, ac.pos.z) && V > 75) {
