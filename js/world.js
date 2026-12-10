@@ -10,7 +10,7 @@
   W.STATIONS = 8;
   W.TIPS = [0, 7]; // Fluegelspitzen: nur leer oder Sidewinder
   // armor: Anteil des Gegnerschadens, der ankommt (kleiner = mehr Energie)
-  W.CRAFT = { jet: { name: 'Ground-attack jet', armor: 1 }, heli: { name: 'Attack helicopter', armor: 1.25 }, star: { name: 'Star fighter', armor: 1 }, tank: { name: 'Main battle tank', armor: 0.4 }, ship: { name: 'Battlecruiser', armor: 0.12 } };
+  W.CRAFT = { jet: { name: 'Ground-attack jet', info: 'Rugged all-rounder, biggest payload', armor: 1 }, heli: { name: 'Attack helicopter', info: 'Hovers and strikes precisely', armor: 1.25 }, star: { name: 'Star fighter', info: 'Very fast, short take-off', armor: 1 }, tank: { name: 'Main battle tank', info: 'Heavy armour, 120 mm gun', armor: 0.4 }, ship: { name: 'Battlecruiser', info: 'Flying fortress, 12 turrets', armor: 0.12 } };
   W.energyOf = (craft) => Math.round(100 / (W.ARMOR * (W.CRAFT[craft] || W.CRAFT.jet).armor)); // Energie in Punkten zum Vergleich
   W.craftOf = (c) => (W.CRAFT[c] ? c : 'jet');
   W.noBay = (c) => c === 'heli' || c === 'tank'; // Bombenschacht im Flugzeug, Sternenjaeger und Schlachtkreuzer
@@ -185,12 +185,16 @@
   // Am Boden auf dem Flugplatz neu bewaffnen (Pause -> Bewaffnung aendern): neue Beladung voll, Kosten wie beim Start
   W.canRearm = (p) => p.ac.onGround && !p.ac.crashed && p.ac.speed < 3 && TF.Terrain.onAirfield(p.ac.pos.x, p.ac.pos.z);
   W.rearm = function (world, id, loadout) {
-    const p = world.players[id];
+    const p = world.players[id], craft = W.craftOf(loadout.craft === undefined ? p.craft : loadout.craft), fuelFrac = p.fuelMax ? p.fuel / p.fuelMax : 1, changed = craft !== p.craft;
+    if (changed) { // anderes Fahrzeug gewaehlt: steht an derselben Stelle, gleiche Richtung; Zustand und Tankfuellung (in Prozent) bleiben
+      const o = p.ac, n = F.create(o.pos.x, TF.Terrain.surfaceAt(o.pos.x, o.pos.z) + F.of(craft).gearHeight, o.pos.z, M.toEuler(o.q).yaw, craft);
+      n.invulnerable = o.invulnerable; n.noCrash = o.noCrash; p.ac = n; p.craft = craft;
+    }
     p.stations = loadout.stations.slice(); p.left = p.stations.map((t) => W.STORES[t].n);
     p.shipGuns = W.shipGunsOf(loadout);
     p.gunType = W.gunFor(p.craft, loadout.gunType); p.gun = roundsOf(loadout); p.bay = W.noBay(p.craft) ? 0 : loadout.bay || 0;
     p.boostMax = W.boostCap(p.stations); p.boost = p.boostMax;
-    p.fuelMax = W.fuelCap(p.stations, p.craft); p.fuel = Math.min(p.fuel, p.fuelMax); // Treibstoff bleibt; getankt wird mit "Tanken"
+    p.fuelMax = W.fuelCap(p.stations, p.craft); p.fuel = changed ? Math.min(1, fuelFrac) * p.fuelMax : Math.min(p.fuel, p.fuelMax); // Treibstoff bleibt; getankt wird mit "Tanken"
     p.full = { left: p.left.slice(), gun: p.gun, bay: p.bay };
     pay(p, W.loadoutCost(loadout) - fuelOf(loadout) * W.MONEY.fuel);
     p.bombW = p.misW = null; W.fixSel(p); p.weapon = p.bombW || p.misW || 'bomb'; p.selSeen = p.weapon;
@@ -304,7 +308,7 @@
     const ac = F.create(A.x + (slot % 2 ? 9 : -9) * (slot > 0), A.elev + CP.gearHeight, A.z + A.halfLen - 80 + Math.floor(slot / 2) * 40, 0, craft);
     const p = { id, ac, craft, stations: loadout.stations.slice(), left: loadout.stations.map((t) => W.STORES[t].n),
       gunType: W.gunFor(craft, loadout.gunType), gun: roundsOf(loadout), weapon: 'bomb', bombW: 'bomb', misW: 'aam', gunTimer: 0, relTimer: 0, kills: 0,
-      hp: 100, shipGuns: W.shipGunsOf(loadout), fuel: fuelOf(loadout), fuelMax: W.fuelCap(loadout.stations, craft), boost: W.boostCap(loadout.stations), boostMax: W.boostCap(loadout.stations), service: false, storeTimer: 0, money: null, earned: 0, spent: 0, fines: 0, infinite: !!loadout.infinite, bay: W.noBay(craft) ? 0 : loadout.bay || 0, bayOpen: 0 };
+      hp: 100, shipGuns: W.shipGunsOf(loadout), fuel: fuelOf(loadout), fuelMax: W.fuelCap(loadout.stations, craft), boost: W.boostCap(loadout.stations), boostMax: W.boostCap(loadout.stations), service: false, storeTimer: 0, money: null, earned: 0, spent: 0, infinite: !!loadout.infinite, bay: W.noBay(craft) ? 0 : loadout.bay || 0, bayOpen: 0 };
     if (typeof loadout.money === 'number') { p.money = loadout.money; pay(p, W.loadoutCost(loadout)); }
     p.full = { left: p.left.slice(), gun: p.gun, bay: p.bay }; // Sollzustand fuer die Wartung
     if (W.DIFFICULTY[world.difficulty].god) ac.invulnerable = true; // Unverwundbar: kein Schaden, kein Absturz
@@ -442,17 +446,17 @@
     if (!t.alive) return;
     t.hp -= amount;
     if (t.hp <= 0) {
-      t.alive = false; t.hp = 0;
+      t.alive = false; t.hp = 0; let rew = 0; // Praemie (Soeldner), steht im Ereignis 'destroyed'
       if (W.TYPES[t.type].civil) {
         const o = world.players[owner], r = W.MONEY.reward[t.type] || 0;
-        if (o && o.money !== null) { o.money += r; o.earned += r; world.events.push({ type: 'message', owner, text: W.TYPES[t.type].name + ' destroyed: +' + W.fmt(r) }); }
+        if (o && o.money !== null) { o.money += r; o.earned += r; rew = r; }
         else if (!world.mission.civil) world.events.push({ type: 'message', text: 'Civilian buildings hit!' });
         world.mission.civil++;
       } else if (world.players[owner]) {
         const o = world.players[owner], r = W.MONEY.reward[t.type] || 0; o.kills++;
-        if (o.money !== null) { o.money += r; o.earned += r; world.events.push({ type: 'message', owner, text: W.TYPES[t.type].name + ' destroyed: +' + W.fmt(r) }); }
+        if (o.money !== null) { o.money += r; o.earned += r; rew = r; }
       }
-      world.events.push({ type: 'destroyed', id: t.id, pos: targetCenter(t), big: W.TYPES[t.type].r > 6 });
+      world.events.push({ type: 'destroyed', id: t.id, owner, name: W.TYPES[t.type].name, civil: !!W.TYPES[t.type].civil, reward: rew, pos: targetCenter(t), big: W.TYPES[t.type].r > 6 });
       if (t.type === 'radar' && !W.radarUp(world)) world.events.push({ type: 'message', text: 'Radar tower destroyed – enemies now see only half as far' });
     }
   }
@@ -576,7 +580,7 @@
         if (t.alive && segDist(s.pos, next, targetCenter(t)) < fuse) { hit = t; break; }
       }
       if (hit) {
-        if (s.kind === 'round') { damage(world, hit, s.dmg || W.GUN.damage, s.owner); if (s.he) explode(world, targetCenter(hit), W.SHELL, s.owner); else world.events.push({ type: 'spark', pos: targetCenter(hit) }); }
+        if (s.kind === 'round') { damage(world, hit, s.dmg || W.GUN.damage, s.owner); if (s.he) explode(world, targetCenter(hit), W.SHELL, s.owner); else world.events.push({ type: 'spark', owner: s.owner, pos: targetCenter(hit) }); }
         else if (s.kind === 'nuke') nukeExplode(world, targetCenter(hit), s.sub, s.owner);
         else explode(world, targetCenter(hit), specOf(s), s.owner);
       } else if (next.y <= ground) {

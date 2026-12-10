@@ -3,6 +3,8 @@
   'use strict';
   const TF = window.TF, M = TF.M;
   const I = (TF.Input = { touch: false });
+  // Speicherstand vom alten Projektnamen uebernehmen (einmalig)
+  try { for (const k of Object.keys(localStorage)) if (k.indexOf('sandboxwar.') === 0) { const n = 'sandboxwar.' + k.slice(9); if (localStorage.getItem(n) === null) localStorage.setItem(n, localStorage.getItem(k)); localStorage.removeItem(k); } } catch (e) { /* privater Modus */ }
   const keys = {}, cmds = [];
   let stick = { pitch: 0, roll: 0 }, throttle = 0;
   const tstate = { x: 0, y: 0, fire: false, release: false, launch: false, brake: false, back: false, boost: false };
@@ -21,7 +23,7 @@
   // Zeiger: Abstand von der Bildmitte (-1..1) steuert je nach Fahrzeug; links Hauptwaffe, rechts Rakete, Mitte Bombe.
   // Ein Tipp/Klick auf ein Waffenfeld der Anzeige loest diese Waffe aus (auch auf dem Handy). O schaltet die Maussteuerung.
   const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-  I.mouse = { on: !coarse && localStorage.getItem('tiefflug.mouse') !== 'aus', inside: false, moved: false, x: 0, y: 0, nx: 0, ny: 0 };
+  I.mouse = { on: !coarse && localStorage.getItem('sandboxwar.mouse') !== 'aus', inside: false, moved: false, x: 0, y: 0, nx: 0, ny: 0 };
   const held = {}; // pointerId -> Aktion
   const act = () => { const a = { fire: false, launch: false, release: false }; for (const k in held) a[held[k]] = true; return a; };
   // Mauslock: Klick ins Spiel fangt den Zeiger; dann zaehlt nur die Bewegung (virtueller Zeiger, in der Anzeige als Ring).
@@ -46,7 +48,7 @@
   window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); window.addEventListener('blur', () => { for (const k in held) delete held[k]; });
   window.addEventListener('contextmenu', (e) => { if (I.active) e.preventDefault(); });
   window.addEventListener('auxclick', (e) => { if (I.active) e.preventDefault(); });
-  I.toggleMouse = () => { I.mouse.on = !I.mouse.on; if (!I.mouse.on) I.unlock(); try { localStorage.setItem('tiefflug.mouse', I.mouse.on ? 'an' : 'aus'); } catch (e) { /* privat */ } return I.mouse.on; };
+  I.toggleMouse = () => { I.mouse.on = !I.mouse.on; if (!I.mouse.on) I.unlock(); try { localStorage.setItem('sandboxwar.mouse', I.mouse.on ? 'an' : 'aus'); } catch (e) { /* privat */ } return I.mouse.on; };
   I.mouseSteer = () => I.mouse.on && I.mouse.inside && I.mouse.moved && !I.touch; // Zeiger im Fenster und Maussteuerung an
   I.nudgeThrottle = (d) => { throttle = M.clamp(throttle + d, 0, 1); };
 

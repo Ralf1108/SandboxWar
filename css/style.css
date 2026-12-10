@@ -263,3 +263,62 @@ body:has(#screen:not([hidden])) #touch { display: none; }
 .loadout .turrets.all { grid-template-columns: 44px repeat(5, 1fr); }
 .loadout .turrets button { padding: 3px 2px; font-size: 11px; line-height: 1.15; } .loadout .turrets button small { display: block; opacity: .7; font-size: 9.5px; }
 .loadout .turrets button.none { opacity: .55; }
+
+/* ---------- Startmenue: Titelbild, Optionen nebeneinander, Schnellstart ---------- */
+.hero { position: relative; margin: -16px -20px 10px; border-radius: 10px 10px 0 0; overflow: hidden; height: 150px; }
+.hero .art { width: 100%; height: 100%; }
+.herotxt { position: absolute; left: 20px; bottom: 10px; right: 20px; text-shadow: 0 2px 8px rgba(0,0,0,.85); }
+.herotxt h1 { font-size: 34px; margin: 0; letter-spacing: 2px; color: #ffd76a; }
+.herotxt p { margin: 0; font-size: 13.5px; color: #fff; opacity: .95; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.menubtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.panel.menu .menubtns .go { margin: 0; font-size: 18px; min-height: 50px; }
+.menubtns .st { min-height: 50px; }
+@media (max-width: 620px) { .hero { margin: -12px -12px 8px; height: 120px; } .herotxt h1 { font-size: 27px; } .herotxt p { font-size: 12px; } }
+@media (max-height: 430px) { .hero { height: 54px; margin: -8px -14px 4px; } .herotxt { bottom: 4px; } .herotxt h1 { font-size: 22px; } .herotxt p { display: none; }
+  .menubtns { margin-top: 8px; } .panel.menu .menubtns .go, .menubtns .st { min-height: 38px; font-size: 15px; } .panel.menu .modeinfo { margin-top: 2px; font-size: 11.5px; } .panel.menu { width: min(640px, 100%); } }
+
+/* ---------- Bewaffnung: Fahrzeugkarten und Auftragskarte ---------- */
+.loadout h3.step.first { margin-top: 0; }
+.craftsel { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.craftsel .st { padding: 4px 4px 5px; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.craftsel .mini { display: block; width: 100%; height: 30px; }
+.craftsel .mini .art { height: 30px; width: 100%; }
+.craftsel b { font-size: 12px; line-height: 1.15; }
+.craftsel .tag2 { font-size: 10px; line-height: 1.2; opacity: .75; font-weight: 400; }
+.briefing { display: grid; grid-template-columns: 190px 1fr; gap: 10px; align-items: start; margin-top: 2px; padding: 8px; border: 1px solid #4b5b68; border-radius: 8px; background: rgba(12, 20, 28, .5); }
+.briefing canvas { width: 190px; height: 190px; border-radius: 6px; border: 1px solid #55697a; display: block; }
+.legend { display: flex; flex-direction: column; gap: 5px; font-size: 12px; line-height: 1.3; }
+.legend b { color: #ffcf5a; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+.legend span { display: grid; grid-template-columns: 14px 1fr; gap: 6px; align-items: start; }
+.legend i { width: 11px; height: 11px; border-radius: 50%; margin-top: 2px; border: 1px solid rgba(0,0,0,.5); }
+.legend .k1 { background: #ff5a4a; } .legend .k2 { background: #ffcf5a; } .legend .k3 { background: #e8ecf5; border-radius: 2px; } .legend .k4 { background: #fff; border-radius: 1px; height: 4px; margin-top: 6px; }
+.legend small { opacity: .75; font-size: 11.5px; margin-top: 2px; }
+@media (max-width: 700px) { .craftsel .tag2 { display: none; } .craftsel b { font-size: 9.5px; overflow-wrap: anywhere; } .briefing { grid-template-columns: 130px 1fr; } .briefing canvas { width: 130px; height: 130px; } }
+@media (max-height: 430px) { .craftsel .mini, .craftsel .tag2, .briefing { display: none; } .craftsel b { font-size: 11px; } .loadout h3.step { margin: 3px 0 2px; } }
+
+/* ---------- Flugtipps (ein Schritt nach dem anderen) ---------- */
+#coach { position: fixed; left: 50%; top: 104px; transform: translateX(-50%); width: max-content; max-width: min(560px, 92vw); pointer-events: none; z-index: 5;
+  display: flex; gap: 10px; align-items: center; background: rgba(14, 22, 30, .82); color: #fff; border: 1px solid #ffcf5a; border-radius: 10px; padding: 9px 14px; font-size: 15px; line-height: 1.35; }
+#coach[hidden] { display: none; }
+#coach i { font-style: normal; font-size: 11px; color: #1a1e20; background: #ffcf5a; border-radius: 10px; padding: 2px 7px; font-weight: 700; white-space: nowrap; }
+#coach b { color: #ffcf5a; }
+#coach.in { animation: coachin .35s ease-out; }
+@keyframes coachin { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (max-height: 430px) { #coach { top: 84px; font-size: 12.5px; padding: 6px 10px; max-width: min(380px, 52vw); } }
+@media (max-aspect-ratio: 5/6) { #coach { top: auto; bottom: 236px; font-size: 13px; } }
+body:has(#screen:not([hidden])) #coach { display: none; }
+
+/* ---------- Abschluss ---------- */
+.panel.debrief { width: min(560px, 100%); text-align: center; border-top: 4px solid #62b877; }
+.panel.debrief.bad { border-top-color: #e2574c; }
+.debrief .badge { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
+.debrief h1 { font-size: 28px; margin: 4px 0; }
+.debrief.bad h1 { color: #ff8a7a; }
+.debrief .lead { opacity: .9; margin-bottom: 12px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 10px 0 6px; }
+.stats div { background: rgba(255,255,255,.06); border: 1px solid #4b5b68; border-radius: 8px; padding: 8px 6px; }
+.stats b { display: block; font-size: 22px; color: #fff; }
+.stats span { font-size: 11.5px; opacity: .75; }
+.stats .ok b { color: #8fe07a; } .stats .warn b { color: #ffb04a; }
+@media (max-height: 430px) { .debrief h1 { font-size: 20px; } .stats { grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 4px 0; } .stats div { padding: 3px; } .stats b { font-size: 16px; } .debrief .lead { margin-bottom: 4px; } }

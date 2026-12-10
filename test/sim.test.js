@@ -442,6 +442,16 @@ require('../js/world.js');
     ok(can && fuelKept && W.count(p, 'cluster') === 4 && p.bombW === 'bomb' && p.hp === 100 && Math.abs(p.fuel - p.fuelMax) < 1 && afterRearm < m0 && p.money < afterRearm,
       `Neubewaffnen am Boden: Streubomben geladen, Treibstoff bleibt bis "Tanken", Reparatur und Tanken kosten (${Math.round(m0 - p.money)})`);
   }
+  { // Neubewaffnen mit anderem Fahrzeug: Fahrzeug wechselt an Ort und Stelle
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT));
+    W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true } }, DT);
+    const x0 = p.ac.pos.x, z0 = p.ac.pos.z, f0 = M.rot(p.ac.q, { x: 0, y: 0, z: -1 }); p.hp = 60; p.fuel = p.fuelMax / 2;
+    W.rearm(w, 'a', { craft: 'tank', gunType: 'tankgun', gunFull: true, fuel: 1, stations: ['none', 'none', 'rockets', 'aam', 'agm', 'none', 'none', 'none'] });
+    const f1 = M.rot(p.ac.q, { x: 0, y: 0, z: -1 });
+    for (let i = 0; i < 120; i++) W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true, drive: 0, steer: 0 } }, DT);
+    ok(p.craft === 'tank' && p.ac.kind === 'tank' && p.gunType === 'tankgun' && Math.hypot(p.ac.pos.x - x0, p.ac.pos.z - z0) < 2 && M.dot(f0, f1) > 0.99 && p.hp === 60 && Math.abs(p.fuel / p.fuelMax - 0.5) < 0.02 && !p.ac.crashed && W.count(p, 'agm') === 3,
+      `Neubewaffnen mit Fahrzeugwechsel: aus dem Jet wird der Panzer am selben Platz (Zustand ${p.hp} %, Tank ${Math.round(100 * p.fuel / p.fuelMax)} %)`);
+  }
   { // Schubduese: zwei Duesen je 50 kN, Umschalt halten beschleunigt deutlich, Ladung reicht 10 s
     const run = (boost) => {
       const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { stations: ['none', 'boost', 'none', 'none', 'none', 'none', 'boost', 'none'] }));

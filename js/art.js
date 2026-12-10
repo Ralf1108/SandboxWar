@@ -199,6 +199,34 @@
   };
 
   // Frontansicht des Flugzeugs mit den gewaehlten Lasten an den sechs Stationen
+  // Titelbild fuers Startmenue: Abendhimmel, Insel, Jet im Anflug (eigene Zeichnung)
+  A.hero = function () {
+    let stars = '', waves = '';
+    for (let i = 0; i < 26; i++) stars += `<circle cx="${(i * 97) % 520}" cy="${(i * 37) % 52}" r="${i % 3 ? 0.7 : 1.1}" fill="#fff" opacity="${0.25 + (i % 4) * 0.15}"/>`;
+    for (let i = 0; i < 7; i++) waves += `<rect x="${372 - i * 5}" y="${104 + i * 6}" width="${36 + i * 10}" height="1.6" rx=".8" fill="#ffd9a0" opacity="${0.55 - i * 0.06}"/>`;
+    return `<svg class="art" viewBox="0 0 520 150" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+      <linearGradient id="hSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141d3c"/><stop offset=".45" stop-color="#6b3b6a"/><stop offset=".8" stop-color="#e8703a"/><stop offset="1" stop-color="#ffc56b"/></linearGradient>
+      <linearGradient id="hSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8553c"/><stop offset=".25" stop-color="#3a3c5e"/><stop offset="1" stop-color="#0d1626"/></linearGradient>
+      <radialGradient id="hSun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6d0"/><stop offset=".5" stop-color="#ffd27a"/><stop offset="1" stop-color="#ffb04a" stop-opacity="0"/></radialGradient>
+      <radialGradient id="hBoom" cx=".5" cy=".6" r=".5"><stop offset="0" stop-color="#fffbe0"/><stop offset=".35" stop-color="#ffb030"/><stop offset="1" stop-color="#ff5a1f" stop-opacity="0"/></radialGradient></defs>
+      <rect width="520" height="100" fill="url(#hSky)"/>${stars}
+      <circle cx="390" cy="96" r="46" fill="url(#hSun)"/><circle cx="390" cy="96" r="17" fill="#fff3c4"/>
+      <rect y="98" width="520" height="52" fill="url(#hSea)"/>${waves}
+      <path d="M-10 102C30 84 62 60 104 66c22 3 30 18 52 20 26 3 38-14 62-10 30 5 46 22 82 26z" fill="#141b26"/>
+      <path d="M40 86c18-12 36-20 58-19" fill="none" stroke="#ff9a4a" stroke-width="1.2" opacity=".5"/>
+      <path d="M150 88c-3-16 6-22 1-36 8 6 5 16 12 22 4-10 12-12 10-26 10 12 2 26 6 40z" fill="#2a2430" opacity=".85"/>
+      <ellipse cx="164" cy="86" rx="30" ry="15" fill="url(#hBoom)"/>
+      <path d="M258 52L176 82M262 56L190 86" stroke="#ff5a3a" stroke-width="1.6" stroke-dasharray="9 7" stroke-linecap="round"/>
+      <g transform="translate(300 38) rotate(14)">
+        <path d="M118 6C90 2 40 1 4 9c-8 2-8 6 0 8 36 6 86 6 114 2 8-1 12-4 12-7s-4-5-12-6z" fill="#0c1118"/>
+        <path d="M44 12l34 26h16L70 13z" fill="#0c1118"/><path d="M96 8l16-22h10l-8 23z" fill="#0c1118"/>
+        <ellipse cx="92" cy="2" rx="15" ry="5.5" fill="#0c1118"/><path d="M22 9c8-6 20-7 28-3z" fill="#3a5a78"/>
+        <path d="M10 10h100" stroke="#ff9a4a" stroke-width="1" opacity=".55"/>
+      </g>
+      <path d="M430 50c30 6 60 16 96 30" stroke="#fff" stroke-width="2" opacity=".18" fill="none" stroke-linecap="round"/>
+    </svg>`;
+  };
+
   A.plane = function (stations, sel, craft) {
     const heli = craft === 'heli', star = craft === 'star', tank = craft === 'tank', ship = craft === 'ship', X = heli ? TF.World.HELI_X.map((m) => 350 + m * 50) : star ? TF.World.STAR_X.map((m) => 350 + m * 42) : TF.World.STATION_X.map((m) => 350 + m * 36);
     let stores = '';

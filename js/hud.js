@@ -12,13 +12,20 @@
     cv.width = window.innerWidth * d; cv.height = window.innerHeight * d;
     g.setTransform(d, 0, 0, d, 0, 0);
   };
+  H.mapImage = function () { if (!map) buildMap(); return map; }; // Inselkarte, auch fuer die Auftragskarte
+  // Rueckmeldung: Treffer am Zielkreuz (hitMark) und Text, der am zerstoerten Ziel aufsteigt (pop)
+  let pops = [];
+  H.hitMark = 0;
+  H.pop = function (pos, text, color) { pops.push({ pos: Object.assign({}, pos), text, color: color || AMBER, t0: performance.now() }); if (pops.length > 12) pops.shift(); };
+  H.clear = function () { pops = []; message = null; H.hitMark = 0; };
   H.say = function (text, secs) { message = { text, until: performance.now() + (secs || 5) * 1000 }; };
 
   function buildMap() { // Inselkarte einmal vorzeichnen
-    map = document.createElement('canvas'); map.width = map.height = 128;
-    const c = map.getContext('2d'), img = c.createImageData(128, 128);
-    for (let j = 0; j < 128; j++) for (let i = 0; i < 128; i++) {
-      const h = Te.heightAt((i / 127 - 0.5) * Te.SIZE, (j / 127 - 0.5) * Te.SIZE), k = (j * 128 + i) * 4;
+    const N = 256;
+    map = document.createElement('canvas'); map.width = map.height = N;
+    const c = map.getContext('2d'), img = c.createImageData(N, N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const h = Te.heightAt((i / (N - 1) - 0.5) * Te.SIZE, (j / (N - 1) - 0.5) * Te.SIZE), k = (j * N + i) * 4;
       const land = h > 0.3, v = Math.min(1, Math.max(0, h) / 350);
       img.data[k] = land ? 70 + v * 90 : 20; img.data[k + 1] = land ? 100 + v * 60 : 50; img.data[k + 2] = land ? 50 + v * 70 : 80; img.data[k + 3] = land ? 215 : 150;
     }
@@ -491,6 +498,11 @@
     { const sz = small ? 12 : 15; g.font = `700 ${sz}px ${FONT}`; const fits = mx + ms + 14 + g.measureText(line).width < w / 2 - Math.min(360, w * 0.5) / 2 - 12; // passt die Zeile links neben das Kursband?
       if (fits) text(line, mx + ms + 14, my + sz + 3, m.state === 'fly' ? GREEN : AMBER, sz, 'left', true);
       else text(line, mx + 7, rcy + rh / 2 + 34, m.state === 'fly' ? GREEN : AMBER, sz, 'left', true); } // sonst links unter dem Radar
+    { const now = performance.now(); pops = pops.filter((q) => now - q.t0 < 2200);
+      for (const q of pops) { const k = (now - q.t0) / 2200, sp = TF.Render.project(q.pos); if (!sp.front) continue;
+        g.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3; text(q.text, sp.x, sp.y - 26 - k * 46, q.color, small ? 13 : 16, 'center'); g.globalAlpha = 1; }
+      if (!ac.crashed && now - H.hitMark < 160) { const a2 = TF.Render.project(M.add(ac.pos, M.mul(f, 1200))); // Treffer: vier Striche ums Zielkreuz
+        if (a2.front) { g.beginPath(); for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { g.moveTo(a2.x + sx * 9, a2.y + sy * 9); g.lineTo(a2.x + sx * 17, a2.y + sy * 17); } stroke('#fff', 2.5); } } }
     if (message && performance.now() < message.until) text(message.text, w / 2, h * (small ? 0.42 : 0.22), AMBER, small ? 14 : 19, 'center', true);
   };
 })();
