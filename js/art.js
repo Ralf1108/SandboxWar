@@ -60,7 +60,7 @@
       // Behaelter
       `<path d="M40 22c5-4 10-5 16-5h62c5 0 8 2 8 5v26c0 3-3 5-8 5H56c-6 0-11-1-16-5z" fill="url(#gSteel)" stroke="#1a1e20" stroke-width="1.2"/>` +
       `<path d="M40 22c-3 3-4 8-4 13s1 10 4 13c3-3 4-8 4-13s-1-10-4-13z" fill="#14181a" stroke="#1a1e20"/>` +
-      `<circle cx="40" cy="28" r="2.6" fill="#ffcf6a"/><circle cx="40" cy="35" r="2.6" fill="#05070a"/><circle cx="40" cy="42" r="2.6" fill="#05070a"/>` +
+      Array.from({ length: 11 }, (_, k) => { const a = (k * Math.PI) / 5, r = k === 10 ? 0 : 9.5; return `<ellipse cx="${40 + Math.cos(a) * r * 0.32}" cy="${35 + Math.sin(a) * r}" rx="1.1" ry="1.8" fill="${k === 0 ? '#ffcf6a' : '#05070a'}"/>`; }).join('') +
       `<path d="M50 21h70" stroke="#fff" stroke-width="1.6" opacity=".6" stroke-linecap="round"/>` +
       `<rect x="60" y="17" width="4" height="36" fill="#2c3337" opacity=".7"/><rect x="104" y="17" width="4" height="36" fill="#2c3337" opacity=".7"/>` +
       `<rect x="70" y="30" width="28" height="10" rx="1.5" fill="#f2c230"/><text x="84" y="38" text-anchor="middle" font-size="8" font-family="monospace" font-weight="700" fill="#1a1e20">11×</text>`);
@@ -165,7 +165,7 @@
       else if (s === 'cluster') stores += fins(13, '#4a4328') + `<circle cx="${x}" cy="${y + 16}" r="10.5" fill="url(#gSand)" stroke="#1f1c10"/><path d="M${x - 10.5} ${y + 16}h21" stroke="#2a2615" stroke-width="1.2"/>`;
       else if (s === 'rockets') {
         stores += `<circle cx="${x}" cy="${y + 17}" r="12.5" fill="url(#gPodFront)" stroke="#1a1e20"/>`;
-        for (let k = 0; k < 7; k++) { const a = (k * Math.PI) / 3, r = k === 6 ? 0 : 7; stores += `<circle cx="${x + Math.cos(a) * r}" cy="${y + 17 + Math.sin(a) * r}" r="2.4" fill="#0a0d0f"/>`; }
+        for (let k = 0; k < 11; k++) { const a = (k * Math.PI) / 5, r = k === 10 ? 0 : 8; stores += `<circle cx="${x + Math.cos(a) * r}" cy="${y + 17 + Math.sin(a) * r}" r="1.9" fill="#0a0d0f"/>`; } // 11 Rohre
       } else if (s === 'agm' || s === 'arm' || s === 'aam') {
         const r = s === 'agm' ? 7.5 : s === 'arm' ? 6 : 4;
         stores += fins(r + 7, '#aeb7bc') + `<circle cx="${x}" cy="${y + 16}" r="${r}" fill="url(#gWhite)" stroke="#15191b"/><circle cx="${x}" cy="${y + 16}" r="${r * 0.55}" fill="url(#${s === 'arm' ? 'gSteel' : 'gSeeker'})"/>`;

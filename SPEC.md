@@ -90,7 +90,7 @@ Die Liste ist nicht aus einem anderen Spiel übernommen.
 | Kanone 30 mm | – | 0,7 kg je Schuss | 1100 Schuss (halb: 550), 30 Geschosse/s zu je 2 Schuss, 1000 m/s, Schaden 7, Streuung ±0,004 rad |
 | Bomben 250 kg (Doppelträger) | 2 | 30 kg + 250 kg je Bombe | frei fallend, Sprengradius 45 m, Schaden 400 im Zentrum, linear abnehmend |
 | Streubombe | 1 | 240 kg | öffnet sich 140 m über Grund in 24 Kleinbomben (Radius 18 m, Schaden 130), Streukreis rund 40 m |
-| Raketenbehälter | 11 | 100 kg + 20 kg je Rakete | ungelenkt, 1,2 s Brenndauer mit 420 m/s², Sprengradius 14 m, Schaden 170 |
+| Raketenbehälter (11 Rohre: 1 Mitte, 10 im Ring) | 11 | 100 kg + 20 kg je Rakete | ungelenkt, 1,2 s Brenndauer mit 420 m/s², Sprengradius 14 m, Schaden 170 |
 | Maverick (Luft-Boden) | 2 | 45 kg + 220 kg je Stück | erfasst Bodenziele, 8 km, Erfassungskegel 20°, 320 m/s, Schaden 330 |
 | HARM (Anti-Radar) | 1 | 360 kg | erfasst nur Radarziele (Radarturm, Flakpanzer), 9 km, Kegel 26°, 600 m/s, Schaden 260 |
 | Sidewinder (Luft-Luft) | 2 | 30 kg + 85 kg je Stück | erfasst nur Luftziele (Hubschrauber, Jagdflugzeuge), 4 km, Kegel 23°, 750 m/s, wendig (2,6 rad/s), 9 s Flugzeit, Annäherungszünder 18 m, Schaden 140 |
@@ -226,6 +226,10 @@ Von links:
   stehen Entfernung und „IN REICHWEITE“ (roter, pulsierender Kasten) oder „ZU WEIT (max x km)“ (gelb, gestrichelt).
   Gefeuert werden kann trotzdem; der Suchkopf schaltet auf, sobald das Ziel in seiner Reichweite liegt.
   Im Flug rechnen Lenkwaffen den Vorhalt aus der Zielbewegung und treffen Luftziele per Annäherungszünder.
+- **Bomben – Einschlagpunkt:** Gelber Kreis am vorausberechneten Einschlag (`World.predictBomb`). Bei Bombe und
+  Streubombe zusätzlich der Wirkradius als Ring am Boden (Bombe 45 m, Streubombe 40 m = Streuung plus
+  Sprengradius); Ziele im Ring bekommen ein rotes Dreieck, zivile Gebäude ein weißes. Kernwaffen: nur der Punkt
+  mit Fallzeit (der Wirkradius wäre größer als das Bild).
 - **Kanone – Vorhaltepunkt:** Für das nächste Ziel bis 1800 m im Kegel von 26° vor der Nase zeigt ein gelber
   Kreis mit Kreuz, wohin man zielen muss: Zielbewegung über die Geschossflugzeit und Geschossfall eingerechnet,
   gestrichelte Linie vom Ziel zum Punkt, Entfernung daneben.

@@ -34,7 +34,7 @@
   W.HEAVY = [3, 4]; // nur die inneren Stationen tragen Kernwaffen // Reihenfolge beim Waffenwechsel
   W.GUN = { full: 1100, roundMass: 0.7, rate: 30, perShot: 2, speed: 1000, life: 2.2, damage: 7, spread: 0.004 };
   W.BOMB = { radius: 45, damage: 400 };
-  W.BOMBLET = { radius: 18, damage: 130, count: 24, burstHeight: 140 };
+  W.BOMBLET = { radius: 18, damage: 130, count: 24, burstHeight: 140, spread: 40 }; // spread: Trefferradius am Boden fuer die Anzeige (Streuung ~22 m + Sprengradius 18 m)
   // Kernwaffen (zum Spass, Reichweiten auf die kleine Insel zugeschnitten). Fallen am Bremsschirm:
   // sink = Sinkgeschwindigkeit m/s, damit das Flugzeug wegkommt. self = Schaden am Flugzeug im Zentrum
   W.NUKES = {

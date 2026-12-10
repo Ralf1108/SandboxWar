@@ -454,7 +454,9 @@
       box(0.14, 0.35, 1.2, dark, x, -0.55, -0.6, g); // Pylon
       const bomb = new THREE.Group(); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 2.2, 8), lambert(0x4f5a3e)); b.rotation.x = Math.PI / 2; bomb.add(b);
       const n = new THREE.Mesh(new THREE.ConeGeometry(0.27, 0.6, 8), lambert(0x4f5a3e)); n.rotation.x = -Math.PI / 2; n.position.z = -1.4; bomb.add(n);
-      const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 2.3, 10), lambert(0xa9aca4)); pod.rotation.x = Math.PI / 2;
+      const pod = new THREE.Group(); { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 2.3, 14), lambert(0xa9aca4)); c.rotation.x = Math.PI / 2; pod.add(c);
+        const holeGeo = new THREE.CircleGeometry(0.055, 8).rotateY(Math.PI), holeMat = lambert(0x0a0d0f); // 11 Rohre an der Stirnseite
+        for (let k = 0; k < 11; k++) { const a = (k * Math.PI) / 5, r = k === 10 ? 0 : 0.21; const hm = new THREE.Mesh(holeGeo, holeMat); hm.position.set(Math.cos(a) * r, Math.sin(a) * r, -1.152); pod.add(hm); } }
       const mis = new THREE.Group(); const mb = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 2.8, 8), lambert(0xe4e6e2)); mb.rotation.x = Math.PI / 2; mis.add(mb);
       const mn = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.5, 8), lambert(0x30363a)); mn.rotation.x = -Math.PI / 2; mn.position.z = -1.65; mis.add(mn);
       box(0.9, 0.04, 0.5, lambert(0xcfd3cf), 0, 0, 1.1, mis); box(0.04, 0.9, 0.5, lambert(0xcfd3cf), 0, 0, 1.1, mis);

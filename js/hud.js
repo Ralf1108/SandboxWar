@@ -170,6 +170,23 @@
       if ((p.weapon === 'bomb' || p.weapon === 'cluster' || W.NUKES[p.weapon]) && W.count(p, p.weapon) > 0 && !ac.onGround) {
         const hit = W.predictBomb(ac, p.weapon);
         if (hit) {
+          // Wirkradius am Boden (nicht bei Kernwaffen: dort nur der Punkt), Ziele darin hervorheben
+          const blast = p.weapon === 'bomb' ? W.BOMB.radius : p.weapon === 'cluster' ? W.BOMBLET.spread : 0;
+          if (blast) {
+            g.beginPath(); let started = false, ok3 = true;
+            for (let k = 0; k <= 40; k++) {
+              const an = (k / 40) * Math.PI * 2, gx = hit.x + Math.cos(an) * blast, gz = hit.z + Math.sin(an) * blast;
+              const q = TF.Render.project({ x: gx, y: Te.surfaceAt(gx, gz) + 0.5, z: gz });
+              if (!q.front) { ok3 = false; break; }
+              if (started) g.lineTo(q.x, q.y); else { g.moveTo(q.x, q.y); started = true; }
+            }
+            if (ok3) { g.closePath(); g.fillStyle = 'rgba(255,190,60,.16)'; g.fill(); stroke(AMBER, 1.5); }
+            for (const t of world.targets) {
+              if (!t.alive || W.TYPES[t.type].air || Math.hypot(t.x - hit.x, t.z - hit.z) > blast + W.TYPES[t.type].r) continue;
+              const q = TF.Render.project({ x: t.x, y: t.y + W.TYPES[t.type].h + 6, z: t.z });
+              if (q.front) { g.beginPath(); g.moveTo(q.x, q.y + 2); g.lineTo(q.x - 6, q.y - 8); g.lineTo(q.x + 6, q.y - 8); g.closePath(); g.fillStyle = W.TYPES[t.type].civil ? '#e8ecf5' : RED; g.fill(); }
+            }
+          }
           const s = TF.Render.project(hit);
           if (s.front) { g.beginPath(); g.arc(s.x, s.y, 14, 0, 7); g.moveTo(s.x - 4, s.y); g.lineTo(s.x + 4, s.y); g.moveTo(s.x, s.y - 4); g.lineTo(s.x, s.y + 4); stroke(AMBER, 2);
             text(W.NUKES[p.weapon] ? W.STORES[p.weapon].short.toUpperCase() + ' · ' + hit.time.toFixed(0) + ' s' : 'BOMBE', s.x, s.y + 30, AMBER, 11, 'center'); }
