@@ -113,10 +113,10 @@ Die Liste ist nicht aus einem anderen Spiel übernommen.
 - Schaden an Zielen im Zentrum 4000, linear bis zum Rand abnehmend. Die Druckwelle trifft auch das
   eigene Flugzeug (im Zentrum 260 / 320 / 400 % Zustand, linear abnehmend). Aus 1500 m Höhe abgeworfen
   entkommt man; ein Tiefabwurf der Wasserstoffbombe aus 200 m kostet im Test über 80 % Zustand.
-- **Abwurfrechnung in der Anzeige** (`World.nukeEscape`): Ist eine Kernwaffe gewählt, zeigt ein Kasten
-  Wirkradius, Fallzeit, Abstand des Flugzeugs bei der Zündung (bei Geradeausflug), die Mindesthöhe über
-  Grund für die aktuelle Fahrt und das Urteil: „ABWURF SICHER“ (grün), „ZU NAH – Schaden x %“ oder
-  „TÖDLICH – NICHT ABWERFEN“ (rot). Debug: `?debug=nukehud&w=hbomb&h=1200`.
+- **Abwurfhinweis in der Anzeige** (`World.nukeEscape`): Ist eine Kernwaffe gewählt, steht eine Zeile
+  unter der Bildmitte: rot „Noch x m steigen für sicheren Abwurf“ (auf 10 m gerundet, für die aktuelle
+  Fahrt) oder grün „Abwurf sicher – danach geradeaus weg“. Am Boden nennt sie die nötige Höhe.
+  Debug: `?debug=nukehud&w=hbomb&h=1200`.
 - Darstellung: Lichtblitz über den ganzen Bildschirm, wachsender Feuerball, Druckwellenring am Boden,
   Pilzwolke (steigt etwa 25 s, verblasst nach 110 s), bleibende verbrannte Fläche.
 
