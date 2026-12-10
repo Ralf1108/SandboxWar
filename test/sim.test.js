@@ -432,6 +432,16 @@ require('../js/world.js');
     for (let k = 0; k < 3; k++) { W.step(w, { a: Object.assign({}, idle, { launch: true }) }, DT); for (const e of w.events) if (e.type === 'launch' && e.target) ids.push(e.target); w.events.length = 0; for (let i = 0; i < 60; i++) W.step(w, { a: idle }, DT); w.events.length = 0; }
     ok(ids.length === 3 && new Set(ids).size === 3, `drei Mavericks nacheinander auf drei verschiedene Ziele (${ids.join(', ')})`);
   }
+  { // Am Boden neu bewaffnen, reparieren und tanken (Soeldner: alles kostet)
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { money: 500000 }));
+    W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true } }, DT);
+    p.hp = 40; p.fuel = 500; const m0 = p.money, can = W.canRearm(p);
+    W.rearm(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { stations: ['aam', 'cluster', 'cluster', 'bomb', 'bomb', 'cluster', 'cluster', 'aam'] }));
+    const afterRearm = p.money, fuelKept = p.fuel === 500;
+    W.repair(p); W.refuel(p);
+    ok(can && fuelKept && W.count(p, 'cluster') === 4 && p.bombW === 'bomb' && p.hp === 100 && Math.abs(p.fuel - p.fuelMax) < 1 && afterRearm < m0 && p.money < afterRearm,
+      `Neubewaffnen am Boden: Streubomben geladen, Treibstoff bleibt bis "Tanken", Reparatur und Tanken kosten (${Math.round(m0 - p.money)})`);
+  }
   { // Strahllaser: Dauerstrahl mit 1000 Energie, trifft ohne Flugzeit
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { gunType: 'laser' }));
     const t2 = w.targets.find((q) => q.type === 'panzer'); t2.speed = 0;

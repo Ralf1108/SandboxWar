@@ -143,12 +143,14 @@
     const p = world.players[id];
     p.stations = loadout.stations.slice(); p.left = p.stations.map((t) => W.STORES[t].n);
     p.gunType = W.GUNS[loadout.gunType] ? loadout.gunType : 'minigun'; p.gun = roundsOf(loadout); p.bay = loadout.bay || 0;
-    p.fuelMax = W.fuelCap(p.stations); p.fuel = fuelOf(loadout);
+    p.fuelMax = W.fuelCap(p.stations); p.fuel = Math.min(p.fuel, p.fuelMax); // Treibstoff bleibt; getankt wird mit "Tanken"
     p.full = { left: p.left.slice(), gun: p.gun, bay: p.bay };
-    pay(p, W.loadoutCost(loadout));
+    pay(p, W.loadoutCost(loadout) - fuelOf(loadout) * W.MONEY.fuel);
     p.bombW = p.misW = null; W.fixSel(p); p.weapon = p.bombW || p.misW || 'bomb'; p.selSeen = p.weapon;
     W.updateMass(p);
   };
+  W.refuelCost = (p) => Math.ceil(Math.max(0, (p.fuelMax || 0) - p.fuel)) * W.MONEY.fuel;
+  W.refuel = function (p) { const n = Math.max(0, p.fuelMax - p.fuel), k = p.money !== null ? Math.min(n, Math.max(0, p.money) / W.MONEY.fuel) : n; pay(p, k * W.MONEY.fuel); p.fuel += k; W.updateMass(p); };
   W.repairCost = (p) => Math.ceil(100 - p.hp) * W.MONEY.hp;
   W.repair = function (p) { if (p.money !== null) { const n = Math.min(100 - p.hp, Math.max(0, p.money) / W.MONEY.hp); pay(p, n * W.MONEY.hp); p.hp += n; } else p.hp = 100; };
   function pay(p, amount) { if (p.money !== null) { p.money -= amount; p.spent += amount; } }

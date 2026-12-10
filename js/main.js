@@ -86,12 +86,12 @@
     const kp = keep && keep.players[ME]; if (kp && kp.money !== null) account = kp.money;
     let sel = 1, favOpen = false, favNew = false; // gewaehlte Station, Favoritenmenue
     const render = () => {
-      const mass = W.loadoutMass(loadout), cost = W.loadoutCost(loadout), rest = account - cost, G = W.MONEY, price = (n) => (economy ? W.fmt(n) : '');
+      const mass = W.loadoutMass(loadout), cost = W.loadoutCost(loadout) - (kp ? W.fuelCap(loadout.stations) * (loadout.fuel === undefined ? 1 : loadout.fuel) * W.MONEY.fuel : 0) /* Neubewaffnen: Tanken extra */, rest = account - cost, G = W.MONEY, price = (n) => (economy ? W.fmt(n) : '');
       const S0 = W.STORES;
       screen.innerHTML = `<div class="panel loadout">
         <div class="head"><h1>Bewaffnung</h1><span class="tag">${W.MODES[mode].name} · ${W.DIFFICULTY[loadout.difficulty].name}</span><span class="headfav">${favMenu(favOpen, favNew)}</span><button id="menu" class="st">Einstellungen</button></div>
         ${result ? `<div class="result ${result.good ? 'good' : 'bad'}"><b>${result.title}</b> ${result.text}</div>` : ''}
-        ${kp ? `<div class="result good"><b>Auf dem Flugplatz:</b> neue Bewaffnung wird voll aufgeladen und getankt. Zustand ${Math.round(kp.hp)} % <button id="repair" class="st" ${kp.hp >= 100 ? 'disabled' : ''}>Reparieren${economy && kp.hp < 100 ? ' · ' + W.fmt(W.repairCost(kp)) : ''}</button></div>` : ''}
+        ${kp ? `<div class="result good"><b>Auf dem Flugplatz:</b> neue Bewaffnung wird voll aufgeladen. Zustand ${Math.round(kp.hp)} % <button id="repair" class="st" ${kp.hp >= 100 ? 'disabled' : ''}>Reparieren${economy && kp.hp < 100 ? ' · ' + W.fmt(W.repairCost(kp)) : ''}</button> Tank ${Math.round(100 * kp.fuel / kp.fuelMax)} % <button id="refuel" class="st" ${kp.fuel >= kp.fuelMax - 1 ? 'disabled' : ''}>Tanken${economy && kp.fuel < kp.fuelMax - 1 ? ' · ' + W.fmt(W.refuelCost(kp)) : ''}</button></div>` : ''}
         <p class="brief"><b>Auftrag:</b> Panzer der Kolonne, drei Depothallen und zwei Tanks im Norden zerstören, dann landen. Stadt (West) und Hafenort (Ost) sind zivil. Wartung auf dem gelben Vorfeld.</p>
         <div class="cols">
           <div class="left">
@@ -133,6 +133,7 @@
       const rs = screen.querySelector('#reset'); if (rs) rs.addEventListener('click', () => { account = G.start; store.set('tiefflug.money', account); render(); });
       screen.querySelector('#menu').addEventListener('click', showMenu);
       screen.querySelector('#go').addEventListener('click', () => kp ? resumeRearmed(keep) : startGame());
+      const rf = screen.querySelector('#refuel'); if (rf) rf.addEventListener('click', () => { W.refuel(kp); if (kp.money !== null) account = kp.money; TF.Sound.play('click'); render(); });
       const rp = screen.querySelector('#repair'); if (rp) rp.addEventListener('click', () => { W.repair(kp); if (kp.money !== null) account = kp.money; TF.Sound.play('click'); render(); });
     };
     screen.hidden = false; render();
@@ -151,7 +152,7 @@
     W.rearm(keep, ME, loadout); world = keep; if (world.players[ME].money !== null) account = world.players[ME].money;
     TF.Input.reset(); TF.Input.active = true; screen.hidden = true; screen.innerHTML = '';
     paused = false; acc = 0; if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    TF.Sound.play('service'); TF.Hud.say('Neu bewaffnet und getankt', 3);
+    TF.Sound.play('service'); TF.Hud.say('Neu bewaffnet', 3);
   }
   function startGame() {
     TF.Render.follow = null; shotCam = null; world = W.create({ seed: 7, difficulty: loadout.difficulty });

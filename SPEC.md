@@ -306,7 +306,8 @@ gleichzeitig). Fusionsbombe: Hut der Pilzwolke 40 % kleiner, Lichthof schwächer
 ## Neu bewaffnen am Boden
 Steht das Flugzeug auf dem Flugplatz (unter 3 m/s), hat die Pause den Knopf „Bewaffnung ändern · Reparieren“. Er öffnet
 den Bewaffnungsbildschirm im selben Flug: „Reparieren“ setzt den Zustand auf 100 % (Söldner: 150 je Prozent),
-„Weiterfliegen“ lädt die gewählte Bewaffnung voll, tankt und setzt den Flug fort (Söldner: Kosten wie beim Start).
+„Tanken“ füllt den Tank (Söldner: 1 je kg), „Weiterfliegen“ lädt die gewählte Bewaffnung voll und setzt den Flug fort
+(Söldner: Kosten der Bewaffnung ohne Treibstoff). Der Treibstoff bleibt dabei, wie er ist, bis man tankt.
 
 ## Geschoss-Kamera (K)
 K löst die aktive Waffe aus (die zuletzt mit B oder M benutzte Gruppe) und die Kamera fliegt hinter dem Geschoss her bis
