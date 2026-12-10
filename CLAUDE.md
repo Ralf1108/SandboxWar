@@ -13,7 +13,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
 
 ## Running and testing
 - Play: open `index.html` in the browser (works directly from disk, no server needed).
-- Test: `node test/sim.test.js` (180 simulation tests: flight, vehicles, weapons, mission, money; no browser).
+- Test: `node test/sim.test.js` (182 simulation tests: flight, vehicles, weapons, mission, money; no browser).
 - Screenshots: Edge headless on the GPU, **one at a time** (parallel software-rendered runs froze the PC):
   `msedge --headless=new --enable-gpu --use-angle=d3d11 --window-size=900,500 --virtual-time-budget=7000 --screenshot=out.png "file:///.../index.html?debug=..."`.
   Phone sizes via a helper page with an `<iframe>` (`&touch=1`); `?screen=loadout` opens the loadout screen. Debug parameters: see IMPLEMENTATION.md, section "Test helpers".
@@ -58,7 +58,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
 - **Players:** profiles in the browser (`sandboxwar.players`): account, skills, record (sorties, missions won, targets) and completed
   missions belong to the player. Loadouts and favourites are shared.
 - **Skills:** permanent upgrades bought with credits on a tile screen in the look of the weapons step (one icon per skill, click buys the next level): eight base values in levels 1 to 10 (speed, armour, ammunition,
-  fuel, self-repair, rate of fire, booster, bounty, range) and abilities (Auto-aim, Auto-fire, Binoculars, Emergency repair).
+  fuel, self-repair, rate of fire, booster, bounty, range, radar) and abilities (Auto-aim, Auto-fire, Binoculars, Emergency repair).
   The vehicle step shows base value plus the player's upgrades. Aim assist
   for the main weapon is now the Auto-aim skill.
 - **Displays:** crosshair with aim assist, bomb circle (red = target inside), target markers, radar, map, analogue
@@ -95,7 +95,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 - All user-facing text (game UI, README, docs) is in English.
 
 ## Status
-- Playable with eight vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control; 180 tests green.
+- Playable with eight vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control; 182 tests green.
 - Desktop renders real shadows; sea with waves and shallows; reworked helicopter and battlecruiser models.
 - Checked by screenshot (desktop, phone landscape/portrait) and by simulation; mouse control via browser test helper.
 - Not checked: the random island by hand (only one screenshot and tests), the mission picker by screenshot, longer manual flying, a real touch device, frame rate on weak phones.

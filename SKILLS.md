@@ -43,3 +43,6 @@ The battlecruiser's turrets aim and fire by themselves regardless of skills.
 ## Adding a skill
 Add an entry to `W.SKILLS` (`per`/`max`/`cost` or `feature: true`) and use `p.sk.<id>` where it should act. The page,
 prices, storage and refund need no change. Add a simulation test.
+
+## Radar
+Base value, level 1 to 10, 2,500 Cr × level: +5 % radar range per level (4 km at the start, 6 km at level 10). Target markers, missile lock and auto-aim only work inside the radar range; the map shows everything.

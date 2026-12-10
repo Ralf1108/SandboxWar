@@ -902,6 +902,14 @@ require('../js/world.js');
     const head = drive(0), graze = drive(1), near = drive(1.8);
     ok(head < 0 && graze > 100 && near > 150, `Motorrad am Baum: frontal steht es (${head.toFixed(0)} m), 1 m daneben gleitet es vorbei (${graze.toFixed(0)} m), 1,8 m daneben frei (${near.toFixed(0)} m)`);
   }
+  { // Radar: 4 km Grundreichweite, Skill +5 % je Stufe; Lenkwaffen erfassen nur im Radar
+    const mk = (skills) => { const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { skills }));
+      for (const t of w.targets) if (t.type !== 'panzer') t.alive = false; const t = w.targets.find((q) => q.alive); for (const q of w.targets) if (q !== t) q.alive = false;
+      return { w, p, t, at: (d) => { p.ac.pos = { x: t.x, y: t.y + 300, z: t.z + d }; p.ac.q = M.fromEuler(0, -Math.atan2(300, d), 0); return W.findLock(w, p, 'agm'); } }; };
+    const a = mk({}), b = mk({ radar: 10 });
+    ok(W.radarRange(a.p) === 4000 && W.radarRange(b.p) === 6000, 'Radar: 4 km Grundreichweite, Stufe 10 bringt 6 km');
+    ok(!!a.at(3500) && !a.at(5000) && !!b.at(5000) && !b.at(6500), 'Radar: die Maverick (8 km) erfasst nur innerhalb der Radarreichweite');
+  }
   process.exitCode = failCountNow() ? 1 : 0;
 }
 function failCountNow() { return fail; }

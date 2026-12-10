@@ -588,10 +588,10 @@
     if (!paused && document.activeElement && document.activeElement.blur) document.activeElement.blur(); // nach Weiter: Fokus nicht auf dem Knopf lassen
     if (paused) {
       toggleHint(false);
-      screen.innerHTML = '<div class="panel small wide"><h1>Pause</h1><h2>Controls</h2><div class="keys help">' + controlsHtml() + '</div><div class="pausebtns"><button id="tomenu" class="st">Main menu</button><button id="cont" class="go">Resume</button><button id="quit" class="st">Abort</button></div>' + (W.canRearm(world.players[ME]) ? '<div class="pausebtns"><button id="rearm" class="st">Hangar: refuel · repair · rearm · change vehicle · skills</button></div>' : '') + '</div>';
+      screen.innerHTML = '<div class="panel small wide"><h1>Pause</h1><h2>Controls</h2><div class="keys help">' + controlsHtml() + '</div><div class="pausebtns"><button id="tomenu" class="st">End sortie<small>to the main menu</small></button><button id="cont" class="go">Resume</button><button id="quit" class="st">End sortie<small>to the hangar: new loadout, fly again</small></button></div>' + (W.canRearm(world.players[ME]) ? '<div class="pausebtns"><button id="rearm" class="st">Hangar: refuel · repair · rearm · change vehicle · skills</button></div>' : '') + '</div>';
       screen.hidden = false;
       screen.querySelector('#cont').addEventListener('click', togglePause);
-      screen.querySelector('#quit').addEventListener('click', () => { paused = false; world = null; showLoadout(); }); // zur Bewaffnung
+      screen.querySelector('#quit').addEventListener('click', () => { paused = false; world = null; showHangar(); }); // Einsatz beenden, im Hangar neu ausruesten
       screen.querySelector('#tomenu').addEventListener('click', () => { // erst nachfragen: das laufende Spiel geht verloren
         const box = screen.querySelector('.pausebtns');
         box.innerHTML = '<span class="ask">End the current game and go to the main menu?</span><button id="menuno" class="st">No, keep playing</button><button id="menuyes" class="go bad">Yes, end game</button>';

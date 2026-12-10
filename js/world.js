@@ -208,7 +208,7 @@
     for (const t of world.targets) {
       if (!t.alive || W.TYPES[t.type].civil) continue;
       const c = targetCenter(t), d = M.sub(c, from), dist = M.len(d);
-      if (dist > Math.min(W.aimRange(G), W.gunReach(G)) || dist < 40) continue;
+      if (dist > Math.min(W.aimRange(G), W.gunReach(G), W.radarRange(p)) || dist < 40) continue;
       const ang = Math.acos(M.clamp(M.dot(d, f) / dist, -1, 1));
       if (ang < bestAng) { bestAng = ang; best = { t, c, dist }; }
     }
@@ -318,11 +318,14 @@
     booster:  { name: 'Booster fuel',     per: 10, max: 10, cost: 1500, text: '% booster burn time' },
     bounty:   { name: 'Negotiator',       per: 5,  max: 10, cost: 2500, text: '% bounty for everything destroyed' },
     range:    { name: 'Long barrels',     per: 4,  max: 10, cost: 2500, text: '% range of the main weapon' },
+    radar:    { name: 'Radar',            per: 5,  max: 10, cost: 2500, text: '% radar range (4 km at the start): target markers, missile lock and auto-aim only work inside it' },
     autoaim:  { name: 'Auto-aim',         feature: true, cost: 15000, text: 'The main weapon aims by itself at the enemy inside the aiming circle. You pull the trigger.' },
     autofire: { name: 'Auto-fire',        feature: true, cost: 25000, text: 'The main weapon fires by itself as soon as an enemy is under the crosshair. With Auto-aim it aims and fires alone.' },
-    sniper:   { name: 'Binoculars',       feature: true, cost: 12000, text: 'Hold Z for a four-times zoom: aim calmly at targets far away. The mouse turns slower while you zoom.' },
+    sniper:   { name: 'Binoculars',       feature: true, cost: 12000, text: 'Hold the middle mouse button (or Z) for a four-times zoom: aim calmly at targets far away. The mouse turns slower while you zoom.' },
     rescue:   { name: 'Emergency repair', feature: true, cost: 20000, text: 'Once per sortie: instead of being shot down you are patched up to 50 % health.' },
   };
+  W.RADAR = 4000; // Grundreichweite des Bordradars in m; ausserhalb gibt es keine Zielmarken, keine Erfassung, keine Zielhilfe
+  W.radarRange = (p) => W.RADAR * ((p && p.sk && p.sk.radar) || 1);
   W.skillLevel = (skills, id) => { const S = W.SKILLS[id], n = Math.floor(+(skills && skills[id]) || 0); return S ? M.clamp(n, 0, S.feature ? 1 : S.max) : 0; };
   W.skillCost = (id, level) => (W.SKILLS[id].feature ? W.SKILLS[id].cost : W.SKILLS[id].cost * level); // Preis der Stufe level
   W.skillSpent = (skills) => Object.keys(W.SKILLS).reduce((sum, id) => { for (let l = 1; l <= W.skillLevel(skills, id); l++) sum += W.skillCost(id, l); return sum; }, 0);
@@ -330,7 +333,7 @@
   W.skillSet = function (skills) {
     const k = {};
     for (const id of Object.keys(W.SKILLS)) { const S = W.SKILLS[id], l = W.skillLevel(skills, id); k[id] = S.feature ? l > 0 : S.add ? l * S.per : 1 + (l * S.per) / 100; }
-    if (!skills) k.autoaim = true;
+    if (!skills) { k.autoaim = true; k.radar = 3; } // ohne Angabe (alte Tests): Zielhilfe an, Radar reicht ueber jede Waffe hinaus
     return k;
   };
   // Schlachtkreuzer: Munition der Geschuetztuerme je Waffenart (ein Vorrat fuer alle Tuerme dieser Art)
@@ -735,7 +738,7 @@
       if (!t.alive || T.civil || (claimed && claimed.has(t.id))) continue;
       if (spec.seek === 'air' ? !T.air : spec.seek === 'radar' ? !T.radar : T.air) continue;
       const d = M.sub(targetCenter(t), pos), dist = M.len(d);
-      if (dist > (maxRange || spec.range) || dist < minD) continue;
+      if (dist > (maxRange || spec.range) || dist < minD || (!from && p && dist > W.radarRange(p))) continue; // der Spieler erfasst nur im Radar; der Suchkopf im Flug sucht selbst
       const ang = Math.acos(M.clamp(M.dot(d, f) / dist, -1, 1));
       if (ang < bestAng) { bestAng = ang; best = t; }
     }

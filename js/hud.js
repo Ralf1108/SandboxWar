@@ -352,7 +352,7 @@
         const T = W.TYPES[t.type], d = Math.hypot(t.x - ac.pos.x, t.y - ac.pos.y, t.z - ac.pos.z);
         if (T.civil) continue; // zivile Gebaeude sind keine Ziele
         if (W.isPrimary(world, t) && (!nearest || d < nearest.d)) nearest = { t, d };
-        if (d > 9000) continue;
+        if (d > W.radarRange(p)) continue; // Zielmarken nur im Radar
         const s = TF.Render.project({ x: t.x, y: t.y + T.h, z: t.z });
         if (!s.front) continue;
         const r = Math.max(6, Math.min(26, (T.r * 900) / d));
@@ -524,7 +524,7 @@
     // Radar: Scheibe in Schraegsicht, Kurs nach oben. Jeder Kontakt sitzt an einem Stiel ueber oder unter der Ebene:
     // nach oben = hoeher als ich, nach unten = tiefer. Rot Bodenziele, gelb Luftziele, blau Mitspieler.
     if (!ac.crashed) {
-      const range = 6000; // links unter der Karte, damit die Bildmitte frei bleibt
+      const range = W.radarRange(p); // Radarreichweite (Skill); links unter der Karte, damit die Bildmitte frei bleibt
       const yawR = M.toEuler(ac.q).yaw, cs = Math.cos(yawR), sn = Math.sin(yawR);
       g.save();
       g.fillStyle = 'rgba(8,20,14,.62)'; g.strokeStyle = 'rgba(120,230,150,.75)'; g.lineWidth = 1.2;
@@ -539,7 +539,7 @@
       for (const b of blips) {
         const dx = b.x - ac.pos.x, dz = b.z - ac.pos.z;
         let right = dx * cs - dz * sn, fwd = -dx * sn - dz * cs; // in Flugrichtung gedreht
-        const d = Math.hypot(right, fwd); if (d > range) { right *= range / d; fwd *= range / d; }
+        const d = Math.hypot(right, fwd); if (d > range) continue; // ausserhalb des Radars unsichtbar (die Karte zeigt weiter alles)
         const px = rcx + (right / range) * rw / 2, py = rcy - (fwd / range) * rh / 2;
         const dh = M.clamp((b.y - ac.pos.y) / 1500, -1, 1) * rh * 0.9, by = py - dh;
         g.globalAlpha = d > range ? 0.45 : 1; g.strokeStyle = b.c; g.fillStyle = b.c; g.lineWidth = 1;
@@ -550,7 +550,7 @@
       }
       g.globalAlpha = 1; g.fillStyle = '#fff';
       g.beginPath(); g.moveTo(rcx, rcy - 5); g.lineTo(rcx + 3.5, rcy + 3); g.lineTo(rcx - 3.5, rcy + 3); g.closePath(); g.fill();
-      text('RADAR 6 km', rcx - rw / 2, rcy + rh / 2 + 14, 'rgba(150,240,170,.9)', small ? 9 : 10, 'left');
+      text('RADAR ' + (range / 1000).toFixed(1).replace('.0', '') + ' km', rcx - rw / 2, rcy + rh / 2 + 14, 'rgba(150,240,170,.9)', small ? 9 : 10, 'left');
       if (HU.marks.includes('gload')) text(ac.gload.toFixed(1) + ' g', rcx + rw / 2, rcy + rh / 2 + 14, Math.abs(ac.gload) > 5 ? AMBER : GREEN, small ? 11 : 12, 'right');
       g.restore();
     }
