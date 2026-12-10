@@ -897,10 +897,10 @@
       else if (e.type === 'nuke') nukeFx(e.pos, e.radius, e.sub);
       else if (e.type === 'puff') fx.emit(e.pos, { x: 0, y: 5, z: 0 }, 0.7, 2, 9, e.water ? 0xdfeef5 : 0x9a8a68, 0.7, false);
       else if (e.type === 'spark') fx.emit({ x: e.pos.x + (rr() - 0.5) * 3, y: e.pos.y + rr() * 2, z: e.pos.z + (rr() - 0.5) * 3 }, { x: 0, y: 4, z: 0 }, 0.2, 2, 5, 0xffe9a0, 1, true);
-      else if (e.type === 'destroyed') { explosionFx(e.pos, e.big ? 34 : 20); emitters.push({ pos: e.pos, until: 90, t: 0, size: e.big ? 16 : 9 }); }
+      else if (e.type === 'destroyed') { explosionFx(e.pos, e.big ? 34 : 20); emitters.push({ pos: e.pos, until: 40, fireEnd: 28, t: 0, size: e.big ? 16 : 9 }); } // Rauch 40 s, letzte 15 s duenner
       else if (e.type === 'crash') { // Feuerball, dann brennt das Wrack lange und raucht
         explosionFx(e.pos, 30);
-        if (!Te.isWater(e.pos.x, e.pos.z)) emitters.push({ pos: { x: e.pos.x, y: Te.heightAt(e.pos.x, e.pos.z), z: e.pos.z }, until: 240, fireEnd: 120, t: 0, size: 10 });
+        if (!Te.isWater(e.pos.x, e.pos.z)) emitters.push({ pos: { x: e.pos.x, y: Te.heightAt(e.pos.x, e.pos.z), z: e.pos.z }, until: 90, fireEnd: 50, t: 0, size: 10 });
       }
     }
   };
@@ -1009,11 +1009,14 @@
     }
     for (const k in used) for (let i = used[k]; i < shotPools[k].length; i++) shotPools[k][i].visible = false;
     // Rauchsaeulen
-    for (const e of emitters) {
+    for (let i = emitters.length - 1; i >= 0; i--) {
+      const e = emitters[i];
       e.until -= dt; e.t -= dt;
-      if (e.until > 0 && e.t <= 0) {
-        e.t = 0.22;
-        fx.emit({ x: e.pos.x + (rr() - 0.5) * 4, y: e.pos.y + 2, z: e.pos.z + (rr() - 0.5) * 4 }, { x: 4 + rr() * 3, y: 11 + rr() * 5, z: rr() * 3 }, 5.5, e.size * 0.6, e.size * 3.2, 0x1f1d1b, 0.6, false);
+      if (e.until <= 0) { emitters.splice(i, 1); continue; } // ausgebrannt: Rauch hoert auf
+      if (e.t <= 0) {
+        const fade = Math.min(1, e.until / 15); // zum Ende hin duenner und seltener
+        e.t = 0.22 / Math.max(0.3, fade);
+        fx.emit({ x: e.pos.x + (rr() - 0.5) * 4, y: e.pos.y + 2, z: e.pos.z + (rr() - 0.5) * 4 }, { x: 4 + rr() * 3, y: 11 + rr() * 5, z: rr() * 3 }, 5.5, e.size * 0.6 * (0.5 + 0.5 * fade), e.size * 3.2 * (0.5 + 0.5 * fade), 0x1f1d1b, 0.6 * fade, false);
         if (e.until > (e.fireEnd || 60)) fx.emit({ x: e.pos.x, y: e.pos.y + 1.5, z: e.pos.z }, { x: 0, y: 5, z: 0 }, 0.5, e.size * 0.5, e.size, 0xff7a20, 0.9, true);
       }
     }

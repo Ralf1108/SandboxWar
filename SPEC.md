@@ -162,7 +162,7 @@ Die Liste ist nicht aus einem anderen Spiel übernommen.
 | Jagdflugzeug (2) | 60 | 8 m | Luftziel; patrouilliert mit 110 m/s in 750 und 900 m Höhe im Kreis über der Inselmitte, verfolgt fliegende Spieler im Umkreis von 4,5 km |
 
 Die Kolonne fährt mit 6 m/s zum Depot und hält dort; ein Wrack blockiert die Nachfolger.
-Zerstörte Ziele sacken zusammen, werden schwarz und rauchen 90 s.
+Zerstörte Ziele sacken zusammen, werden schwarz und rauchen 40 s (die ersten 12 s mit Feuer); in den letzten 15 s wird der Rauch dünner und hört dann ganz auf.
 
 ## Gegnerfeuer und Schwierigkeit
 Gegner schießen in Feuerstößen (1,2 s Feuer, 2,4 s Pause) auf den nächsten Spieler in Reichweite.
@@ -171,10 +171,13 @@ lassen die Garben deshalb vorbeigehen. Ein Geschoss trifft im Umkreis von 6 m um
 
 | Gegner | Reichweite | Schuss/s | Schaden | Streuung |
 |---|---|---|---|---|
-| Flakpanzer | 2600 m | 8 | 4 | 0,018 rad |
-| Hubschrauber | 1600 m | 6 | 3 | 0,022 rad |
-| Jagdflugzeug | 1300 m, nur 14° vor der Nase | 10 | 4 | 0,015 rad |
+| Flakpanzer | 1700 m | 8 | 4 | 0,018 rad |
+| Hubschrauber | 1200 m | 6 | 3 | 0,022 rad |
+| Jagdflugzeug | 900 m, nur 14° vor der Nase | 10 | 4 | 0,015 rad |
 | Panzer | 900 m | 4 | 2 | 0,030 rad |
+
+Das eigene Flugzeug hält doppelt so viel aus: Schaden durch Gegnerfeuer wird halbiert (`W.ARMOR = 0.5`), zusätzlich zur
+Schwierigkeit.
 
 | Schwierigkeit | Streuung | Schaden | Feuerrate |
 |---|---|---|---|
@@ -214,7 +217,7 @@ im Bild sind.
 Beim Absturz bleibt ein Wrack liegen (`wreckModel` in `js/render.js`, reine Darstellung): Rumpf in zwei
 Teilen, abgerissene Nase, losgerissene Triebwerke, ein Flügel am Mittelteil, der andere abgebrochen,
 schiefes Leitwerk, ein Rad und rund 20 Trümmerteile entlang der Flugrichtung, dazu eine verbrannte Fläche.
-Es brennt 2 Minuten und raucht 4 Minuten. Im Wasser treiben nur einige Teile in einem Ölfleck. Die Kamera
+Es brennt 50 s und raucht 90 s, zum Ende hin dünner. Im Wasser treiben nur einige Teile in einem Ölfleck. Die Kamera
 kreist langsam um die Absturzstelle, bis der Endbildschirm kommt. Debug: `?debug=crash&t=4`.
 
 ## Steuerung (Ergänzungen)

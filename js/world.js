@@ -103,13 +103,14 @@
   // ---------- Gegnerfeuer, Schwierigkeit, Eigenes Flugzeug ----------
   // gun: Reichweite m, Schuss/s, Schaden je Treffer, Geschossgeschwindigkeit, Streuung rad; cone = nur nach vorn (Jagdflugzeug)
   W.ENEMY_GUNS = {
-    flak:   { range: 2600, rate: 8,  dmg: 4, speed: 900, spread: 0.018 },
+    flak:   { range: 1700, rate: 8,  dmg: 4, speed: 900, spread: 0.018 },
     panzer: { range: 900,  rate: 4,  dmg: 2, speed: 800, spread: 0.030 },
-    heli:   { range: 1600, rate: 6,  dmg: 3, speed: 850, spread: 0.022 },
-    jet:    { range: 1300, rate: 10, dmg: 4, speed: 950, spread: 0.015, cone: 0.25 },
+    heli:   { range: 1200, rate: 6,  dmg: 3, speed: 850, spread: 0.022 },
+    jet:    { range: 900,  rate: 10, dmg: 4, speed: 950, spread: 0.015, cone: 0.25 },
   };
   // Feuerstoesse: so lange schiessen, so lange Pause
   W.BURST = { on: 1.2, off: 2.4 };
+  W.ARMOR = 0.5; // eigenes Flugzeug haelt doppelt so viel aus: Schaden durch Gegnerfeuer halbiert
   W.DIFFICULTY = {
     aus:    { name: 'Übung (Gegner schießen nicht)', spread: 1, dmg: 0, rate: 0 }, // nur fuer Tests, nicht im Menue
     gott:   { name: 'Unverwundbar', spread: 1.0, dmg: 1.0, rate: 1.0, god: true }, // Gegner schiessen, man nimmt keinen Schaden
@@ -691,7 +692,7 @@
       const lead = M.add(ac.pos, M.mul(ac.vel, near.d / gun.speed));
       const dir = M.norm(M.sub(lead, from)), sp = gun.spread * D.spread;
       dir.x += (rnd(world) - 0.5) * 2 * sp; dir.y += (rnd(world) - 0.5) * 2 * sp; dir.z += (rnd(world) - 0.5) * 2 * sp;
-      world.shots.push({ id: world.nextId++, kind: 'eround', owner: 0, dmg: gun.dmg * D.dmg, life: (gun.range * 1.4) / gun.speed,
+      world.shots.push({ id: world.nextId++, kind: 'eround', owner: 0, dmg: gun.dmg * D.dmg * W.ARMOR, life: (gun.range * 1.4) / gun.speed,
         pos: M.add(from, M.mul(dir, 8)), vel: M.mul(M.norm(dir), gun.speed) });
     }
   }
