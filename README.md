@@ -1,86 +1,136 @@
 # Sandbox War
 
-One island, eight vehicles, far too many weapons. **Sandbox War** is a small 3D action game that runs in your
-browser: pick a vehicle, load it up, take off from the airfield and blow things up. It runs straight from the file:
-no build step, no server, no install.
+### ▶ [Play it now in your browser: ralf1108.github.io/SandboxWar](https://ralf1108.github.io/SandboxWar/)
 
-![In action: attack run on the depot with bomb circle, radar and cockpit bar](docs/ingame.png)
+No download, no install, no account. Click the link, create a pilot and take off.
 
-![Start menu with game mode, difficulty and quick start](docs/menu.png)
+One island, eight vehicles, far too many weapons. **Sandbox War** is a small 3D action game that runs in the
+browser: pick a vehicle, load it up, take off from the airfield (or an aircraft carrier) and blow things up.
 
-## Play
-**Online:** https://ralf1108.github.io/SandboxWar/
+![Attack run over the island: aim ring, target info, radar and the cockpit bar](docs/ingame.png)
 
-**Locally:** open `index.html` in Chrome, Edge or Firefox. That's it.
+## What is it?
+- An **arcade combat sandbox**: no flight-sim knowledge needed. Point with the mouse, the vehicle follows.
+- **Eight vehicles**, from a tank and a combat motorbike to a flying rocket bus and a 280 m hovering battlecruiser.
+- **Missions** on several islands, a **random island** generator, and three game modes from "anything goes" to
+  "every missile costs money".
+- **Your own pilot** with a funny portrait, an account, a mission record and permanent skill upgrades, all saved
+  in the browser.
+- Works on **desktop and phones** (touch stick, throttle slider and buttons).
 
-Works on desktop and on phones and tablets (touch controls).
+## Your first sortie in 60 seconds
+1. Open the [game](https://ralf1108.github.io/SandboxWar/), type a name and pick a portrait.
+2. Press **Quick start**. You sit in the ground-attack jet on the runway.
+3. Hold **W** to throttle up. At take-off speed, look up with the mouse and the jet climbs.
+4. Follow the red **TARGET** arrow at the top. Fire the cannon with the **left mouse button**, missiles and bombs
+   with the **right mouse button**.
+5. Destroy the main targets, then land on or near the airfield. On the ground press **H** for the hangar:
+   repair, refuel, change weapons or even switch vehicles, then **H** again to continue.
+
+Tips: take out the radar tower first (while it stands, enemies see and shoot twice as far). Press **K** for the
+action cam and watch your missile hit. **F1** shows all keys.
+
+![Action cam: the missile streaks past the jet, with a countdown to impact](docs/actioncam.png)
+
+## Menus
+![Main menu: your pilot, Quick start and Fly](docs/menu.png)
+
+- **Quick start:** your last vehicle and loadout on a random island.
+- **Fly:** choose the game mode, the mission (with a map you can click to enlarge) and the difficulty.
+
+![Fly: game mode, mission list with map and description, difficulty](docs/fly.png)
+
+- **Hangar:** your vehicles, weapons, buying vehicles and skill upgrades. The same hangar opens during a sortie
+  when you stand at the airfield.
+
+![Hangar: owned vehicles, weapons, buy vehicle, skills, take off](docs/hangar.png)
+
+- **Choose your vehicle:** top speed, health, armour, take-off run, slots, bomb bay and price at a glance.
+  Vehicles you do not own yet are red.
+
+![Choose your vehicle with all values](docs/vehicle.png)
+
+- **Weapons:** click a slot to open its list (with a tooltip for damage, blast and weight). In Mercenary mode you
+  buy each weapon in its slot; swapping a paid weapon gives half its price back.
+
+![Weapons: the vehicle in the centre, one tile per slot below](docs/loadout.png)
+
+- **Skill upgrades:** put levels in the cart and buy them together; Sell all gives 50 % back.
+
+![Skill upgrades: ten base values and four abilities](docs/skills.png)
 
 ## Features
-- **Vehicles:** ground-attack jet, attack helicopter, star fighter, main battle tank, a 280 m hovering
-  battlecruiser with 12 self-firing turrets, a 260 km/h combat motorbike with missile racks and a booster, a flying rocket bus, and a fast armoured star freighter.
-- **Weapons:** autocannon, beam laser, twin laser, railgun, 120 mm tank gun, Sidewinder, Maverick, HARM,
-  rocket pods, bombs, cluster bombs, carpet bombing, atomic, hydrogen and fusion bombs, plus drop tanks and
-  boosters.
+- **Vehicles:** ground-attack jet, star fighter, rocket bus, star freighter (aircraft); attack helicopter and
+  battlecruiser (hover); main battle tank and combat motorbike (ground). Each has its own top speed, health,
+  armour, slots and bomb bay.
+- **Weapons:** autocannon, beam laser, twin laser, railgun, 120 mm tank gun, Sidewinder, Maverick, HARM, rocket
+  pods, bombs, cluster bombs, carpet bombing, atomic, hydrogen and fusion bombs, plus drop tanks and boosters.
 - **Game modes:**
-  - *Career:* complete the mission with limited supplies.
+  - *Career:* complete the missions with limited supplies.
   - *Mercenary:* everything costs money, everything you destroy pays.
-  - *Free play:* unlimited ammo and fuel.
-- **Difficulty:** Easy, Medium, Hard and Invulnerable.
-- **Missions:** three islands: *Island hopping* (take off from a carrier and cut the bridges between small islands), *Strike in the north* (tank column, depot halls, fuel tanks) and *Iron road* (twin island split by a sea arm; stop three armoured
-  trains on its own, more mountainous island and level the air base), each followed by a landing. Free play also offers a *Random island*: new terrain
-  and unknown defences every time. Take out the radar tower first, or the enemy will see and shoot twice as far.
-- **World:** an invented island with an airfield, four civilian towns, a harbour, a depot, a railway ring with two
-  trains, flak, helicopters, fighter jets, a radar tower and an air base that keeps sending fighters and tanks.
-- **Loadout screen:** choose a vehicle, main weapon and stores per hardpoint, with a mission map. Favourites can
-  be saved, and each vehicle remembers its own loadout.
-- **Players:** create a pilot, captain or racing driver with a silly portrait; account, skills and mission record are saved per player in the browser.
-- **Skills:** spend your bounties on permanent upgrades: more speed, armour, ammunition, fuel, self-repair, and
-  abilities such as Auto-aim and Auto-fire.
-- **Easy start:** Quick start from the menu, step-by-step flight tips on the first sorties, a debrief with your
-  numbers after every flight.
-- **Controls:** mouse to look and aim plus W A S D to drive, the same on every vehicle of a class; touch on phones.
+  - *Free play:* unlimited ammo and fuel, all vehicles on loan.
+- **Difficulty:** Easy, Medium, Hard and Invulnerable (each explained in the menu).
+- **Missions:**
+  - *Strike in the north:* tank column, depot halls and fuel tanks.
+  - *Iron road:* a twin island split by a sea arm; stop three armoured trains and level the air base.
+  - *Island hopping:* take off from a carrier and cut the bridges between small islands.
+  - *Random island:* new terrain and unknown defences every time.
+- **A living island:** trains with flak cars and a rail gun run from station to station, an air base sends
+  fighters and hunter tanks, flak bursts in the sky, and your own flak at the airfield shoots enemy jets.
+- **Skills:** speed, armour, ammunition, fuel, self-repair, rate of fire, booster, bounty, range and radar in ten
+  levels, plus Auto-aim, Auto-fire, Binoculars and Emergency repair.
+- **Physics you can see:** the tank tilts with the slope and smashes trees into splinters, the motorbike crashes
+  into trunks above 150 km/h, aircraft land forgivingly as long as the gear is down and the speed is sane.
 - **Everything is made in code:** all models, images and sounds are generated at runtime. No asset files.
 
-![Loadout: vehicle, main weapon, missiles and bombs per hardpoint](docs/loadout.png)
+![Island hopping: small islands seen from the jet](docs/islands.png)
 
 ![Main battle tank with missiles on the turret and a booster on the side](docs/tank.png)
 
 ![Combat motorbike with Mavericks, a rocket pod and a booster on the rear rack](docs/bike.png)
 
-![Rocket bus with bombs and rocket pods under the stub wings and a booster on the roof](docs/bus.png)
+![Rocket bus with bombs and rocket pods under the stub wings](docs/bus.png)
 
-![Star freighter: flat lifting body with cargo pods, gun dome and twin cannons](docs/freighter.png)
+![Star freighter: flat lifting body with cargo pods and twin cannons](docs/freighter.png)
 
 ## Controls
-On a PC the **mouse always looks around and aims**; the crosshair shows where the weapons fire. The keyboard drives.
-Touch devices get a stick, a throttle slider and buttons.
+On a PC the **mouse always looks around and aims**; the crosshair shows where the weapons fire. The keyboard
+drives. Touch devices get a stick, a throttle slider and buttons.
 
 | Class | Vehicles | W / S | A / D | E / Q | Released | Mouse |
 |---|---|---|---|---|---|---|
-| Aircraft (`plane`) | Jet, Star fighter, Rocket bus, Star freighter | throttle up / down, stays set | rudder | – | keeps its throttle | the aircraft flies to where you look |
-| Hover (`hover`) | Attack helicopter | forward / back | sideways | climb / descend | stops and holds its height | the nose turns to your view |
-| Hover (`hover`) | Battlecruiser | forward / back | turn | climb / descend | stops and holds its height | free look; bow gun follows the view |
-| Ground (`ground`) | Tank, Motorbike | drive / brake, reverse | steer | – | slows down | tank: turret and gun follow; bike: front weapon follows |
+| Aircraft | Jet, Star fighter, Rocket bus, Star freighter | throttle up / down (S also air brake) | rudder | – | keeps its speed | the aircraft flies to where you look |
+| Hover | Attack helicopter | forward / back | sideways | climb / descend | stops and holds its height | the nose turns to your view |
+| Hover | Battlecruiser | forward / back | turn | climb / descend | stops and holds its height | free look; the turrets on that side follow |
+| Ground | Tank, Motorbike | drive / brake, reverse | steer | – | slows down | tank: turret and gun follow; bike: front weapon follows |
 
 | Key | Action |
 |---|---|
-| Left / right / middle mouse button | Main weapon / missile / bomb (also Space / M / B) |
+| Left mouse button / Space | Main weapon |
+| Right mouse button | Selected missile or bomb |
+| Middle mouse button | Short press: switch missiles / bombs. Hold: binoculars (skill) |
+| Mouse wheel | Pick the missile or bomb type |
+| K | Action cam: fire and follow the missile to the target |
+| H | Hangar (at the airfield); H again: continue |
+| Shift, F | Booster, landing flaps |
+| C, V | Change view, look back |
 | Arrow keys | Fly an aircraft by hand |
-| N / Comma | Cycle bomb / missile |
-| Shift, X, F | Booster, brake, flaps |
-| C, V, K | Change view, look back, action cam (fire and follow the missile) |
 | Esc | Pause (also releases the mouse) |
+| F1 | All keys for the current vehicle |
 
-Press **H** in the game for the full key list.
+## Run it locally
+Download or clone the repository and open `index.html` in Chrome, Edge or Firefox. It works straight from the
+file: no build step, no server. Your pilots are saved in the browser.
 
 ## Development
 - Plain JavaScript with [Three.js](https://threejs.org) r159 (MIT license, bundled in `vendor/`). Classic scripts
   instead of modules, so the game works from `file://`.
 - The simulation (`js/terrain.js`, `js/flight.js`, `js/world.js`) has no dependency on Three.js or the DOM and
   runs in Node.
-- Tests: `node test/sim.test.js` (flight, vehicles, weapons, mission and money, no browser needed).
+- Tests: `node test/sim.test.js` (flight, vehicles, weapons, missions and money, no browser needed).
 - Every push to `main` runs the tests and deploys the game to GitHub Pages.
-- Architecture and technical notes: [CLAUDE.md](CLAUDE.md), [IMPLEMENTATION.md](IMPLEMENTATION.md).
+- Architecture and technical notes: [CLAUDE.md](CLAUDE.md), [IMPLEMENTATION.md](IMPLEMENTATION.md),
+  [VEHICLES.md](VEHICLES.md), [SKILLS.md](SKILLS.md).
 
 ## License
-MIT, see [LICENSE](LICENSE). All vehicles, the island and the mission are original designs.
+MIT, see [LICENSE](LICENSE). All vehicles, islands and missions are original designs.
