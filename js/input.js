@@ -33,7 +33,8 @@
   I.unlock = () => { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); };
   document.addEventListener('pointerlockchange', () => { const m = I.mouse; m.locked = !!document.pointerLockElement;
     if (m.locked) { m.nx = 0; m.ny = 0; m.inside = true; m.moved = true; } else if (I.active) cmds.push('lockpause'); });
-  window.addEventListener('mousemove', (e) => { const m = I.mouse; m.inside = true; m.moved = true;
+  // pointermove statt mousemove: nach preventDefault() auf pointerdown kommen keine mousemove-Ereignisse mehr, solange die Taste gehalten wird
+  window.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; const m = I.mouse; m.inside = true; m.moved = true;
     if (I.active) { m.dx += e.movementX || 0; m.dy += e.movementY || 0; }
     if (m.locked) { m.nx = M.clamp(m.nx + e.movementX / (window.innerWidth * 0.35), -1, 1); m.ny = M.clamp(m.ny + e.movementY / (window.innerHeight * 0.35), -1, 1); return; }
     m.x = e.clientX; m.y = e.clientY;

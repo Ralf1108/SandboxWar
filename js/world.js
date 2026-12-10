@@ -890,7 +890,8 @@
       }
       if (!p.bay) W.nextWeapon(p, 'bomb');
     } else p.carpetT = 0;
-    if (p.weapon !== 'carpet' && trig && p.relTimer <= 0 && W.count(p, p.weapon) > 0) {
+    const fresh = trig && !p.trigWas; p.trigWas = !!trig; // jeder neue Klick loest sofort aus (keine Nachladezeit); gehalten gilt die Folgezeit
+    if (p.weapon !== 'carpet' && trig && (p.relTimer <= 0 || fresh) && W.count(p, p.weapon) > 0) {
       const type = p.weapon, spec = W.MISSILES[type];
       const lock = spec ? W.findLock(world, p, type) : null;
       // Ziel im Visier, aber ausserhalb der Reichweite: nicht verschwenden, nicht starten
