@@ -235,6 +235,9 @@
     t.state = state;
     const y = Te.heightAt(t.x, t.z);
     if (state === 3) { d.scale.setScalar(0.0001); d.updateMatrix(); trees.crown.setMatrixAt(i, d.matrix); trees.trunk.setMatrixAt(i, d.matrix); return; }
+    if (state === 5) { // vom Panzer zersplittert: nur ein Stumpf bleibt
+      d.scale.setScalar(0.0001); d.updateMatrix(); trees.crown.setMatrixAt(i, d.matrix);
+      d.scale.set(t.s * 1.1, t.s * 0.14, t.s * 1.1); d.position.set(t.x, y + 0.3 * t.s, t.z); d.updateMatrix(); trees.trunk.setMatrixAt(i, d.matrix); trees.trunk.setColorAt(i, c.setHex(0xc9a979)); return; }
     // umgeknickt: vom Explosionszentrum weg kippen
     const down = state === 2 || state === 4, away = down ? Math.atan2(t.x - cx, t.z - cz) : 0, tilt = state === 4 ? 1.48 : down ? 1.35 : 0;
     d.rotation.set(0, 0, 0); d.rotateY(away); d.rotateX(tilt); d.rotateY(i - away);
@@ -1009,7 +1012,35 @@
         w: { x: (rr() - 0.5) * 14, y: (rr() - 0.5) * 14, z: (rr() - 0.5) * 14 }, s: (0.5 + rr() * 1.4) * Math.min(2.4, 0.6 + k), life: 4 + rr() * 2, t: 0, smoke: rr() < 0.45, burn: rr() < 0.3 });
     }
   }
+  // Holzsplitter (Panzer faehrt einen Baum um): helle, laengliche Spaene, ohne Feuer und Rauch
+  let splinters = null; const splinterList = [];
+  function spawnSplinters(pos, s) {
+    if (!splinters) {
+      splinters = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.22, 1.6), new THREE.MeshLambertMaterial({ color: 0xffffff }), 300);
+      splinters.instanceMatrix.setUsage(THREE.DynamicDrawUsage); splinters.count = 0; splinters.frustumCulled = false; scene.add(splinters);
+      const c = new THREE.Color(); for (let i = 0; i < 300; i++) { c.setHex([0xd8b57e, 0xc29a62, 0xe6cc98, 0x8a6a42, 0x3f6b33][i % 5]); splinters.setColorAt(i, c); }
+    }
+    for (let i = 0; i < 26 && splinterList.length < 300; i++) {
+      const a = rr() * Math.PI * 2, out = 4 + rr() * 10, h = (1 + rr() * 9) * s;
+      splinterList.push({ p: { x: pos.x + Math.cos(a) * 0.6, y: pos.y + h, z: pos.z + Math.sin(a) * 0.6 }, v: { x: Math.cos(a) * out, y: 3 + rr() * 9, z: Math.sin(a) * out },
+        r: { x: rr() * 6, y: rr() * 6, z: rr() * 6 }, w: { x: (rr() - 0.5) * 18, y: (rr() - 0.5) * 18, z: (rr() - 0.5) * 18 }, s: (0.3 + rr() * 0.5) * Math.min(1.4, s), life: 3 + rr() * 2, t: 0 });
+    }
+  }
+  function stepSplinters(dt) {
+    if (!splinters) return;
+    for (let i = splinterList.length - 1; i >= 0; i--) {
+      const d = splinterList[i]; d.t += dt;
+      if (d.t > d.life) { splinterList.splice(i, 1); continue; }
+      const g = Te.surfaceAt(d.p.x, d.p.z);
+      if (d.p.y > g + 0.15) { d.v.y -= 9.81 * dt; d.p.x += d.v.x * dt; d.p.y += d.v.y * dt; d.p.z += d.v.z * dt; d.r.x += d.w.x * dt; d.r.y += d.w.y * dt; d.r.z += d.w.z * dt; }
+      else { d.p.y = g + 0.15; d.v.x = d.v.y = d.v.z = 0; d.r.x = Math.PI / 2; } // liegt flach am Boden
+    }
+    splinters.count = splinterList.length;
+    splinterList.forEach((d, i) => { const sc = d.t > d.life - 0.8 ? d.s * (d.life - d.t) / 0.8 : d.s; dM.compose(dP.set(d.p.x, d.p.y, d.p.z), dQ.setFromEuler(dE.set(d.r.x, d.r.y, d.r.z)), dS.set(sc, sc, sc)); splinters.setMatrixAt(i, dM); });
+    splinters.instanceMatrix.needsUpdate = true;
+  }
   function stepDebris(dt) {
+    stepSplinters(dt);
     if (!debris) return;
     for (let i = debrisList.length - 1; i >= 0; i--) {
       const d = debrisList[i]; d.t += dt;
@@ -1347,7 +1378,11 @@
     for (const e of events) {
       if (e.type === 'explosion') explosionFx(e.pos, e.size);
       else if (e.type === 'gun' && e.gun === 'railgun' && e.from) railTrail(e.from, e.dir, e.len);
-      else if (e.type === 'treefall') { if (trees && trees.list[e.i]) { const t = trees.list[e.i]; setTree(e.i, 4, e.from.x, e.from.z); trees.hurt = true; treesDirty(); fx.emit({ x: t.x, y: t.y + 2, z: t.z }, { x: 0, y: 2, z: 0 }, 0.8, 4, 5, 0x6b5a3a, 0.5, false); } }
+      else if (e.type === 'treefall') { if (trees && trees.list[e.i]) { const t = trees.list[e.i], y0 = Te.heightAt(t.x, t.z); setTree(e.i, 5); trees.hurt = true; treesDirty(); // Panzer: der Baum zerspringt in Splitter
+        spawnSplinters({ x: t.x, y: y0, z: t.z }, t.s); // Holzsplitter fliegen weg
+        for (let k = 0; k < 10; k++) { const a = rr() * Math.PI * 2, r = rr() * 4 * t.s; // Nadeln und Zweige
+          fx.emit({ x: t.x + Math.cos(a) * r, y: y0 + (4 + rr() * 12) * t.s, z: t.z + Math.sin(a) * r }, { x: Math.cos(a) * 6, y: 2 + rr() * 4, z: Math.sin(a) * 6 }, 1.4, 2.5, 5, [0x2f5a2a, 0x3d6b30, 0x24481f][k % 3], 0.85, false); }
+        fx.emit({ x: t.x, y: y0 + 2, z: t.z }, { x: 0, y: 3, z: 0 }, 1.2, 4, 9, 0x8a7350, 0.5, false); } }
       else if (e.type === 'flakburst') { const k = e.big ? 2.2 : 1; fx.emit(e.pos, { x: 0, y: 0, z: 0 }, 0.25 * k, 3, 30 * k, 0xffb040, 0.18, false); fx.emit(e.pos, { x: 0, y: 2, z: 0 }, 0.9 * k, 7, 9 * k, 0x2b2b2b, 1.6, false); } // Flak: kurzer Blitz, dunkle Sprengwolke
       else if (e.type === 'burst') fx.emit(e.pos, { x: 0, y: 0, z: 0 }, 0.5, 6, 26, 0xd8d8d8, 0.6, false);
       else if (e.type === 'hit') fx.emit({ x: e.pos.x + (rr() - 0.5) * 4, y: e.pos.y + rr() * 2, z: e.pos.z + (rr() - 0.5) * 4 }, { x: 0, y: 3, z: 0 }, 0.25, 2, 6, 0xffd070, 1, true);

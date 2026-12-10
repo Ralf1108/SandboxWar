@@ -13,7 +13,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
 
 ## Running and testing
 - Play: open `index.html` in the browser (works directly from disk, no server needed).
-- Test: `node test/sim.test.js` (188 simulation tests: flight, vehicles, weapons, mission, money; no browser).
+- Test: `node test/sim.test.js` (190 simulation tests: flight, vehicles, weapons, mission, money; no browser).
 - Screenshots: Edge headless on the GPU, **one at a time** (parallel software-rendered runs froze the PC):
   `msedge --headless=new --enable-gpu --use-angle=d3d11 --window-size=900,500 --virtual-time-budget=7000 --screenshot=out.png "file:///.../index.html?debug=..."`.
   Phone sizes via a helper page with an `<iframe>` (`&touch=1`); `?screen=loadout` opens the loadout screen. Debug parameters: see IMPLEMENTATION.md, section "Test helpers".
@@ -21,10 +21,9 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
 ## The game in brief
 - **Flow:** first visit: create a player (name, one of six funny portraits: pilots, captains, racing drivers). Main menu (player card with
   account and record, two buttons: Quick start = last loadout on a random island; Fly = game mode, mission list on the left (with random island)
-  and its map and description on the right, difficulty, then Back / Hangar) → Hangar (your owned vehicles as cards to pick from, Choose weapons with a red warning for empty slots, Buy vehicle and Skill upgrades side by side, Take off). In Mercenary mode weapons are bought per slot (Buy button in the slot list, half the price of the old weapon back); skills go into a cart and are bought together, Sell all gives 50 % back. No enemy fires at you near your airfield below 150 m. Clicking the mission map in the Fly screen shows it large.
+  and its map and description on the right, difficulty, then Back / Hangar) → Hangar (your owned vehicles as cards to pick from, Choose weapons with a red warning for empty slots, Buy vehicle and Skill upgrades side by side, Take off). In Mercenary mode weapons are bought per slot (Buy button in the slot list, half the price of the old weapon back); skills go into a cart and are bought together, Sell all gives 50 % back. No enemy fires at you near your airfield below 150 m; two own flak guns at the airfield (or on the carrier) shoot enemy jets. Clicking the mission map in the Fly screen shows it large.
   Settings: gear at the top right of every menu (overlay). → sortie
-  from the airfield with step-by-step flight tips → debrief with numbers (fly again, change loadout, main menu). Standing at the airfield a "Hangar" button appears (key H; help is F1): refuel, repair, reload, change weapons,
-  vehicle or skills, then continue the sortie. Esc: pause with Main menu (with confirmation), Abort and, at the airfield, the Hangar. Leaving the tab or window pauses.
+  from the airfield with step-by-step flight tips → debrief with numbers (fly again, change loadout, main menu). Standing at the airfield a "Hangar" button appears (key H; help is F1): change weapons (bought in the slots) or vehicle, Repair and Refuel buttons next to Continue flight, which itself is free (unbought slots keep their remaining load). Esc: pause with Main menu (with confirmation), Abort and, at the airfield, the Hangar. Leaving the tab or window pauses.
 - **Game modes:** Career (mission, limited supplies), Mercenary (everything costs, everything destroyed pays),
   Free play (unlimited ammunition and fuel). Difficulty: Easy, Medium, Hard, Invulnerable.
 - **Missions** (chosen under "Mission, game mode and difficulty", `W.MISSIONS`): "Strike in the north" (tank column, depot halls,
@@ -40,7 +39,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   Rocket bus (250, flying coach with stub wings: sluggish, four wing stations, two roof stations, bomb bay),
   Star freighter (400, flat lifting body, fast and tough, two separately chosen main weapons, six stations, bomb bay).
   Vehicles have a price (`W.PRICES`): in Career and Mercenary a vehicle is bought once per player (`me.owned`, unowned cards are red), the ground-attack jet is free; Free play lends everything.
-  The account is shown top right in every menu, next to the settings gear.
+  Name and account are shown top right in every menu (next to the settings gear) and in flight.
 - **Loadout in two steps:** first "Choose your vehicle" (cards plus values: top speed, health, armour, class, take-off run, slots), then
   "Weapons": 1 · main weapon (Cannon, Beam laser, Twin laser, Railgun; tank: 120 mm),
   2 · rockets and bombs on the stations (Sidewinder, Maverick, HARM, Rocket pod, Bombs, Cluster bombs,
@@ -52,7 +51,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   (hover shows a tooltip with effect, damage, blast and weight), then ammo, bomb bay and fuel.
 - **Controls (PC):** the mouse always looks around and aims (crosshair = where the weapons fire), W A S D drive, E/Q
   climb and descend; one command set per control class (aircraft: throttle stays and the speed is held, S also sets the air brake, flies to the view; hover: stops and
-  holds height when released; ground: slows down when released), see VEHICLES.md. Left button or Space fires the main weapon,
+  holds height when released; ground: slows down when released), see VEHICLES.md. Left button or Space fires the main weapon (K fires the selected missile with an action camera: flyby in slow motion, then chase),
   right button the selected missile or bomb, middle button: short press switches missiles/bombs, held it is the binoculars (skill), the wheel picks the type (M/B/N/Comma also work),
   C view, V rear view, K projectile camera, arrow keys fly aircraft by hand.
   Touch: stick, throttle slider, buttons, tap on the weapon panel. In-game help with F1.
@@ -63,7 +62,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   The vehicle step shows base value plus the player's upgrades. Aim assist
   for the main weapon is now the Auto-aim skill.
 - **Displays:** crosshair with aim assist, bomb circle (red = target inside), target markers, radar, map, analogue
-  instruments, weapon panels with lists, release hint for nuclear weapons, name, distance and weapon ranges of the target at the crosshair, hit marker, texts rising from destroyed targets.
+  instruments, weapon panels with lists, release hint for nuclear weapons, name, distance and weapon ranges of the target below the aim ring, hit marker, texts rising from destroyed targets.
   Instruments depend on the control class (`W.HUD`, see VEHICLES.md): ground vehicles show no altimeter, climb gauge or throttle lever.
   Map and radar sit top left, the centre stays free; desktop has only Help and Pause buttons. Sound fully generated in the browser.
 
@@ -96,8 +95,8 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 - All user-facing text (game UI, README, docs) is in English.
 
 ## Status
-- Playable with eight vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control; 188 tests green.
-- Desktop renders real shadows; sea with waves and shallows; reworked helicopter and battlecruiser models.
+- Playable with eight vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control; 190 tests green.
+- Desktop renders real shadows; sea with waves and shallows; reworked helicopter and battlecruiser models; the tank smashes trees into wood splinters.
 - Checked by screenshot (desktop, phone landscape/portrait) and by simulation; mouse control via browser test helper.
 - Not checked: the random island by hand (only one screenshot and tests), the mission picker by screenshot, longer manual flying, a real touch device, frame rate on weak phones.
 - Open: stores on the tank and ship models are not visible; damage effects on flight behaviour; enemy

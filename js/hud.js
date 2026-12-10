@@ -192,6 +192,7 @@
   H.hits = [];
   H.hitTest = (x, y) => { for (const r of H.hits) if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) return r.a; return null; };
   H.draw = function (world, id, camMode) {
+    H.ring = null;
     let nukeLine = null; // Abwurfhinweis fuer Kernwaffen
     const w = window.innerWidth, h = window.innerHeight, p = world.players[id];
     g.clearRect(0, 0, w, h);
@@ -231,7 +232,7 @@
       if (aim.front) {
         // Zielhilfe-Kreis: so gross wie der Kegel der Zielhilfe; liegt ein Gegner darin, wird er rot und die Waffe zielt selbst
         const fu = M.rot(ac.q, { x: 0, y: 1, z: 0 }), ce = TF.Render.project(M.add(ac.pos, M.mul(M.add(M.mul(fa, Math.cos(W.AUTOAIM.cone)), M.mul(fu, Math.sin(W.AUTOAIM.cone))), 1200)));
-        const rad = ce.front ? M.clamp(Math.hypot(ce.x - aim.x, ce.y - aim.y), 22, 90) : 36;
+        const rad = ce.front ? M.clamp(Math.hypot(ce.x - aim.x, ce.y - aim.y), 22, 90) : 36; H.ring = { x: aim.x, y: aim.y + rad }; // Unterkante des Kreises: dort stehen Zielname und Reichweiten
         const muzzle = M.add(ac.pos, M.add(M.mul(f, 9), M.mul(fu, -0.6))), lockT = p.gun > 0 ? W.autoAimTarget(world, p, muzzle, fa) : null;
         const col = lockT ? RED : GREEN;
         g.beginPath(); g.arc(aim.x, aim.y, rad, 0, 7); stroke(col, lockT ? 2.2 : 1.4);
@@ -365,7 +366,8 @@
           stroke(T.building ? AMBER : RED, W.isPrimary(world, t) ? 1.8 : 1.2);
         }
       }
-      if (named) text(named.T.name + (named.prim ? ' ★' : '') + ' · ' + (named.d < 1000 ? Math.round(named.d / 10) * 10 + ' m' : (named.d / 1000).toFixed(1) + ' km'), named.s.x, named.s.y + named.r + 16, named.prim ? RED : AMBER, small ? 11 : 13, 'center', true);
+      const lx = H.ring && ch.front ? H.ring.x : named && named.s.x, ly = H.ring && ch.front ? H.ring.y + 4 : named && named.s.y + named.r; // unter dem gruenen Kreis, damit das Ziel frei bleibt
+      if (named) text(named.T.name + (named.prim ? ' ★' : '') + ' · ' + (named.d < 1000 ? Math.round(named.d / 10) * 10 + ' m' : (named.d / 1000).toFixed(1) + ' km'), lx, ly + 16, named.prim ? RED : AMBER, small ? 11 : 13, 'center', true);
       if (named) { // darunter: ab welcher Entfernung Hauptwaffe und gewaehlte Waffe das Ziel erreichen
         const km = (m) => (m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km'), rows = [], T = named.T, d = named.d;
         const add = (name, range, wrong) => rows.push(wrong ? { s: name + ': ' + wrong, c: 'rgba(220,228,224,.75)' } : d <= range ? { s: name + ': in range (' + km(range) + ')', c: GREEN } : { s: name + ': ' + km(d - range) + ' closer (range ' + km(range) + ')', c: AMBER });
@@ -376,7 +378,7 @@
           else if (wt === 'rockets') add('Rockets', W.ROCKET.seek.range);
           else rows.push({ s: (wt === 'carpet' ? 'Carpet' : W.STORES[wt].short) + ': use the bomb circle', c: 'rgba(220,228,224,.75)' });
         }
-        rows.forEach((r, k) => text(r.s, named.s.x, named.s.y + named.r + 16 + (k + 1) * (small ? 13 : 15), r.c, small ? 10 : 12, 'center', true));
+        rows.forEach((r, k) => text(r.s, lx, ly + 16 + (k + 1) * (small ? 13 : 15), r.c, small ? 10 : 12, 'center', true));
       }
       // Kursband mit Zielpeilung
       const bw = Math.min(360, w * 0.5), bx = w / 2, by = top0 + 6;
