@@ -39,8 +39,8 @@
   // Bordwaffen zur Wahl (zum Spass): beam = fliegt ohne Geschossfall, twin = feuert aus beiden Fluegelspitzen
   W.GUNS = {
     minigun: W.GUN,
-    laser:   { name: 'Laser', short: 'Laser', full: 300, roundMass: 0, rate: 8, perShot: 1, speed: 2200, life: 1.3, damage: 24, spread: 0.0015, price: 6, beam: true, vis: 'laser' },
-    dlaser:  { name: 'Doppellaser', short: 'Doppellaser', full: 400, roundMass: 0, rate: 6, perShot: 2, speed: 2200, life: 1.3, damage: 24, spread: 0.0015, price: 6, beam: true, twin: true, vis: 'laser' },
+    laser:   { name: 'Strahllaser', short: 'Laser', full: 1000, roundMass: 0, drain: 80, dps: 110, range: 2500, speed: 3e5, price: 3, beam: true, continuous: true, vis: 'laser' }, // Dauerstrahl: full = Energie, drain je Sekunde
+    dlaser:  { name: 'Doppellaser', short: 'Doppellaser', full: 500, roundMass: 0, rate: 6, perShot: 2, speed: 2200, life: 1.3, damage: 24, spread: 0.0015, price: 6, beam: true, twin: true, vis: 'laser' },
     railgun: { name: 'Railgun', short: 'Railgun', full: 24, roundMass: 6, rate: 0.7, perShot: 1, speed: 7000, life: 0.6, damage: 450, spread: 0, price: 150, beam: true, vis: 'rail' },
   };
   W.gunOf = (o) => W.GUNS[(o && o.gunType) || 'minigun'] || W.GUN; // o: Spieler oder Beladung
@@ -418,7 +418,21 @@
     p.gunTimer -= dt; p.relTimer -= dt; p.bayOpen = Math.max(0, (p.bayOpen || 0) - dt);
     if (ac.crashed) return;
     const f = M.rot(ac.q, { x: 0, y: 0, z: -1 }), u = M.rot(ac.q, { x: 0, y: 1, z: 0 }), r = M.rot(ac.q, { x: 1, y: 0, z: 0 });
-    if (inp.fire && p.gun > 0 && p.gunTimer <= 0) {
+    p.beamTo = null;
+    if (inp.fire && p.gun > 0 && W.gunOf(p).continuous) { // Strahllaser: trifft sofort entlang der Nase, verbraucht Energie
+      const G = W.gunOf(p), from = M.add(ac.pos, M.add(M.mul(f, 9), M.mul(u, -0.6)));
+      if (!p.infinite) p.gun = Math.max(0, p.gun - G.drain * dt);
+      let hitT = null, len = G.range;
+      for (const t of world.targets) {
+        if (!t.alive) continue;
+        const c = targetCenter(t), along = M.dot(M.sub(c, from), f);
+        if (along < 0 || along > len) continue;
+        if (segDist(from, M.add(from, M.mul(f, G.range)), c) < W.TYPES[t.type].r) { len = along; hitT = t; }
+      }
+      for (let d = 20; d < len; d += 20) { const q = M.add(from, M.mul(f, d)); if (q.y < TF.Terrain.surfaceAt(q.x, q.z)) { len = d; hitT = null; break; } }
+      if (hitT) damage(world, hitT, G.dps * dt, p.id);
+      p.beamTo = M.add(from, M.mul(f, len)); p.beamHit = !!hitT || len < G.range;
+    } else if (inp.fire && p.gun > 0 && p.gunTimer <= 0) {
       const G = W.gunOf(p);
       p.gunTimer = 1 / G.rate; if (!p.infinite) p.gun = Math.max(0, p.gun - G.perShot);
       const muzzles = G.twin ? [-8.4, 8.4] : [0];
@@ -429,7 +443,7 @@
         if (mx) dir = M.norm(M.sub(M.add(ac.pos, M.mul(f, 600)), from)); // Doppellaser: Strahlen treffen sich in 600 m
         world.shots.push({ id: world.nextId++, kind: 'round', owner: p.id, life: G.life, dmg: G.damage, beam: !!G.beam, vis: G.vis, pos: from, vel: M.add(ac.vel, M.mul(dir, G.speed)) });
       }
-      world.events.push({ type: 'gun', owner: p.id, gun: p.gunType });
+      world.events.push({ type: 'gun', owner: p.id, gun: p.gunType, from: M.add(ac.pos, M.add(M.mul(f, 9), M.mul(u, -0.6))), dir: f });
     }
     if (p.weapon === 'carpet' && inp.release && !ac.onGround) p.bayOpen = Math.max(p.bayOpen, 0.6); // Klappen auf, solange gedrueckt
     if (p.weapon === 'carpet' && inp.release && !ac.onGround && p.bay > 0 && p.bayOpen > 0.45) { // Bombenteppich (nach kurzem Oeffnen der Klappen)

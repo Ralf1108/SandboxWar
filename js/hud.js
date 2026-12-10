@@ -140,7 +140,7 @@
     if (img && img.complete && img.naturalWidth) { g.globalAlpha = has ? 1 : 0.35; const iw = bw - 8, ih = iw / 2; g.drawImage(img, x - iw / 2, y - ih / 2 - R * 0.12, iw, ih); g.globalAlpha = 1; }
     text(p.infinite ? '∞' : n + ' Stk', x + bw / 2 - 6, top + 2 * R - 6, has ? AMBER : '#fff', Math.max(10, R * 0.32), 'right');
     if (!has) text('LEER', x, y + R * 0.15, '#fff', Math.max(12, R * 0.42), 'center');
-    caption(x, y, R, W.STORES[p.weapon] ? W.STORES[p.weapon].short : '–', W.gunOf(p).short + ' ' + (p.infinite ? '∞' : p.gun), has ? AMBER : RED, small);
+    caption(x, y, R, W.STORES[p.weapon] ? W.STORES[p.weapon].short : '–', W.gunOf(p).short + ' ' + (p.infinite ? '∞' : Math.ceil(p.gun)), has ? AMBER : RED, small);
   }
 
   H.draw = function (world, id, camMode) {
@@ -353,7 +353,7 @@
       const ws = small ? 11 : 12, lh = small ? 14 : 16;
       const types = W.ORDER.filter((t) => p.stations.includes(t) || (t === 'carpet' && p.full && p.full.bay > 0));
       const lines = types.map((t) => ({ s: (t === p.weapon ? '▶ ' : '') + W.STORES[t].short + ' ' + (p.infinite ? '∞' : W.count(p, t)), c: t === p.weapon ? AMBER : W.count(p, t) ? GREEN : 'rgba(125,255,154,.45)' }));
-      lines.push({ s: W.gunOf(p).short + ' ' + (p.infinite ? '∞' : p.gun), c: p.gun ? GREEN : RED });
+      lines.push({ s: W.gunOf(p).short + ' ' + (p.infinite ? '∞' : Math.ceil(p.gun)), c: p.gun ? GREEN : RED });
       const lx = cockpit.weapon + 1.25 * R + 10, ly0 = gy + R + (small ? 25 : 32) - (lines.length - 1) * lh;
       lines.forEach((l, i) => text(l.s, lx, ly0 + i * lh, l.c, ws, 'left'));
     }

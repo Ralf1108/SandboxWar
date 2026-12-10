@@ -65,20 +65,26 @@
     screen.hidden = false; render();
   }
 
+  // Favoritenmenue: Knopf oben rechts im Flugzeugbild (Handy quer: im Kopf), Liste zum Laden, "Neu" mit Namensfeld
+  const favMenu = (favOpen, favNew) => `<div class="favwrap"><button class="st favbtn" data-favtoggle>★ Favoriten</button>${favOpen ? `<div class="favmenu">
+      ${loadFavs().map((f, i) => `<div class="favrow"><button data-fav="${i}" class="st">${f.name.replace(/[<>&"]/g, '')}</button><button data-del="${i}" class="st del" title="löschen">×</button></div>`).join('') || '<p class="none">Noch keine Favoriten</p>'}
+      ${favNew ? `<div class="favrow"><input id="favname" maxlength="18" placeholder="Name" value="Setup ${loadFavs().length + 1}"><button id="favsave" class="st sel">Speichern</button></div>` : '<button id="favnew" class="st">+ Neu: aktuelle Bewaffnung speichern</button>'}
+    </div>` : ''}</div>`;
+
   // ---------- Bewaffnungsbildschirm: alles auf einer Seite. result = Ergebnis des letzten Einsatzes ----------
   function showLoadout(result) {
     TF.Input.active = false; world = null; toggleHint(false);
-    let sel = 1; // gewaehlte Station
+    let sel = 1, favOpen = false, favNew = false; // gewaehlte Station, Favoritenmenue
     const render = () => {
       const mass = W.loadoutMass(loadout), cost = W.loadoutCost(loadout), rest = account - cost, G = W.MONEY, price = (n) => (economy ? W.fmt(n) : '');
       const S0 = W.STORES;
       screen.innerHTML = `<div class="panel loadout">
-        <div class="head"><h1>Bewaffnung</h1><span class="tag">${W.MODES[mode].name} · ${W.DIFFICULTY[loadout.difficulty].name}</span><button id="menu" class="st">Einstellungen</button></div>
+        <div class="head"><h1>Bewaffnung</h1><span class="tag">${W.MODES[mode].name} · ${W.DIFFICULTY[loadout.difficulty].name}</span><span class="headfav">${favMenu(favOpen, favNew)}</span><button id="menu" class="st">Einstellungen</button></div>
         ${result ? `<div class="result ${result.good ? 'good' : 'bad'}"><b>${result.title}</b> ${result.text}</div>` : ''}
         <p class="brief"><b>Auftrag:</b> Panzer der Kolonne, drei Depothallen und zwei Tanks im Norden zerstören, dann landen. Stadt (West) und Hafenort (Ost) sind zivil. Wartung auf dem gelben Vorfeld.</p>
         <div class="cols">
           <div class="left">
-            <div class="hangar">${TF.Art.plane(loadout.stations, sel)}</div>
+            <div class="hangar">${TF.Art.plane(loadout.stations, sel)}${favMenu(favOpen, favNew)}</div>
             <div class="stations">${loadout.stations.map((st, i) => `<button data-i="${i}" class="st ${st} ${i === sel ? 'active' : ''}">${TF.Art.store(st)}<small>${W.TIPS.includes(i) ? 'Spitze' : 'Station ' + i}</small><b>${S0[st].short || 'leer'}</b></button>`).join('')}</div>
             <div class="gunrow"><button id="gun" class="st gun" title="volle oder halbe Munition">${TF.Art.gun(loadout.gunFull, loadout.gunType)}<span>${W.gunOf(loadout).name}: ${loadout.gunFull ? 'voll' : 'halb'} (${(loadout.gunFull ? 1 : 0.5) * W.gunOf(loadout).full}) ${price((loadout.gunFull ? 1 : 0.5) * W.gunOf(loadout).full * W.gunOf(loadout).price)}</span></button>
               <div class="guntypes">${Object.keys(W.GUNS).map((k) => `<button data-g="${k}" class="st ${loadout.gunType === k ? 'sel' : ''}">${W.GUNS[k].short}</button>`).join('')}</div></div>
@@ -89,7 +95,6 @@
             <h2>${W.TIPS.includes(sel) ? 'Flügelspitze ' + (sel ? 'rechts' : 'links') : 'Station ' + sel} bestücken</h2>
             <div class="palette">${W.allowed(sel).map((t) => { const S = S0[t]; return `<button data-t="${t}" title="${S.info}" class="st ${t} ${loadout.stations[sel] === t ? 'sel' : ''}">${TF.Art.store(t)}<b>${t === 'none' ? 'leer' : S.short}</b><small>${t === 'none' ? '–' : (S.rack + S.unit * S.n) + ' kg' + (economy ? ' · ' + price(G.stores[t]) : '')}</small></button>`; }).join('')}</div>
             <p class="info">${S0[loadout.stations[sel]].info}</p>
-            <div class="favs"><span>Favoriten</span>${loadFavs().map((f, i) => `<span class="fav"><button data-fav="${i}" class="st">${f.name.replace(/[<>&"]/g, '')}</button><button data-del="${i}" class="st del" title="löschen">×</button></span>`).join('')}<button id="favsave" class="st">+ Speichern</button></div>
           </div>
         </div>
         <div class="foot">
@@ -103,13 +108,16 @@
       screen.querySelector('#gun').addEventListener('click', () => { loadout.gunFull = !loadout.gunFull; render(); });
       screen.querySelectorAll('[data-g]').forEach((b) => b.addEventListener('click', () => { loadout.gunType = b.dataset.g; render(); }));
       screen.querySelectorAll('[data-b]').forEach((b) => b.addEventListener('click', () => { loadout.bay = +b.dataset.b; render(); }));
-      screen.querySelectorAll('[data-fav]').forEach((b) => b.addEventListener('click', () => { const f = loadFavs()[+b.dataset.fav]; if (f) { for (const k of favKeys) if (f.l[k] !== undefined) loadout[k] = JSON.parse(JSON.stringify(f.l[k])); } render(); }));
+      screen.querySelectorAll('[data-favtoggle]').forEach((b) => b.addEventListener('click', () => { favOpen = !favOpen; favNew = false; render(); }));
+      screen.querySelectorAll('[data-fav]').forEach((b) => b.addEventListener('click', () => { const f = loadFavs()[+b.dataset.fav]; if (f) { for (const k of favKeys) if (f.l[k] !== undefined) loadout[k] = JSON.parse(JSON.stringify(f.l[k])); } favOpen = false; render(); }));
       screen.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { const f = loadFavs(); f.splice(+b.dataset.del, 1); saveFavs(f); render(); }));
-      screen.querySelector('#favsave').addEventListener('click', () => {
-        const f = loadFavs(); let name = 'Setup ' + (f.length + 1);
-        try { const n = window.prompt('Name für diese Bewaffnung:', name); if (n === null) return; if (n.trim()) name = n.trim().slice(0, 18); } catch (e) { /* ohne Dialog: Standardname */ }
-        const l = {}; for (const k of favKeys) l[k] = JSON.parse(JSON.stringify(loadout[k])); f.push({ name, l }); saveFavs(f.slice(-8)); render();
-      });
+      screen.querySelectorAll('#favnew').forEach((b) => b.addEventListener('click', () => { favNew = true; render(); const inp = [...screen.querySelectorAll('#favname')].find((i) => i.offsetParent); if (inp) { inp.focus(); inp.select(); } }));
+      const doSave = () => {
+        const inp = [...screen.querySelectorAll('#favname')].find((i) => i.offsetParent), f = loadFavs(), /* sichtbares Feld (Bild oder Kopf) */ name = ((inp && inp.value) || '').trim().slice(0, 18) || 'Setup ' + (f.length + 1);
+        const l = {}; for (const k of favKeys) l[k] = JSON.parse(JSON.stringify(loadout[k])); f.push({ name, l }); saveFavs(f.slice(-8)); favNew = false; render();
+      };
+      screen.querySelectorAll('#favsave').forEach((b) => b.addEventListener('click', doSave));
+      screen.querySelectorAll('#favname').forEach((i) => i.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') doSave(); if (e.key === 'Escape') { favNew = false; render(); } }));
       screen.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { loadout.fuel = +b.dataset.f; render(); }));
       const rs = screen.querySelector('#reset'); if (rs) rs.addEventListener('click', () => { account = G.start; store.set('tiefflug.money', account); render(); });
       screen.querySelector('#menu').addEventListener('click', showMenu);

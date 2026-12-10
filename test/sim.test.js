@@ -329,6 +329,15 @@ require('../js/world.js');
     const beams = w2.shots.filter((s) => s.kind === 'round' && s.beam);
     ok(beams.length === 2 && beams.every((s) => Math.abs(s.vel.y) < 3) && p2.ac.mass < W.addPlayer(W.create({ seed: 7 }), 'b').ac.mass - 700, 'Doppellaser: zwei Strahlen ohne Fall, leichter als Kanone');
   }
+  { // Strahllaser: Dauerstrahl mit 1000 Energie, trifft ohne Flugzeit
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { gunType: 'laser' }));
+    const t2 = w.targets.find((q) => q.type === 'panzer'); t2.speed = 0;
+    const d = 900, h = 220; p.ac.pos = { x: t2.x, y: t2.y + h, z: t2.z + d }; p.ac.q = M.fromEuler(0, -Math.atan2(h - 6, d), 0);
+    p.ac.vel = M.mul(M.rot(p.ac.q, { x: 0, y: 0, z: -1 }), 130); p.ac.onGround = false; p.ac.gear = false;
+    let secs = 0; for (let i = 0; i < 60 * 4 && t2.alive; i++, secs += DT) { W.step(w, { a: Object.assign({}, idle, { fire: true }) }, DT); }
+    ok(p.gunType === 'laser' && !t2.alive && p.gun < 1000 && p.gun > 700 && !w.shots.some((s) => s.kind === 'round'), `Strahllaser: Panzer nach ${secs.toFixed(1)} s, Energie ${p.gun.toFixed(0)} von 1000 (reicht ${(1000 / W.GUNS.laser.drain).toFixed(1)} s)`);
+    ok(W.GUNS.dlaser.full === 500, 'Doppellaser: 500 Schuss');
+  }
   process.exitCode = failCountNow() ? 1 : 0;
 }
 function failCountNow() { return fail; }

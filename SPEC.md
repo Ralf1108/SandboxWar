@@ -224,14 +224,16 @@ kreist langsam um die Absturzstelle, bis der Endbildschirm kommt. Debug: `?debug
 | Waffe | Vorrat | Feuerrate | Geschoss | Schaden | Besonderheit |
 |---|---|---|---|---|---|
 | Kanone | 1100 Schuss | 30/s (2 Schuss je Takt) | 1000 m/s, fällt | 7 | Standard, 0,7 kg je Schuss |
-| Laser | 300 | 8/s | 2200 m/s, gerade | 24 | rote Bolzen, kein Gewicht |
-| Doppellaser | 400 (2 je Schuss) | 6/s | 2200 m/s, gerade | 24 je Strahl | feuert aus beiden Flügelspitzen, Strahlen treffen sich in 600 m |
-| Railgun | 24 | 0,7/s | 7000 m/s, gerade | 450 | ein Treffer zerstört einen Panzer, 6 kg je Geschoss |
+| Strahllaser | 1000 Energie (80 je Sekunde, reicht 12,5 s) | Dauerstrahl | sofort, bis 2,5 km | 110 je Sekunde | roter Dauerstrahl solange gedrückt, trifft das erste Ziel oder den Boden; Panzer in etwa 1 s |
+| Doppellaser | 500 (2 je Schuss) | 6/s | 2200 m/s, gerade | 24 je Strahl | feuert aus beiden Flügelspitzen, Strahlen treffen sich in 600 m |
+| Railgun | 24 | 0,7/s | 7000 m/s, gerade | 450 | ein Treffer zerstört einen Panzer, 6 kg je Geschoss; dicke blaue Spur mit Ringen in einer Schraube, bleibt 1,6 s stehen |
 
   Der Vorhaltepunkt rechnet mit der Geschossgeschwindigkeit der gewählten Waffe (ohne Fall bei Laser und Railgun).
 
 ## Favoriten
-Auf der Bewaffnungsseite speichert „+ Speichern“ die aktuelle Bewaffnung (Stationen, Bordwaffe, Munition,
+Knopf „★ Favoriten“ oben rechts im Flugzeugbild (Handy quer: im Kopf). Er öffnet eine Liste: Klick lädt,
+„×“ löscht, „+ Neu“ zeigt ein Namensfeld, „Speichern“ (oder Enter) legt die aktuelle Bewaffnung an. Der Startknopf
+steht unten in der Mitte. Gespeichert wird die Bewaffnung (Stationen, Bordwaffe, Munition,
 Schacht, Treibstoff) unter einem Namen im Browser (`localStorage` `tiefflug.favs`, höchstens 8). Ein Klick auf
 einen Favoriten lädt ihn, „×“ löscht ihn.
 

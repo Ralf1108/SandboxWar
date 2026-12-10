@@ -604,6 +604,54 @@
     nukes.push(n); scorch(pos, R);
     TF.Render.nukeFlash = performance.now(); // (R ist hier der Radius)
   }
+  // Railgun: dicker Kernstrahl mit spiralfoermig angeordneten Ringen, bleibt 1,6 s stehen und verblasst
+  const rails = [];
+  function railTrail(from, dir) {
+    let len = 3000;
+    for (let d = 15; d < 3000; d += 15) { const q = { x: from.x + dir.x * d, y: from.y + dir.y * d, z: from.z + dir.z * d }; if (q.y < Te.surfaceAt(q.x, q.z)) { len = d; break; } }
+    const g = new THREE.Group(), mid = new THREE.Vector3(from.x + dir.x * len / 2, from.y + dir.y * len / 2, from.z + dir.z * len / 2);
+    const add = (o) => ({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, ...o });
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, len, 8, 1, true), new THREE.MeshBasicMaterial(add({ color: 0xffffff, opacity: 1 })));
+    const glow = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, len, 10, 1, true), new THREE.MeshBasicMaterial(add({ color: 0x3fa8ff, opacity: 0.55 })));
+    for (const m of [core, glow]) { m.position.copy(mid); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dir.x, dir.y, dir.z)); g.add(m); }
+    const n = Math.min(400, Math.floor(len / 4)); // Ringe alle 4 m, entlang einer Schraube
+    const rings = new THREE.InstancedMesh(new THREE.TorusGeometry(1.5, 0.16, 5, 14), new THREE.MeshBasicMaterial(add({ color: 0x6fd0ff, opacity: 0.85 })), n);
+    const q0 = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(dir.x, dir.y, dir.z));
+    const side = new THREE.Vector3(1, 0, 0).applyQuaternion(q0), up = new THREE.Vector3(0, 1, 0).applyQuaternion(q0), mtx = new THREE.Matrix4(), pos = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+    for (let i = 0; i < n; i++) {
+      const d = i * 4, a = d * 0.35;
+      pos.set(from.x + dir.x * d, from.y + dir.y * d, from.z + dir.z * d).addScaledVector(side, Math.cos(a) * 0.9).addScaledVector(up, Math.sin(a) * 0.9);
+      mtx.compose(pos, q0, one); rings.setMatrixAt(i, mtx);
+    }
+    g.add(rings); scene.add(g);
+    rails.push({ g, t: 0, mats: [core.material, glow.material, rings.material], base: [1, 0.55, 0.85], rings, n });
+    fx.emit({ x: from.x + dir.x * len, y: from.y + dir.y * len, z: from.z + dir.z * len }, { x: 0, y: 4, z: 0 }, 0.4, 4, 14, 0x9fe0ff, 1, true);
+  }
+  function stepRails(dt) {
+    for (let i = rails.length - 1; i >= 0; i--) {
+      const r = rails[i]; r.t += dt;
+      const k = Math.max(0, 1 - r.t / 1.6);
+      r.mats.forEach((m, j) => { m.opacity = r.base[j] * k * k; });
+      if (r.t > 1.6) { scene.remove(r.g); r.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); rails.splice(i, 1); }
+    }
+  }
+  // Strahllaser: ein gestreckter roter Strahl je Flugzeug, solange gefeuert wird
+  const beams = {};
+  function beamFx(id, from, to, hit) {
+    let b = beams[id];
+    if (!b) {
+      b = beams[id] = new THREE.Group();
+      const add = (o) => ({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, ...o });
+      b.add(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 1, 6, 1, true), new THREE.MeshBasicMaterial(add({ color: 0xffe0d0, opacity: 1 }))));
+      b.add(new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 1, 8, 1, true), new THREE.MeshBasicMaterial(add({ color: 0xff2010, opacity: 0.6 }))));
+      scene.add(b);
+    }
+    if (!from) { b.visible = false; return; }
+    const d = new THREE.Vector3(to.x - from.x, to.y - from.y, to.z - from.z), len = d.length();
+    b.visible = true; b.position.set((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2);
+    b.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); b.scale.set(1 + Math.random() * 0.25, len, 1 + Math.random() * 0.25);
+    if (hit && rr() < 0.6) fx.emit(to, { x: 0, y: 3, z: 0 }, 0.25, 2.5, 7, 0xffa060, 1, true);
+  }
   function stepNukes(dt) {
     for (const n of nukes) {
       n.t += dt;
@@ -666,6 +714,7 @@
     for (const n of nukes) for (const m of [n.ball, n.ring, n.stem, n.cap, n.skirt]) scene.remove(m);
     for (const s of scars) scene.remove(s);
     healScenery();
+    for (const r of rails) scene.remove(r.g); rails.length = 0; for (const k in beams) { scene.remove(beams[k]); delete beams[k]; }
     targetViews = {}; planes = {}; wrecks = {}; orbit = 0; emitters = []; nukes = []; scars = []; camPos = null;
   };
 
@@ -679,6 +728,7 @@
   R.handleEvents = function (events) {
     for (const e of events) {
       if (e.type === 'explosion') explosionFx(e.pos, e.size);
+      else if (e.type === 'gun' && e.gun === 'railgun' && e.from) railTrail(e.from, e.dir);
       else if (e.type === 'burst') fx.emit(e.pos, { x: 0, y: 0, z: 0 }, 0.5, 6, 26, 0xd8d8d8, 0.6, false);
       else if (e.type === 'hit') fx.emit({ x: e.pos.x + (rr() - 0.5) * 4, y: e.pos.y + rr() * 2, z: e.pos.z + (rr() - 0.5) * 4 }, { x: 0, y: 3, z: 0 }, 0.25, 2, 6, 0xffd070, 1, true);
       else if (e.type === 'nuke') nukeFx(e.pos, e.radius);
@@ -743,6 +793,7 @@
         s.tank.visible = has && t === 'tank';
       });
       m.visible = !ac.crashed && !(id === localId && camMode === 'cockpit');
+      if (p.beamTo) beamFx(id, M.add(ac.pos, M.rot(ac.q, { x: 0, y: -0.6, z: -9 })), p.beamTo, p.beamHit); else if (beams[id]) beamFx(id, null);
       if (ac.crashed && !wrecks[id]) { wrecks[id] = wreckModel(ac, Object.keys(wrecks).length + 7); scene.add(wrecks[id]); }
       if (!ac.crashed && p.hp < 45 && rr() < 0.5) { // beschaedigt: Rauchfahne, bei schwerem Schaden mit Feuer
         const b = M.add(ac.pos, M.rot(ac.q, { x: 1.5, y: 1.1, z: 5 }));
@@ -782,7 +833,7 @@
         if (e.until > (e.fireEnd || 60)) fx.emit({ x: e.pos.x, y: e.pos.y + 1.5, z: e.pos.z }, { x: 0, y: 5, z: 0 }, 0.5, e.size * 0.5, e.size, 0xff7a20, 0.9, true);
       }
     }
-    fx.update(dt); stepNukes(dt);
+    fx.update(dt); stepNukes(dt); stepRails(dt);
 
     // Kamera
     const me = world.players[localId];

@@ -48,21 +48,24 @@
     const rumble = mk('sawtooth', 0.05), whine = mk('triangle', 0.035);
     rumble.g.connect(lp); whine.g.connect(master);
     const loop = (type, freq, q) => { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseBuf; s.loop = true; f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(master); s.start(); return { f, g }; };
-    eng = { rumble, whine, jet: loop('bandpass', 1400, 0.6), wind: loop('lowpass', 500, 0.5), gun: loop('bandpass', 260, 1.2), gunOsc: mk('sawtooth', 0), beep: mk('square', 0) };
+    eng = { rumble, whine, jet: loop('bandpass', 1400, 0.6), wind: loop('lowpass', 500, 0.5), gun: loop('bandpass', 260, 1.2), gunOsc: mk('sawtooth', 0), beep: mk('square', 0), beam: mk('sawtooth', 0), beam2: mk('square', 0) };
+    eng.beam.o.frequency.value = 140; eng.beam2.o.frequency.value = 283; eng.beam.g.connect(master); eng.beam2.g.connect(master); // Summen des Strahllasers
     eng.gunOsc.o.frequency.value = 65; eng.gunOsc.g.connect(lp); eng.beep.g.connect(master);
   }
   // Jedes Bild: p = eigener Spieler, inp = Eingaben, lock = Ziel erfasst, mute = Pause oder Bildschirm offen
   S.update = function (p, inp, lock, mute) {
     if (!ctx || !eng) return;
     const t = ctx.currentTime, set = (param, v, k) => param.setTargetAtTime(v, t, k || 0.08), ac = p && p.ac;
-    if (!ac || mute || ac.crashed) { for (const k of ['rumble', 'whine', 'jet', 'wind', 'gun', 'gunOsc', 'beep']) set(eng[k].g.gain, 0, 0.05); return; }
+    if (!ac || mute || ac.crashed) { for (const k of ['rumble', 'whine', 'jet', 'wind', 'gun', 'gunOsc', 'beep', 'beam', 'beam2']) set(eng[k].g.gain, 0, 0.05); return; }
     const thr = p.fuel > 0 ? (ac.throttle === undefined ? inp.throttle || 0 : ac.throttle) : 0, v = ac.speed || 0;
     set(eng.rumble.o.frequency, 48 + thr * 55, 0.3); set(eng.rumble.g.gain, 0.03 + thr * 0.06, 0.3);
     set(eng.whine.o.frequency, 420 + thr * 900, 0.4); set(eng.whine.g.gain, 0.006 + thr * 0.022, 0.4);
     set(eng.jet.f.frequency, 700 + thr * 1500, 0.3); set(eng.jet.g.gain, 0.02 + thr * 0.11, 0.3);
     set(eng.wind.f.frequency, 250 + v * 5, 0.3); set(eng.wind.g.gain, Math.min(0.16, v * v / 250000), 0.3);
     // Kanone: tiefes Schnarren, solange gefeuert wird
-    const firing = !!(inp && inp.fire) && p.gun > 0 && (!p.gunType || p.gunType === 'minigun'); // Laser und Railgun haben eigene Einzeltoene
+    const firing = !!(inp && inp.fire) && p.gun > 0 && (!p.gunType || p.gunType === 'minigun');
+    const beaming = !!p.beamTo; set(eng.beam.g.gain, beaming ? 0.06 : 0, 0.03); set(eng.beam2.g.gain, beaming ? 0.025 : 0, 0.03);
+    if (beaming) eng.beam.o.frequency.value = 135 + Math.random() * 12; // Laser und Railgun haben eigene Einzeltoene
     set(eng.gun.g.gain, firing ? 0.5 : 0, 0.02); set(eng.gunOsc.g.gain, firing ? 0.22 : 0, 0.02);
     // Warntoene: Ueberziehen (schnelles Piepen), Zielerfassung (hoher Dauerton), wenig Treibstoff (langsames Piepen)
     const now = performance.now(), stall = !ac.onGround && Math.abs(ac.alpha || 0) > TF.Flight.P.stall * 0.92;
