@@ -664,6 +664,8 @@
       else if (c === 'help' && world && !paused) { toggleHint(); continue; }
       else if (c === 'lockpause') autoPause(); // Mauslock mit Esc geloest: Pause
       else if (c === 'camera') { if (TF.Render.follow || shotCam) { TF.Render.follow = null; shotCam = null; } else { camMode = camMode === 'chase' ? 'cockpit' : camMode === 'cockpit' ? 'down' : camMode === 'down' ? 'back' : 'chase'; TF.Input.backView = camMode === 'back'; TF.Hud.say({ chase: 'Outside view', cockpit: 'Cockpit view', down: 'Looking down', back: 'Rear view' }[camMode], 1.2); } } // C: Aussen -> Cockpit -> Rueckblick; beendet erst die Geschoss-Kamera
+      else if ((c === 'shotcamM' || c === 'shotcamB') && world && !paused) { const pw = world.players[ME], t = c === 'shotcamM' ? pw.misW : pw.bombW; // Lasche im Waffenfeld: diese Gruppe ausloesen und verfolgen
+        if (TF.Render.follow || shotCam) { TF.Render.follow = null; shotCam = null; } else if (t && W.count(pw, t) > 0) { pw.weapon = t; shotCam = { from: world.nextId, fire: true, wait: 0.6 }; } }
       else if (c === 'shotcam' && world && !paused) { // K: Waffe ausloesen und Geschoss mit der Kamera verfolgen; nochmal K: zurueck
         if (TF.Render.follow || shotCam) { TF.Render.follow = null; shotCam = null; }
         else shotCam = { from: world.nextId, fire: true, wait: 0.6 };

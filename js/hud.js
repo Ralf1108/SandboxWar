@@ -456,8 +456,17 @@
       if (cockpit.vario) gaugeVario(cockpit.vario, gy, R, ac.vel.y, small);
       { const bw = 2.5 * R, top = gy - R, ph = 2 * R + (small ? 24 : 30); // Raketen- und Bombenfeld: Bild des gewaehlten Typs; am Desktop ein dicker Rahmen um das aktive (rechte Maustaste)
         const field = (cx, ty, grp, has) => { if (cx === undefined) return; gaugeWeapon(cx, gy, R, ty || null, grp, p, small, !touch);
-          if (!touch && W.groupOf(p.weapon) === grp && has) { g.strokeStyle = AMBER; g.lineWidth = 4; g.beginPath(); g.roundRect(cx - bw / 2 - 4, top - 4, bw + 8, ph + 8, 11); g.stroke(); } };
-        field(cockpit.weapon, p.misW, 'mis', wl.mis.length); field(cockpit.weapon2, p.bombW, 'bomb', wl.bomb.length); }
+          const act = W.groupOf(p.weapon) === grp && has;
+          if (!touch && act) { g.strokeStyle = AMBER; g.lineWidth = 2.5; g.beginPath(); g.roundRect(cx - bw / 2 - 3, top - 3, bw + 6, 2 * R + 6, 10); g.stroke(); } // Rahmen nur ums Bild, die Beschriftung darunter bleibt frei
+          // Lasche ueber dem Feld: ausloesen und mit der Kamera hinterherfliegen (Tipp/Klick; Taste K fuer das aktive Feld)
+          const th = Math.round(R * 1.0), ty0 = top - th - 5, on = !!has;
+          g.fillStyle = on ? 'rgba(10,14,16,.78)' : 'rgba(10,14,16,.4)'; g.strokeStyle = act ? AMBER : 'rgba(160,170,165,.85)'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(cx - bw / 2, ty0, bw, th, 7); g.fill(); g.stroke();
+          const ex = cx - (touch ? 0 : bw * 0.26), ey = ty0 + th / 2, ew = th * 0.42, col = on ? (act ? AMBER : '#e8ecf5') : 'rgba(232,236,245,.35)';
+          g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1.6; g.beginPath(); g.moveTo(ex - ew, ey); g.quadraticCurveTo(ex, ey - ew * 0.95, ex + ew, ey); g.quadraticCurveTo(ex, ey + ew * 0.95, ex - ew, ey); g.stroke();
+          g.beginPath(); g.arc(ex, ey, ew * 0.3, 0, Math.PI * 2); g.fill();
+          if (!touch) { text(act ? 'K' : 'fire +', cx + bw * 0.2, ey - 1, col, act ? (small ? 12 : 14) : (small ? 9 : 10), 'center'); text('camera', cx + bw * 0.2, ey + (small ? 9 : 11), col, small ? 8 : 9, 'center'); }
+          if (on) H.hits.push({ a: grp === 'mis' ? 'camM' : 'camB', x0: cx - bw / 2, x1: cx + bw / 2, y0: ty0 - 3, y1: ty0 + th + 2 }); };
+        const left = (t) => !!t && (p.infinite || W.count(p, t) > 0); field(cockpit.weapon, p.misW, 'mis', left(p.misW)); field(cockpit.weapon2, p.bombW, 'bomb', left(p.bombW)); }
       if (p.boostMax > 0) { // Ladebalken der Schubduesen ueber dem Kanonenfeld
         const bw = 2.5 * R, bx = cockpit.gun - bw / 2, bh = small ? 7 : 9, byy = portrait ? gy + R + 34 : gy - R - bh - (small ? 6 : 8);
         const k = p.infinite ? 1 : p.boost / p.boostMax, on = ac.boost > 0;
