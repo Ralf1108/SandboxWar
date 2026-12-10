@@ -247,7 +247,6 @@
   // Einmalige Befehle (im Mehrspielermodus als Nachricht verschickt)
   W.command = function (world, id, cmd) {
     const p = world.players[id]; if (!p || p.ac.crashed) return;
-    if (cmd === 'gear') p.ac.gear = !p.ac.gear; // auch im Stand erlaubt (dann sackt das Flugzeug auf den Bauch)
     else if (cmd === 'flaps') p.ac.flaps = !p.ac.flaps;
     else if (cmd === 'weapon') W.nextWeapon(p);
     else if (cmd === 'upright' && (p.ac.noCrash || p.ac.invulnerable)) W.upright(p.ac);
@@ -635,7 +634,7 @@
     } else p.dry = false;
     const was = p.service;
     p.service = ac.onGround && ac.speed < 1 && W.inService(ac.pos.x, ac.pos.z);
-    // Fahrwerk automatisch: unter 60 m ueber Grund aus, ueber 120 m ein (nur beim Ueberschreiten, G schaltet dazwischen von Hand)
+    // Fahrwerk automatisch: unter 60 m ueber Grund aus, ueber 120 m ein (keine Handsteuerung; am Boden immer ausgefahren)
     if (!ac.onGround && !ac.crashed) {
       const agl = ac.pos.y - TF.Terrain.surfaceAt(ac.pos.x, ac.pos.z), zone = agl < 60 ? 'low' : agl > 120 ? 'high' : p.gearZone;
       if (zone !== p.gearZone) {

@@ -384,13 +384,6 @@ require('../js/world.js');
     p.ac.pos.y = TF.Terrain.surfaceAt(p.ac.pos.x, p.ac.pos.z) + 45; W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0.6 } }, DT);
     ok(upHigh && p.ac.gear, 'Fahrwerk faehrt ueber 120 m selbst ein und unter 60 m selbst aus');
   }
-  { // Fahrwerk im Stand einfahren: erlaubt, normal Bauchlandung im Stand, im freien Spiel faehrt es wieder aus
-    const { w, p } = fresh(); W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0 } }, DT);
-    W.command(w, 'a', 'gear'); W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0 } }, DT);
-    const w2 = W.create({ seed: 7, difficulty: 'mittel' }), p2 = W.addPlayer(w2, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { infinite: true }));
-    W.step(w2, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0 } }, DT); W.command(w2, 'a', 'gear'); W.step(w2, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0 } }, DT);
-    ok(/Fahrwerk am Boden/.test(p.ac.crashed || '') && !p2.ac.crashed && p2.ac.gear, `Fahrwerk im Stand eingefahren: normal "${p.ac.crashed}", freies Spiel faehrt wieder aus`);
-  }
   { // Rueckblick: Sidewinder und Maverick erfassen Ziele hinter dem Flugzeug, starten nach vorn und drehen im Bogen um
     const shootBack = (type, pick, dist, h) => {
       const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a'), t = w.targets.find(pick);

@@ -29,7 +29,7 @@ alle Modelle sind eigene Entwürfe; es werden keine Inhalte eines anderen Spiels
 | Kanone | Leertaste (halten) | „Kanone“ |
 | Bombe / Rakete | Enter oder B (halten = Reihe) | „Abwurf“ |
 | Waffe wechseln (nur vorhandene) | N | „Waffe“ |
-| Fahrwerk, Klappen | G, F | „Fahrw.“, „Klappen“ |
+| Klappen (Fahrwerk schaltet automatisch) | F | „Klappen“ |
 | Rad- und Luftbremse | X (halten) | „Bremse“ |
 | Sicht (Verfolger / Cockpit) | C | „Sicht“ |
 | Pause, Neustart | P oder Esc, R | „Pause“ |
@@ -230,8 +230,8 @@ kreist langsam um die Absturzstelle, bis der Endbildschirm kommt. Debug: `?debug
 - **Lenkwaffe zu weit:** Liegt ein passendes Ziel im Suchkegel, aber außerhalb der Reichweite („ZU WEIT“), startet die
   Lenkwaffe beim Drücken nicht; die Anzeige meldet „Ziel zu weit – max x km“. Ohne Ziel im Kegel startet sie wie bisher
   und sucht selbst.
-- **Fahrwerk automatisch:** unter 60 m über Grund fährt es aus, über 120 m ein (nur beim Überschreiten der Grenze,
-  dazwischen schaltet G von Hand). Meldung und Ton.
+- **Fahrwerk nur automatisch:** Es gibt keine Taste und keinen Knopf dafür. Unter 60 m über Grund fährt es aus,
+  über 120 m ein; am Boden ist es immer ausgefahren.
 - **Pause (Esc / P):** unten links „Hauptmenü“ (Spielmodus und Schwierigkeit), Mitte „Weiter“, rechts „Abbrechen“
   (zurück zur Bewaffnung).
 - **Lenkwaffen nach hinten:** Solange V (Rückblick) gehalten wird, erfassen Sidewinder, Maverick und HARM Ziele
@@ -240,8 +240,6 @@ kreist langsam um die Absturzstelle, bis der Endbildschirm kommt. Debug: `?debug
   genau hinten kaum drehte). Raketenbehälter bleiben ungelenkt.
 - **Scharf-Licht:** Die Lasten der gewählten Waffe (Bomben, Raketenbehälter, Lenkwaffen) leuchten hinten mit einem
   pulsierenden roten Punkt.
-- **Fahrwerk im Stand:** G fährt es auch am Boden ein. Normal sackt das Flugzeug dann auf den Bauch (Absturz
-  „Fahrwerk am Boden eingefahren“); im freien Spiel und bei Unverwundbar fährt es sofort wieder aus.
 - **Modell:** geschwungene Vorder- und Hinterkante, elliptische Flügelspitzen, Flügel steigt nach außen sanft an.
   Querruder (außen), Höhenruder und beide Seitenruder bewegen sich sichtbar mit Knüppel und Seitenruder.
 - **Rückblick:** **V** halten (Knopf „Zurück“) zeigt die Sicht von vorn nach hinten: Einschläge und Verfolger.
@@ -329,7 +327,7 @@ Zu Beginn jedes Flugs blendet das Spiel die Steuerung 12 s lang oben ein, ohne a
 oder der Knopf „Hilfe“ blenden sie jederzeit ein und aus. Der Pausenbildschirm (**P**, **Esc**, Knopf
 „Pause“) zeigt sie ebenfalls. Der Text steht an einer Stelle (`controlsHtml` in `js/main.js`).
 
-**Knopfleiste oben rechts** (Desktop und Handy gleich): Waffe, Fahrwerk, Klappen, Bremse (halten), Sicht,
+**Knopfleiste oben rechts** (Desktop und Handy gleich): Waffe, Klappen, Bremse (halten), Sicht,
 Ton, Hilfe, Pause, Neu. Am Desktop steht die Taste klein dahinter, die Knöpfe sind mit der Maus bedienbar.
 Auf Start-, Pausen- und Endbildschirm ist die Leiste ausgeblendet.
 
