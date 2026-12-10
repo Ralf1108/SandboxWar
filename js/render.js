@@ -1505,17 +1505,32 @@
     const me = world.players[localId];
     if (me) {
       const ac = me.ac, f = M.rot(ac.q, { x: 0, y: 0, z: -1 }), u = M.rot(ac.q, { x: 0, y: 1, z: 0 });
+      if (!R.follow || R.show !== undefined) R.timeScale = 1;
       if (R.follow && R.show === undefined) { // Geschoss-Kamera (K): hinter Bombe oder Rakete her, nach dem Einschlag stehen bleiben
         const fo = R.follow, v = M.len(fo.vel) || 1, d = M.mul(fo.vel, 1 / v);
-        if (!fo.hold || !fo.cam) {
-          const want = { x: fo.pos.x - d.x * 22, y: fo.pos.y - d.y * 22 + 5, z: fo.pos.z - d.z * 22 };
-          const k = fo.cam ? Math.min(1, 6 * dt) : 1;
+        fo.t = (fo.t || 0) + dt; // echte Zeit (die Simulation laeuft waehrend des Vorbeiflugs in Zeitlupe)
+        // Actionkamera fuer Raketen: erst 50 m vor dem Fahrzeug schraeg zurueckschauen, die Rakete zischt vorbei,
+        // dann jagt die Kamera hinterher und setzt sich knapp ueber und hinter die Rakete
+        if (fo.intro === undefined) {
+          const side = M.norm({ x: -f.z, y: 0, z: f.x });
+          fo.intro = fo.kind === 'bomb' || fo.kind === 'cluster' || fo.kind === 'small' || fo.kind === 'nuke' ? null
+            : { x: fo.pos.x + d.x * 45 + side.x * 12, y: fo.pos.y + d.y * 45 + 5, z: fo.pos.z + d.z * 45 + side.z * 12 }; // vor der Rakete, schraeg zur Seite
+          if (fo.intro) { fo.intro.y = Math.max(fo.intro.y, Te.surfaceAt(fo.intro.x, fo.intro.z) + 3); fo.cam = Object.assign({}, fo.intro); }
+        }
+        const passed = fo.intro ? (fo.pos.x - fo.intro.x) * d.x + (fo.pos.y - fo.intro.y) * d.y + (fo.pos.z - fo.intro.z) * d.z : 1;
+        if (fo.intro && !fo.swoop && (passed > 30 || fo.t > 2.2)) fo.swoop = fo.t; // vorbei: hinterher
+        R.timeScale = fo.intro && !fo.hold ? (!fo.swoop ? 0.1 : Math.min(1, 0.1 + (fo.t - fo.swoop) / 0.7)) : 1; // Zeitlupe beim Vorbeizischen, dann wieder normal
+        if (fo.intro && !fo.swoop && !fo.hold) { camera.position.set(fo.intro.x, fo.intro.y, fo.intro.z); camera.up.set(0, 1, 0); camera.lookAt(fo.pos.x, fo.pos.y, fo.pos.z); camPos = null; }
+        else if (!fo.hold || !fo.cam) {
+          const want = { x: fo.pos.x - d.x * 16, y: fo.pos.y - d.y * 16 + 4.5, z: fo.pos.z - d.z * 16 };
+          const k = !fo.cam ? 1 : fo.swoop ? Math.min(1, Math.pow((fo.t - fo.swoop) / 0.7, 2)) : Math.min(1, 6 * dt); // hinterherjagen, nach 0,7 s fest hinter der Rakete
           fo.cam = fo.cam ? { x: fo.cam.x + (want.x - fo.cam.x) * k, y: fo.cam.y + (want.y - fo.cam.y) * k, z: fo.cam.z + (want.z - fo.cam.z) * k } : want;
           fo.cam.y = Math.max(fo.cam.y, Te.surfaceAt(fo.cam.x, fo.cam.z) + 3);
         }
-        camera.position.set(fo.cam.x, fo.cam.y, fo.cam.z); camera.up.set(0, 1, 0);
-        if (fo.hold) camera.lookAt(fo.pos.x, fo.pos.y, fo.pos.z); else camera.lookAt(fo.pos.x + d.x * 25, fo.pos.y + d.y * 25, fo.pos.z + d.z * 25);
-        camPos = null;
+        if (!(fo.intro && !fo.swoop && !fo.hold)) {
+          camera.position.set(fo.cam.x, fo.cam.y, fo.cam.z); camera.up.set(0, 1, 0);
+          if (fo.hold) camera.lookAt(fo.pos.x, fo.pos.y, fo.pos.z); else camera.lookAt(fo.pos.x + d.x * 40, fo.pos.y + d.y * 40 - 2, fo.pos.z + d.z * 40); // Rakete unten im Bild, das Ziel davor
+          camPos = null; }
       } else if (R.lookBack && !ac.crashed && R.show === undefined) { // Rueckblick: Kamera vor dem Flugzeug, Blick nach hinten
         const p = M.add(ac.pos, M.add(M.mul(f, 34), { x: 0, y: 9, z: 0 }));
         camera.position.set(p.x, Math.max(p.y, Te.surfaceAt(p.x, p.z) + 2.5), p.z); camera.up.set(0, 1, 0);

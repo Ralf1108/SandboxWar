@@ -63,6 +63,7 @@
   I.setBoost = function (has) { const b = document.getElementById('bBoost'); if (b) b.style.display = has ? '' : 'none'; }; // Boost-Knopf nur mit Schubduesen
   I.setUpright = function (can) { const b = document.querySelector('#smallBtns .upr'); if (b) b.style.display = can ? '' : 'none'; }; // Aufrichten nur im freien Spiel und unverwundbar
   I.takeCommands = function () { return cmds.splice(0); };
+  I.push = (c) => cmds.push(c); // Testhilfen
   I.backView = false; // mit C dauerhaft auf Rueckblick geschaltet
   I.lookBack = () => !!keys.KeyV || tstate.back || I.backView; // Rueckblick, solange gehalten
 

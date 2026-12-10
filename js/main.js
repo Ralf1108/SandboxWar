@@ -706,7 +706,7 @@
     if (paused) TF.Input.takeLook(); // Mausweg waehrend der Pause verwerfen
     hangarBtn.hidden = !(world && !paused && !endShown && screen.hidden && W.canRearm(world.players[ME])); // am Platz gelandet: Knopf Hangar
     if (!paused) {
-      acc += dt;
+      acc += dt * (TF.Render.timeScale || 1); // Zeitlupe der Actionkamera (K)
       while (acc >= DT) {
         const myIn = TF.Input.read(DT); if (invert) myIn.pitch = -myIn.pitch;
         steer(myIn, world.players[ME]);
@@ -838,4 +838,5 @@
   TF.Main = { get world() { return world; }, get paused() { return paused; }, ME }; // Testhilfe: Zugriff auf die laufende Welt
   requestAnimationFrame(frame);
   if (params.get('pause') && params.get('debug')) setTimeout(() => { if (!paused) togglePause(); }, 1500); // Testhilfe: Pausenmenue zeigen
+  if (params.get('shotcam') && params.get('debug')) setTimeout(() => TF.Input.push('shotcamM'), +params.get('shotcam')); // Testhilfe: Rakete mit Actionkamera nach n ms
 })();
