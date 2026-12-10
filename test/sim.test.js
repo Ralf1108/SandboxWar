@@ -470,6 +470,20 @@ require('../js/world.js');
     const up = run(false), down = run(true);
     ok(up > 10 && down === 0, `Radar steht: Flak feuert auf 1,26 km (${up} Schuesse); Radar zerstoert: schweigt (${down})`);
   }
+  { // Raketen: aus 500 m schraeg auf drei Panzer, jede Rakete nimmt ein anderes Ziel und trifft
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', W.DEFAULT_LOADOUT);
+    const tanks = w.targets.filter((t) => t.type === 'panzer' && t.alive).slice(0, 3);
+    for (const t of w.targets) if (!tanks.includes(t)) { t.alive = false; t.hp = 0; }
+    const c = tanks.reduce((a, t) => ({ x: a.x + t.x / 3, y: a.y + t.y / 3, z: a.z + t.z / 3 }), { x: 0, y: 0, z: 0 });
+    p.ac.pos = { x: c.x, y: c.y + 260, z: c.z + 430 }; p.ac.onGround = false; p.ac.gear = false;
+    const d = M.norm(M.sub(c, p.ac.pos)); p.ac.q = M.fromEuler(0, Math.asin(d.y), 0); p.ac.vel = M.mul(d, 120); p.misW = p.weapon = 'rockets';
+    const n0 = W.count(p, 'rockets'), ids = [];
+    for (let i = 0; i < 3; i++) { W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0.5, launch: true } }, DT); for (let k = 0; k < 10; k++) W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0.5 } }, DT); }
+    for (const s of w.shots) if (s.kind === 'rocket') ids.push(s.target);
+    for (let i = 0; i < 60 * 4; i++) { p.ac.vel = { x: 0, y: 0, z: 0 }; W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0 } }, DT); }
+    const dead = tanks.filter((t) => !t.alive).length;
+    ok(n0 - W.count(p, 'rockets') === 3 && new Set(ids).size === 3 && !ids.includes(null) && dead === 3, `Raketen: 3 Schuss auf 3 verschiedene Panzer, ${dead} zerstoert`);
+  }
   { // Strahllaser: Dauerstrahl mit 1000 Energie, trifft ohne Flugzeit
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { gunType: 'laser' }));
     const t2 = w.targets.find((q) => q.type === 'panzer'); t2.speed = 0;

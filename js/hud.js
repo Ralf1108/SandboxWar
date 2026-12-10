@@ -259,6 +259,17 @@
         }
       }
       // Lenkwaffe: erfasstes Ziel einrahmen
+      if (p.misW === 'rockets' && W.count(p, 'rockets') > 0) { // Raketen: Ziele bis 600 m, je Ziel eine Rakete
+        const list = W.rocketTargets(world, p);
+        for (const c of list) {
+          const s = TF.Render.project({ x: c.t.x, y: c.t.y + W.TYPES[c.t.type].h, z: c.t.z });
+          if (!s.front) continue;
+          const r = 14, col = c.claimed ? AMBER : RED;
+          g.beginPath(); g.moveTo(s.x, s.y - r); g.lineTo(s.x + r, s.y); g.lineTo(s.x, s.y + r); g.lineTo(s.x - r, s.y); g.closePath(); stroke(col, 2);
+          if (c.claimed) { g.beginPath(); g.moveTo(s.x - r * 0.6, s.y); g.lineTo(s.x + r * 0.6, s.y); stroke(col, 2); }
+        }
+        if (p.weapon === 'rockets' || list.length) text(list.length ? 'RAKETEN: ' + list.filter((c) => !c.claimed).length + ' Ziele erfasst (bis 600 m)' : 'Raketen erfassen Ziele bis 600 m', w / 2, h * (small ? 0.62 : 0.66), list.length ? RED : AMBER, small ? 11 : 13, 'center');
+      }
       if (W.MISSILES[p.misW] && W.count(p, p.misW) > 0) {
         const MS = W.MISSILES[p.misW], cand = W.findLock(world, p, p.misW, null, MS.range * 3); // auch Ziele ausserhalb der Reichweite zeigen
         if (cand) {

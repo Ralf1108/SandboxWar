@@ -304,6 +304,13 @@ Waffenfeld steht seine Auswahlliste (Desktop): unter dem Raketenbild Sidewinder,
 Bombenbild die Bomben nach Stärke und der Teppich, je Name links und Stückzahl rechts, die gewählte mit ▶. Die ganze
 Instrumentenleiste rückt so weit hoch, wie die längere Liste braucht, damit beide Bilder auf gleicher Höhe bleiben.
 
+## Raketen mit Zielsuche auf kurze Entfernung
+Ungelenkte Raketen (Raketenbehälter, 11 Schuss) suchen sich bis 600 m vor der Nase (Kegel ±0,6 rad) selbst ein Ziel:
+jede Rakete nimmt das Ziel, das der Nase am nächsten liegt und noch von keiner eigenen Rakete angeflogen wird, und dreht
+mit bis zu 3,5 rad/s darauf zu. Sind alle Ziele vergeben oder keins in Reichweite, fliegt die Rakete ungelenkt geradeaus.
+Zivile Gebäude werden nicht erfasst. Anzeige bei gewählten Raketen: rote Raute = frei, gelbe Raute mit Strich = schon
+eine Rakete unterwegs; dazu „RAKETEN: n Ziele erfasst (bis 600 m)“.
+
 ## Packs und letzte Bewaffnung
 - **Packs je Station:** Bomben 4, Sidewinder 4, Maverick 3, HARM 2, Raketenbehälter 11 Schuss, Kernwaffen 1.
   Das 3D-Modell zeigt bis zu 4 Bomben (2 × 2) und bis zu 4 Lenkwaffen (2 × 2) je Station.

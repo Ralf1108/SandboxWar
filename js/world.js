@@ -90,7 +90,20 @@
     hbomb: { radius: 2000, damage: 4000, self: 320, sink: 26, crater: 350, depth: 70 },
     fbomb: { radius: 4800, damage: 4000, self: 400, sink: 22, crater: 700, depth: 120 },
   };
-  W.ROCKET = { radius: 14, damage: 170, burn: 1.2, accel: 420, life: 7 };
+  W.ROCKET = { radius: 14, damage: 170, burn: 1.2, accel: 420, life: 7, seek: { range: 600, cone: 0.6, turn: 3.5 } };
+  // Raketen: Ziele bis 600 m vor der Nase; jede Rakete nimmt ein eigenes, noch nicht beschossenes Ziel
+  W.rocketTargets = function (world, p) {
+    const ac = p.ac, f = M.rot(ac.q, { x: 0, y: 0, z: p.lastInput && p.lastInput.lookBack ? 1 : -1 }), S = W.ROCKET.seek, out = [];
+    const claimed = new Set(world.shots.filter((s) => s.kind === 'rocket' && s.owner === p.id && s.target !== null).map((s) => s.target));
+    for (const t of world.targets) {
+      if (!t.alive || W.TYPES[t.type].civil) continue;
+      const c = { x: t.x, y: t.y + W.TYPES[t.type].h, z: t.z }, d = M.sub(c, ac.pos), L = M.len(d);
+      if (L > S.range || L < 20) continue;
+      const ang = Math.acos(M.clamp(M.dot(M.mul(d, 1 / L), f), -1, 1));
+      if (ang <= S.cone) out.push({ t, ang, claimed: claimed.has(t.id) });
+    }
+    return out.sort((a, b) => a.ang - b.ang);
+  };
   // Lenkwaffen: seek = welche Ziele, cone = Erfassungswinkel (rad), turn = Wendigkeit (rad/s)
   W.MISSILES = {
     agm: { seek: 'ground', range: 8000, cone: 0.45, speed: 320, accel: 180, turn: 0.9, radius: 12, damage: 330, life: 40 },
@@ -447,6 +460,12 @@
       if (s.kind === 'rocket') {
         gravity = 2.5;
         if (s.burn > 0) { s.burn -= dt; s.vel = M.add(s.vel, M.mul(M.norm(s.vel), W.ROCKET.accel * dt)); }
+        const rt = s.target !== null && s.target !== undefined && world.targets.find((q) => q.id === s.target && q.alive);
+        if (rt) { // gelenkt: Richtung schrittweise aufs Ziel drehen, Tempo bleibt
+          const v = M.len(s.vel), want = M.norm(M.sub({ x: rt.x, y: rt.y + W.TYPES[rt.type].h * 0.6, z: rt.z }, s.pos)), dir = M.mul(s.vel, 1 / (v || 1));
+          const k = Math.min(1, W.ROCKET.seek.turn * dt / Math.max(0.01, Math.acos(M.clamp(M.dot(dir, want), -1, 1))));
+          s.vel = M.mul(M.norm(M.add(M.mul(dir, 1 - k), M.mul(want, k))), v); gravity = 0;
+        }
       } else if (s.kind === 'missile') {
         const spec = W.MISSILES[s.sub];
         let v = M.len(s.vel), dir = M.mul(s.vel, 1 / (v || 1));
@@ -597,7 +616,8 @@
           p.relTimer = 0.4; Object.assign(shot, { kind: type, life: 60, vel: M.add(ac.vel, M.mul(u, -3)) });
           world.events.push({ type: 'release', owner: p.id, store: type });
         } else if (type === 'rockets') {
-          p.relTimer = 0.14; Object.assign(shot, { kind: 'rocket', life: W.ROCKET.life, burn: W.ROCKET.burn, pos: M.add(from, M.mul(f, 3)), vel: M.add(ac.vel, M.mul(f, 40)) });
+          const rt = W.rocketTargets(world, p).find((c) => !c.claimed); // eine Rakete je Ziel
+          p.relTimer = 0.14; Object.assign(shot, { target: rt ? rt.t.id : null, kind: 'rocket', life: W.ROCKET.life, burn: W.ROCKET.burn, pos: M.add(from, M.mul(f, 3)), vel: M.add(ac.vel, M.mul(f, 40)) });
           world.events.push({ type: 'launch', owner: p.id });
         } else {
           p.relTimer = 0.8; Object.assign(shot, { kind: 'missile', sub: type, target: lock ? lock.id : null, life: spec.life, pos: M.add(from, M.mul(f, 3)), vel: M.add(ac.vel, M.mul(f, 30)) });
