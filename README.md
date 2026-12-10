@@ -1,51 +1,66 @@
 # Sandbox War
 
-Eine Insel, fünf Fahrzeuge, viel zu viele Waffen. **Sandbox War** ist ein kleines 3D-Actionspiel für den Browser:
-Fahrzeug wählen, ausrüsten, vom Flugplatz starten und Sachen kaputt machen. Läuft direkt aus der Datei, ohne Build,
-ohne Server, ohne Installation.
+One island, five vehicles, far too many weapons. **Sandbox War** is a small 3D action game that runs in your
+browser: pick a vehicle, load it up, take off from the airfield and blow things up. It runs straight from the file:
+no build step, no server, no install.
 
-![Im Einsatz: Anflug auf das Depot mit Bombenkreis, Radar und Cockpitleiste](docs/ingame.png)
+![In action: attack run on the depot with bomb circle, radar and cockpit bar](docs/ingame.png)
 
-## Spielen
+## Play
 **Online:** https://ralf1108.github.io/SandboxWar/
 
-Oder lokal: `index.html` im Browser öffnen (Chrome, Edge oder Firefox). Fertig.
+**Locally:** open `index.html` in Chrome, Edge or Firefox. That's it.
 
-## Was drin ist
-- **Fahrzeuge:** Erdkampfflugzeug, Kampfhubschrauber, Sternenjäger, Kampfpanzer und ein 280 m langer
-  Schlachtkreuzer mit 12 selbst feuernden Waffentürmen.
-- **Waffen:** Bordkanone, Beam-Laser, Doppellaser, Railgun, 120-mm-Panzerkanone, Sidewinder, Maverick, HARM,
-  Raketenbehälter, Bomben, Streubomben, Bombenteppich, Atom-, Wasserstoff- und Fusionsbombe, dazu Zusatztanks
-  und Booster.
-- **Spielmodi:** Karriere (Auftrag erfüllen), Söldner (alles kostet, alles Zerstörte bringt Geld) und Freies Spiel
-  (unendlich Munition und Treibstoff). Vier Schwierigkeitsgrade bis „Unverwundbar“.
-- **Welt:** Insel mit Flugplatz, Stadt, Hafen, Depot, Panzerkolonne, Flak, Hubschraubern, Jagdflugzeugen und einem
-  Radarturm, der die Gegner weiter sehen lässt.
-- **Steuerung:** Tastatur, Maus (mit Mauslock) und Touch. Alles Grafische und jeder Ton entsteht im Code.
+Works on desktop and on phones and tablets (touch controls).
 
-![Ausrüstung: Fahrzeug, Hauptwaffe, Raketen und Bomben je Station](docs/loadout.png)
+## Features
+- **Vehicles:** ground-attack jet, attack helicopter, star fighter, main battle tank, and a 280 m hovering
+  battlecruiser with 12 self-firing turrets.
+- **Weapons:** autocannon, beam laser, twin laser, railgun, 120 mm tank gun, Sidewinder, Maverick, HARM,
+  rocket pods, bombs, cluster bombs, carpet bombing, atomic, hydrogen and fusion bombs, plus drop tanks and
+  boosters.
+- **Game modes:**
+  - *Career:* complete the mission with limited supplies.
+  - *Mercenary:* everything costs money, everything you destroy pays.
+  - *Free play:* unlimited ammo and fuel.
+- **Difficulty:** Easy, Medium, Hard and Invulnerable.
+- **Mission:** destroy the tank column, the depot halls and the fuel tanks in the north, then land. Take out the
+  radar tower first, or the enemy will see and shoot twice as far. The town and the harbour village are civilian.
+- **World:** an invented island with an airfield, town, harbour, depot, tank column, flak, helicopters, fighter
+  jets and a radar tower.
+- **Loadout screen:** choose a vehicle, main weapon and stores per hardpoint; save favourites, and your last
+  loadout is remembered.
+- **Controls:** keyboard, mouse (with pointer lock) and touch.
+- **Everything is made in code:** all models, images and sounds are generated at runtime. No asset files.
 
-![Kampfpanzer mit Lenkwaffen auf dem Turm und Booster an der Seite](docs/tank.png)
+![Loadout: vehicle, main weapon, missiles and bombs per hardpoint](docs/loadout.png)
 
-## Steuerung (Auszug)
-| Taste | Wirkung |
+![Main battle tank with missiles on the turret and a booster on the side](docs/tank.png)
+
+## Controls (excerpt)
+| Key | Action |
 |---|---|
-| W / S | Schub (Panzer: fahren) |
-| Pfeiltasten | ziehen, drücken, rollen (Panzer: fahren, lenken) |
-| A / D | Seitenruder (Panzer: Wanne drehen) |
-| Leertaste / linke Maustaste | Hauptwaffe |
-| M / rechte Maustaste | Rakete |
-| B / mittlere Maustaste | Bombe |
-| N / Komma | Bombe / Rakete wechseln |
-| C, V, K | Sicht wechseln, nach hinten schauen, Geschoss-Kamera |
-| O | Maussteuerung an / aus |
-| Esc | Pause (gibt auch die Maus frei) |
+| W / S | Throttle (tank: drive) |
+| Arrow keys | Pitch and roll (tank: drive and steer) |
+| A / D | Rudder (tank: turn hull) |
+| Space / left mouse button | Main weapon |
+| M / right mouse button | Missile |
+| B / middle mouse button | Bomb |
+| N / Comma | Cycle bomb / missile |
+| C, V, K | Change view, look back, projectile camera |
+| O | Toggle mouse control |
+| Esc | Pause (also releases the mouse) |
 
-Die vollständige Belegung zeigt das Spiel mit **H**.
+Press **H** in the game for the full key list.
 
-## Entwicklung
-- Test: `node test/sim.test.js` (Simulation von Flug, Fahrzeugen, Waffen und Mission, ohne Browser).
-- Aufbau und Arbeitsweise: [CLAUDE.md](CLAUDE.md), technische Details: [IMPLEMENTATION.md](IMPLEMENTATION.md).
-- Grafik: [Three.js](https://threejs.org) r159 (MIT-Lizenz) liegt in `vendor/`.
+## Development
+- Plain JavaScript with [Three.js](https://threejs.org) r159 (MIT license, bundled in `vendor/`). Classic scripts
+  instead of modules, so the game works from `file://`.
+- The simulation (`js/terrain.js`, `js/flight.js`, `js/world.js`) has no dependency on Three.js or the DOM and
+  runs in Node.
+- Tests: `node test/sim.test.js` (flight, vehicles, weapons, mission and money, no browser needed).
+- Every push to `main` runs the tests and deploys the game to GitHub Pages.
+- Architecture and technical notes (in German): [CLAUDE.md](CLAUDE.md), [IMPLEMENTATION.md](IMPLEMENTATION.md).
 
-Alle Fahrzeuge, die Insel und die Aufträge sind eigene Entwürfe. Lizenz: MIT, siehe [LICENSE](LICENSE).
+## License
+MIT, see [LICENSE](LICENSE). All vehicles, the island and the mission are original designs.
