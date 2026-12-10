@@ -48,10 +48,12 @@
     thrust: 82000,      // N, beide Triebwerke
     cl0: 0.30, clAlpha: 5.0, stall: 0.27, // Auftrieb; Abriss bei ~15,5 Grad
     cd0: 0.070, k: 0.055,                 // Widerstand
-    gearDrag: 0.020, flapDrag: 0.035, flapLift: 0.35, brakeDrag: 0.09,
-    pitchRate: 1.35, rollRate: 1.9, yawRate: 0.45, // rad/s bei voller Wirkung
-    pitchStab: 6.0, yawStab: 3.0,                   // Windfahnen-Stabilitaet
-    gLimit: 6.5,
+    gearDrag: 0.020, flapDrag: 0.035, flapLift: 0.35, brakeDrag: 0.22,
+    idleDrag: 0.14,     // Leerlauf: Triebwerke bremsen mit, damit das Flugzeug ohne Schub spuerbar langsamer wird
+    pitchRate: 2.7, rollRate: 3.8, yawRate: 0.6, // rad/s bei voller Wirkung (doppelt so wendig wie anfangs)
+    pitchStab: 9.0, yawStab: 3.0,                 // Windfahnen-Stabilitaet
+    sideForce: 2.6,                               // Seitenkraft je Schiebewinkel: Seitenruder lenkt
+    gLimit: 9,
     gearHeight: 2.2,    // Schwerpunkt ueber Boden, wenn das Flugzeug steht
   };
   const GRAV = 9.81;
@@ -87,7 +89,7 @@
       cl = peak * Math.max(0.35, 1 - (aa - P.stall) * 2.2);
     }
     const cd = P.cd0 + P.k * cl * cl + ac.storeDrag + (ac.gear ? P.gearDrag : 0) + (ac.flaps ? P.flapDrag : 0) +
-      (inp.airbrake ? P.brakeDrag : 0) + (aa > P.stall ? (aa - P.stall) * 1.5 : 0);
+      (inp.airbrake ? P.brakeDrag : 0) + P.idleDrag * Math.pow(1 - ac.throttle, 3) + (aa > P.stall ? (aa - P.stall) * 1.5 : 0);
 
     let force = M.mul(f, ac.throttle * P.thrust * Math.pow(rho / 1.225, 0.7));
     if (V > 0.5) {
@@ -96,7 +98,7 @@
       const lift = qd * P.wingArea * cl;
       force = M.add(force, M.mul(liftDir, lift));
       force = M.add(force, M.mul(vhat, -qd * P.wingArea * cd));
-      force = M.add(force, M.mul(r, -qd * P.wingArea * 1.4 * beta));
+      force = M.add(force, M.mul(r, -qd * P.wingArea * P.sideForce * beta));
       ac.gload = lift / (ac.mass * GRAV);
     } else ac.gload = ac.onGround ? 1 : 0;
     const acc = M.mul(force, 1 / ac.mass);
@@ -112,7 +114,7 @@
     const wt = {
       x: (alphaCmd - alpha) * P.pitchStab * auth,
       y: -inp.yaw * P.yawRate * auth - beta * P.yawStab * auth,
-      z: -inp.roll * P.rollRate * auth,
+      z: (-inp.roll * P.rollRate + (Math.abs(inp.roll) < 0.05 && inp.yaw ? (-inp.yaw * 0.5 - Math.atan2(r.y, u.y)) * 2 : 0)) * auth, // Seitenruder legt das Flugzeug sanft auf 28 Grad Schraeglage
     };
     const k = Math.min(1, 6 * dt);
     ac.w.x += (wt.x - ac.w.x) * k; ac.w.y += (wt.y - ac.w.y) * k; ac.w.z += (wt.z - ac.w.z) * k;
@@ -155,7 +157,7 @@
   };
 
   F.crash = function (ac, reason, ground) {
-    if (ac.invulnerable) { // Unverwundbar: statt Absturz vom Boden abprallen, waagerecht ausgerichtet
+    if (ac.invulnerable || ac.noCrash) { // Unverwundbar oder freies Spiel: statt Absturz vom Boden abprallen, waagerecht ausgerichtet
       const e = M.toEuler(ac.q);
       ac.q = M.fromEuler(e.yaw, 0.12, 0); ac.w = { x: 0, y: 0, z: 0 };
       ac.pos.y = ground + F.P.gearHeight + 1.5; ac.vel.y = Math.max(6, Math.abs(ac.vel.y) * 0.3); ac.onGround = false;

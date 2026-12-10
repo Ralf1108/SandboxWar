@@ -54,8 +54,28 @@
   // Abstand zu einem achsparallelen Rechteck (0 = innen)
   const rectDist = (x, z, cx, cz, hx, hz) => Math.hypot(Math.max(0, Math.abs(x - cx) - hx), Math.max(0, Math.abs(z - cz) - hz));
 
+  // Baeume: feste Liste aus Startwert (Simulation fuer Kollision, Grafik zum Zeichnen), mit Raster fuer schnelle Suche
+  Te.trees = function () {
+    if (Te._trees) return Te._trees;
+    let s = 23; const r = () => ((s = (Math.imul(s, 1664525) + 1013904223) | 0) >>> 0) / 4294967296;
+    const A = Te.AIRFIELD, list = [], grid = new Map();
+    const seg = (x, z, a, b) => { const dx = b.x - a.x, dz = b.z - a.z, t = Math.min(1, Math.max(0, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a.x - dx * t, z - a.z - dz * t); };
+    for (let i = 0; i < 60000 && list.length < 5200; i++) {
+      const x = (r() - 0.5) * Te.SIZE, z = (r() - 0.5) * Te.SIZE, h = Te.heightAt(x, z);
+      if (h < 4 || h > 300) continue;
+      if (Te.noise(x / 800 + 50, z / 800 + 7) < 0.52 && r() > 0.035) continue;
+      if (Math.abs(x - A.x) < A.flatX + 60 && Math.abs(z - A.z) < A.flatZ + 300) continue;
+      if (Te.SITES.some((q) => Math.hypot(x - q.x, z - q.z) < q.r)) continue;
+      if (Te.ROAD.some((p, k) => k && seg(x, z, Te.ROAD[k - 1], p) < 28)) continue;
+      const t = { x, y: h, z, s: 0.7 + r() * 0.8 }; list.push(t);
+      const key = Math.floor(x / 100) + ',' + Math.floor(z / 100); if (!grid.has(key)) grid.set(key, []); grid.get(key).push(t);
+    }
+    return (Te._trees = { list, grid });
+  };
+  Te.treesNear = function (x, z) { const g = Te.trees().grid, cx = Math.floor(x / 100), cz = Math.floor(z / 100), out = [];
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const a = g.get((cx + i) + ',' + (cz + j)); if (a) out.push(...a); } return out; };
   Te.init = function (seed) {
-    Te.seed = seed;
+    Te.seed = seed; Te._trees = null;
     const noise = makeNoise(seed), A = Te.AIRFIELD;
     Te.noise = noise;
     const raw = (x, z) => {

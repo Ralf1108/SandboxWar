@@ -7,7 +7,7 @@
   const screen = document.getElementById('screen');
   const params = new URLSearchParams(location.search);
   let world = null, loadout = JSON.parse(JSON.stringify(W.DEFAULT_LOADOUT));
-  loadout.gunType = loadout.gunType || 'minigun'; loadout.bay = loadout.bay || 0;
+  loadout.gunType = loadout.gunType || 'minigun'; loadout.bay = loadout.bay === undefined ? 150 : loadout.bay;
   // Favoriten: gespeicherte Bewaffnungen (Stationen, Bordwaffe, Munition, Schacht, Treibstoff) im Browser
   const favKeys = ['stations', 'gunType', 'gunFull', 'bay', 'fuel'];
   const loadFavs = () => { try { const f = JSON.parse(localStorage.getItem('tiefflug.favs') || '[]'); return Array.isArray(f) ? f : []; } catch (e) { return []; } };
@@ -33,12 +33,12 @@
   // ---------- Steuerung (Startbildschirm, Pause und Hilfe mit H) ----------
   const controlsHtml = () => (TF.Input.touch
     ? '<b>Linker Knüppel</b> nach unten ziehen = steigen, seitlich = rollen · <b>Schubregler</b> rechts<br>' +
-      '<b>Kanone</b> / <b>Abwurf</b> feuern · <b>Waffe</b> wechselt · <b>Fahrw.</b>, <b>Klappen</b>, <b>Bremse</b>, <b>Sicht</b>, <b>Pause</b> oben rechts<br>' +
+      '<b>Kanone</b> / <b>Abwurf</b> feuern · <b>Waffe</b> wechselt · <b>Schacht</b> wählt den Bombenteppich · <b>Aufrichten</b> nach Zusammenstoß · <b>Fahrw.</b>, <b>Klappen</b>, <b>Bremse</b>, <b>Sicht</b>, <b>Pause</b> oben rechts<br>' +
       'Zum Start: Schub ganz hoch, bei etwa 230 km/h Knüppel nach unten ziehen.'
     : '<b>W / S</b> Schub · <b>Pfeil runter / hoch</b> ziehen / drücken · <b>Pfeil links / rechts</b> rollen · <b>A / D</b> Seitenruder<br>' +
-      '<b>Leertaste</b> Kanone · <b>Enter</b> oder <b>B</b> Bombe / Rakete · <b>V</b> Waffe wechseln<br>' +
-      '<b>G</b> Fahrwerk · <b>F</b> Klappen · <b>X</b> Bremse · <b>C</b> Sicht · <b>M</b> Ton<br>' +
-      '<b>H</b> oder <b>F1</b> diese Hilfe · <b>P</b> / <b>Esc</b> Pause · <b>R</b> Neustart<br>' +
+      '<b>Leertaste</b> Kanone · <b>Enter</b> oder <b>B</b> Bombe / Rakete · <b>V</b> Waffe wechseln · <b>N</b> Bombenschacht<br>' +
+      '<b>G</b> Fahrwerk · <b>F</b> Klappen · <b>X</b> Bremse · <b>C</b> Sicht · <b>L</b> halten: nach hinten schauen · <b>M</b> Ton<br>' +
+      '<b>H</b> oder <b>F1</b> diese Hilfe · <b>P</b> / <b>Esc</b> Pause · <b>R</b> Neustart · <b>T</b> Aufrichten (freies Spiel, Unverwundbar)<br>' +
       'Zum Start: W halten bis 100 % Schub, bei etwa 230 km/h Pfeil runter.');
 
   // ---------- Startmenue: Spielmodus, Schwierigkeit, Ton (spaeter ueber "Einstellungen" erreichbar) ----------
@@ -198,7 +198,7 @@
     for (const c of TF.Input.takeCommands()) {
       if (c === 'pause') togglePause();
       else if (c === 'sound') TF.Hud.say(TF.Sound.toggle() ? 'Ton an' : 'Ton aus', 1.5);
-      else if (world && !paused && ['gear', 'flaps', 'weapon'].includes(c)) { TF.Sound.play(c); W.command(world, ME, c); }
+      else if (world && !paused && ['gear', 'flaps', 'weapon', 'bay'].includes(c)) { TF.Sound.play(c === 'bay' ? 'weapon' : c); W.command(world, ME, c); }
       else if (c === 'restart') { if (world) showLoadout(); }
       else if (c === 'help' && world && !paused) { toggleHint(); continue; }
       else if (c === 'camera') camMode = camMode === 'chase' ? 'cockpit' : 'chase';
@@ -221,6 +221,7 @@
         world.events.length = 0;
       }
     }
+    TF.Render.lookBack = TF.Input.lookBack();
     TF.Render.frame(world, ME, paused ? 0 : dt, camMode);
     TF.Hud.draw(world, ME, camMode);
     const p = world.players[ME];

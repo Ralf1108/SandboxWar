@@ -140,9 +140,19 @@
     if (img && img.complete && img.naturalWidth) { g.globalAlpha = has ? 1 : 0.35; const iw = bw - 8, ih = iw / 2; g.drawImage(img, x - iw / 2, y - ih / 2 - R * 0.12, iw, ih); g.globalAlpha = 1; }
     text(p.infinite ? '∞' : n + ' Stk', x + bw / 2 - 6, top + 2 * R - 6, has ? AMBER : '#fff', Math.max(10, R * 0.32), 'right');
     if (!has) text('LEER', x, y + R * 0.15, '#fff', Math.max(12, R * 0.42), 'center');
-    caption(x, y, R, W.STORES[p.weapon] ? W.STORES[p.weapon].short : '–', W.gunOf(p).short + ' ' + (p.infinite ? '∞' : Math.ceil(p.gun)), has ? AMBER : RED, small);
+    caption(x, y, R, W.STORES[p.weapon] ? W.STORES[p.weapon].short : '–', touch() ? 'Abwurf' : 'Enter / B · V', has ? AMBER : RED, small);
   }
 
+  const touch = () => !!(TF.Input && TF.Input.touch);
+  function gaugeGun(x, y, R, p, small) { // Hauptwaffe (Leertaste): Bild, Vorrat, Name
+    const bw = 2.5 * R, top = y - R, G = W.gunOf(p), has = p.gun > 0 || p.infinite, img = TF.Art && TF.Art.gunImage(p.gunType || 'minigun');
+    g.fillStyle = has ? 'rgba(10,14,16,.72)' : 'rgba(150,22,18,.78)'; g.strokeStyle = has ? 'rgba(160,170,165,.85)' : '#ff6a5a'; g.lineWidth = 1.5;
+    g.beginPath(); g.roundRect(x - bw / 2, top, bw, 2 * R, 8); g.fill(); g.stroke();
+    if (img && img.complete && img.naturalWidth) { g.globalAlpha = has ? 1 : 0.35; const iw = bw - 8, ih = iw * img.naturalHeight / img.naturalWidth; g.drawImage(img, x - iw / 2, y - ih / 2 - R * 0.12, iw, ih); g.globalAlpha = 1; }
+    text(p.infinite ? '∞' : Math.ceil(p.gun) + (G.continuous ? ' E' : ''), x + bw / 2 - 6, top + 2 * R - 6, has ? AMBER : '#fff', Math.max(10, R * 0.32), 'right');
+    if (!has) text('LEER', x, y + R * 0.15, '#fff', Math.max(12, R * 0.42), 'center');
+    caption(x, y, R, G.short, touch() ? 'Feuer' : 'Leertaste', has ? AMBER : RED, small);
+  }
   H.draw = function (world, id, camMode) {
     let nukeLine = null; // Abwurfhinweis fuer Kernwaffen
     const w = window.innerWidth, h = window.innerHeight, p = world.players[id];
@@ -312,6 +322,7 @@
     const gy = portrait ? 128 + R : h - pad - R - (small ? 26 : 32);
     const wImg = TF.Art && W.STORES[p.weapon] && p.weapon !== 'none' ? TF.Art.storeImage(p.weapon) : null;
     const items = []; // Breiten in Pixeln, von links nach rechts
+    items.push({ k: 'gun', w: 2.5 * R });
     if (!touch) items.push({ k: 'lever', w: R * 0.6 });
     items.push({ k: 'speed', w: 2 * R }, { k: 'hp', w: 2 * R }, { k: 'fuel', w: R * 1.2 }, { k: 'alt', w: 2 * R }, { k: 'vario', w: 2 * R }, { k: 'weapon', w: 2.5 * R });
     const total = items.reduce((n, it) => n + it.w, 0) + gp * (items.length - 1);
@@ -322,6 +333,7 @@
     if (nukeLine) text(nukeLine.msg, w / 2, portrait ? gy + R + (small ? 40 : 48) : gy - R - 12, nukeLine.col, small ? 12 : 15, 'center');
     if (!ac.crashed) {
       const agl = ac.pos.y - Te.surfaceAt(ac.pos.x, ac.pos.z);
+      gaugeGun(cockpit.gun, gy, R, p, small);
       if (cockpit.lever) gaugeLever(cockpit.lever, gy, R, ac.throttle, small);
       gaugeSpeed(cockpit.speed, gy, R, ac.speed * 3.6, small);
       gaugePlane(cockpit.hp, gy, R, p.hp, small);

@@ -5,10 +5,10 @@
   const I = (TF.Input = { touch: false });
   const keys = {}, cmds = [];
   let stick = { pitch: 0, roll: 0 }, throttle = 0;
-  const tstate = { x: 0, y: 0, fire: false, release: false, brake: false };
+  const tstate = { x: 0, y: 0, fire: false, release: false, brake: false, back: false };
 
-  const ONCE = { KeyG: 'gear', KeyF: 'flaps', KeyV: 'weapon', KeyC: 'camera', KeyP: 'pause', KeyM: 'sound', KeyH: 'help', F1: 'help', KeyR: 'restart', Escape: 'pause' };
-  const USED = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyB', 'KeyX'];
+  const ONCE = { KeyG: 'gear', KeyF: 'flaps', KeyV: 'weapon', KeyC: 'camera', KeyP: 'pause', KeyM: 'sound', KeyH: 'help', F1: 'help', KeyR: 'restart', Escape: 'pause', KeyN: 'bay', KeyT: 'upright' };
+  const USED = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyB', 'KeyX', 'KeyL'];
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (ONCE[e.code] && !e.repeat) cmds.push(ONCE[e.code]);
@@ -19,6 +19,7 @@
 
   I.reset = function () { throttle = 0; stick = { pitch: 0, roll: 0 }; cmds.length = 0; if (I.setThrottleKnob) I.setThrottleKnob(0); };
   I.takeCommands = function () { return cmds.splice(0); };
+  I.lookBack = () => !!keys.KeyL || tstate.back; // Rueckblick, solange gehalten
 
   // Steuerzustand fuer diesen Zeitschritt
   I.read = function (dt) {
@@ -45,13 +46,13 @@
   // Knopfleiste oben rechts: auf Touch und Desktop gleich, am Desktop mit der Taste dazu
   const smallBtns = (keysShown) => {
     const k = (key) => (keysShown ? ' <kbd>' + key + '</kbd>' : '');
-    return '<div id="smallBtns"><button data-c="weapon">Waffe' + k('V') + '</button><button data-c="gear">Fahrw.' + k('G') + '</button><button data-c="flaps">Klappen' + k('F') + '</button>' +
-      '<button id="bBrake">Bremse' + k('X') + '</button><button data-c="camera">Sicht' + k('C') + '</button><button data-c="sound">Ton' + k('M') + '</button>' +
+    return '<div id="smallBtns"><button data-c="weapon">Waffe' + k('V') + '</button><button data-c="gear">Fahrw.' + k('G') + '</button><button data-c="flaps">Klappen' + k('F') + '</button><button data-c="bay">Schacht' + k('N') + '</button><button data-c="upright" class="upr">Aufrichten' + k('T') + '</button>' +
+      '<button id="bBrake">Bremse' + k('X') + '</button><button data-c="camera">Sicht' + k('C') + '</button><button id="bBack">Zurück' + k('L') + '</button><button data-c="sound">Ton' + k('M') + '</button>' +
       '<button data-c="help">Hilfe' + k('H') + '</button><button data-c="pause">Pause' + k('P') + '</button><button data-c="restart">Neu' + k('R') + '</button></div>';
   };
   const wireSmall = (root, hold) => {
     root.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); cmds.push(b.dataset.c); }));
-    hold(root.querySelector('#bBrake'), 'brake');
+    hold(root.querySelector('#bBrake'), 'brake'); hold(root.querySelector('#bBack'), 'back');
   };
   const holdBtn = (el, key) => {
     el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); tstate[key] = true; el.classList.add('on'); });

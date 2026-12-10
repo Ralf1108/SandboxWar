@@ -180,16 +180,7 @@
   }
 
   function buildTrees() {
-    const r = rng(23), A = Te.AIRFIELD, list = [];
-    for (let i = 0; i < 60000 && list.length < 5200; i++) {
-      const x = (r() - 0.5) * Te.SIZE, z = (r() - 0.5) * Te.SIZE, h = Te.heightAt(x, z);
-      if (h < 4 || h > 300) continue;
-      if (Te.noise(x / 800 + 50, z / 800 + 7) < 0.52 && r() > 0.035) continue;
-      if (Math.abs(x - A.x) < A.flatX + 60 && Math.abs(z - A.z) < A.flatZ + 300) continue;
-      if (Te.SITES.some((s) => Math.hypot(x - s.x, z - s.z) < s.r)) continue;
-      if (Te.ROAD.some((p, k) => k && distSeg(x, z, Te.ROAD[k - 1], p) < 28)) continue;
-      list.push({ x, y: h, z, s: 0.7 + r() * 0.8 });
-    }
+    const list = Te.trees().list;
     const crown = new THREE.InstancedMesh(new THREE.ConeGeometry(5, 13, 6), lambert(0xffffff), list.length);
     const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.7, 0.9, 4, 5), lambert(0x4a3a28), list.length);
     const d = new THREE.Object3D(), c = new THREE.Color();
@@ -839,7 +830,11 @@
     const me = world.players[localId];
     if (me) {
       const ac = me.ac, f = M.rot(ac.q, { x: 0, y: 0, z: -1 }), u = M.rot(ac.q, { x: 0, y: 1, z: 0 });
-      if (camMode === 'cockpit' && !ac.crashed) {
+      if (R.lookBack && !ac.crashed && R.show === undefined) { // Rueckblick: Kamera vor dem Flugzeug, Blick nach hinten
+        const p = M.add(ac.pos, M.add(M.mul(f, 34), { x: 0, y: 9, z: 0 }));
+        camera.position.set(p.x, Math.max(p.y, Te.surfaceAt(p.x, p.z) + 2.5), p.z); camera.up.set(0, 1, 0);
+        camera.lookAt(ac.pos.x - f.x * 120, ac.pos.y - f.y * 120 - 12, ac.pos.z - f.z * 120); camPos = null;
+      } else if (camMode === 'cockpit' && !ac.crashed) {
         const p = M.add(ac.pos, M.add(M.mul(u, 1.25), M.mul(f, 3.2)));
         camera.position.set(p.x, p.y, p.z); camera.quaternion.set(ac.q.x, ac.q.y, ac.q.z, ac.q.w); camPos = null;
       } else {

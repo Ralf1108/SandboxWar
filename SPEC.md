@@ -213,12 +213,26 @@ schiefes Leitwerk, ein Rad und rund 20 Trümmerteile entlang der Flugrichtung, d
 Es brennt 2 Minuten und raucht 4 Minuten. Im Wasser treiben nur einige Teile in einem Ölfleck. Die Kamera
 kreist langsam um die Absturzstelle, bis der Endbildschirm kommt. Debug: `?debug=crash&t=4`.
 
+## Steuerung (Ergänzungen)
+- **Wendigkeit:** Nick- und Rollrate doppelt so hoch wie anfangs (2,7 / 3,8 rad/s), Lastgrenze 9 g.
+- **Seitenruder (A/D, Q/E):** dreht die Nase und erzeugt Seitenkraft; ohne Querruder legt es das Flugzeug sanft auf
+  etwa 28° Schräglage, damit die Kurve sauber wird (rund 45° Kursänderung in 6 s).
+- **Leerlauf bremst:** ohne Schub zusätzlicher Widerstand der Triebwerke (`idleDrag`), Luftbremse (X) stärker.
+  In 6 s ohne Schub von 504 auf rund 380 km/h.
+- **Hauptwaffe** liegt immer auf der Leertaste (Touch: „Kanone“) und hat links in der Cockpitleiste ein eigenes Feld
+  mit Bild und Vorrat. **V** wechselt nur die Außenlasten (Bomben, Raketen, Lenkwaffen), **N** wählt den Bombenschacht.
+- **Rückblick:** **L** halten (Knopf „Zurück“) zeigt die Sicht von vorn nach hinten: Einschläge und Verfolger.
+- **Zusammenstoß** mit Bäumen und Gebäuden (Bäume stehen jetzt in der Simulation, `Terrain.trees()`): normal Absturz,
+  ein getroffenes Gebäude wird zerstört. Im freien Spiel und bei Unverwundbar wird das Flugzeug herumgeworfen
+  (Fahrt −45 %, Drehung) und stürzt nicht ab; **T** (Knopf „Aufrichten“) richtet es waagerecht aus, mindestens
+  150 m über Grund und 430 km/h. Im freien Spiel prallt es auch vom Boden ab.
+
 ## Bombenschacht und Bordwaffen
 - **Bombenschacht** im Rumpf (`World.BAY`): wählbar leer, 150 oder 300 Kleinbomben (je 8 kg, 40 Cr).
-  Als Waffe „Bombenteppich“ (mit V wählbar): Abwurf gedrückt halten, die Klappen unter dem Rumpf öffnen sich
-  (0,45 s), dann fallen 12 Bomben je Sekunde abwechselnd aus zwei Reihen mit leichter Streuung.
+  Als Waffe „Bombenteppich“ (mit V oder N wählbar): sobald gewählt, stehen die Klappen offen; Abwurf (B/Enter)
+  gedrückt halten, dann fallen 12 Bomben je Sekunde abwechselnd aus zwei Reihen mit leichter Streuung.
   Kleinbombe: Sprengradius 14 m, Schaden 120. Die Anzeige zeigt den Einschlagpunkt mit Ring („TEPPICH“).
-  Die Klappen schließen 1,2 s nach der letzten Bombe. Die Wartung füllt den Schacht wieder auf.
+  Die Klappen schließen nach einem Waffenwechsel. Der Schacht ist ab Werk mit 150 Bomben gefüllt. Die Wartung füllt den Schacht wieder auf.
 - **Bordwaffe** (`World.GUNS`, Beladung `gunType`), jeweils volle oder halbe Füllung:
 
 | Waffe | Vorrat | Feuerrate | Geschoss | Schaden | Besonderheit |

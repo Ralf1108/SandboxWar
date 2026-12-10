@@ -29,6 +29,13 @@
 
   // Bild einer Last fuer das Canvas der Anzeige: eigenstaendiges SVG mit den Verlaeufen, als Image zwischengespeichert
   const imgs = {};
+  A.gunImage = function (type) { // Bild der Hauptwaffe fuer die Cockpitleiste
+    const key = 'gun:' + type; if (imgs[key]) return imgs[key];
+    const defs = A.DEFS.slice(A.DEFS.indexOf('<defs>'), A.DEFS.indexOf('</defs>') + 7);
+    const src = A.gun(true, type).replace(/<svg class="art"([^>]*) viewBox="0 0 (\d+) (\d+)"/, '<svg$1 width="$2" height="$3" viewBox="0 0 $2 $3"').replace(' aria-hidden="true">', '>' + defs);
+    const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src);
+    return (imgs[key] = im);
+  };
   A.storeImage = function (type) {
     if (imgs[type]) return imgs[type];
     const defs = A.DEFS.slice(A.DEFS.indexOf('<defs>'), A.DEFS.indexOf('</defs>') + 7);

@@ -60,7 +60,7 @@
     arm: { seek: 'radar',  range: 9000, cone: 0.45, speed: 600, accel: 320, turn: 0.8, radius: 15, damage: 260, life: 30 },
     aam: { seek: 'air',    range: 4000, cone: 0.40, speed: 750, accel: 450, turn: 2.6, radius: 12, damage: 140, life: 9, prox: 18 }, // Reichweite begrenzt: 9 s Flug, Annaeherungszuender 18 m
   };
-  W.DEFAULT_LOADOUT = { stations: ['aam', 'agm', 'rockets', 'bomb', 'bomb', 'rockets', 'arm', 'aam'], gunFull: true, difficulty: 'mittel' };
+  W.DEFAULT_LOADOUT = { stations: ['aam', 'agm', 'rockets', 'bomb', 'bomb', 'rockets', 'arm', 'aam'], gunFull: true, bay: 150, difficulty: 'mittel' };
   // Was an einer Station haengen darf
   W.allowed = (i) => (W.TIPS.includes(i) ? ['none', 'aam'] : ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay && (!W.STORES[t].nuke || W.HEAVY.includes(i))), ['tank']));
 
@@ -210,6 +210,7 @@
     if (typeof loadout.money === 'number') { p.money = loadout.money; pay(p, W.loadoutCost(loadout)); }
     p.full = { left: p.left.slice(), gun: p.gun, bay: p.bay }; // Sollzustand fuer die Wartung
     if (W.DIFFICULTY[world.difficulty].god) ac.invulnerable = true; // Unverwundbar: kein Schaden, kein Absturz
+    if (p.infinite) ac.noCrash = true; // freies Spiel: Aufprall wirft das Flugzeug herum, Taste T richtet es wieder auf
     if (!W.count(p, p.weapon)) W.nextWeapon(p);
     W.updateMass(p);
     world.players[id] = p;
@@ -248,7 +249,41 @@
     if (cmd === 'gear' && !p.ac.onGround) p.ac.gear = !p.ac.gear;
     else if (cmd === 'flaps') p.ac.flaps = !p.ac.flaps;
     else if (cmd === 'weapon') W.nextWeapon(p);
+    else if (cmd === 'bay' && W.count(p, 'carpet')) p.weapon = 'carpet';
+    else if (cmd === 'upright' && (p.ac.noCrash || p.ac.invulnerable)) W.upright(p.ac);
   };
+  // Aufrichten (freies Spiel, Unverwundbar): waagerecht, Kurs behalten, genug Hoehe und Fahrt
+  W.upright = function (ac) {
+    const e = M.toEuler(ac.q), f = { x: -Math.sin(e.yaw), y: 0, z: -Math.cos(e.yaw) };
+    ac.q = M.fromEuler(e.yaw, 0.03, 0); ac.w = { x: 0, y: 0, z: 0 };
+    ac.pos.y = Math.max(ac.pos.y, TF.Terrain.surfaceAt(ac.pos.x, ac.pos.z) + 150);
+    ac.vel = M.mul(f, Math.max(120, M.len(ac.vel))); ac.onGround = false; ac.gear = false; ac.tumble = 0;
+  };
+  // Zusammenstoss mit Baeumen und Gebaeuden: normal Absturz, im freien Spiel/Unverwundbar herumgeworfen
+  function obstacles(world, p, dt) {
+    const ac = p.ac; if (ac.crashed || ac.onGround) return;
+    if (ac.tumble > 0) { ac.tumble -= dt; return; }
+    const x = ac.pos.x, z = ac.pos.z, y = ac.pos.y;
+    let hit = null, what = '';
+    for (const t of TF.Terrain.treesNear(x, z)) {
+      if (y > t.y + 15 * t.s) continue;
+      if (world.craters.some((c) => Math.hypot(t.x - c.x, t.z - c.z) < (c.blast || c.r * 4))) continue; // im Kernwaffenradius umgeknickt
+      if (Math.hypot(x - t.x, z - t.z) < 3.5 * t.s + 4) { hit = t; what = 'Baum'; break; }
+    }
+    if (!hit) for (const t of world.targets) {
+      const T = W.TYPES[t.type]; if (T.air) continue;
+      const top = t.y + (t.alive ? T.h * 2 + 1 : T.h * 0.6);
+      if (y - 1.5 > top || Math.hypot(x - t.x, z - t.z) > T.r + 4) continue;
+      hit = t; what = T.name; if (t.alive) damage(world, t, 9999, p.id); break;
+    }
+    if (!hit) return;
+    world.events.push({ type: 'explosion', pos: Object.assign({}, ac.pos), size: 8 });
+    if (ac.noCrash || ac.invulnerable) {
+      ac.vel = M.mul(ac.vel, 0.55); ac.vel.y = Math.max(ac.vel.y, 8);
+      ac.w = { x: (rnd(world) - 0.5) * 6, y: (rnd(world) - 0.5) * 4, z: (rnd(world) - 0.5) * 9 }; ac.tumble = 0.8;
+      world.events.push({ type: 'message', owner: p.id, text: 'Zusammenstoß mit ' + what + ' – T richtet auf' });
+    } else { ac.crashed = 'Zusammenstoß mit ' + what; ac.vel = { x: 0, y: 0, z: 0 }; ac.throttle = 0; }
+  }
 
   // Welches Ziel wuerde die gewaehlte Lenkwaffe jetzt erfassen? (kleinster Winkel zur Flugzeugnase)
   // Suchkopf: passendes Ziel mit dem kleinsten Winkel zur Blickrichtung f, gesehen von pos
@@ -307,7 +342,7 @@
     world.events.push({ type: 'nuke', pos, radius: spec.radius, sub });
     // Krater in den Boden reissen (nicht im Meer); Bodenziele und Flugzeuge am Boden sinken mit ein
     if (!TF.Terrain.isWater(pos.x, pos.z)) {
-      const c = { x: pos.x, z: pos.z, r: spec.crater, depth: spec.depth };
+      const c = { x: pos.x, z: pos.z, r: spec.crater, depth: spec.depth, blast: spec.radius * 0.6 };
       world.craters.push(c); TF.Terrain.applyCrater(c);
       world.events.push({ type: 'crater', crater: c });
       for (const t of world.targets) if (!W.TYPES[t.type].air && Math.hypot(t.x - c.x, t.z - c.z) < c.r * 1.5) t.y = TF.Terrain.heightAt(t.x, t.z);
@@ -445,7 +480,7 @@
       }
       world.events.push({ type: 'gun', owner: p.id, gun: p.gunType, from: M.add(ac.pos, M.add(M.mul(f, 9), M.mul(u, -0.6))), dir: f });
     }
-    if (p.weapon === 'carpet' && inp.release && !ac.onGround) p.bayOpen = Math.max(p.bayOpen, 0.6); // Klappen auf, solange gedrueckt
+    if (p.weapon === 'carpet' && p.bay > 0 && !ac.onGround) p.bayOpen = Math.max(p.bayOpen, 0.6); // Bombenteppich gewaehlt: Klappen stehen offen, Abwurf faellt sofort
     if (p.weapon === 'carpet' && inp.release && !ac.onGround && p.bay > 0 && p.bayOpen > 0.45) { // Bombenteppich (nach kurzem Oeffnen der Klappen)
       p.carpetT = (p.carpetT || 0) + dt;
       while (p.carpetT >= 1 / W.BAY.rate && p.bay > 0) {
@@ -634,6 +669,7 @@
       const was = p.ac.crashed;
       inp = stepPlayerState(world, p, inp, dt);
       F.step(p.ac, inp, dt, TF.Terrain);
+      obstacles(world, p, dt);
       if (!was && p.ac.crashed) {
         if (p.shotDown) p.ac.crashed = p.shotDown;
         world.events.push({ type: 'crash', owner: id, pos: Object.assign({}, p.ac.pos), reason: p.ac.crashed });
