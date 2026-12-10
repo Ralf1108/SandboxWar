@@ -183,6 +183,22 @@ Zustand übrig, schwer abgeschossen.
   und alle 1,5 s eine Außenlast wieder aufgehängt, bis der Stand der Bewaffnungswahl erreicht ist.
   Die Karte zeigt die Wartungsfläche als gelben Punkt.
 
+## Ton
+Alle Töne erzeugt `js/sound.js` zur Laufzeit mit Web Audio (Oszillatoren und gefiltertes Rauschen); es gibt
+keine Tondateien. Der Ton startet mit dem Klick auf „Start“ (Browser verlangen eine Eingabe).
+
+- **Dauertöne:** Triebwerk (Grollen, Pfeifen und Strahlrauschen folgen dem Schub), Fahrtwind (folgt der
+  Fahrt), Kanone (Schnarren, solange gefeuert wird).
+- **Warntöne:** Überziehen (schnelles Piepen), Zielerfassung einer Lenkwaffe (hoher Ton), unter 15 %
+  Treibstoff (langsames Piepen).
+- **Ereignisse:** Abwurf, Raketen- und Lenkwaffenstart, „kein Ziel“, Explosionen, Flak-Sprengwolken,
+  Kanoneneinschläge, Treffer am eigenen Flugzeug, Absturz, Fahrwerk, Klappen, Waffenwechsel, Wartung,
+  Prämie, Abzug, Auftrag erfüllt, Kernexplosion mit langem Grollen.
+- **Entfernung:** Explosionen sind mit dem Abstand leiser und dumpfer und kommen um die Schalllaufzeit
+  verzögert an (höchstens 6 s).
+- **Ein/Aus:** Taste **M** im Flug oder Knopf „Ton“ auf dem Startbildschirm; gespeichert in
+  `localStorage` (`tiefflug.sound`). In der Pause und nach dem Absturz schweigen die Dauertöne.
+
 ## Spielmodi
 Auf dem Startbildschirm wählbar (`World.MODES`, gespeichert in `localStorage` als `tiefflug.mode`):
 

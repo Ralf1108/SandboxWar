@@ -55,13 +55,14 @@
         <h2>Schwierigkeit</h2>
         <div class="diff">${['leicht', 'mittel', 'schwer', 'aus'].map((d) => `<button data-d="${d}" class="st ${loadout.difficulty === d ? 'sel' : ''}">${W.DIFFICULTY[d].name}</button>`).join('')}</div>
         <p class="mass">Zuladung mit Treibstoff ${mass.toFixed(0)} kg · Startmasse ${(TF.Flight.P.emptyMass + mass).toFixed(0)} kg</p>
+        <button id="snd" class="st snd">${TF.Sound.on ? 'Ton: an' : 'Ton: aus'}</button>
         <button id="go" class="go" ${economy && rest < 0 ? 'disabled' : ''}>${economy && rest < 0 ? 'Zu teuer – es fehlen ' + W.fmt(-rest) : 'Start'}</button>
         <details ${TF.Input.touch ? '' : 'open'}><summary>Steuerung</summary>
         <p class="keys">${TF.Input.touch
           ? 'Linker Knüppel: nach unten ziehen = steigen, seitlich = rollen. Rechts der Schubregler. Zum Start: Schub ganz hoch, bei etwa 230 km/h Knüppel nach unten ziehen.'
           : '<b>W / S</b> Schub · <b>Pfeil runter / hoch</b> ziehen / drücken · <b>Pfeil links / rechts</b> rollen · <b>A / D</b> Seitenruder<br>' +
             '<b>Leertaste</b> Kanone · <b>Enter</b> oder <b>B</b> Bombe / Rakete · <b>V</b> Waffe wechseln<br>' +
-            '<b>G</b> Fahrwerk · <b>F</b> Klappen · <b>X</b> Bremse · <b>C</b> Sicht · <b>P</b> Pause · <b>R</b> Neustart<br>' +
+            '<b>G</b> Fahrwerk · <b>F</b> Klappen · <b>X</b> Bremse · <b>C</b> Sicht · <b>P</b> Pause · <b>M</b> Ton · <b>R</b> Neustart<br>' +
             'Zum Start: W halten bis 100 % Schub, bei etwa 230 km/h Pfeil runter.'}</p></details>
       </div>`;
       screen.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => {
@@ -73,6 +74,7 @@
       screen.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { loadout.fuel = +b.dataset.f; render(); }));
       screen.querySelectorAll('[data-e]').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.e; economy = !!W.MODES[mode].money; store.set('tiefflug.mode', mode); render(); }));
       const rs = screen.querySelector('#reset'); if (rs) rs.addEventListener('click', () => { account = G.start; store.set('tiefflug.money', account); render(); });
+      screen.querySelector('#snd').addEventListener('click', () => { TF.Sound.start(); TF.Sound.toggle(); TF.Sound.play('click'); render(); });
       screen.querySelector('#go').addEventListener('click', startGame);
     };
     screen.hidden = false; render();
@@ -80,6 +82,7 @@
 
   function startGame() {
     world = W.create({ seed: 7, difficulty: loadout.difficulty });
+    TF.Sound.start(); TF.Sound.play('click');
     W.addPlayer(world, ME, Object.assign({}, loadout, { infinite: !!W.MODES[mode].infinite, money: !economy ? undefined : params.get('debug') ? W.MONEY.start : account }));
     savedMoney = null;
     TF.Render.reset(); TF.Input.reset(); TF.Input.active = true;
@@ -108,17 +111,38 @@
     } else { screen.hidden = true; screen.innerHTML = ''; }
   }
 
+  // ---------- Ton zu den Ereignissen der Simulation ----------
+  function sound(e) {
+    const S = TF.Sound, me = world.players[ME], mine = e.owner === ME;
+    const dist = e.pos ? Math.hypot(e.pos.x - me.ac.pos.x, e.pos.y - me.ac.pos.y, e.pos.z - me.ac.pos.z) : 0;
+    if (e.type === 'explosion') S.explosion(dist, e.size);
+    else if (e.type === 'destroyed') S.explosion(dist, e.big ? 40 : 22);
+    else if (e.type === 'nuke') S.nuke(dist);
+    else if (e.type === 'burst') S.play('flak', dist);
+    else if (e.type === 'spark' || e.type === 'puff') S.play(e.type, dist);
+    else if (e.type === 'hit' && mine) S.play('hit');
+    else if (e.type === 'crash' && mine) S.play('crash');
+    else if (e.type === 'release' && mine) S.play('release');
+    else if (e.type === 'launch' && mine) S.play(e.missile ? 'missile' : 'rocket');
+    else if (e.type === 'nolock' && mine) S.play('nolock');
+    else if (e.type === 'message' && mine && /zerstört: \+/.test(e.text)) S.play('reward');
+    else if (e.type === 'message' && mine && /Ziviles Gebäude/.test(e.text)) S.play('fine');
+    else if (e.type === 'message' && /Einsatz erfolgreich/.test(e.text)) S.play('won');
+  }
+
   // ---------- Schleife ----------
   function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.min((now - last) / 1000 || 0, 0.1); last = now;
     for (const c of TF.Input.takeCommands()) {
       if (c === 'pause') togglePause();
+      else if (c === 'sound') TF.Hud.say(TF.Sound.toggle() ? 'Ton an' : 'Ton aus', 1.5);
+      else if (world && !paused && ['gear', 'flaps', 'weapon'].includes(c)) { TF.Sound.play(c); W.command(world, ME, c); }
       else if (c === 'restart') { if (world) showLoadout(); }
       else if (c === 'camera') camMode = camMode === 'chase' ? 'cockpit' : 'chase';
       else if (world && !paused) W.command(world, ME, c);
     }
-    if (!world) { idleView(now); return; }
+    if (!world) { TF.Sound.update(null); idleView(now); return; }
     if (!paused) {
       acc += dt;
       while (acc >= DT) {
@@ -129,6 +153,7 @@
           if (e.type === 'hit' && e.owner === ME) TF.Hud.hitAt = performance.now();
           if (e.type === 'nolock' && e.owner === ME) TF.Hud.say('Kein Ziel erfasst', 1.5);
           if (e.type === 'crash' && e.owner === ME) crashAt = world.time;
+          sound(e);
         }
         TF.Render.handleEvents(world.events);
         world.events.length = 0;
@@ -137,6 +162,9 @@
     TF.Render.frame(world, ME, paused ? 0 : dt, camMode);
     TF.Hud.draw(world, ME, camMode);
     const p = world.players[ME];
+    { const inp = TF.Input.read(0), guided = W.MISSILES[p.weapon] && W.count(p, p.weapon) > 0 && !p.ac.onGround;
+      TF.Sound.update(p, inp, guided && !!W.findLock(world, p, p.weapon), paused || endShown);
+      if (p.service && !p.serviceDone && !paused) TF.Sound.play('service'); }
     if (p.money !== null && !params.get('debug') && Math.round(p.money) !== savedMoney) { savedMoney = account = Math.round(p.money); store.set('tiefflug.money', account); } // Konto laufend sichern
     if (!endShown && p.ac.crashed && world.time - crashAt > 2.2) showEnd('Abgestürzt', p.ac.crashed + '.');
     if (!endShown && world.mission.state === 'won') {

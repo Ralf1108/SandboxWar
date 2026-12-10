@@ -1,0 +1,114 @@
+// Tiefflug – Ton: alles wird im Browser erzeugt (Web Audio), es gibt keine Tondateien.
+(function () {
+  'use strict';
+  const TF = globalThis.TF = globalThis.TF || {};
+  const S = TF.Sound = { on: true };
+  let ctx = null, master = null, noiseBuf = null, eng = null, last = {};
+  try { S.on = localStorage.getItem('tiefflug.sound') !== '0'; } catch (e) { /* privates Fenster */ }
+
+  // Erst nach einer Eingabe des Spielers moeglich (Vorgabe der Browser)
+  S.start = function () {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      ctx = new AC();
+      master = ctx.createGain(); master.gain.value = S.on ? 0.8 : 0;
+      const comp = ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(ctx.destination);
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      makeEngine();
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+  };
+  S.set = function (on) {
+    S.on = on; try { localStorage.setItem('tiefflug.sound', on ? '1' : '0'); } catch (e) { /* egal */ }
+    if (master) master.gain.setTargetAtTime(on ? 0.8 : 0, ctx.currentTime, 0.05);
+  };
+  S.toggle = () => { S.set(!S.on); return S.on; };
+
+  // ---------- Bausteine ----------
+  const env = (g, t, a, peak, d) => { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
+  function noise(o) { // gefiltertes Rauschen: o = { type, f0, f1, q, a, d, vol, delay }
+    const t = ctx.currentTime + (o.delay || 0), src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = noiseBuf; src.loop = true; f.type = o.type || 'lowpass'; f.Q.value = o.q || 0.7;
+    f.frequency.setValueAtTime(o.f0, t); if (o.f1) f.frequency.exponentialRampToValueAtTime(o.f1, t + o.a + o.d);
+    env(g, t, o.a, o.vol, o.d); src.connect(f); f.connect(g); g.connect(master);
+    src.start(t, Math.random()); src.stop(t + o.a + o.d + 0.05);
+  }
+  function tone(o) { // o = { wave, f0, f1, a, d, vol, delay }
+    const t = ctx.currentTime + (o.delay || 0), osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = o.wave || 'sine'; osc.frequency.setValueAtTime(o.f0, t); if (o.f1) osc.frequency.exponentialRampToValueAtTime(o.f1, t + o.a + o.d);
+    env(g, t, o.a, o.vol, o.d); osc.connect(g); g.connect(master); osc.start(t); osc.stop(t + o.a + o.d + 0.05);
+  }
+  const every = (key, secs) => { const t = ctx.currentTime; if (last[key] && t - last[key] < secs) return false; last[key] = t; return true; };
+
+  // ---------- Dauertoene: Triebwerk, Fahrtwind, Kanone, Warnungen ----------
+  function makeEngine() {
+    const mk = (type, vol) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; g.gain.value = 0; o.connect(g); o.start(); return { o, g, vol }; };
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.connect(master);
+    const rumble = mk('sawtooth', 0.05), whine = mk('triangle', 0.035);
+    rumble.g.connect(lp); whine.g.connect(master);
+    const loop = (type, freq, q) => { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseBuf; s.loop = true; f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(master); s.start(); return { f, g }; };
+    eng = { rumble, whine, jet: loop('bandpass', 1400, 0.6), wind: loop('lowpass', 500, 0.5), gun: loop('bandpass', 260, 1.2), gunOsc: mk('sawtooth', 0), beep: mk('square', 0) };
+    eng.gunOsc.o.frequency.value = 65; eng.gunOsc.g.connect(lp); eng.beep.g.connect(master);
+  }
+  // Jedes Bild: p = eigener Spieler, inp = Eingaben, lock = Ziel erfasst, mute = Pause oder Bildschirm offen
+  S.update = function (p, inp, lock, mute) {
+    if (!ctx || !eng) return;
+    const t = ctx.currentTime, set = (param, v, k) => param.setTargetAtTime(v, t, k || 0.08), ac = p && p.ac;
+    if (!ac || mute || ac.crashed) { for (const k of ['rumble', 'whine', 'jet', 'wind', 'gun', 'gunOsc', 'beep']) set(eng[k].g.gain, 0, 0.05); return; }
+    const thr = p.fuel > 0 ? (ac.throttle === undefined ? inp.throttle || 0 : ac.throttle) : 0, v = ac.speed || 0;
+    set(eng.rumble.o.frequency, 48 + thr * 55, 0.3); set(eng.rumble.g.gain, 0.03 + thr * 0.06, 0.3);
+    set(eng.whine.o.frequency, 420 + thr * 900, 0.4); set(eng.whine.g.gain, 0.006 + thr * 0.022, 0.4);
+    set(eng.jet.f.frequency, 700 + thr * 1500, 0.3); set(eng.jet.g.gain, 0.02 + thr * 0.11, 0.3);
+    set(eng.wind.f.frequency, 250 + v * 5, 0.3); set(eng.wind.g.gain, Math.min(0.16, v * v / 250000), 0.3);
+    // Kanone: tiefes Schnarren, solange gefeuert wird
+    const firing = !!(inp && inp.fire) && p.gun > 0;
+    set(eng.gun.g.gain, firing ? 0.5 : 0, 0.02); set(eng.gunOsc.g.gain, firing ? 0.22 : 0, 0.02);
+    // Warntoene: Ueberziehen (schnelles Piepen), Zielerfassung (hoher Dauerton), wenig Treibstoff (langsames Piepen)
+    const now = performance.now(), stall = !ac.onGround && Math.abs(ac.alpha || 0) > TF.Flight.P.stall * 0.92;
+    const low = p.fuel > 0 && p.fuel / TF.Flight.P.fuelMax < 0.15;
+    let f = 0, vol = 0;
+    if (stall) { f = 1250; vol = Math.floor(now / 110) % 2 ? 0.06 : 0; }
+    else if (lock) { f = 1750; vol = Math.floor(now / 70) % 2 ? 0.03 : 0.012; }
+    else if (low) { f = 700; vol = now % 1400 < 160 ? 0.05 : 0; }
+    if (f) eng.beep.o.frequency.setValueAtTime(f, t);
+    set(eng.beep.g.gain, vol, 0.008);
+  };
+
+  // ---------- Ereignisse aus der Simulation ----------
+  // dist = Abstand zum eigenen Flugzeug in m: leiser und (Schall braucht Zeit) spaeter
+  const far = (dist) => ({ vol: 1 / (1 + dist / 350), delay: Math.min(6, dist / 340), lp: Math.max(0.2, 1 - dist / 5000) });
+  S.explosion = function (dist, size) {
+    if (!ctx || !every('ex', 0.05)) return;
+    const a = far(dist), big = Math.min(2, (size || 20) / 25);
+    noise({ f0: 1800 * a.lp, f1: 60, a: 0.005, d: 0.9 + big * 0.5, vol: 0.9 * a.vol, delay: a.delay });
+    tone({ f0: 110, f1: 32, a: 0.005, d: 0.6 + big * 0.3, vol: 0.7 * a.vol, delay: a.delay });
+  };
+  S.nuke = function (dist) {
+    if (!ctx) return;
+    const d = Math.min(6, dist / 340);
+    noise({ f0: 2500, f1: 40, a: 0.02, d: 7, vol: 1, delay: d });
+    tone({ f0: 70, f1: 22, a: 0.05, d: 8, vol: 0.9, delay: d });
+    noise({ f0: 160, a: 2, d: 12, vol: 0.5, delay: d + 0.5 }); // langes Grollen
+  };
+  S.play = function (name, dist) {
+    if (!ctx) return;
+    const a = far(dist || 0);
+    if (name === 'release') { tone({ wave: 'square', f0: 170, f1: 90, a: 0.002, d: 0.08, vol: 0.25 }); noise({ type: 'highpass', f0: 1800, a: 0.002, d: 0.06, vol: 0.2 }); }
+    else if (name === 'rocket') { if (every('rk', 0.06)) noise({ type: 'bandpass', f0: 2600, f1: 500, q: 0.8, a: 0.02, d: 0.7, vol: 0.5 }); }
+    else if (name === 'missile') { noise({ type: 'bandpass', f0: 900, f1: 3200, q: 0.7, a: 0.05, d: 1.4, vol: 0.6 }); tone({ f0: 90, f1: 50, a: 0.01, d: 0.3, vol: 0.35 }); }
+    else if (name === 'nolock') { tone({ wave: 'square', f0: 220, a: 0.005, d: 0.12, vol: 0.12 }); tone({ wave: 'square', f0: 180, a: 0.005, d: 0.16, vol: 0.12, delay: 0.14 }); }
+    else if (name === 'hit') { if (every('hit', 0.07)) { noise({ type: 'bandpass', f0: 2200, q: 3, a: 0.001, d: 0.12, vol: 0.6 }); tone({ wave: 'triangle', f0: 620, f1: 240, a: 0.001, d: 0.18, vol: 0.3 }); } }
+    else if (name === 'spark') { if (every('sp', 0.05)) noise({ type: 'bandpass', f0: 3200, q: 4, a: 0.001, d: 0.07, vol: 0.25 * a.vol, delay: a.delay }); }
+    else if (name === 'puff') { if (every('pf', 0.05)) noise({ f0: 900, f1: 200, a: 0.002, d: 0.1, vol: 0.2 * a.vol, delay: a.delay }); }
+    else if (name === 'flak') { if (every('fl', 0.08)) noise({ f0: 1200, f1: 150, a: 0.002, d: 0.3, vol: 0.6 * a.vol, delay: a.delay }); }
+    else if (name === 'crash') { noise({ f0: 3000, f1: 80, a: 0.005, d: 2.2, vol: 1 }); tone({ f0: 90, f1: 28, a: 0.005, d: 1.5, vol: 0.9 }); }
+    else if (name === 'gear') { tone({ wave: 'sawtooth', f0: 85, f1: 110, a: 0.05, d: 0.9, vol: 0.12 }); tone({ wave: 'square', f0: 120, f1: 60, a: 0.002, d: 0.09, vol: 0.25, delay: 0.95 }); }
+    else if (name === 'flaps') tone({ wave: 'sawtooth', f0: 140, f1: 170, a: 0.05, d: 0.5, vol: 0.08 });
+    else if (name === 'weapon' || name === 'click') tone({ wave: 'square', f0: 900, a: 0.001, d: 0.04, vol: 0.08 });
+    else if (name === 'reward') { tone({ wave: 'triangle', f0: 880, a: 0.005, d: 0.12, vol: 0.14 }); tone({ wave: 'triangle', f0: 1320, a: 0.005, d: 0.22, vol: 0.14, delay: 0.1 }); }
+    else if (name === 'fine') { tone({ wave: 'sawtooth', f0: 220, f1: 150, a: 0.005, d: 0.35, vol: 0.14 }); }
+    else if (name === 'won') [523, 659, 784, 1047].forEach((f, i) => tone({ wave: 'triangle', f0: f, a: 0.01, d: 0.35, vol: 0.16, delay: i * 0.16 }));
+    else if (name === 'service') { if (every('sv', 0.5)) { noise({ type: 'bandpass', f0: 1500, q: 2, a: 0.01, d: 0.25, vol: 0.12 }); tone({ wave: 'square', f0: 300, a: 0.002, d: 0.03, vol: 0.06, delay: 0.3 }); } }
+  };
+})();

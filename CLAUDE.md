@@ -25,6 +25,7 @@ Alle Skripte hängen sich an `globalThis.TF` (klassische Skripte statt Module, d
 | `js/hud.js` | Anzeigen auf 2D-Canvas | – |
 | `js/input.js` | Tastatur und Touch | – |
 | `js/art.js` | Bilder der Waffenauswahl als eigene SVG-Zeichnungen (keine Bilddateien) | – |
+| `js/sound.js` | Ton: Triebwerk, Fahrtwind, Waffen, Explosionen, Warntöne – im Browser erzeugt (Web Audio), keine Tondateien |
 | `js/main.js` | Bewaffnungsbildschirm, Spielschleife | – |
 
 ## Arbeitsregeln

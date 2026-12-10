@@ -99,3 +99,5 @@ summary { cursor: pointer; font-size: 13px; margin-top: 10px; color: #b9c7d2; }
 .go:disabled { background: #5a3030; border-color: #e2574c; opacity: .9; cursor: not-allowed; }
 
 .bank .modeinfo { margin-top: 6px; font-size: 13px; opacity: .95; }
+
+.snd { margin: 8px 8px 0 0; min-width: 100px; }
