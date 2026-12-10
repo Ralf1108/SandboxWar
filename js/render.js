@@ -1000,7 +1000,8 @@
       const cs = K.cap || 1, up = 1 - Math.exp(-t / 9), top = P.y + R * 0.95 * up * (0.6 + 0.4 * cs), capR = R * 0.42 * cs * (0.4 + 0.6 * up), capH = R * 0.2 * cs * (0.4 + 0.6 * up); // cap: Hutgroesse je Waffe
       const heat = Math.max(0, 1 - t / K.cool), fade = Math.min(1, t / 1.5) * (1 - Math.max(0, t - 70) / 40);
       // Kern und Feuerball: gleissend hell, dann steigt der Ball auf und wird zum Hut
-      const br = R * 0.3 * grow, by = P.y + br * 0.6 + Math.max(0, t - 1.5) * (top - P.y - br * 0.6) / Math.max(1, t);
+      const br = R * 0.3 * grow, by = n.sub === 'fbomb' ? (n.gy !== undefined ? n.gy : (n.gy = Math.min(P.y, TF.Terrain.surfaceAt(P.x, P.z)))) // Fusionsbombe: Plasmakugel bleibt mit ihrem Zentrum auf dem Boden
+        : P.y + br * 0.6 + Math.max(0, t - 1.5) * (top - P.y - br * 0.6) / Math.max(1, t);
       const coreK = t < 0.25 ? t / 0.25 : Math.exp(-(t - 0.25) * 1.3);
       n.core.scale.setScalar(Math.max(1, br * 0.75)); n.core.position.y = by; n.core.material.opacity = coreK;
       n.ball.scale.setScalar(Math.max(1, br)); n.ball.position.y = by;

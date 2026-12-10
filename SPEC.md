@@ -266,7 +266,7 @@ Feuerring (Fusionsbombe: flackernder Blitzring), Pilzwolke aus weichen Wolkenbal
 deren Unterseite am längsten glüht, ein Punktlicht, das das Gelände anleuchtet, und ein gefärbter Bildschirmblitz.
 - **Atombombe:** gelb-orange, braune Pilzwolke.
 - **Wasserstoffbombe:** weißglühend, violetter Ionisationsschein, zwei Kondensringe am Stiel, roter Glutkern unter dem Hut.
-- **Fusionsbombe:** blaues Plasma, drei kreisende Energieringe, zuckende Blitze in den ersten 16 s, bläuliche Wolke, blauer Blitz.
+- **Fusionsbombe:** blaue Plasmakugel, deren Zentrum auf dem Boden bleibt (sichtbar als Halbkugel), drei kreisende Energieringe, zuckende Blitze in den ersten 16 s, bläuliche Wolke, blauer Blitz.
 
 Im Zielmodus zeigt ein gestrichelter roter Kreis am Boden den Wirkradius der gewählten Kernwaffe. Sicher ist ein Abwurf,
 wenn das Flugzeug bei der Zündung waagerecht weiter als der Wirkradius vom Einschlag entfernt ist; die Höhe zählt nicht
