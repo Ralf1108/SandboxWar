@@ -795,6 +795,11 @@ require('../js/world.js');
     W.command(w, 'a', 'swapgroup'); const bomb = p.weapon; W.command(w, 'a', 'swapgroup');
     ok(W.groupOf(bomb) === 'bomb' && p.weapon === 'aam' && W.count(p, 'aam') === 0 && W.count(p, 'agm') > 0, `Leere Sidewinder bleibt nach Mitteltaste gewaehlt (${p.weapon})`);
   }
+  { // Nach Start und Hangar ist die Rakete gewaehlt, nicht die Bombe (am Boden traefe die einen selbst)
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT)); const start = p.weapon;
+    W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true } }, DT); p.weapon = p.bombW; W.rearm(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT));
+    ok(W.groupOf(start) === 'mis' && W.groupOf(p.weapon) === 'mis', `Start und Hangar: Rakete gewaehlt (${start}, ${p.weapon})`);
+  }
   { // Eigene Flak ist ein Hindernis: der Panzer faehrt nicht hindurch
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'tank', stations: W.DEFAULT_LOADOUT.stations.map(() => 'none'), bay: 0 }));
     const f = w.allies[0], ac = p.ac; ac.pos.x = f.x; ac.pos.z = f.z + 25; ac.pos.y = Te.surfaceAt(ac.pos.x, ac.pos.z) + 1; ac.hullYaw = 0; ac.turret = 0; ac.spd = 0; let close = 1e9;
