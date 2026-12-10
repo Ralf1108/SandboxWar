@@ -630,6 +630,24 @@ require('../js/world.js');
     ok(p.gunType === 'laser' && !t2.alive && p.gun < 1000 && p.gun > 700 && !w.shots.some((s) => s.kind === 'round'), `Strahllaser: Panzer nach ${secs.toFixed(1)} s, Energie ${p.gun.toFixed(0)} von 1000 (reicht ${(1000 / W.GUNS.laser.drain).toFixed(1)} s)`);
     ok(W.GUNS.dlaser.full === 1000, 'Doppellaser: 1000 Schuss');
   }
+  { // Motorrad: faehrt am Boden, sehr schnell, legt sich in die Kurve; Raketen links und rechts, Booster hinten
+    const ride = (stations, secs, inp) => {
+      const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'bike', stations }));
+      for (let i = 0; i < 60 * secs; i++) W.step(w, { a: inp(i / 60) }, DT);
+      return p;
+    };
+    const none = ['none', 'none', 'none', 'none', 'none', 'none', 'none', 'none'], go = { pitch: -1, roll: 0, yaw: 0, throttle: 1 };
+    const a = ride(none, 12, () => go), b = ride(['none', 'boost', 'none', 'none', 'none', 'none', 'none', 'none'], 8, () => Object.assign({ boost: true }, go));
+    const c = ride(none, 8, (t) => Object.assign({}, go, { roll: t > 5 ? 1 : 0 }));
+    ok(a.craft === 'bike' && a.ac.onGround && !a.ac.crashed && a.ac.speed > 65 && a.ac.speed < 75 && b.ac.speed > a.ac.speed + 30,
+      `Motorrad: ${Math.round(a.ac.speed * 3.6)} km/h, mit Booster ${Math.round(b.ac.speed * 3.6)} km/h`);
+    ok(c.ac.lean < -0.5 && Math.abs(c.ac.hullYaw) > 0.3, `Motorrad legt sich in die Kurve (Schraeglage ${Math.round(-c.ac.lean * 57.3)} Grad)`);
+    const slots = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => W.allowed(i, 'bike'));
+    ok(slots[3].includes('rockets') && slots[4].includes('agm') && !slots[3].includes('bomb') && String(slots[1]) === 'none,boost' && slots.filter((x) => x.length > 1).length === 3 && W.noBay('bike') && W.gunFor('bike', 'railgun') === 'railgun',
+      'Motorrad: Raketen links und rechts, Booster hinten, Hauptwaffe frei waehlbar, kein Bombenschacht');
+    ok(Object.keys(W.CRAFT).every((k) => F.KINDS[k] && W.CRAFT[k].x.length === 8 && [0, 1, 2, 3, 4, 5, 6, 7].every((i) => W.allowed(i, k)[0] === 'none') && W.CRAFT[k].demo.every((t, i) => W.allowed(i, k).includes(t))),
+      'Fahrzeugregister: jedes Fahrzeug hat Fahrmodell, 8 Stationen und eine zulaessige Probebeladung');
+  }
   process.exitCode = failCountNow() ? 1 : 0;
 }
 function failCountNow() { return fail; }

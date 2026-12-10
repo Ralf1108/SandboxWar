@@ -1,6 +1,6 @@
 # Sandbox War
 
-One island, five vehicles, far too many weapons. **Sandbox War** is a small 3D action game that runs in your
+One island, six vehicles, far too many weapons. **Sandbox War** is a small 3D action game that runs in your
 browser: pick a vehicle, load it up, take off from the airfield and blow things up. It runs straight from the file:
 no build step, no server, no install.
 
@@ -16,8 +16,8 @@ no build step, no server, no install.
 Works on desktop and on phones and tablets (touch controls).
 
 ## Features
-- **Vehicles:** ground-attack jet, attack helicopter, star fighter, main battle tank, and a 280 m hovering
-  battlecruiser with 12 self-firing turrets.
+- **Vehicles:** ground-attack jet, attack helicopter, star fighter, main battle tank, a 280 m hovering
+  battlecruiser with 12 self-firing turrets, and a 260 km/h combat motorbike with missile racks and a booster.
 - **Weapons:** autocannon, beam laser, twin laser, railgun, 120 mm tank gun, Sidewinder, Maverick, HARM,
   rocket pods, bombs, cluster bombs, carpet bombing, atomic, hydrogen and fusion bombs, plus drop tanks and
   boosters.
@@ -34,12 +34,14 @@ Works on desktop and on phones and tablets (touch controls).
   be saved, and each vehicle remembers its own loadout.
 - **Easy start:** Quick start from the menu, step-by-step flight tips on the first sorties, a debrief with your
   numbers after every flight.
-- **Controls:** keyboard, mouse (with pointer lock) and touch.
+- **Controls:** keyboard or mouse (pick one; with the mouse you only set the speed on the keyboard) and touch.
 - **Everything is made in code:** all models, images and sounds are generated at runtime. No asset files.
 
 ![Loadout: vehicle, main weapon, missiles and bombs per hardpoint](docs/loadout.png)
 
 ![Main battle tank with missiles on the turret and a booster on the side](docs/tank.png)
+
+![Combat motorbike with Mavericks, a rocket pod and a booster on the rear rack](docs/bike.png)
 
 ## Controls (excerpt)
 | Key | Action |
@@ -52,7 +54,7 @@ Works on desktop and on phones and tablets (touch controls).
 | B / middle mouse button | Bomb |
 | N / Comma | Cycle bomb / missile |
 | C, V, K | Change view, look back, projectile camera |
-| O | Toggle mouse control |
+| O | Switch between mouse and keyboard steering |
 | Esc | Pause (also releases the mouse) |
 
 Press **H** in the game for the full key list.

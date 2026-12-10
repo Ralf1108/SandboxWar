@@ -417,14 +417,16 @@ vehicle buttons: jet 200, helicopter 160, star fighter 200, tank 500, battlecrui
 - **Buttons:** left = main weapon, right = rocket, middle = bomb (context menu and middle-click scrolling are off in flight).
 - **Weapon panels:** clicking or tapping the cannon, rocket or bomb panel of the cockpit bar fires that weapon while
   held (`TF.Hud.hits`, `TF.Hud.hitTest`); also works on the phone.
-- **Pointer:** distance from the screen centre (−1..1 at 35 % of window width/height, dead zone 6 %):
-  jet and star fighter bank to `nx × 66°` and pull/push with `−ny × 1.4` (on the ground the nose wheel
-  steers); helicopter turns with `nx`; tank turns the turret with `nx` and the barrel with `ny`; battlecruiser: camera only.
+- **Either mouse or keyboard** (`mouseMode()`): O or "Steer with" in the start menu switches (`sandboxwar.mouse`). In mouse
+  mode the keyboard no longer steers (stick and rudder inputs are cleared); W/S still set the speed. Exception tank
+  (`keepKeys`): keys drive, the mouse aims. Help text and flight tips follow the mode; pitch inversion applies to keys only.
+- **Pointer:** distance from the screen centre (−1..1 at 35 % of window width/height, dead zone 6 %), per vehicle in
+  `CONTROLS`: jet and star fighter bank to `nx × 66°` and pull/push with `−ny × 1.4` (on the ground the nose wheel
+  steers and pointer up lifts off); helicopter and battlecruiser: pointer up = forward, down = backward, sideways = turn;
+  tank: turret with `nx`, barrel with `ny`; motorbike: steers with `nx`.
 - **Mouse lock:** the first click into the game captures the pointer (Pointer Lock); then only movement counts as a virtual
   pointer (ring in the HUD). Esc releases the mouse and pauses; "Resume" captures it again.
-- Keys only take precedence on the axis the mouse controls (jet: stick/rudder; helicopter: rudder;
-  tank: Q/E and Page Up/Down). Throttle (W/S) never interferes with the mouse. Only active while the pointer is in the window and
-  has been moved. **O** toggles mouse control (stored in `sandboxwar.mouse`); off on touch devices.
+- Only active while the pointer is in the window and has been moved; off on touch devices.
 - Test helper: `?debug=fly&run=1&mx=850&my=200&rc=350` sets the pointer, right-clicks after `rc` ms and writes
   attitude and Sidewinder count to `#dbgout` (`--dump-dom`).
 
@@ -638,6 +640,7 @@ horizon ladder in the cockpit view.
 - Open: behaviour behind strict corporate firewalls (would need a relay service).
 
 ## Test helpers
+`&craft=heli|star|tank|ship|bike` (vehicle with its demo loadout from `W.CRAFT`, also with `?screen=loadout`). Vehicles in general: see [VEHICLES.md](VEHICLES.md).
 `?screen=loadout` (opens the loadout screen directly, for screenshots), `?debug=ground` (immediately on the runway), `?debug=service&run=1` (damaged on the apron),
 `?debug=flak&t=11` (pass over a flak tank), `?debug=town` (approach to the town),
 `?debug=nuke&w=hbomb&t=14` (nuclear explosion over the depot, 14 s after), `?debug=fly` (on approach, paused), `?debug=strafe&t=2.6`

@@ -143,7 +143,7 @@
     for (let q = 1; q < 4; q++) { const yy = top + 3 + (hgt - 6) * (1 - q / 4); g.fillStyle = 'rgba(232,236,232,.75)'; g.fillRect(x - bw / 2, yy - 0.5, bw * 0.3, 1); }
     if (mainFrac) { const yy = top + 3 + (hgt - 6) * (1 - mainFrac); g.fillStyle = '#ffcf5a'; g.fillRect(x - bw / 2, yy - 1, bw, 2); }
     text('F', x, top + 11, 'rgba(232,236,232,.65)', Math.max(8, R * 0.2), 'center'); text('E', x, top + hgt - 4, 'rgba(232,236,232,.65)', Math.max(8, R * 0.2), 'center');
-    caption(x, y, R, kg === Infinity ? '∞' : Math.ceil(pct * 100) + ' %', kg === Infinity ? 'Tank' : (kg / 1000).toFixed(1) + ' t', pct < 0.15 ? RED : GREEN, small);
+    caption(x, y, R, kg === Infinity ? '∞' : Math.ceil(pct * 100) + ' %', kg === Infinity ? 'Tank' : (kg < 1000 ? Math.round(kg) + ' kg' : (kg / 1000).toFixed(1) + ' t'), pct < 0.15 ? RED : GREEN, small);
   }
   // Waffenfeld: Bild der gewaehlten Waffe, gleich hoch wie die Rundinstrumente
   function gaugeWeapon(x, y, R, type, group, p, small) {
@@ -371,7 +371,7 @@
       let warn = '';
       if (!ac.onGround && ac.alpha > 0.21) warn = 'STALL';
       else if (!ac.onGround && agl < 90 && ac.vel.y < -12) warn = 'PULL UP';
-      else if (!ac.onGround && !ac.gear && agl < 150 && ac.speed < 95 && ac.vel.y < 0) warn = 'GEAR';
+      else if (ac.kind === 'jet' && !ac.onGround && !ac.gear && agl < 150 && ac.speed < 95 && ac.vel.y < 0) warn = 'GEAR';
       if (warn && Math.floor(performance.now() / 250) % 2) text(warn, w / 2, h * 0.3, RED, fs + 6, 'center');
     }
 

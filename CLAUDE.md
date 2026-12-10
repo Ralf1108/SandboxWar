@@ -6,15 +6,16 @@ protected designs** (the folder name `A10-Cuba` is only the project folder; requ
 series are implemented as original designs).
 
 All technical details (values, formulas, function names, test helpers): **[IMPLEMENTATION.md](IMPLEMENTATION.md)**.
+Vehicle registry and the checklist for adding a vehicle: **[VEHICLES.md](VEHICLES.md)**.
 For visitors: [README.md](README.md) with screenshots in `docs/`. GitHub: https://github.com/Ralf1108/SandboxWar,
 playable online via GitHub Pages: https://ralf1108.github.io/SandboxWar/ (workflow `.github/workflows/pages.yml`: on every
 push to `main` it first runs `node test/sim.test.js`, then publishes `index.html`, `css`, `js`, `vendor`).
 
 ## Running and testing
 - Play: open `index.html` in the browser (works directly from disk, no server needed).
-- Test: `node test/sim.test.js` (114 simulation tests: flight, vehicles, weapons, mission, money; no browser).
-- Screenshots: Edge headless with small windows and short runs (software rendering is slow):
-  `msedge --headless --use-angle=swiftshader --enable-unsafe-swiftshader --window-size=900,500 --virtual-time-budget=5000 --screenshot=out.png "file:///.../index.html?debug=..."`.
+- Test: `node test/sim.test.js` (118 simulation tests: flight, vehicles, weapons, mission, money; no browser).
+- Screenshots: Edge headless on the GPU, **one at a time** (parallel software-rendered runs froze the PC):
+  `msedge --headless=new --enable-gpu --use-angle=d3d11 --window-size=900,500 --virtual-time-budget=7000 --screenshot=out.png "file:///.../index.html?debug=..."`.
   Phone sizes via a helper page with an `<iframe>` (`&touch=1`); `?screen=loadout` opens the loadout screen. Debug parameters: see IMPLEMENTATION.md, section "Test helpers".
 
 ## The game in brief
@@ -26,14 +27,16 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
 - **Mission:** destroy the tank column, depot halls and fuel tanks in the north, then land. Radar tower: while it
   stands, enemies see and shoot twice as far. Town and harbour village are civilian.
 - **Vehicles** (energy in points): Ground-attack jet (200), Attack helicopter (160), Star fighter (200),
-  Main battle tank (500), Battlecruiser (1667, 280 m, hovers, 12 self-firing selectable gun turrets).
+  Main battle tank (500), Battlecruiser (1667, 280 m, hovers, 12 self-firing selectable gun turrets),
+  Combat motorbike (125, 260 km/h, missiles left and right, booster at the rear, main weapon in front).
 - **Loadout:** 1 · vehicle, 2 · main weapon (Cannon, Beam laser, Twin laser, Railgun; tank: 120 mm),
   3 · rockets and bombs on the stations (Sidewinder, Maverick, HARM, Rocket pod, Bombs, Cluster bombs,
   Atomic, Hydrogen and Fusion bomb, Drop tank, Booster), plus Bomb bay (Carpet bombing) and Fuel.
   Favourites can be saved; the loadout is remembered per vehicle. Rearming on the ground can also switch the vehicle.
   The screen shows vehicle cards and a mission map.
 - **Controls:** keyboard (arrow keys, W/S throttle, A/D rudder, Space main weapon, M rocket, B bomb, N/Comma
-  switch, C view, V rear view, K projectile camera), mouse (pointer steers, left/right/middle fire, O toggles),
+  switch, C view, V rear view, K projectile camera), mouse (either mouse or keyboard steers, O or the start menu switches; with the mouse W/S only set the speed;
+  the tank drives with keys and aims with the mouse; left/right/middle fire),
   touch (stick, throttle slider, buttons, tap on the weapon panel). In-game help with H.
 - **Displays:** crosshair with aim assist, bomb circle (red = target inside), target markers, radar, map, analogue
   instruments, weapon panels with lists, release hint for nuclear weapons, hit marker, texts rising from destroyed targets.
@@ -55,17 +58,19 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 | `js/sound.js` | Sound (Web Audio, no sound files) | – |
 | `js/main.js` | Menus, loadout screen, mouse control, game loop | – |
 | `IMPLEMENTATION.md` | technical details of everything | – |
+| `VEHICLES.md` | vehicle registry, adding a vehicle, motorbike | – |
 
 ## Working rules
 - Commit after every thematic step; keep CLAUDE.md (overview) and IMPLEMENTATION.md (details) up to date.
 - The simulation (`terrain`, `flight`, `world`) stays free of Three.js and DOM (tests, future multiplayer mode).
 - New features get a simulation test; measure values with a Node script, don't guess.
+- Vehicles are table entries (see VEHICLES.md); do not add vehicle `if` chains.
 - Check every layout change also in phone landscape (740 × 360) and portrait.
 - Coordinates: metres, y up, x east, −z north. Vehicle: front −Z, up +Y, right +X.
 - All user-facing text (game UI, README, docs) is in English.
 
 ## Status
-- Playable with five vehicles, all weapons, three modes, money, sound, mouse and touch control; 114 tests green.
+- Playable with six vehicles, all weapons, three modes, money, sound, mouse and touch control; 118 tests green.
 - Desktop renders real shadows; sea with waves and shallows; reworked helicopter and battlecruiser models.
 - Checked by screenshot (desktop, phone landscape/portrait) and by simulation; mouse control via browser test helper.
 - Not checked: longer manual flying, a real touch device, frame rate on weak phones.

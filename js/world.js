@@ -10,11 +10,49 @@
   W.STATIONS = 8;
   W.TIPS = [0, 7]; // Fluegelspitzen: nur leer oder Sidewinder
   // armor: Anteil des Gegnerschadens, der ankommt (kleiner = mehr Energie)
-  W.CRAFT = { jet: { name: 'Ground-attack jet', info: 'Rugged all-rounder, biggest payload', armor: 1 }, heli: { name: 'Attack helicopter', info: 'Hovers and strikes precisely', armor: 1.25 }, star: { name: 'Star fighter', info: 'Very fast, short take-off', armor: 1 }, tank: { name: 'Main battle tank', info: 'Heavy armour, 120 mm gun', armor: 0.4 }, ship: { name: 'Battlecruiser', info: 'Flying fortress, 12 turrets', armor: 0.12 } };
+  // ---------- Fahrzeuge ----------
+  // Alles, was die Simulation ueber ein Fahrzeug wissen muss, steht in seinem Eintrag (Vorgaben: CRAFT_BASE).
+  // Ein neues Fahrzeug braucht: diesen Eintrag, ein Fahrmodell (flight.js: F.KINDS), ein 3D-Modell (render.js: BODIES),
+  // ein Bild fuer die Bewaffnung (art.js: A.CRAFTS) und Flugtipps (main.js: COACH). Siehe IMPLEMENTATION.md, "Adding a vehicle".
+  //   x: Lage der 8 Stationen quer (m) · allowed(i): was an Station i haengen darf · bay: Bombenschacht
+  //   ground: faehrt am Boden (Hindernisse halten auf statt Absturz) · fuelRate: Verbrauch relativ zum Jet
+  //   muzzle [hoch, vor]: Muendung der Hauptwaffe · railUp / dropUp: Hoehe, aus der Lenkwaffen / Bomben starten · hitR: Trefferradius
+  //   gunX: feste Muendungen quer (m) · twinX: halber Abstand der Zwillingswaffe · heavyGun: 120 mm statt Bordkanone · sel: zuerst gewaehlte Station · slots: Namen der Stationen · storesTitle: Ueberschrift
+  //   view: Verfolgerkamera (far hinter, up ueber dem Fahrzeug, farCrash nach Absturz) und Cockpit (eye [hoch, vor])
+  //   demo: Beladung der Testhilfe &craft=...
+  const hung = (nukes) => ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay && (nukes || !W.STORES[t].nuke)), ['tank', 'boost']);
+  const GUIDED = ['none', 'aam', 'agm', 'arm', 'rockets'];
+  W.CRAFT_BASE = { armor: 1, bay: true, ground: false, fuelRate: 1, muzzle: [-0.6, 9], railUp: -1.5, dropUp: -1.3, hitR: 0, heavyGun: false, gunX: null, twinX: 8.4, sel: 1,
+    slots: null, storesTitle: 'Missiles and bombs', view: { far: 44, up: 13, farCrash: 48, eye: [1.25, 3.2] }, demo: ['none', 'none', 'rockets', 'agm', 'agm', 'rockets', 'none', 'none'] };
+  W.CRAFT = {
+    jet: { name: 'Ground-attack jet', info: 'Rugged all-rounder, biggest payload',
+      x: [-8.75, -6.6, -4.0, -2.2, 2.2, 4.0, 6.6, 8.75], // Stationen unter dem Fluegel
+      allowed: (i) => (W.TIPS.includes(i) ? ['none', 'aam'] : hung(W.HEAVY.includes(i))) },
+    heli: { name: 'Attack helicopter', info: 'Hovers and strikes precisely', armor: 1.25, bay: false, sel: 2,
+      x: [0, 0, -3.0, -2.15, 2.15, 3.0, 0, 0], // Stationen 2..5 an den Stummelfluegeln
+      allowed: (i) => (W.HELI_ST.includes(i) ? hung(false) : ['none']) },
+    star: { name: 'Star fighter', info: 'Very fast, short take-off', gunX: [-6.5, 6.5], // Kanonen an den Fluegelspitzen
+      x: [0, -5.6, -4.3, -2.5, 2.5, 4.3, 5.6, 0], // 1 und 6 ganz aussen, 2 und 5 oben auf den Fluegeln (nur Raketen), 3 und 4 darunter
+      allowed: (i) => (W.STAR_TOP.includes(i) ? GUIDED : W.STAR_ST.includes(i) ? hung(true) : ['none']) },
+    tank: { name: 'Main battle tank', info: 'Heavy armour, 120 mm gun', armor: 0.4, bay: false, ground: true, fuelRate: 0.6, muzzle: [0.9, 9], railUp: 2.2, heavyGun: true, sel: 2,
+      x: [0, 0, -2.3, -0.9, 0.9, 2.3, 0, 0], slots: ['', '', 'Left side', 'Turret left', 'Turret right', 'Right side'], storesTitle: 'Missiles and boosters',
+      allowed: (i) => (i >= 2 && i <= 5 ? GUIDED.concat('boost') : ['none']), view: { far: 20, up: 6.5, farCrash: 48, eye: [1.25, 3.2] },
+      demo: ['none', 'none', 'rockets', 'aam', 'agm', 'boost', 'none', 'none'] },
+    ship: { name: 'Battlecruiser', info: 'Flying fortress, 12 turrets', armor: 0.12, muzzle: [-0.6, 140], railUp: -9, dropUp: -9, hitR: 60, sel: 3,
+      x: [0, 0, 0, -14, 14, 0, 0, 0], // zwei Stationen unter dem Rumpf
+      allowed: (i) => (i === 3 || i === 4 ? hung(true) : ['none']), view: { far: 330, up: 70, farCrash: 420, eye: [27, -8] },
+      demo: ['none', 'none', 'none', 'none', 'none', 'none', 'none', 'none'] },
+    bike: { name: 'Combat motorbike', info: 'Tiny and very fast, two missile racks', armor: 1.6, bay: false, ground: true, fuelRate: 0.012, muzzle: [0.15, 1.7], railUp: 0.1, twinX: 0.3, sel: 3,
+      x: [0, 0, 0, -0.62, 0.62, 0, 0, 0], slots: ['', 'Rear rack', '', 'Left side', 'Right side'], storesTitle: 'Missiles and booster',
+      allowed: (i) => (i === 3 || i === 4 ? GUIDED : i === 1 ? ['none', 'boost'] : ['none']), view: { far: 10, up: 3.2, farCrash: 30, eye: [0.75, 0.1] },
+      demo: ['none', 'boost', 'none', 'rockets', 'agm', 'none', 'none', 'none'] },
+  };
+  for (const k of Object.keys(W.CRAFT)) W.CRAFT[k] = Object.assign({}, W.CRAFT_BASE, W.CRAFT[k]);
+  W.craftDef = (c) => W.CRAFT[c] || W.CRAFT.jet;
   W.energyOf = (craft) => Math.round(100 / (W.ARMOR * (W.CRAFT[craft] || W.CRAFT.jet).armor)); // Energie in Punkten zum Vergleich
   W.craftOf = (c) => (W.CRAFT[c] ? c : 'jet');
-  W.noBay = (c) => c === 'heli' || c === 'tank'; // Bombenschacht im Flugzeug, Sternenjaeger und Schlachtkreuzer
-  W.STAR_X = [0, -5.6, -4.3, -2.5, 2.5, 4.3, 5.6, 0]; // Sternenjaeger: 1 und 6 ganz aussen, 2 und 5 oben auf den Fluegeln (nur Raketen), 3 und 4 darunter
+  W.noBay = (c) => !W.craftDef(c).bay; // Bombenschacht im Flugzeug, Sternenjaeger und Schlachtkreuzer
+  W.STAR_X = W.CRAFT.star.x;
   W.STAR_ST = [1, 2, 3, 4, 5, 6];
   W.STAR_TOP = [2, 5];
   W.HELI_ST = [2, 3, 4, 5]; // Hubschrauber: vier Stationen an den Stummelfluegeln, keine Kernwaffen, kein Schacht
@@ -76,8 +114,8 @@
     return { range: W.gunReach(G), rate, damage: dps / rate, speed: G.continuous ? 6000 : G.speed, vis: G.vis, rail: G.vis === 'rail' }; };
   W.TURRET = { cone: -0.15 };
   W.SHELL = { radius: 12, damage: 120 }; // Sprenggranate der Panzerkanone: Feuerball und Splitter im Umkreis
-  W.gunsFor = (craft) => Object.keys(W.GUNS).filter((k) => (craft === 'tank' ? k !== 'minigun' : !W.GUNS[k].tankOnly)); // Panzer: 120 mm statt Bordkanone
-  W.gunFor = (craft, g) => (W.gunsFor(craft).includes(g) ? g : craft === 'tank' ? 'tankgun' : 'minigun');
+  W.gunsFor = (craft) => Object.keys(W.GUNS).filter((k) => (W.craftDef(craft).heavyGun ? k !== 'minigun' : !W.GUNS[k].tankOnly)); // Panzer: 120 mm statt Bordkanone
+  W.gunFor = (craft, g) => (W.gunsFor(craft).includes(g) ? g : W.craftDef(craft).heavyGun ? 'tankgun' : 'minigun');
   W.gunReach = (G) => (G.range ? G.range : G.speed * G.life); // Kanone 2,2 km, Doppellaser 2,9 km, Beam-Laser 2,5 km, Railgun 4 km
   W.aimRange = (G) => Math.max(W.AUTOAIM.range, G.vis === 'rail' ? G.range : 0);
   W.autoAimTarget = function (world, p, from, f) { // nur auswaehlen (auch fuer die Anzeige)
@@ -138,7 +176,7 @@
   };
   W.DEFAULT_LOADOUT = { stations: ['aam', 'agm', 'rockets', 'bomb', 'bomb', 'rockets', 'arm', 'aam'], gunFull: true, bay: 150, difficulty: 'mittel' };
   // Was an einer Station haengen darf
-  W.allowed = (i, craft) => (craft === 'tank' ? (i >= 2 && i <= 5 ? ['none', 'aam', 'agm', 'arm', 'rockets', 'boost'] : ['none']) : craft === 'ship' ? (i === 3 || i === 4 ? ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay), ['tank', 'boost']) : ['none']) : craft === 'star' ? (W.STAR_TOP.includes(i) ? ['none', 'aam', 'agm', 'arm', 'rockets'] : W.STAR_ST.includes(i) ? ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay), ['tank', 'boost']) : ['none']) : craft === 'heli' ? (W.HELI_ST.includes(i) ? ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay && !W.STORES[t].nuke), ['tank', 'boost']) : ['none']) : W.TIPS.includes(i) ? ['none', 'aam'] : ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay && (!W.STORES[t].nuke || W.HEAVY.includes(i))), ['tank', 'boost']));
+  W.allowed = (i, craft) => W.craftDef(craft).allowed(i);
 
   // ---------- Gegnerfeuer, Schwierigkeit, Eigenes Flugzeug ----------
   // gun: Reichweite m, Schuss/s, Schaden je Treffer, Geschossgeschwindigkeit, Streuung rad; cone = nur nach vorn (Jagdflugzeug)
@@ -343,11 +381,11 @@
     if (!p.infinite) p.left[i]--;
     return i;
   }
-  W.STATION_X = [-8.75, -6.6, -4.0, -2.2, 2.2, 4.0, 6.6, 8.75]; // Lage der Stationen unter dem Fluegel (m)
-  W.HELI_X = [0, 0, -3.0, -2.15, 2.15, 3.0, 0, 0];                 // Hubschrauber: Stationen 2..5 an den Stummelfluegeln
-  W.TANK_X = [0, 0, -2.3, -0.9, 0.9, 2.3, 0, 0]; W.TANK_NAMES = ['', '', 'Left side', 'Turret left', 'Turret right', 'Right side']; // Panzer: Seiten und Turmdach
-  W.SHIP_X = [0, 0, 0, -14, 14, 0, 0, 0]; // Schlachtkreuzer: zwei Stationen unter dem Rumpf
-  W.stationX = (p, i) => (p.craft === 'heli' ? W.HELI_X : p.craft === 'star' ? W.STAR_X : p.craft === 'ship' ? W.SHIP_X : p.craft === 'tank' ? W.TANK_X : W.STATION_X)[i];
+  W.STATION_X = W.CRAFT.jet.x; // Lage der Stationen (m): steht bei den Fahrzeugen (W.CRAFT)
+  W.HELI_X = W.CRAFT.heli.x;
+  W.TANK_X = W.CRAFT.tank.x; W.TANK_NAMES = W.CRAFT.tank.slots;
+  W.SHIP_X = W.CRAFT.ship.x;
+  W.stationX = (p, i) => W.craftDef(p.craft).x[i];
   // Masse und Zusatzwiderstand aus den noch vorhandenen Lasten
   W.updateMass = function (p) {
     let m = TF.Flight.Pof(p.ac).emptyMass + p.fuel + p.gun * W.gunOf(p).roundMass + (p.bay || 0) * W.BAY.unit, d = 0;
@@ -387,7 +425,7 @@
     if (hit && ac.prevPos) { ac.pos.x = ac.prevPos.x; ac.pos.z = ac.prevPos.z; ac.spd = 0; ac.vel = { x: 0, y: 0, z: 0 }; }
   }
   function obstacles(world, p, dt) {
-    const ac = p.ac; if (p.craft === 'tank') { if (!ac.crashed) tankBlock(world, p); return; }
+    const ac = p.ac; if (W.craftDef(p.craft).ground) { if (!ac.crashed) tankBlock(world, p); return; } // Bodenfahrzeuge: Hindernisse halten auf
     if (ac.crashed || ac.onGround) return;
     if (ac.tumble > 0) { ac.tumble -= dt; return; }
     const x = ac.pos.x, z = ac.pos.z, y = ac.pos.y;
@@ -565,7 +603,7 @@
         let struck = false;
         for (const id in world.players) {
           const p = world.players[id];
-          if (!p.ac.crashed && segDist(s.pos, next, p.ac.pos) < (p.craft === 'ship' ? 60 : W.HIT_RADIUS)) { // Schlachtkreuzer: grosses Ziel
+          if (!p.ac.crashed && segDist(s.pos, next, p.ac.pos) < (W.craftDef(p.craft).hitR || W.HIT_RADIUS)) { // Schlachtkreuzer: grosses Ziel
             if (!p.ac.invulnerable) p.hp = Math.max(0, p.hp - s.dmg * (W.CRAFT[p.craft] || W.CRAFT.jet).armor); struck = true; // Panzerung je Fahrzeug
             world.events.push({ type: 'hit', owner: id, pos: Object.assign({}, p.ac.pos), hp: p.hp });
             break;
@@ -624,7 +662,7 @@
     p.gunTimer -= dt; p.relTimer -= dt; p.bayOpen = Math.max(0, (p.bayOpen || 0) - dt);
     if (ac.crashed) return;
     const f = M.rot(ac.q, { x: 0, y: 0, z: -1 }), u = M.rot(ac.q, { x: 0, y: 1, z: 0 }), r = M.rot(ac.q, { x: 1, y: 0, z: 0 });
-    const mzU = p.craft === 'tank' ? 0.9 : -0.6, mzF = p.craft === 'ship' ? 140 : 9; // Muendung: Panzer am Rohr ueber der Wanne, Schiff am Bug
+    const mzU = W.craftDef(p.craft).muzzle[0], mzF = W.craftDef(p.craft).muzzle[1]; // Muendung: Panzer am Rohr ueber der Wanne, Schiff am Bug
     p.beamTo = null;
     if (inp.fire && p.gun > 0 && W.gunOf(p).continuous) { // Strahllaser: trifft sofort entlang der Nase, verbraucht Energie
       const G = W.gunOf(p), from = M.add(ac.pos, M.add(M.mul(f, mzF), M.mul(u, mzU)));
@@ -643,7 +681,7 @@
     } else if (inp.fire && p.gun > 0 && p.gunTimer <= 0) {
       const G = W.gunOf(p);
       p.gunTimer = 1 / G.rate; if (!p.infinite) p.gun = Math.max(0, p.gun - G.perShot);
-      const muzzles = p.craft === 'star' ? [-6.5, 6.5] : G.twin ? [-8.4, 8.4] : [0]; // Sternenjaeger: Kanonen an den Fluegelspitzen
+      const CD = W.craftDef(p.craft), muzzles = CD.gunX || (G.twin ? [-CD.twinX, CD.twinX] : [0]); // Sternenjaeger: Kanonen an den Fluegelspitzen
       const aa = W.autoAim(world, p, M.add(ac.pos, M.add(M.mul(f, mzF), M.mul(u, mzU))), f); // Zielhilfe: Gegner im Kreis
       const gf = M.add(ac.pos, M.add(M.mul(f, mzF), M.mul(u, mzU))); // Muendung fuer die Anzeige
       const shotDir = aa ? (aa.aim ? M.norm(M.sub(aa.aim, gf)) : aa.dir) : f; // Zielhilfe: Schuss geht sichtbar aufs Ziel
@@ -670,7 +708,7 @@
         if (!p.infinite) p.bay--;
         const side = p.bayN % 2 ? 0.35 : -0.35, back = ((p.bayN >> 1) % 4) * 0.8 - 1.2;
         const sv = M.add(M.mul(r, (rnd(world) - 0.5) * 2 * W.BAY.spread), M.mul(f, (rnd(world) - 0.5) * W.BAY.spread));
-        world.shots.push({ id: world.nextId++, kind: 'small', owner: p.id, life: 60, pos: M.add(ac.pos, M.add(M.mul(u, p.craft === 'ship' ? -9 : -1.3), M.add(M.mul(r, side), M.mul(f, back)))), vel: M.add(ac.vel, M.add(M.mul(u, -2), sv)) });
+        world.shots.push({ id: world.nextId++, kind: 'small', owner: p.id, life: 60, pos: M.add(ac.pos, M.add(M.mul(u, W.craftDef(p.craft).dropUp), M.add(M.mul(r, side), M.mul(f, back)))), vel: M.add(ac.vel, M.add(M.mul(u, -2), sv)) });
         world.events.push({ type: 'release', owner: p.id, store: 'carpet', n: p.bayN });
       }
       if (!p.bay) W.nextWeapon(p, 'bomb');
@@ -684,7 +722,7 @@
       if (far) { p.relTimer = 0.6; world.events.push({ type: 'nolock', owner: p.id, text: 'Target too far – max ' + (spec.range / 1000).toFixed(0) + ' km' }); }
       else { // Lenkwaffen starten auch ohne Erfassung: ihr Suchkopf schaltet im Flug selbst auf
         const side = W.stationX(p, take(p, type));
-        const from = M.add(ac.pos, M.add(M.mul(u, p.craft === 'ship' ? -9 : p.craft === 'tank' ? 2.2 : -1.5), M.mul(r, side)));
+        const from = M.add(ac.pos, M.add(M.mul(u, W.craftDef(p.craft).railUp), M.mul(r, side)));
         const shot = { id: world.nextId++, owner: p.id, pos: from };
         if (W.STORES[type].nuke) {
           p.relTimer = 1; Object.assign(shot, { kind: 'nuke', sub: type, life: 300, vel: M.add(ac.vel, M.mul(u, -3)) });
@@ -811,8 +849,8 @@
       p.shotDown = p.shotDown || 'Shot down';
       return { pitch: -0.25, roll: 0.7, yaw: 0, throttle: 0 };
     }
-    if (!p.infinite) p.fuel = Math.max(0, p.fuel - (W.FUEL.idle + (W.FUEL.full - W.FUEL.idle) * ac.throttle) * dt * (p.craft === 'tank' ? 0.6 : 1));
-    if (p.craft === 'tank' && p.fuel <= 0 && !p.infinite) ac.spd = 0; // leer: steht
+    if (!p.infinite) p.fuel = Math.max(0, p.fuel - (W.FUEL.idle + (W.FUEL.full - W.FUEL.idle) * ac.throttle) * dt * W.craftDef(p.craft).fuelRate);
+    if (W.craftDef(p.craft).ground && p.fuel <= 0 && !p.infinite) ac.spd = 0; // leer: steht
     if (p.fuel <= 0) {
       if (!p.dry) { p.dry = true; world.events.push({ type: 'message', owner: p.id, text: 'Out of fuel – engines off!' }); }
       inp = Object.assign({}, inp, { throttle: 0 });

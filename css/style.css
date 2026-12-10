@@ -280,7 +280,7 @@ body:has(#screen:not([hidden])) #touch { display: none; }
 
 /* ---------- Bewaffnung: Fahrzeugkarten und Auftragskarte ---------- */
 .loadout h3.step.first { margin-top: 0; }
-.craftsel { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.craftsel { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 5px; } /* beliebig viele Fahrzeuge: bricht von selbst um */
 .craftsel .st { padding: 4px 4px 5px; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .craftsel .mini { display: block; width: 100%; height: 30px; }
 .craftsel .mini .art { height: 30px; width: 100%; }

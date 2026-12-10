@@ -140,7 +140,7 @@
   function showLoadout(result, keep) { // keep: laufende Welt (Neubewaffnen am Boden), sonst neuer Flug
     TF.Input.active = false; world = null; toggleHint(false); coach.hidden = true; coachSt = null;
     const kp = keep && keep.players[ME]; if (kp && kp.money !== null) account = kp.money;
-    let sel = loadout.craft === 'ship' ? 3 : loadout.craft === 'tank' ? 2 : W.noBay(loadout.craft) ? 2 : 1, favOpen = false, favNew = false; // gewaehlte Station, Favoritenmenue
+    let sel = W.craftDef(loadout.craft).sel, favOpen = false, favNew = false; // gewaehlte Station, Favoritenmenue
     const setCraft = (c) => { // Fluggeraet wechseln: Lasten, die es nicht tragen kann, fallen weg
       keepCraft(); // bisheriges Fahrzeug merken
       loadout.craft = W.craftOf(c);
@@ -165,12 +165,12 @@
             <div class="hangar">${TF.Art.plane(loadout.stations, sel, loadout.craft)}${favMenu(favOpen, favNew)}</div>
             <h3 class="step">2 · Main weapon${loadout.craft === 'ship' ? ' at the bow (Space) and 12 turrets (fire on their own)' : ''}</h3>${loadout.craft === 'ship' ? turretGrid() : ''}<div class="gunrow"><button id="gun" class="st gun" title="Click: full or half ammo">${TF.Art.gun(loadout.gunFull, loadout.gunType)}<span>${W.gunOf(loadout).name}: ${Math.round((loadout.gunFull ? 1 : 0.5) * W.gunOf(loadout).full)}× ${price((loadout.gunFull ? 1 : 0.5) * W.gunOf(loadout).full * W.gunOf(loadout).price)}</span></button>
               <div class="guntypes">${W.gunsFor(loadout.craft).map((k) => `<button data-g="${k}" class="st ${loadout.gunType === k ? 'sel' : ''}">${W.GUNS[k].short}</button>`).join('')}</div></div>
-            <h3 class="step">3 · ${loadout.craft === 'tank' ? 'Missiles and boosters' : 'Missiles and bombs'}</h3><div class="stations">${loadout.stations.map((st, i) => (W.allowed(i, loadout.craft).length < 2) ? '' : `<button data-i="${i}" class="st ${st} ${i === sel ? 'active' : ''}">${TF.Art.store(st)}<small>${W.TIPS.includes(i) ? 'Wingtip' : loadout.craft === 'tank' ? W.TANK_NAMES[i] : 'Station ' + i}</small><b>${S0[st].short || 'empty'}</b></button>`).join('')}</div>
+            <h3 class="step">3 · ${W.craftDef(loadout.craft).storesTitle}</h3><div class="stations">${loadout.stations.map((st, i) => (W.allowed(i, loadout.craft).length < 2) ? '' : `<button data-i="${i}" class="st ${st} ${i === sel ? 'active' : ''}">${TF.Art.store(st)}<small>${W.TIPS.includes(i) ? 'Wingtip' : W.craftDef(loadout.craft).slots ? W.craftDef(loadout.craft).slots[i] : 'Station ' + i}</small><b>${S0[st].short || 'empty'}</b></button>`).join('')}</div>
             <div class="diff fuel" ${W.noBay(loadout.craft) ? 'style="display:none"' : ''}><span>Bomb bay</span>${W.BAY.options.map((n) => `<button data-b="${n}" class="st ${loadout.bay === n ? 'sel' : ''}">${n ? n + ' pcs' : 'empty'}${economy && n ? '<small>' + price(n * G.small) + '</small>' : ''}</button>`).join('')}</div>
             <div class="diff fuel"><span>Fuel</span>${[0.5, 0.75, 1].map((f) => `<button data-f="${f}" class="st ${loadout.fuel === f ? 'sel' : ''}">${f * 100} %${economy ? '<small>' + price(W.fuelCap(loadout.stations) * f * G.fuel) + '</small>' : ''}</button>`).join('')}</div>
           </div>
           <div class="right">${`
-            <h2>${W.TIPS.includes(sel) ? (sel ? 'Right' : 'Left') + ' wingtip' : loadout.craft === 'tank' ? 'Load ' + W.TANK_NAMES[sel].toLowerCase() : 'Load station ' + sel}</h2>
+            <h2>${W.TIPS.includes(sel) ? (sel ? 'Right' : 'Left') + ' wingtip' : W.craftDef(loadout.craft).slots ? 'Load ' + W.craftDef(loadout.craft).slots[sel].toLowerCase() : 'Load station ' + sel}</h2>
             <div class="palette">${W.allowed(sel, loadout.craft).map((t) => { const S = S0[t]; return `<button data-t="${t}" title="${S.info}" class="st ${t} ${loadout.stations[sel] === t ? 'sel' : ''}">${TF.Art.store(t)}<b>${t === 'none' ? 'empty' : S.short}</b><small>${t === 'none' ? '–' : (S.rack + S.unit * S.n) + ' kg' + (economy ? ' · ' + price(G.stores[t]) : '')}</small></button>`; }).join('')}</div>
             <p class="info">${S0[loadout.stations[sel]].info}</p>`}
             <div class="briefing"><canvas id="bmap" width="440" height="440"></canvas><div class="legend"><b>Mission</b>
@@ -234,20 +234,27 @@
     const fly = { h: 'Follow the red <b>▲</b> on the compass to the targets in the north. ' + k('<b>Arrow left / right</b> bank and turn.', 'Move the stick sideways to turn.', 'Move the pointer sideways to turn.'), done: (q, s) => s.t > 10 };
     const fire = { h: k('<b>Space</b> fires the main weapon, <b>M</b> a missile, <b>B</b> a bomb. Drop bombs when the circle on the ground turns red.', 'Tap <b>Gun</b>, <b>Missile</b> or <b>Bomb</b>. Drop bombs when the circle on the ground turns red.', '<b>Left mouse button</b> fires the main weapon, <b>right</b> a missile, <b>middle</b> a bomb (or Space / M / B). Drop bombs when the circle on the ground turns red.'), done: (q, s) => s.fired || s.t > 16 };
     const end = { h: 'Destroy all main targets, then land at the airfield. ' + k('<b>H</b> shows all controls, <b>Esc</b> pauses.', '<b>Help</b> shows all controls.'), done: (q, s) => s.t > 9 };
-    if (c === 'tank') return [
+    // Flugtipps je Fahrzeug; ein neues Fahrzeug bekommt hier seinen Eintrag (sonst gelten die Tipps des Jets)
+    const COACH = {
+    tank: () => [
       { h: k('<b>W / S</b> drive, <b>A / D</b> turn the hull.', 'Throttle slider drives, the stick steers.'), done: (q) => q.ac.speed > 3 },
       { h: k('<b>Mouse</b> or <b>Q / E</b> turns the turret. <b>Space</b> fires the 120 mm gun, <b>M</b> a missile.', 'Tap <b>Gun</b> to fire the 120 mm gun, <b>Missile</b> for a missile.', 'The <b>mouse</b> aims turret and gun. <b>Left button</b> fires the 120 mm gun, <b>right</b> a missile.'), done: (q, s) => s.fired || s.t > 14 },
-      { h: 'The targets are far to the north: follow the red <b>▲</b> on the compass.', done: (q, s) => s.t > 9 }, end];
-    if (c === 'heli') return [
+      { h: 'The targets are far to the north: follow the red <b>▲</b> on the compass.', done: (q, s) => s.t > 9 }, end],
+    heli: () => [
       { h: k('Hold <b>W</b>: the rotor spins up and the helicopter lifts off.', 'Push the throttle slider up: the rotor spins up and the helicopter lifts off.'), done: (q) => !q.ac.onGround },
-      { h: k('<b>' + fwd + '</b> tilts the nose forward to fly. <b>A / D</b> turn on the spot. Less throttle to descend.', 'Tilt the stick forward to fly. Less throttle to descend.', 'Move the pointer <b>up</b> to fly forward, sideways to turn. <b>S</b> reduces throttle to descend.'), done: (q, s) => s.t > 10 }, fly, fire, end];
-    if (c === 'ship') return [
+      { h: k('<b>' + fwd + '</b> tilts the nose forward to fly. <b>A / D</b> turn on the spot. Less throttle to descend.', 'Tilt the stick forward to fly. Less throttle to descend.', 'Move the pointer <b>up</b> to fly forward, sideways to turn. <b>S</b> reduces throttle to descend.'), done: (q, s) => s.t > 10 }, fly, fire, end],
+    ship: () => [
       { h: k('Hold <b>W</b> to lift off and move. The arrow keys steer.', 'Push the throttle slider up to lift off. The stick steers.', 'Hold <b>W</b> to lift off. Pointer <b>up</b> = forward, sideways = turn.'), done: (q) => !q.ac.onGround },
-      { h: 'The 12 turrets fire on their own. ' + k('<b>Space</b> fires the bow gun, <b>B</b> drops bombs.', '<b>Gun</b> fires the bow gun, <b>Bomb</b> drops bombs.', '<b>Left mouse button</b> fires the bow gun, <b>middle</b> drops bombs.'), done: (q, s) => s.fired || s.t > 12 }, fly, end];
-    return [
+      { h: 'The 12 turrets fire on their own. ' + k('<b>Space</b> fires the bow gun, <b>B</b> drops bombs.', '<b>Gun</b> fires the bow gun, <b>Bomb</b> drops bombs.', '<b>Left mouse button</b> fires the bow gun, <b>middle</b> drops bombs.'), done: (q, s) => s.fired || s.t > 12 }, fly, end],
+    bike: () => [
+      { h: k('Hold <b>W</b> to accelerate, <b>S</b> brakes. <b>A / D</b> steer.', 'Push the stick forward to ride, sideways to steer.', 'Hold <b>W</b> to accelerate, <b>S</b> brakes. The <b>pointer</b> steers.'), done: (q) => q.ac.speed > 15 },
+      { h: k('<b>Space</b> fires the front weapon, <b>M</b> a missile. <b>Shift</b> lights the booster.', 'Tap <b>Gun</b> for the front weapon, <b>Missile</b> for a missile, <b>Boost</b> for the booster.', '<b>Left mouse button</b> fires the front weapon, <b>right</b> a missile. <b>Shift</b> lights the booster.'), done: (q, s) => s.fired || s.t > 14 },
+      { h: 'The targets are far to the north: follow the red <b>▲</b> on the compass. Water and steep slopes stop the bike.', done: (q, s) => s.t > 9 }, end],
+    jet: () => [
       { h: k('Hold <b>W</b> for full throttle.', 'Push the throttle slider (right) all the way up.'), done: (q) => q.ac.throttle > 0.9 },
       { h: k('At 230 km/h press <b>' + up + '</b> to lift off.', 'At 230 km/h ' + (invert ? 'push the stick up' : 'pull the stick down') + ' to lift off.', 'At 230 km/h move the pointer <b>up</b> to lift off.') + ' The landing gear retracts by itself.', done: (q) => !q.ac.onGround && q.ac.pos.y - TF.Terrain.surfaceAt(q.ac.pos.x, q.ac.pos.z) > 40 },
-      fly, fire, end];
+      fly, fire, end] };
+    return (COACH[c] || COACH.jet)();
   }
   function startCoach() {
     coachSt = null; coach.hidden = true;
@@ -364,21 +371,32 @@
   // Flugzeug, Sternenjaeger: folgen dem Zeiger (seitlich = Schraeglage, oben/unten = ziehen/druecken).
   // Hubschrauber, Schlachtkreuzer: Zeiger nach oben = vorwaerts, nach unten = rueckwaerts, seitlich = drehen.
   // Motorrad: Zeiger lenkt. Panzer bleibt gemischt: Tasten fahren, die Maus richtet Turm und Rohr.
+  // Steuerung je Fahrzeug (ein neues Fahrzeug bekommt hier seinen Eintrag, sonst gilt die des Jets):
+  //   keys(inp, raw): eigene Tastenbelegung · mouse(inp, nx, ny, ac): was der Zeiger steuert (nx, ny von -1 bis 1)
+  //   keepKeys: die Tasten steuern auch mit der Maus weiter (Panzer: fahren mit Tasten, zielen mit der Maus)
+  const CONTROLS = {
+    jet: { mouse: (inp, nx, ny, ac) => {
+      if (ac.onGround) { inp.yaw = M.clamp(nx * 2, -1, 1); inp.pitch = M.clamp(-ny * 1.4, -1, 1); return; } // am Boden: Bugrad lenkt, Zeiger nach oben hebt ab
+      const r = M.rot(ac.q, { x: 1, y: 0, z: 0 }), u = M.rot(ac.q, { x: 0, y: 1, z: 0 }), bank = Math.atan2(r.y, u.y);
+      inp.roll = M.clamp((nx * 1.15 + bank) * 2.5, -1, 1);                       // Schraeglage zum Zeiger
+      inp.pitch = M.clamp(-ny * 1.4 + Math.abs(Math.sin(bank)) * 0.35, -1, 1); // ziehen/druecken, in der Kurve etwas mitziehen
+    } },
+    heli: { mouse: (inp, nx, ny) => { inp.rudder = inp.yaw = M.clamp(nx * 2.2, -1, 1); inp.pitch = M.clamp(ny * 1.4, -1, 1); } },
+    ship: { mouse: (inp, nx, ny) => { inp.roll = M.clamp(nx * 1.6, -1, 1); inp.pitch = M.clamp(ny * 1.4, -1, 1); } },
+    tank: { keepKeys: true, keys: (inp, k) => { inp.drive = k.ws; inp.steer = k.ad; inp.turret = k.qe; inp.elev = k.pg; },
+      mouse: (inp, nx, ny) => { inp.turret = M.clamp(nx * 2.5, -1, 1); inp.elev = M.clamp(-ny * 1.5, -1, 1); } },
+    bike: { keys: (inp, k) => { inp.drive = k.ws; inp.steer = k.ad; }, // W/S Gas und Bremse, A/D lenken
+      mouse: (inp, nx) => { inp.steer = M.clamp(nx * 1.6, -1, 1); } },
+  };
+  const controlsOf = (craft) => CONTROLS[craft] || CONTROLS.jet;
   function mouseSteer(inp, p, dt) {
     TF.Render.mouseLook = null;
     if (!p || !mouseMode()) return;
-    const tank = p.craft === 'tank', bike = p.craft === 'bike';
-    if (!tank) { inp.pitch = 0; inp.roll = 0; inp.yaw = 0; inp.rudder = 0; if (bike) inp.steer = 0; } // Tastatur lenkt nicht mit
+    const C = controlsOf(p.craft);
+    if (!C.keepKeys) { inp.pitch = 0; inp.roll = 0; inp.yaw = 0; inp.rudder = 0; if (inp.steer !== undefined) inp.steer = 0; } // Tastatur lenkt nicht mit
     if (!TF.Input.mouseSteer() || TF.Render.follow) return;
-    const m = TF.Input.mouse, dz = (v) => (Math.abs(v) < 0.06 ? 0 : (v - Math.sign(v) * 0.06) / 0.94), nx = dz(m.nx), ny = dz(m.ny), ac = p.ac;
-    if (tank) { inp.turret = M.clamp(nx * 2.5, -1, 1); inp.elev = M.clamp(-ny * 1.5, -1, 1); return; }
-    if (bike) { inp.steer = M.clamp(nx * 1.6, -1, 1); return; }
-    if (p.craft === 'heli') { inp.rudder = inp.yaw = M.clamp(nx * 2.2, -1, 1); inp.pitch = M.clamp(ny * 1.4, -1, 1); return; }
-    if (p.craft === 'ship') { inp.roll = M.clamp(nx * 1.6, -1, 1); inp.pitch = M.clamp(ny * 1.4, -1, 1); return; }
-    if (ac.onGround) { inp.yaw = M.clamp(nx * 2, -1, 1); inp.pitch = M.clamp(-ny * 1.4, -1, 1); return; } // am Boden: Bugrad lenkt, Zeiger nach oben hebt ab
-    const r = M.rot(ac.q, { x: 1, y: 0, z: 0 }), u = M.rot(ac.q, { x: 0, y: 1, z: 0 }), bank = Math.atan2(r.y, u.y);
-    inp.roll = M.clamp((nx * 1.15 + bank) * 2.5, -1, 1);                       // Schraeglage zum Zeiger
-    inp.pitch = M.clamp(-ny * 1.4 + Math.abs(Math.sin(bank)) * 0.35, -1, 1); // ziehen/druecken, in der Kurve etwas mitziehen
+    const m = TF.Input.mouse, dz = (v) => (Math.abs(v) < 0.06 ? 0 : (v - Math.sign(v) * 0.06) / 0.94);
+    C.mouse(inp, dz(m.nx), dz(m.ny), p.ac);
   }
 
   // ---------- Schleife ----------
@@ -405,7 +423,7 @@
       acc += dt;
       while (acc >= DT) {
         const myIn = TF.Input.read(DT); if (invert && !mouseMode()) myIn.pitch = -myIn.pitch;
-        if (world.players[ME].craft === 'tank') { const k = myIn.raw; myIn.drive = k.ws; myIn.steer = k.ad; myIn.turret = k.qe; myIn.elev = k.pg; } // Panzer: eigene Tastenbelegung
+        { const C = controlsOf(world.players[ME].craft); if (C.keys) C.keys(myIn, myIn.raw); } // eigene Tastenbelegung (Panzer, Motorrad)
         mouseSteer(myIn, world.players[ME], DT);
         if (shotCam && shotCam.fire) { const pw = world.players[ME]; myIn[W.groupOf(pw.weapon) === 'mis' ? 'launch' : 'release'] = true; shotCam.fire = false; } // K loest die aktive Waffe einmal aus
         { const fo = TF.Render.follow, ac = world.players[ME].ac; // Geschoss-Kamera: Autopilot haelt Hoehe und Fluegel waagerecht, solange man nicht steuert
@@ -473,9 +491,8 @@
   if (dbg) {
     if (params.get('gun')) loadout.gunType = params.get('gun'); // Testhilfen: &gun=laser|dlaser|railgun, &bay=300, &w=carpet
     if (params.get('bay')) loadout.bay = +params.get('bay');
-    if (params.get('craft') === 'ship') { loadout.craft = 'ship'; loadout.stations = loadout.stations.map(() => 'none'); }
-    if (params.get('craft') === 'tank') { loadout.craft = 'tank'; loadout.gunType = 'tankgun'; loadout.stations = ['none', 'none', 'rockets', 'aam', 'agm', 'boost', 'none', 'none']; }
-    if (params.get('craft') === 'heli' || params.get('craft') === 'star') { loadout.craft = params.get('craft'); loadout.stations = ['none', 'none', 'rockets', 'agm', 'agm', 'rockets', 'none', 'none']; } // &craft=heli
+    { const dc = params.get('craft'); // Testhilfe &craft=heli|star|tank|ship|bike: Fahrzeug mit seiner Probebeladung (W.CRAFT[..].demo)
+      if (W.CRAFT[dc] && dc !== 'jet') { loadout.craft = dc; loadout.gunType = W.gunFor(dc, loadout.gunType); loadout.stations = W.CRAFT[dc].demo.slice(); } }
     startGame();
     if (dbg === 'bomb' && params.get('w')) world.players[ME].weapon = params.get('w');
     const p = world.players[ME], ac = p.ac, T = world.targets.find((t) => t.type === (dbg === 'bomb' ? 'halle' : 'panzer'));
@@ -514,7 +531,7 @@
     if (dbg === 'bomb') { place(1500, 380, 130); ac.q = M.fromEuler(0, 0, 0); ac.vel = { x: 0, y: 0, z: -130 }; run(+params.get('pre') || 4.6, {}); run(0.9, { release: !params.get('norel') }); run(+params.get('t') || 4.2, {}); }
     paused = dbg !== 'ground' && params.get('run') !== '1';
     window.TFDebug = { world };
-  } else if (params.get('screen') === 'loadout') showLoadout(); else showMenu(); // Testhilfe: ?screen=loadout
+  } else if (params.get('screen') === 'loadout') { const dc = params.get('craft'); if (W.CRAFT[dc]) { loadout.craft = dc; loadout.gunType = W.gunFor(dc, loadout.gunType); loadout.stations = W.CRAFT[dc].demo.slice(); } showLoadout(); } else showMenu(); // Testhilfe: ?screen=loadout
   if (params.get('mx')) { // Testhilfe: Mauszeiger setzen, Rechtsklick nach 2 s, Zustand in #dbgout
     setTimeout(() => window.dispatchEvent(new MouseEvent('mousemove', { clientX: +params.get('mx'), clientY: +params.get('my') || innerHeight / 2 })), 300);
     setTimeout(() => window.dispatchEvent(new PointerEvent('pointerdown', { clientX: 5, clientY: 5, button: 2, pointerType: 'mouse', pointerId: 9 })), +params.get('rc') || 2300);

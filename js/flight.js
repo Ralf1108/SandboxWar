@@ -90,13 +90,24 @@
     emptyMass: 400000, fuelMax: 20000, gearHeight: 32, stall: 9,
     speedMax: 95, backMax: 20, accel: 6, turnRate: 0.22, climbMax: 20, minAlt: 22, // bis 340 km/h
   };
-  F.of = (kind) => (kind === 'heli' ? F.H : kind === 'star' ? F.S : kind === 'tank' ? F.T : kind === 'ship' ? F.C : F.P);
+  // Motorrad (eigener Entwurf): sehr schnell, lenkt ueber die Schraeglage; faehrt nur am Boden.
+  // Knueppel vor/zurueck oder drive = Gas/Bremse, links/rechts oder steer = lenken.
+  F.B = {
+    emptyMass: 260, fuelMax: 30, gearHeight: 0.62, stall: 9,
+    speedMax: 72, backMax: 6, accel: 17, brake: 28, coast: 4, // bis 260 km/h
+    latMax: 13, turnMax: 1.6, slopeMax: 0.8,                  // Querbeschleunigung m/s2 begrenzt die Kurve, hoechste Drehrate rad/s
+  };
+  // Fahrmodelle: je Fahrzeug die Kennwerte und (ausser beim Flugzeugmodell) eine eigene Schrittfunktion.
+  // Neues Fahrzeug: F.KINDS.name = { P: Kennwerte, step: (ac, inp, dt, Terrain) => ... } (ohne step: Flugzeugmodell mit P)
+  F.KINDS = { jet: { P: F.P }, star: { P: F.S }, heli: { P: F.H, step: (...a) => F.stepHeli(...a) }, tank: { P: F.T, step: (...a) => F.stepTank(...a) },
+    ship: { P: F.C, step: (...a) => F.stepShip(...a) }, bike: { P: F.B, step: (...a) => F.stepBike(...a) } };
+  F.of = (kind) => (F.KINDS[kind] || F.KINDS.jet).P;
   F.Pof = (ac) => F.of(ac && ac.kind);
   const GRAV = 9.81;
 
   F.create = function (x, y, z, yaw, kind) {
     const P = F.of(kind);
-    return { kind: ['heli', 'star', 'tank', 'ship'].includes(kind) ? kind : 'jet',
+    return { kind: F.KINDS[kind] ? kind : 'jet',
       pos: { x, y, z }, vel: { x: 0, y: 0, z: 0 }, q: M.fromEuler(yaw || 0, 0, 0), w: { x: 0, y: 0, z: 0 },
       throttle: 0, gear: true, flaps: false, onGround: true, crashed: null,
       mass: P.emptyMass + P.fuelMax, storeDrag: 0,
@@ -107,9 +118,7 @@
   // inp: { pitch, roll, yaw: -1..1, throttle: 0..1, brake: bool, airbrake: bool }
   F.step = function (ac, inp, dt, Terrain) {
     if (ac.crashed) return;
-    if (ac.kind === 'heli') return F.stepHeli(ac, inp, dt, Terrain);
-    if (ac.kind === 'tank') return F.stepTank(ac, inp, dt, Terrain);
-    if (ac.kind === 'ship') return F.stepShip(ac, inp, dt, Terrain);
+    if (F.KINDS[ac.kind] && F.KINDS[ac.kind].step) return F.KINDS[ac.kind].step(ac, inp, dt, Terrain);
     const P = F.Pof(ac);
     ac.throttle = M.clamp(inp.throttle, 0, 1);
     const f = M.rot(ac.q, { x: 0, y: 0, z: -1 }), u = M.rot(ac.q, { x: 0, y: 1, z: 0 }), r = M.rot(ac.q, { x: 1, y: 0, z: 0 });
@@ -315,6 +324,34 @@
     ac.vel = { x: hf.x * ac.spd, y: M.clamp(vy, -20, 20), z: hf.z * ac.spd };
     ac.onGround = true; ac.gear = true; ac.flaps = false; ac.alpha = 0; ac.gload = 1;
     ac.speed = Math.abs(ac.spd); ac.throttle = Math.abs(ac.spd) / P.speedMax; ac.elev = elev; ac.w = { x: 0, y: turn, z: 0 };
+  };
+
+  F.stepBike = function (ac, inp, dt, Terrain) {
+    const P = F.B;
+    if (ac.hullYaw === undefined) { ac.hullYaw = M.toEuler(ac.q).yaw; ac.spd = 0; ac.lean = 0; }
+    const bk = ac.boost ? 1 + 0.6 * ac.boost : 1, top = P.speedMax * bk; // Booster: schneller und kraeftiger
+    const st = M.clamp(-inp.pitch + (inp.drive || 0), -1, 1), vCmd = st >= 0 ? st * top : st * P.backMax;
+    const braking = inp.brake || (st < 0 && ac.spd > 0.3) || (st > 0 && ac.spd < -0.3);
+    const rate = braking ? P.brake : st === 0 ? P.coast : P.accel * bk * (1 - 0.65 * Math.min(1, Math.abs(ac.spd) / top)); // oben heraus laesst der Zug nach
+    ac.spd += M.clamp((inp.brake ? 0 : vCmd) - ac.spd, -rate * dt, rate * dt);
+    const sIn = M.clamp(inp.roll + (inp.steer || 0), -1, 1), v = Math.abs(ac.spd);
+    const turn = -sIn * Math.min(P.turnMax, P.latMax / Math.max(v, 1)) * Math.min(1, v / 3) * (ac.spd < 0 ? -1 : 1); // im Stand dreht es nicht
+    ac.hullYaw += turn * dt;
+    ac.lean += (Math.atan(ac.spd * turn / GRAV) - ac.lean) * Math.min(1, 6 * dt); // legt sich in die Kurve
+    const hf = { x: -Math.sin(ac.hullYaw), z: -Math.cos(ac.hullYaw) };
+    ac.prevPos = { x: ac.pos.x, y: ac.pos.y, z: ac.pos.z };
+    const nx = ac.pos.x + hf.x * ac.spd * dt, nz = ac.pos.z + hf.z * ac.spd * dt;
+    const g0 = Terrain.surfaceAt(ac.pos.x, ac.pos.z), g1 = Terrain.surfaceAt(nx, nz), step = Math.hypot(nx - ac.pos.x, nz - ac.pos.z);
+    if (Terrain.isWater(nx, nz) || (step > 0.01 && (g1 - g0) / step > P.slopeMax)) ac.spd = 0; // Wasser und zu steile Haenge halten es auf
+    else { ac.pos.x = nx; ac.pos.z = nz; }
+    const g = Terrain.surfaceAt(ac.pos.x, ac.pos.z);
+    const pitch = Math.atan2(Terrain.surfaceAt(ac.pos.x + hf.x, ac.pos.z + hf.z) - Terrain.surfaceAt(ac.pos.x - hf.x, ac.pos.z - hf.z), 2);
+    ac.q = M.fromEuler(ac.hullYaw, pitch, ac.lean);
+    const vy = (g + P.gearHeight - ac.pos.y) / Math.max(dt, 1e-3);
+    ac.pos.y = g + P.gearHeight;
+    ac.vel = { x: hf.x * ac.spd, y: M.clamp(vy, -30, 30), z: hf.z * ac.spd };
+    ac.onGround = true; ac.gear = true; ac.flaps = false; ac.alpha = 0; ac.gload = 1;
+    ac.speed = v; ac.throttle = Math.min(1, v / P.speedMax); ac.w = { x: 0, y: turn, z: 0 };
   };
 
   F.crash = function (ac, reason, ground) {

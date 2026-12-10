@@ -227,12 +227,22 @@
     </svg>`;
   };
 
+  // Wo die Stationen im Bild des Fahrzeugs sitzen: (i) => [x, y] oder nichts, wenn es die Station nicht gibt.
+  // Neues Fahrzeug: Eintrag hier und sein Bild von vorn in A.plane (Zweig "if (craft === ...)").
+  const SLOTS = {
+    jet: (i) => { const x = 350 + TF.World.STATION_X[i] * 36; return [x, 104 - Math.abs(x - 350) * 0.03]; },
+    heli: (i) => TF.World.HELI_ST.includes(i) && [350 + TF.World.HELI_X[i] * 50, 104], // nur die Stummelfluegel
+    star: (i) => TF.World.STAR_ST.includes(i) && [350 + TF.World.STAR_X[i] * 42, TF.World.STAR_TOP.includes(i) ? 36 : i === 1 || i === 6 ? 80 : 96], // aeussere Stationen oben
+    tank: (i) => i >= 2 && i <= 5 && [[0, 0, 150, 268, 432, 550][i], i === 2 || i === 5 ? 96 : 34],
+    ship: (i) => (i === 3 || i === 4) && [350 + (i === 3 ? -90 : 90), 128],
+    bike: (i) => (i === 1 ? [350, 4] : i === 3 ? [258, 88] : i === 4 ? [442, 88] : null), // Booster hinten (oben im Bild), Raketen links und rechts
+  };
   A.plane = function (stations, sel, craft) {
     const heli = craft === 'heli', star = craft === 'star', tank = craft === 'tank', ship = craft === 'ship', X = heli ? TF.World.HELI_X.map((m) => 350 + m * 50) : star ? TF.World.STAR_X.map((m) => 350 + m * 42) : TF.World.STATION_X.map((m) => 350 + m * 36);
     let stores = '';
     stations.forEach((s, i) => {
-      if ((tank && (i < 2 || i > 5)) || (ship && i !== 3 && i !== 4) || (heli && !TF.World.HELI_ST.includes(i)) || (star && !TF.World.STAR_ST.includes(i))) return; // Hubschrauber: nur die Stummelfluegel
-      const x = tank ? [0, 0, 150, 268, 432, 550][i] : ship ? 350 + (i === 3 ? -90 : 90) : X[i], y = tank ? (i === 2 || i === 5 ? 96 : 34) : ship ? 128 : heli ? 104 : star ? (TF.World.STAR_TOP.includes(i) ? 36 : i === 1 || i === 6 ? 80 : 96) : 104 - Math.abs(x - 350) * 0.03; // Sternenjaeger: aeussere Stationen oben
+      const at = (SLOTS[craft] || SLOTS.jet)(i); if (!at) return; // dieses Fahrzeug hat die Station nicht
+      const x = at[0], y = at[1];
       stores += `<g class="hot" data-i="${i}"><rect x="${x - 20}" y="${y - 12}" width="40" height="64" rx="5" fill="${i === sel ? 'rgba(255,207,90,.16)' : 'transparent'}" stroke="${i === sel ? '#ffcf5a' : 'none'}" stroke-width="1.5"/>` +
         `<rect x="${x - 2.5}" y="${y - 4}" width="5" height="9" fill="#2d3438"/>`;
       const mark = stores.length;
@@ -265,6 +275,20 @@
       `<path d="M336 38v-22M364 38v-16M350 38v-28" stroke="#2b3036" stroke-width="2"/>` +
       [[290, 76, 0], [410, 76, 0], [290, 124, 180], [410, 124, 180]].map(([x, y, a]) => `<g transform="rotate(${a} ${x} ${y})"><path d="M${x - 10} ${y}a10 10 0 0 1 20 0z" fill="#2b3036"/><rect x="${x - 5}" y="${y - 16}" width="3" height="10" fill="#8d979c"/><rect x="${x + 2}" y="${y - 16}" width="3" height="10" fill="#8d979c"/></g>`).join('') +
       [[250, 100], [450, 100]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#ffd27a" opacity=".8"/>`).join('') + stores);
+    if (craft === 'bike') return svg(700, 176, // Motorrad von vorn (eigener Entwurf)
+      `<ellipse cx="350" cy="168" rx="120" ry="6" fill="#000" opacity=".45" filter="url(#fSoft)"/>` +
+      `<path d="M350 52v-10" stroke="#3a4247" stroke-width="5"/><rect x="330" y="40" width="40" height="5" rx="2" fill="#3a4247"/>` +  // Traeger fuer den Booster hinten
+      `<path d="M318 110h-44M382 110h44" stroke="#3a4247" stroke-width="5" stroke-linecap="round"/><path d="M324 118l-50 -6M376 118l50 -6" stroke="#2a3034" stroke-width="2.5"/>` + // seitliche Traeger
+      `<rect x="312" y="104" width="76" height="34" rx="6" fill="#262b2f" stroke="#11161a"/>` +                 // Motorblock
+      `<rect x="334" y="106" width="32" height="60" rx="14" fill="#15181a" stroke="#000"/><rect x="342" y="112" width="16" height="48" rx="7" fill="#2a2f33"/>` + // Vorderrad
+      `<rect x="319" y="92" width="7" height="52" rx="3" fill="url(#gSteel)"/><rect x="374" y="92" width="7" height="52" rx="3" fill="url(#gSteel)"/>` + // Gabel
+      `<path d="M330 104q20-10 40 0l-3 10h-34z" fill="#c8632a" stroke="#3a1c0a"/>` +                           // Schutzblech
+      `<path d="M304 96q46-52 92 0l-10 12q-36-10-72 0z" fill="url(#gHull)" stroke="#11161a" stroke-width="1.2"/>` + // Verkleidung
+      `<path d="M324 70q26-26 52 0l4 10q-30-8-60 0z" fill="url(#gGlass)" stroke="#0c2233" stroke-width="1.2"/>` +  // Scheibe
+      `<path d="M270 74h160" stroke="#2a3034" stroke-width="5" stroke-linecap="round"/><rect x="262" y="69" width="22" height="10" rx="4" fill="#15181a"/><rect x="416" y="69" width="22" height="10" rx="4" fill="#15181a"/>` + // Lenker
+      `<circle cx="350" cy="90" r="10" fill="#ffe9b0" stroke="#11161a" stroke-width="1.5"/><circle cx="350" cy="90" r="5" fill="#fff"/>` + // Scheinwerfer
+      `<rect x="343" y="101" width="14" height="9" rx="2" fill="#3a4247"/><circle cx="350" cy="105.5" r="3" fill="#0a0d0f"/>` + // Hauptwaffe unter dem Scheinwerfer
+      `<path d="M312 100l-8 4M388 100l8 4" stroke="#c8632a" stroke-width="3"/>` + stores);
     if (tank) return svg(700, 176, // Kampfpanzer von vorn
       `<ellipse cx="350" cy="164" rx="190" ry="7" fill="#000" opacity=".45" filter="url(#fSoft)"/>` +
       `<rect x="180" y="112" width="60" height="48" rx="6" fill="#2a2a24"/><rect x="460" y="112" width="60" height="48" rx="6" fill="#2a2a24"/>` +
