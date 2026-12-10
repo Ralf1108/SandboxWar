@@ -147,7 +147,7 @@
     const touch = TF.Input && TF.Input.touch;
     // Zustand und Treibstoff (Balken unten mittig, bei Touch oben mittig unter dem Kursband)
     const fuelPct = p.fuel / TF.Flight.P.fuelMax, bw2 = small ? 84 : 130, gap = 10;
-    const barY = touch ? pad + (small ? 84 : 92) + (nukeLine ? 16 : 0) : h - pad - 12, barX = w / 2 - bw2 - gap / 2;
+    const barY = touch ? pad + (small ? 100 : 108) : h - pad - 12, barX = w / 2 - bw2 - gap / 2;
     const bar = (x, label, v, low) => {
       g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x, barY, bw2, 9);
       g.fillStyle = v < low ? RED : v < low * 2 ? AMBER : GREEN; g.fillRect(x, barY, bw2 * M.clamp(v, 0, 1), 9);
