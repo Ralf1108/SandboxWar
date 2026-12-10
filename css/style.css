@@ -483,3 +483,7 @@ body:has(#screen:not([hidden])) #coach { display: none; }
 #screen #tomenu small, #screen #quit small { display: block; font-weight: 400; font-size: 11px; opacity: .9; }
 @media (max-height: 430px), (max-width: 520px) { #screen #back, #screen #menu, #screen #sback, #setclose, #screen .st.back, #screen #tomenu, #screen #quit, #screen #tomenu2 { min-height: 40px; min-width: 110px; padding: 6px 12px; font-size: 14px; } }
 #screen #srefund { background: #b8860b; border-color: #ffcf5a; color: #fff; font-weight: 700; min-height: 48px; padding: 10px 20px; font-size: 15px; } #screen #srefund:hover:not(:disabled) { background: #d09a12; } #screen #srefund:disabled { opacity: .45; }
+/* Skills: zwei Fuenferreihen fuer die zehn Grundwerte (Handy quer: zehn in einer Reihe waeren zu klein, dort auch 5) */
+.stations.slots.skills { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-height: 430px) { .stations.slots.skills { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .stations.slots.skills { grid-template-columns: repeat(2, minmax(0, 1fr)); } } /* Hochformat: zwei Spalten mit je fuenf */
