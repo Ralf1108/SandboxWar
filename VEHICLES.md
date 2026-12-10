@@ -58,6 +58,7 @@ drives. The logic lives in `W.CONTROLS` (`js/world.js`) and is covered by simula
 | `gimbal` | 0.1 | How far (rad) the weapons swivel from the nose to the view |
 | `turnToAim`, `turret` | false | Hull turns to the view (helicopter); turret and gun follow the view (tank) |
 | `armor` | 1 | Damage factor; health in points = 100 / (0.5 × armor) |
+| `bay` | 150 | Bomb bay capacity in small bombs (jet 150, star fighter 200, freighter 300, battlecruiser 500, rocket bus 100, helicopter 50, tank and bike 0); the loadout offers 0, half, full |
 | `protect` | 0 | Armour in %: this share of every hit is stopped (tank 30, ship 25, freighter 15, jet and bus 10, heli and star 5, bike 0) |
 | `vTop` (flight model) | – | Aircraft: speed where wave drag rises steeply (`cd0 · 2 · (V / vTop)^24`); sets the top speed, the booster ignores it |
 | `x` | – | Lateral position of the 8 stations in metres (unused stations: 0) |

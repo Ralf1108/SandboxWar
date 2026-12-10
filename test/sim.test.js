@@ -307,13 +307,13 @@ require('../js/world.js');
   }
   { // Bombenschacht: Bombenteppich, 12 je Sekunde, Klappen gehen erst auf
     const cruise = Object.assign({}, idle, { throttle: 0.8 }); // mit 0,45 Schub sinkt der (seit 500 km/h Hoechstfahrt langsamere) Jet zu stark
-    const L = Object.assign({}, W.DEFAULT_LOADOUT, { bay: 300 });
+    const L = Object.assign({}, W.DEFAULT_LOADOUT, { bay: 150 }), L0 = Object.assign({}, L, { bay: 0 });
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', L);
-    ok(p.bay === 300 && W.loadoutMass(L) === W.loadoutMass(W.DEFAULT_LOADOUT) + 150 * W.BAY.unit && W.loadoutCost(L) === W.loadoutCost(W.DEFAULT_LOADOUT) + 150 * W.MONEY.small, 'Schacht: 300 Kleinbomben mit Masse und Preis');
+    ok(p.bay === 150 && W.bayOf(Object.assign({}, L, { bay: 300 })) === 150 && W.loadoutMass(L) === W.loadoutMass(L0) + 150 * W.BAY.unit && W.loadoutCost(L) === W.loadoutCost(L0) + 150 * W.MONEY.small, 'Schacht: Jet fasst 150 Kleinbomben (mehr wird gekappt), mit Masse und Preis');
     const hall = w.targets.find((q) => q.type === 'halle');
     airborne(p, hall.x, hall.y + 250, hall.z + 1500, 140, 0); p.weapon = 'carpet';
     for (let i = 0; i < 60 * 3; i++) W.step(w, { a: Object.assign({}, cruise, { release: true }) }, DT);
-    const dropped = 300 - p.bay;
+    const dropped = 150 - p.bay;
     ok(dropped >= 28 && dropped <= 36 && p.bayOpen > 0, `Bombenteppich: ${dropped} Bomben in 3 s, Klappen offen`);
     let booms = 0; for (let i = 0; i < 60 * 12; i++) { W.step(w, { a: cruise }, DT); booms += w.events.filter((e) => e.type === 'explosion').length; w.events.length = 0; }
     const openSel = p.bayOpen > 0; p.weapon = 'bomb'; for (let i = 0; i < 60 * 2; i++) W.step(w, { a: cruise }, DT);
@@ -501,7 +501,7 @@ require('../js/world.js');
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'h', L), ac = p.ac;
     const run = (s, inp) => { for (let i = 0; i < s * 60; i++) W.step(w, { h: Object.assign({ pitch: 0, roll: 0, yaw: 0, throttle: 0 }, inp) }, 1 / 60); };
     const agl = () => ac.pos.y - TF.Terrain.surfaceAt(ac.pos.x, ac.pos.z);
-    ok(p.bay === 0 && W.allowed(1, 'heli').length === 1 && !W.allowed(3, 'heli').includes('abomb') && W.allowed(3, 'heli').includes('agm'), 'Hubschrauber: vier Stationen, keine Kernwaffen, kein Schacht');
+    ok(W.bayMax('heli') === 50 && [['star', 200], ['freighter', 300], ['ship', 500], ['bus', 100], ['tank', 0], ['bike', 0]].every(([c, n]) => W.bayMax(c) === n) && W.allowed(1, 'heli').length === 1 && !W.allowed(3, 'heli').includes('abomb') && W.allowed(3, 'heli').includes('agm'), 'Hubschrauber: vier Stationen, keine Kernwaffen, Schacht fuer 50 Kleinbomben; Schachtgroessen je Fahrzeug');
     const z0 = ac.pos.z; run(8, { throttle: 0.85 });
     ok(agl() > 40 && Math.abs(ac.pos.z - z0) < 30 && !ac.crashed, `Hubschrauber steigt senkrecht: ${agl().toFixed(0)} m in 8 s`);
     run(20, { throttle: 0.8, pitch: -1 });

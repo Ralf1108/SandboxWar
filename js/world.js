@@ -25,23 +25,23 @@
   //   turnToAim: der Rumpf dreht sich zur Blickrichtung (Hubschrauber) · turret: Turm und Rohr folgen dem Blick (Panzer)
   const hung = (nukes) => ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay && (nukes || !W.STORES[t].nuke)), ['tank', 'boost']);
   const GUIDED = ['none', 'aam', 'agm', 'arm', 'rockets'];
-  W.CRAFT_BASE = { protect: 0, cls: 'plane', gimbal: 0.1, turnToAim: false, turret: false, armor: 1, bay: true, ground: false, fuelRate: 1, muzzle: [-0.6, 9], railUp: -1.5, dropUp: -1.3, hitR: 0, heavyGun: false, gunX: null, twinX: 8.4, sel: 1,
+  W.CRAFT_BASE = { protect: 0, cls: 'plane', gimbal: 0.1, turnToAim: false, turret: false, armor: 1, bay: 150, ground: false, fuelRate: 1, muzzle: [-0.6, 9], railUp: -1.5, dropUp: -1.3, hitR: 0, heavyGun: false, gunX: null, twinX: 8.4, sel: 1,
     slots: null, storesTitle: 'Missiles and bombs', view: { far: 44, up: 13, farCrash: 48, eye: [1.25, 3.2] }, demo: ['none', 'none', 'rockets', 'agm', 'agm', 'rockets', 'none', 'none'] };
   W.CRAFT = {
     jet: { protect: 10, hud: { warn: ['stall', 'pullup', 'toofast', 'gear'], status: ['gear', 'flaps'] }, name: 'Ground-attack jet', info: 'Rugged all-rounder, biggest payload',
       x: [-8.75, -6.6, -4.0, -2.2, 2.2, 4.0, 6.6, 8.75], // Stationen unter dem Fluegel
       allowed: (i) => (W.TIPS.includes(i) ? ['none', 'aam'] : hung(W.HEAVY.includes(i))) },
-    heli: { protect: 5, name: 'Attack helicopter', info: 'Hovers and strikes precisely', hud: { status: ['rotor'], speed: { max: 300, unit: 100 } }, cls: 'hover', gimbal: 0.9, turnToAim: true, armor: 1.25, bay: false, sel: 2,
+    heli: { protect: 5, name: 'Attack helicopter', info: 'Hovers and strikes precisely', hud: { status: ['rotor'], speed: { max: 300, unit: 100 } }, cls: 'hover', gimbal: 0.9, turnToAim: true, armor: 1.25, bay: 50, sel: 2,
       x: [0, 0, -3.0, -2.15, 2.15, 3.0, 0, 0], // Stationen 2..5 an den Stummelfluegeln
       allowed: (i) => (W.HELI_ST.includes(i) ? hung(false) : ['none']) },
-    star: { protect: 5, name: 'Star fighter', info: 'Very fast, short take-off', gunX: [-6.5, 6.5], // Kanonen an den Fluegelspitzen
+    star: { bay: 200, protect: 5, name: 'Star fighter', info: 'Very fast, short take-off', gunX: [-6.5, 6.5], // Kanonen an den Fluegelspitzen
       x: [0, -5.6, -4.3, -2.5, 2.5, 4.3, 5.6, 0], // 1 und 6 ganz aussen, 2 und 5 oben auf den Fluegeln (nur Raketen), 3 und 4 darunter
       allowed: (i) => (W.STAR_TOP.includes(i) ? GUIDED : W.STAR_ST.includes(i) ? hung(true) : ['none']) },
     tank: { protect: 30, name: 'Main battle tank', info: 'Heavy armour, 120 mm gun', cls: 'ground', body: 1.8, crush: true, gimbal: 0, turret: true, armor: 0.4, bay: false, ground: true, fuelRate: 0.6, muzzle: [0.9, 9], railUp: 2.2, heavyGun: true, sel: 2,
       x: [0, 0, -2.3, -0.9, 0.9, 2.3, 0, 0], slots: ['', '', 'Left side', 'Turret left', 'Turret right', 'Right side'], storesTitle: 'Missiles and boosters',
       allowed: (i) => (i >= 2 && i <= 5 ? GUIDED.concat('boost') : ['none']), view: { far: 20, up: 6.5, farCrash: 48, eye: [1.25, 3.2] },
       demo: ['none', 'none', 'rockets', 'aam', 'agm', 'boost', 'none', 'none'] },
-    ship: { protect: 25, name: 'Battlecruiser', info: 'Flying fortress, 12 turrets', hud: { status: ['turrets'] }, cls: 'hover', gimbal: 1.2, armor: 0.12, muzzle: [-0.6, 140], railUp: -9, dropUp: -9, hitR: 60, sel: 3,
+    ship: { bay: 500, protect: 25, name: 'Battlecruiser', info: 'Flying fortress, 12 turrets', hud: { status: ['turrets'] }, cls: 'hover', gimbal: 1.2, armor: 0.12, muzzle: [-0.6, 140], railUp: -9, dropUp: -9, hitR: 60, sel: 3,
       x: [0, 0, 0, -14, 14, 0, 0, 0], // zwei Stationen unter dem Rumpf
       allowed: (i) => (i === 3 || i === 4 ? hung(true) : ['none']), view: { far: 330, up: 70, farCrash: 420, eye: [27, -8] },
       demo: ['none', 'none', 'none', 'none', 'none', 'none', 'none', 'none'] },
@@ -49,11 +49,11 @@
       x: [0, 0, 0, -0.62, 0.62, 0, 0, 0], slots: ['', 'Rear rack', '', 'Left side', 'Right side'], storesTitle: 'Missiles and booster',
       allowed: (i) => (i === 3 || i === 4 ? GUIDED : i === 1 ? ['none', 'boost'] : ['none']), view: { far: 10, up: 3.2, farCrash: 30, eye: [0.75, 0.1] },
       demo: ['none', 'boost', 'none', 'rockets', 'agm', 'none', 'none', 'none'] },
-    bus: { protect: 10, name: 'Rocket bus', info: 'Flying coach: sluggish, tough, big payload', armor: 0.8, muzzle: [-0.6, 6.5], sel: 3,
+    bus: { bay: 100, protect: 10, name: 'Rocket bus', info: 'Flying coach: sluggish, tough, big payload', armor: 0.8, muzzle: [-0.6, 6.5], sel: 3,
       x: [0, -0.8, -4.0, -2.6, 2.6, 4.0, 0.8, 0], slots: ['', 'Roof left', 'Left wing, outer', 'Left wing, inner', 'Right wing, inner', 'Right wing, outer', 'Roof right'],
       allowed: (i) => (i >= 2 && i <= 5 ? hung(true) : i === 1 || i === 6 ? GUIDED.concat('boost') : ['none']), // Dach: Lenkwaffen oder Booster
       view: { far: 40, up: 12, farCrash: 48, eye: [0.7, 5.9] }, demo: ['none', 'aam', 'rockets', 'bomb', 'bomb', 'rockets', 'boost', 'none'] },
-    freighter: { protect: 15, name: 'Star freighter', info: 'Fast armoured hauler, two main weapons', armor: 0.5, guns: 2, gunX: [-1.0, 1.0], muzzle: [-0.5, 9], railUp: -1.8, dropUp: -1.8, sel: 3,
+    freighter: { bay: 300, protect: 15, name: 'Star freighter', info: 'Fast armoured hauler, two main weapons', armor: 0.5, guns: 2, gunX: [-1.0, 1.0], muzzle: [-0.5, 9], railUp: -1.8, dropUp: -1.8, sel: 3,
       x: [0, -4.6, -3.1, -1.6, 1.6, 3.1, 4.6, 0], // sechs Stationen unter dem Tragrumpf
       allowed: (i) => (i >= 1 && i <= 6 ? hung(true) : ['none']), view: { far: 56, up: 16, farCrash: 60, eye: [1.3, 7.4] },
       demo: ['none', 'aam', 'agm', 'bomb', 'bomb', 'rockets', 'aam', 'none'] },
@@ -128,6 +128,9 @@
     h.missiles = W.MIS_ORDER.some((t) => can.has(t)); h.bombs = !!D.bay || W.BOMB_ORDER.some((t) => can.has(t)); // Waffenfelder nur, wenn das Fahrzeug so etwas tragen kann
     return h;
   };
+  W.bayMax = (c) => +W.craftDef(c).bay || 0; // Fassungsvermoegen des Bombenschachts (Kleinbomben)
+  W.bayOptions = (c) => { const m = W.bayMax(c); return m ? [0, Math.round(m / 2), m] : [0]; };
+  W.bayOf = (L) => Math.min(L.bay || 0, W.bayMax(L.craft));
   W.noBay = (c) => !W.craftDef(c).bay; // Bombenschacht im Flugzeug, Sternenjaeger und Schlachtkreuzer
   W.STAR_X = W.CRAFT.star.x;
   W.STAR_ST = [1, 2, 3, 4, 5, 6];
@@ -378,7 +381,7 @@
     let c = fuelOf(loadout) * W.MONEY.fuel + roundsOf(loadout) * gunL(loadout).price;
     if (W.craftDef(loadout.craft).guns === 2) { const G2 = W.GUNS[W.gunFor(loadout.craft, loadout.gunType2 || loadout.gunType)]; c += (loadout.gunFull ? 1 : 0.5) * G2.full * G2.price; }
     for (const t of loadout.stations) c += W.MONEY.stores[t];
-    c += (W.noBay(loadout.craft) ? 0 : loadout.bay || 0) * W.MONEY.small;
+    c += W.bayOf(loadout) * W.MONEY.small;
     return Math.round(c);
   };
   // Am Boden auf dem Flugplatz neu bewaffnen (Pause -> Bewaffnung aendern): neue Beladung voll, Kosten wie beim Start
@@ -391,7 +394,7 @@
     }
     p.stations = loadout.stations.slice(); p.left = p.stations.map((t) => W.STORES[t].n);
     p.shipGuns = W.shipGunsOf(loadout);
-    setGun2(p, loadout); p.gunType = W.gunFor(p.craft, loadout.gunType); p.gun = roundsOf(loadout); p.bay = W.noBay(p.craft) ? 0 : loadout.bay || 0;
+    setGun2(p, loadout); p.gunType = W.gunFor(p.craft, loadout.gunType); p.gun = roundsOf(loadout); p.bay = W.bayOf(Object.assign({}, loadout, { craft: p.craft }));
     p.boostMax = W.boostCap(p.stations); p.boost = p.boostMax;
     if (loadout.skills !== undefined) p.sk = W.skillSet(loadout.skills);
     skillScale(p);
@@ -663,7 +666,7 @@
     try { return fn.apply(this, arguments); } finally { if (keep.heights) { Te.use(lay); Object.assign(Te, keep); } } };
   for (const k of ['takeoff', 'topSpeed', 'boostGain']) if (W[k]) W[k] = probed(W[k]);
   W.loadoutMass = function (loadout) {
-    let m = fuelOf(loadout) + roundsOf(loadout) * gunL(loadout).roundMass + (W.noBay(loadout.craft) ? 0 : loadout.bay || 0) * W.BAY.unit;
+    let m = fuelOf(loadout) + roundsOf(loadout) * gunL(loadout).roundMass + W.bayOf(loadout) * W.BAY.unit;
     for (const t of loadout.stations) m += W.STORES[t].rack + W.STORES[t].unit * W.STORES[t].n;
     return m;
   };
