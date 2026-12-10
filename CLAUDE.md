@@ -13,7 +13,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
 
 ## Running and testing
 - Play: open `index.html` in the browser (works directly from disk, no server needed).
-- Test: `node test/sim.test.js` (185 simulation tests: flight, vehicles, weapons, mission, money; no browser).
+- Test: `node test/sim.test.js` (186 simulation tests: flight, vehicles, weapons, mission, money; no browser).
 - Screenshots: Edge headless on the GPU, **one at a time** (parallel software-rendered runs froze the PC):
   `msedge --headless=new --enable-gpu --use-angle=d3d11 --window-size=900,500 --virtual-time-budget=7000 --screenshot=out.png "file:///.../index.html?debug=..."`.
   Phone sizes via a helper page with an `<iframe>` (`&touch=1`); `?screen=loadout` opens the loadout screen. Debug parameters: see IMPLEMENTATION.md, section "Test helpers".
@@ -34,14 +34,14 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   stands, enemies see and shoot twice as far. Four towns are civilian.
 - **World:** a railway ring with two trains (locomotive, rail gun, flak cars, wagons) runs from station to station; the air base in
   the north sends two or three fighters and two hunter tanks every minute while a hangar stands.
-- **Vehicles** (energy in points): Ground-attack jet (200), Attack helicopter (160), Star fighter (200),
+- **Vehicles** (health in points, plus armour = % less damage per hit; top speeds tank 80, bike 260, heli 250, bus 650, jet 500, star 800, freighter 700, ship 350 km/h): Ground-attack jet (200), Attack helicopter (160), Star fighter (200),
   Main battle tank (500), Battlecruiser (1667, 280 m, hovers, 12 self-firing selectable gun turrets),
   Combat motorbike (125, 260 km/h, missiles left and right, booster at the rear, main weapon in front),
   Rocket bus (250, flying coach with stub wings: sluggish, four wing stations, two roof stations, bomb bay),
   Star freighter (400, flat lifting body, fast and tough, two separately chosen main weapons, six stations, bomb bay).
   Vehicles have a price (`W.PRICES`): in Career and Mercenary a vehicle is bought once per player (`me.owned`, unowned cards are red), the ground-attack jet is free; Free play lends everything.
   The account is shown top right in every menu, next to the settings gear.
-- **Loadout in two steps:** first "Choose your vehicle" (cards plus values: top speed, energy, class, take-off run, slots), then
+- **Loadout in two steps:** first "Choose your vehicle" (cards plus values: top speed, health, armour, class, take-off run, slots), then
   "Weapons": 1 · main weapon (Cannon, Beam laser, Twin laser, Railgun; tank: 120 mm),
   2 · rockets and bombs on the stations (Sidewinder, Maverick, HARM, Rocket pod, Bombs, Cluster bombs,
   Atomic, Hydrogen and Fusion bomb, Drop tank, Booster), plus Bomb bay (Carpet bombing) and Fuel.
@@ -96,7 +96,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 - All user-facing text (game UI, README, docs) is in English.
 
 ## Status
-- Playable with eight vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control; 185 tests green.
+- Playable with eight vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control; 186 tests green.
 - Desktop renders real shadows; sea with waves and shallows; reworked helicopter and battlecruiser models.
 - Checked by screenshot (desktop, phone landscape/portrait) and by simulation; mouse control via browser test helper.
 - Not checked: the random island by hand (only one screenshot and tests), the mission picker by screenshot, longer manual flying, a real touch device, frame rate on weak phones.

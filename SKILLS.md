@@ -18,7 +18,7 @@ Enter buys, Esc leaves. A new skill needs an `ICONS` entry with its id (otherwis
 | Skill | Per level | Base price | Where it acts |
 |---|---|---|---|
 | Engine tuning (`speed`) | +3 % top speed | 3,000 | `ac.spdK`: ground and hover speed limit; aircraft thrust × k² |
-| Armour plating (`armor`) | +5 % energy | 3,000 | `hurt()`: damage ÷ factor |
+| Armour plating (`armor`) | +5 % health | 3,000 | `hurt()`: damage ÷ factor |
 | Ammunition belts (`ammo`) | +5 % ammunition, bomb bay | 2,000 | `skillScale()` |
 | Fuel tanks (`fuel`) | +5 % fuel | 1,500 | `fuelMax`, `fuel` |
 | Self-repair (`regen`) | +1 % health per 10 s | 4,000 | player step |

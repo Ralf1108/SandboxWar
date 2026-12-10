@@ -44,7 +44,7 @@ ok(Te.ROAD.every((p) => !Te.isWater(p.x, p.z)), 'Strasse liegt an Land');
     const e = M.toEuler(ac.q);
     F.step(ac, { pitch: M.clamp((800 - ac.pos.y) * 0.004 - ac.vel.y * 0.02 - e.pitch * 0, -1, 1), roll: 0, yaw: 0, throttle: 1 }, DT, Te);
   }
-  ok(ac.speed > 170 && ac.speed < 230, `Hoechstfahrt plausibel (${ac.speed.toFixed(0)} m/s)`);
+  ok(ac.speed > 125 && ac.speed < 145, `Hoechstfahrt plausibel (${ac.speed.toFixed(0)} m/s)`);
   const yaw0 = M.toEuler(ac.q).yaw;
   let turned = 0, prev = yaw0;
   for (let t = 0; t < 8; t += DT) { // Rechtskurve mit 60 Grad Querlage
@@ -53,7 +53,7 @@ ok(Te.ROAD.every((p) => !Te.isWater(p.x, p.z)), 'Strasse liegt an Land');
     const y = M.toEuler(ac.q).yaw; let d = y - prev; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
     turned += d; prev = y;
   }
-  ok(turned < -2.4 && turned > -6.5 && ac.gload < 9.3, `Rechtskurve dreht den Kurs (${(-turned * 57.3).toFixed(0)} Grad in 8 s, ${ac.gload.toFixed(1)} g)`);
+  ok(turned < -1.9 && turned > -6.5 && ac.gload < 9.3, `Rechtskurve dreht den Kurs (${(-turned * 57.3).toFixed(0)} Grad in 8 s, ${ac.gload.toFixed(1)} g)`);
 }
 // --- Abstuerze ---
 {
@@ -306,16 +306,17 @@ require('../js/world.js');
     ok(hits > 0 && p.hp === 100 && !p.ac.crashed, `unverwundbar: ${hits} Treffer, Sturz ins Gelaende und eigene Bombe ohne Schaden`);
   }
   { // Bombenschacht: Bombenteppich, 12 je Sekunde, Klappen gehen erst auf
+    const cruise = Object.assign({}, idle, { throttle: 0.8 }); // mit 0,45 Schub sinkt der (seit 500 km/h Hoechstfahrt langsamere) Jet zu stark
     const L = Object.assign({}, W.DEFAULT_LOADOUT, { bay: 300 });
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', L);
     ok(p.bay === 300 && W.loadoutMass(L) === W.loadoutMass(W.DEFAULT_LOADOUT) + 150 * W.BAY.unit && W.loadoutCost(L) === W.loadoutCost(W.DEFAULT_LOADOUT) + 150 * W.MONEY.small, 'Schacht: 300 Kleinbomben mit Masse und Preis');
     const hall = w.targets.find((q) => q.type === 'halle');
     airborne(p, hall.x, hall.y + 250, hall.z + 1500, 140, 0); p.weapon = 'carpet';
-    for (let i = 0; i < 60 * 3; i++) W.step(w, { a: Object.assign({}, idle, { release: true }) }, DT);
+    for (let i = 0; i < 60 * 3; i++) W.step(w, { a: Object.assign({}, cruise, { release: true }) }, DT);
     const dropped = 300 - p.bay;
     ok(dropped >= 28 && dropped <= 36 && p.bayOpen > 0, `Bombenteppich: ${dropped} Bomben in 3 s, Klappen offen`);
-    let booms = 0; for (let i = 0; i < 60 * 12; i++) { W.step(w, { a: idle }, DT); booms += w.events.filter((e) => e.type === 'explosion').length; w.events.length = 0; }
-    const openSel = p.bayOpen > 0; p.weapon = 'bomb'; for (let i = 0; i < 60 * 2; i++) W.step(w, { a: idle }, DT);
+    let booms = 0; for (let i = 0; i < 60 * 12; i++) { W.step(w, { a: cruise }, DT); booms += w.events.filter((e) => e.type === 'explosion').length; w.events.length = 0; }
+    const openSel = p.bayOpen > 0; p.weapon = 'bomb'; for (let i = 0; i < 60 * 2; i++) W.step(w, { a: cruise }, DT);
     ok(booms >= dropped - 2 && openSel && p.bayOpen === 0, `${booms} Einschlaege, Klappen offen solange gewaehlt, nach Waffenwechsel zu`);
   }
   { // Bordwaffen: Railgun zerstoert einen Panzer mit einem Schuss, Laser fliegt ohne Fall
@@ -779,8 +780,12 @@ require('../js/world.js');
     ok(full && light && light.time < full.time - 3 && light.speed < full.speed && full.time > 8 && full.time < 30, `Startlauf Jet: beladen ${full.time.toFixed(1)} s bis ${Math.round(full.speed * 3.6)} km/h (${Math.round(full.dist)} m), leer ${light.time.toFixed(1)} s`);
     ok(W.takeoff(L('heli')) === null && W.takeoff(L('tank')) === null && W.takeoff(L('bus')).time > 5, 'Startlauf: nur Flugzeuge haben einen (Hubschrauber und Panzer nicht)');
   }
+  { // Panzerung: haelt beim Panzer 30 % jedes Treffers ab, das Motorrad hat keine
+    const hit = (craft) => { const w = W.create({ seed: 7, difficulty: 'mittel' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft })); const before = p.hp; W._hurt(w, p, 10); return before - p.hp; };
+    ok(W.protectOf('tank') === 30 && W.protectOf('bike') === 0 && Math.abs(hit('tank') - 7) < 1e-9 && Math.abs(hit('bike') - 10) < 1e-9, `Panzerung: Panzer verliert ${hit('tank')} statt 10, Motorrad ${hit('bike')}`);
+  }
   { const k = (c) => Math.round(W.topSpeed(c) * 3.6);
-    ok(k('tank') === 70 && k('bike') === 259 && k('star') > k('jet') && k('jet') > 500 && k('freighter') > k('bus') && k('heli') === 230, `Hoechsttempo fuer die Fahrzeugwahl: Jet ${k('jet')}, Sternenjaeger ${k('star')}, Bus ${k('bus')}, Frachter ${k('freighter')}, Hubschrauber ${k('heli')}, Kreuzer ${k('ship')} km/h`); }
+    ok([['tank', 80], ['bike', 260], ['heli', 250], ['bus', 650], ['jet', 500], ['star', 800], ['freighter', 700], ['ship', 350]].every(([c, v]) => Math.abs(k(c) - v) <= 6), `Hoechsttempo fuer die Fahrzeugwahl: Jet ${k('jet')}, Sternenjaeger ${k('star')}, Bus ${k('bus')}, Frachter ${k('freighter')}, Hubschrauber ${k('heli')}, Kreuzer ${k('ship')} km/h`); }
   { // Zuege, Bahnhoefe und Militaerbasis
     const Te = TF.Terrain, mk = (d) => { const w = W.create({ seed: 7, difficulty: d || 'aus' }), p = W.addPlayer(w, 'a'); return { w, p }; };
     const run = (w, secs) => { for (let i = 0; i < 60 * secs; i++) { W.step(w, { a: idle }, DT); w.events.length = 0; } };

@@ -25,35 +25,35 @@
   //   turnToAim: der Rumpf dreht sich zur Blickrichtung (Hubschrauber) · turret: Turm und Rohr folgen dem Blick (Panzer)
   const hung = (nukes) => ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay && (nukes || !W.STORES[t].nuke)), ['tank', 'boost']);
   const GUIDED = ['none', 'aam', 'agm', 'arm', 'rockets'];
-  W.CRAFT_BASE = { cls: 'plane', gimbal: 0.1, turnToAim: false, turret: false, armor: 1, bay: true, ground: false, fuelRate: 1, muzzle: [-0.6, 9], railUp: -1.5, dropUp: -1.3, hitR: 0, heavyGun: false, gunX: null, twinX: 8.4, sel: 1,
+  W.CRAFT_BASE = { protect: 0, cls: 'plane', gimbal: 0.1, turnToAim: false, turret: false, armor: 1, bay: true, ground: false, fuelRate: 1, muzzle: [-0.6, 9], railUp: -1.5, dropUp: -1.3, hitR: 0, heavyGun: false, gunX: null, twinX: 8.4, sel: 1,
     slots: null, storesTitle: 'Missiles and bombs', view: { far: 44, up: 13, farCrash: 48, eye: [1.25, 3.2] }, demo: ['none', 'none', 'rockets', 'agm', 'agm', 'rockets', 'none', 'none'] };
   W.CRAFT = {
-    jet: { hud: { warn: ['stall', 'pullup', 'toofast', 'gear'], status: ['gear', 'flaps'] }, name: 'Ground-attack jet', info: 'Rugged all-rounder, biggest payload',
+    jet: { protect: 10, hud: { warn: ['stall', 'pullup', 'toofast', 'gear'], status: ['gear', 'flaps'] }, name: 'Ground-attack jet', info: 'Rugged all-rounder, biggest payload',
       x: [-8.75, -6.6, -4.0, -2.2, 2.2, 4.0, 6.6, 8.75], // Stationen unter dem Fluegel
       allowed: (i) => (W.TIPS.includes(i) ? ['none', 'aam'] : hung(W.HEAVY.includes(i))) },
-    heli: { name: 'Attack helicopter', info: 'Hovers and strikes precisely', hud: { status: ['rotor'], speed: { max: 300, unit: 100 } }, cls: 'hover', gimbal: 0.9, turnToAim: true, armor: 1.25, bay: false, sel: 2,
+    heli: { protect: 5, name: 'Attack helicopter', info: 'Hovers and strikes precisely', hud: { status: ['rotor'], speed: { max: 300, unit: 100 } }, cls: 'hover', gimbal: 0.9, turnToAim: true, armor: 1.25, bay: false, sel: 2,
       x: [0, 0, -3.0, -2.15, 2.15, 3.0, 0, 0], // Stationen 2..5 an den Stummelfluegeln
       allowed: (i) => (W.HELI_ST.includes(i) ? hung(false) : ['none']) },
-    star: { name: 'Star fighter', info: 'Very fast, short take-off', gunX: [-6.5, 6.5], // Kanonen an den Fluegelspitzen
+    star: { protect: 5, name: 'Star fighter', info: 'Very fast, short take-off', gunX: [-6.5, 6.5], // Kanonen an den Fluegelspitzen
       x: [0, -5.6, -4.3, -2.5, 2.5, 4.3, 5.6, 0], // 1 und 6 ganz aussen, 2 und 5 oben auf den Fluegeln (nur Raketen), 3 und 4 darunter
       allowed: (i) => (W.STAR_TOP.includes(i) ? GUIDED : W.STAR_ST.includes(i) ? hung(true) : ['none']) },
-    tank: { name: 'Main battle tank', info: 'Heavy armour, 120 mm gun', cls: 'ground', body: 1.8, crush: true, gimbal: 0, turret: true, armor: 0.4, bay: false, ground: true, fuelRate: 0.6, muzzle: [0.9, 9], railUp: 2.2, heavyGun: true, sel: 2,
+    tank: { protect: 30, name: 'Main battle tank', info: 'Heavy armour, 120 mm gun', cls: 'ground', body: 1.8, crush: true, gimbal: 0, turret: true, armor: 0.4, bay: false, ground: true, fuelRate: 0.6, muzzle: [0.9, 9], railUp: 2.2, heavyGun: true, sel: 2,
       x: [0, 0, -2.3, -0.9, 0.9, 2.3, 0, 0], slots: ['', '', 'Left side', 'Turret left', 'Turret right', 'Right side'], storesTitle: 'Missiles and boosters',
       allowed: (i) => (i >= 2 && i <= 5 ? GUIDED.concat('boost') : ['none']), view: { far: 20, up: 6.5, farCrash: 48, eye: [1.25, 3.2] },
       demo: ['none', 'none', 'rockets', 'aam', 'agm', 'boost', 'none', 'none'] },
-    ship: { name: 'Battlecruiser', info: 'Flying fortress, 12 turrets', hud: { status: ['turrets'] }, cls: 'hover', gimbal: 1.2, armor: 0.12, muzzle: [-0.6, 140], railUp: -9, dropUp: -9, hitR: 60, sel: 3,
+    ship: { protect: 25, name: 'Battlecruiser', info: 'Flying fortress, 12 turrets', hud: { status: ['turrets'] }, cls: 'hover', gimbal: 1.2, armor: 0.12, muzzle: [-0.6, 140], railUp: -9, dropUp: -9, hitR: 60, sel: 3,
       x: [0, 0, 0, -14, 14, 0, 0, 0], // zwei Stationen unter dem Rumpf
       allowed: (i) => (i === 3 || i === 4 ? hung(true) : ['none']), view: { far: 330, up: 70, farCrash: 420, eye: [27, -8] },
       demo: ['none', 'none', 'none', 'none', 'none', 'none', 'none', 'none'] },
-    bike: { name: 'Combat motorbike', info: 'Tiny and very fast, two missile racks', body: 0.5, crashSpeed: 41.7, hud: { speed: { max: 500, unit: 100 } }, cls: 'ground', gimbal: 0.6, armor: 1.6, bay: false, ground: true, fuelRate: 0.012, muzzle: [0.15, 1.7], railUp: 0.1, twinX: 0.3, sel: 3,
+    bike: { protect: 0, name: 'Combat motorbike', info: 'Tiny and very fast, two missile racks', body: 0.5, crashSpeed: 41.7, hud: { speed: { max: 500, unit: 100 } }, cls: 'ground', gimbal: 0.6, armor: 1.6, bay: false, ground: true, fuelRate: 0.012, muzzle: [0.15, 1.7], railUp: 0.1, twinX: 0.3, sel: 3,
       x: [0, 0, 0, -0.62, 0.62, 0, 0, 0], slots: ['', 'Rear rack', '', 'Left side', 'Right side'], storesTitle: 'Missiles and booster',
       allowed: (i) => (i === 3 || i === 4 ? GUIDED : i === 1 ? ['none', 'boost'] : ['none']), view: { far: 10, up: 3.2, farCrash: 30, eye: [0.75, 0.1] },
       demo: ['none', 'boost', 'none', 'rockets', 'agm', 'none', 'none', 'none'] },
-    bus: { name: 'Rocket bus', info: 'Flying coach: sluggish, tough, big payload', armor: 0.8, muzzle: [-0.6, 6.5], sel: 3,
+    bus: { protect: 10, name: 'Rocket bus', info: 'Flying coach: sluggish, tough, big payload', armor: 0.8, muzzle: [-0.6, 6.5], sel: 3,
       x: [0, -0.8, -4.0, -2.6, 2.6, 4.0, 0.8, 0], slots: ['', 'Roof left', 'Left wing, outer', 'Left wing, inner', 'Right wing, inner', 'Right wing, outer', 'Roof right'],
       allowed: (i) => (i >= 2 && i <= 5 ? hung(true) : i === 1 || i === 6 ? GUIDED.concat('boost') : ['none']), // Dach: Lenkwaffen oder Booster
       view: { far: 40, up: 12, farCrash: 48, eye: [0.7, 5.9] }, demo: ['none', 'aam', 'rockets', 'bomb', 'bomb', 'rockets', 'boost', 'none'] },
-    freighter: { name: 'Star freighter', info: 'Fast armoured hauler, two main weapons', armor: 0.5, guns: 2, gunX: [-1.0, 1.0], muzzle: [-0.5, 9], railUp: -1.8, dropUp: -1.8, sel: 3,
+    freighter: { protect: 15, name: 'Star freighter', info: 'Fast armoured hauler, two main weapons', armor: 0.5, guns: 2, gunX: [-1.0, 1.0], muzzle: [-0.5, 9], railUp: -1.8, dropUp: -1.8, sel: 3,
       x: [0, -4.6, -3.1, -1.6, 1.6, 3.1, 4.6, 0], // sechs Stationen unter dem Tragrumpf
       allowed: (i) => (i >= 1 && i <= 6 ? hung(true) : ['none']), view: { far: 56, up: 16, farCrash: 60, eye: [1.3, 7.4] },
       demo: ['none', 'aam', 'agm', 'bomb', 'bomb', 'rockets', 'aam', 'none'] },
@@ -112,6 +112,7 @@
     const axis = M.norm(M.sub(a, M.mul(f, M.dot(f, a)))); // senkrecht zur Nase, in Richtung des Blicks
     return M.add(M.mul(f, Math.cos(g)), M.mul(axis, Math.sin(g)));
   };
+  W.protectOf = (craft) => W.craftDef(craft).protect || 0; // Panzerung in % (haelt diesen Anteil jedes Treffers ab, zusaetzlich zu den Health-Punkten)
   W.energyOf = (craft) => Math.round(100 / (W.ARMOR * (W.CRAFT[craft] || W.CRAFT.jet).armor)); // Energie in Punkten zum Vergleich
   W.craftOf = (c) => (W.CRAFT[c] ? c : 'jet');
   // ---------- Anzeigen je Steuerklasse (ein Fahrzeug kann mit hud: {...} einzelne Felder ueberschreiben) ----------
@@ -310,7 +311,7 @@
   // Ein neuer Skill: Eintrag hier und die Stelle, an der sein Wert wirkt (p.sk.<id>: Faktor bzw. true/false).
   W.SKILLS = {
     speed:    { name: 'Engine tuning',    per: 3,  max: 10, cost: 3000, text: '% top speed' },
-    armor:    { name: 'Armour plating',   per: 5,  max: 10, cost: 3000, text: '% energy (takes less damage)' },
+    armor:    { name: 'Armour plating',   per: 5,  max: 10, cost: 3000, text: '% health' },
     ammo:     { name: 'Ammunition belts', per: 5,  max: 10, cost: 2000, text: '% main weapon ammunition and bomb bay' },
     fuel:     { name: 'Fuel tanks',       per: 5,  max: 10, cost: 1500, text: '% fuel' },
     regen:    { name: 'Self-repair',      per: 1,  max: 10, cost: 4000, text: '% health every 10 seconds', add: true },
@@ -354,9 +355,10 @@
   }
   function hurt(world, p, amount) { // Schaden am Spieler: Panzerung (Skill) mindert, Notreparatur faengt einmal ab
     if (p.ac.invulnerable) return;
-    p.hp = Math.max(0, p.hp - amount / p.sk.armor);
+    p.hp = Math.max(0, p.hp - amount * (1 - W.protectOf(p.craft) / 100) / p.sk.armor);
     if (p.hp <= 0 && p.sk.rescue && !p.rescued) { p.rescued = true; p.hp = 50; world.events.push({ type: 'message', owner: p.id, text: 'Emergency repair: back to 50 % health' }); }
   }
+  W._hurt = hurt; // fuer Tests
 
   // ---------- Geld (Credits). p.money === null bedeutet freies Spiel ohne Geld ----------
   W.MONEY = {

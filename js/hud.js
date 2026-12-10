@@ -144,7 +144,7 @@
     if (S) { // eigener Umriss je Fahrzeug
       S.polys.forEach((pts, i) => { P(pts); if (S.mir && S.mir.includes(i)) P(mirror(pts)); });
       if (S.ring) { g.beginPath(); g.arc(S.ring[0] * k, -S.ring[1] * k, S.ring[2] * k, 0, 7); g.strokeStyle = col; g.globalAlpha = 0.55; g.lineWidth = 1.5; g.stroke(); g.globalAlpha = 1; }
-      g.restore(); caption(x, y, R, Math.ceil(hp * max / 100) + '/' + max, 'Energy', hp < 25 ? RED : hp < 50 ? AMBER : GREEN, small); return;
+      g.restore(); caption(x, y, R, Math.ceil(hp * max / 100) + '/' + max, 'Health', hp < 25 ? RED : hp < 50 ? AMBER : GREEN, small); return;
     }
     P([[-8.75, 1.3], [8.75, 1.3], [8.75, -1.3], [-8.75, -1.3]]);                   // Tragflaeche
     P([[-3.1, -5.6], [3.1, -5.6], [3.1, -7.0], [-3.1, -7.0]]);                     // Hoehenleitwerk
@@ -152,7 +152,7 @@
     P([[0, 8.7], [0.75, 7.6], [1.0, 5.5], [1.0, -4.5], [0.55, -7.0], [-0.55, -7.0], [-1.0, -4.5], [-1.0, 5.5], [-0.75, 7.6]]); // Rumpf
     g.fillStyle = 'rgba(20,40,55,.85)'; g.beginPath(); g.ellipse(0, -5.6 * k, 0.55 * k, 1.3 * k, 0, 0, 7); g.fill(); // Kanzel
     g.restore();
-    caption(x, y, R, Math.ceil(hp * max / 100) + '/' + max, 'Energy', hp < 25 ? RED : hp < 50 ? AMBER : GREEN, small);
+    caption(x, y, R, Math.ceil(hp * max / 100) + '/' + max, 'Health', hp < 25 ? RED : hp < 50 ? AMBER : GREEN, small);
   }
   // Treibstoff: senkrechter Fuellstand; mit Zusatztanks markiert ein Strich den Haupttank
   function gaugeFuel(x, y, R, pct, kg, mainFrac, small) {

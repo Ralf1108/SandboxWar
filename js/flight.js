@@ -48,7 +48,7 @@
     thrust: 82000,      // N, beide Triebwerke
     boostThrust: 200000, // N je brennender Zusatz-Schubduese (ac.boost = Anzahl)
     cl0: 0.30, clAlpha: 5.0, stall: 0.27, // Auftrieb; Abriss bei ~15,5 Grad
-    cd0: 0.070, k: 0.055,                 // Widerstand
+    cd0: 0.070, k: 0.055, vTop: 136.9,                 // Widerstand
     gearDrag: 0.020, flapDrag: 0.035, flapLift: 0.35, brakeDrag: 0.5, // Luftbremse kraeftig
     idleDrag: 0.14,     // Leerlauf: Triebwerke bremsen mit, damit das Flugzeug ohne Schub spuerbar langsamer wird
     pitchRate: 2.16, rollRate: 3.04, yawRate: 0.48, // rad/s bei voller Wirkung (1,6-mal so wendig wie anfangs)
@@ -66,7 +66,7 @@
     dragH: 3.6, dragV: 40, damp: 0.9, // Luftwiderstand waagerecht / senkrecht (quadratisch) und lineare Daempfung je kg
     tiltMax: 0.42, bankMax: 0.62, yawRate: 1.3, attRate: 3.2, // max. Neigung, Querlage (rad), Drehrate, Nachfuehren der Lage
     gearHeight: 1.35, stall: 9,
-    speedMax: 64, backMax: 15, // m/s: Knueppel ganz vor = Hoechstfahrt vorwaerts, ganz zurueck = rueckwaerts; los = Schweben
+    speedMax: 69.5, backMax: 15, // m/s: Knueppel ganz vor = Hoechstfahrt vorwaerts, ganz zurueck = rueckwaerts; los = Schweben
     climbMax: 18,       // m/s Steigen bei 100 % bzw. Sinken bei 0 %; 50 % haelt die Hoehe
     rotorIdle: 0.12,    // unter diesem Schub laeuft der Rotor aus (freier Fall); darueber dreht er wieder hoch
     spinDown: 0.22, spinUp: 0.4, // Anteil Drehzahl je Sekunde
@@ -74,7 +74,7 @@
   // Sternenjaeger (eigener Entwurf, nur zum Spass): Flugmodell des Flugzeugs mit viel Schub, wenig Widerstand, spaetem Abriss
   F.S = Object.assign({}, F.P, {
     emptyMass: 6500, fuelMax: 2200, wingArea: 40, thrust: 190000,
-    cl0: 0.35, clAlpha: 6.0, stall: 0.5, cd0: 0.032, k: 0.04, idleDrag: 0.18,
+    cl0: 0.35, clAlpha: 6.0, stall: 0.5, cd0: 0.032, k: 0.04, vTop: 226.4, idleDrag: 0.18,
     pitchRate: 2.7, rollRate: 4.2, yawRate: 0.6, gLimit: 9, gearHeight: 1.7, landMax: 100,
   });
   // Kampfpanzer: faehrt nur am Boden. Knueppel vor/zurueck = fahren, links/rechts = Wanne drehen, Seitenruder = Turm drehen,
@@ -82,34 +82,34 @@
   // ac.hull die Lage der Wanne.
   F.T = {
     emptyMass: 54000, fuelMax: 1900, gearHeight: 1.5, stall: 9,
-    speedMax: 19.5, backMax: 8, accel: 9, brake: 16, turnRate: 0.75, turretRate: 0.9, // schnell Gas geben und bremsen
+    speedMax: 22.3, backMax: 8, accel: 9, brake: 16, turnRate: 0.75, turretRate: 0.9, // schnell Gas geben und bremsen
     elevMin: -0.1, elevMax: 0.35, slopeMax: 0.62,
   };
   // Schlachtkreuzer (eigener Entwurf, 280 m): schwebt wie ein Luftschiff. Knueppel vor/zurueck = Fahrt (los: halt),
   // links/rechts und Seitenruder = drehen, Schubhebel = Steigen/Sinken (50 % haelt die Hoehe). Setzt nie richtig auf.
   F.C = {
     emptyMass: 400000, fuelMax: 20000, gearHeight: 32, stall: 9,
-    speedMax: 95, backMax: 20, accel: 6, turnRate: 0.22, climbMax: 20, minAlt: 22, // bis 340 km/h
+    speedMax: 97.3, backMax: 20, accel: 6, turnRate: 0.22, climbMax: 20, minAlt: 22, // bis 340 km/h
   };
   // Motorrad (eigener Entwurf): sehr schnell, lenkt ueber die Schraeglage; faehrt nur am Boden.
   // Knueppel vor/zurueck oder drive = Gas/Bremse, links/rechts oder steer = lenken.
   F.B = {
     emptyMass: 260, fuelMax: 30, gearHeight: 0.62, stall: 9,
-    speedMax: 72, backMax: 6, accel: 17, brake: 28, coast: 4, // bis 260 km/h
+    speedMax: 72.3, backMax: 6, accel: 17, brake: 28, coast: 4, // bis 260 km/h
     latMax: 13, turnMax: 1.6, slopeMax: 0.8,                  // Querbeschleunigung m/s2 begrenzt die Kurve, hoechste Drehrate rad/s
   };
   // Raketenbus (eigener Entwurf): fliegender Reisebus mit Stummelfluegeln. Flugmodell des Flugzeugs: viel Schub,
   // viel Widerstand, traege um alle Achsen; hebt bei rund 250 km/h ab und schafft etwa 470 km/h.
   F.V = Object.assign({}, F.P, {
     emptyMass: 11000, fuelMax: 3200, wingArea: 62, thrust: 150000,
-    cl0: 0.32, clAlpha: 4.6, stall: 0.3, cd0: 0.085, k: 0.06,
+    cl0: 0.32, clAlpha: 4.6, stall: 0.3, cd0: 0.085, k: 0.06, vTop: 187.3,
     pitchRate: 1.6, rollRate: 2.0, gLimit: 5, gearHeight: 1.9,
   });
   // Sternenfrachter (eigener Entwurf): flacher Tragrumpf, sehr viel Schub, wenig Widerstand; schwer, aber wendig.
   // Hebt bei rund 190 km/h ab.
   F.G = Object.assign({}, F.P, {
     emptyMass: 15000, fuelMax: 4200, wingArea: 95, thrust: 300000,
-    cl0: 0.3, clAlpha: 5.2, stall: 0.42, cd0: 0.04, k: 0.05, idleDrag: 0.18,
+    cl0: 0.3, clAlpha: 5.2, stall: 0.42, cd0: 0.04, k: 0.05, vTop: 195.0, idleDrag: 0.18,
     pitchRate: 2.3, rollRate: 3.2, yawRate: 0.6, gLimit: 8, gearHeight: 2.4, landMax: 100,
   });
   // Fahrmodelle: je Fahrzeug die Kennwerte und (ausser beim Flugzeugmodell) eine eigene Schrittfunktion.
@@ -154,7 +154,8 @@
       cl = peak * Math.max(0.35, 1 - (aa - P.stall) * 2.2);
     }
     const cd = P.cd0 + P.k * cl * cl + ac.storeDrag + (ac.gear ? P.gearDrag : 0) + (ac.flaps ? P.flapDrag : 0) +
-      (inp.airbrake ? P.brakeDrag : 0) + P.idleDrag * Math.pow(1 - ac.throttle, 3) + (aa > P.stall ? (aa - P.stall) * 1.5 : 0);
+      (inp.airbrake ? P.brakeDrag : 0) + P.idleDrag * Math.pow(1 - ac.throttle, 3) + (aa > P.stall ? (aa - P.stall) * 1.5 : 0) +
+      (P.vTop && !ac.boost ? P.cd0 * 2 * Math.pow(V / P.vTop, 24) : 0); // Wellenwiderstand: steigt kurz vor der Hoechstfahrt steil an (Flugverhalten darunter bleibt, Booster durchbricht die Grenze)
 
     let force = M.mul(f, (ac.throttle * P.thrust * (ac.spdK ? ac.spdK * ac.spdK : 1) + (ac.boost || 0) * P.boostThrust) * Math.pow(rho / 1.225, 0.7)); // boost: Zusatz-Schubduese
     if (V > 0.5) {

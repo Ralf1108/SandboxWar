@@ -57,7 +57,9 @@ drives. The logic lives in `W.CONTROLS` (`js/world.js`) and is covered by simula
 | `cls` | plane | Control class: `plane`, `hover` or `ground` |
 | `gimbal` | 0.1 | How far (rad) the weapons swivel from the nose to the view |
 | `turnToAim`, `turret` | false | Hull turns to the view (helicopter); turret and gun follow the view (tank) |
-| `armor` | 1 | Damage factor; energy in points = 100 / (0.5 × armor) |
+| `armor` | 1 | Damage factor; health in points = 100 / (0.5 × armor) |
+| `protect` | 0 | Armour in %: this share of every hit is stopped (tank 30, ship 25, freighter 15, jet and bus 10, heli and star 5, bike 0) |
+| `vTop` (flight model) | – | Aircraft: speed where wave drag rises steeply (`cd0 · 2 · (V / vTop)^24`); sets the top speed, the booster ignores it |
 | `x` | – | Lateral position of the 8 stations in metres (unused stations: 0) |
 | `allowed(i)` | – | Stores that may hang on station `i`; always starts with `'none'`; `['none']` = station does not exist |
 | `bay` | true | Has a bomb bay (carpet bombing) |
