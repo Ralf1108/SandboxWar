@@ -148,12 +148,15 @@
     loadout.paid = loadout.paid.map((t, i) => (t && p.stations[i] === t && p.left[i] < p.full.left[i] ? null : t)); saveLast();
   }
   const markPaid = () => { if (economy) { loadout.paid = loadout.stations.map((t) => (t === 'none' ? null : t)); saveLast(); } }; // beim Start ist alles bezahlt
-  function showHangar() {
-    settleUsed(world);
+  let hangarKeep = null; // laufender Einsatz, solange man im Hangar am Platz steht (H: weiterfliegen)
+  function showHangar(keep) {
+    keep = keep && keep.players ? keep : null; hangarKeep = keep;
+    settleUsed(keep || world); if (keep) world = null;
+    const kp = keep && keep.players[ME]; if (kp && kp.money !== null) account = kp.money;
     TF.Input.active = false; forceMission = null;
     const slots = loadout.stations.filter((_, i) => W.allowed(i, loadout.craft).length > 1), nSlots = slots.length, emptySlots = slots.filter((t) => t === 'none').length; // leere Slots: Hinweis im Waffenknopf
     screen.innerHTML = `<div class="panel menu">
-      <div class="head"><h1>Hangar</h1><span class="tag">${W.MISSIONS[missionOk()].name} · ${W.MODES[mode].name} · ${diffName(loadout.difficulty)}</span></div>
+      <div class="head"><h1>Hangar</h1><span class="tag">${kp ? 'Sortie in progress · ' : ''}${W.MISSIONS[missionOk()].name} · ${W.MODES[mode].name} · ${diffName(loadout.difficulty)}</span></div>
       <h2>Your vehicles</h2>
       <div class="pickgrid fleet">${W.CRAFT_ORDER.filter((k) => owns(k)).map((k) => `<button data-c="${k}" class="st ${W.craftOf(loadout.craft) === k ? 'sel' : ''}"><span class="mini">${TF.Art.plane([], -1, k)}</span><b>${W.CRAFT[k].name}</b><small class="pts">${Math.round(W.topSpeed(k) * 3.6 / 10) * 10} km/h · ${W.energyOf(k)} health</small></button>`).join('')}</div>
       <div class="mainbtns hangarbtns">
@@ -162,15 +165,19 @@
         <button id="toload" class="st ic">${TF.Art.icon('vehicle')}<span>Buy vehicle</span></button>
         <button id="skills" class="st ic">${TF.Art.icon('skills')}<span>Skill upgrades</span></button></div>
       <div class="mainbtns hangarbtns">
-        <button id="go" class="go ic">${TF.Art.icon('takeoff')}<span>Take off</span></button>
-        <button id="back" class="st">‹ Back</button></div>
+        ${kp ? `<div class="hangarsmall"><button id="repair" class="st svc" ${kp.hp >= 100 ? 'disabled' : ''}>Repair${economy && kp.hp < 100 ? '<small>' + W.fmt(W.repairCost(kp)) + '</small>' : ''}</button><button id="refuel" class="st svc" ${kp.fuel >= kp.fuelMax - 1 ? 'disabled' : ''}>Refuel${economy && kp.fuel < kp.fuelMax - 1 ? '<small>' + W.fmt(W.refuelCost(kp)) + '</small>' : ''}</button></div>` : ''}
+        <button id="go" class="go ic">${TF.Art.icon('takeoff')}<span>${kp ? 'Continue flight<small>key H</small>' : 'Take off'}</span></button>
+        ${kp ? '' : '<button id="back" class="st">‹ Back</button>'}</div>
     </div>`;
-    screen.querySelector('#skills').addEventListener('click', () => showSkills(showHangar));
-    screen.querySelector('#toload').addEventListener('click', () => showLoadout());
-    screen.querySelector('#toarms').addEventListener('click', () => showLoadout(null, null, 'arms'));
-    screen.querySelectorAll('.fleet [data-c]').forEach((b) => b.addEventListener('click', () => { switchCraft(b.dataset.c); TF.Sound.play('click'); showHangar(); }));
-    screen.querySelector('#go').addEventListener('click', () => startGame());
-    screen.querySelector('#back').addEventListener('click', showMenu);
+    const home = () => showHangar(keep);
+    screen.querySelector('#skills').addEventListener('click', () => { hangarKeep = null; showSkills(() => { if (kp && kp.money !== null) kp.money = account; home(); }); });
+    screen.querySelector('#toload').addEventListener('click', () => { hangarKeep = null; showLoadout(null, keep, 'craft'); });
+    screen.querySelector('#toarms').addEventListener('click', () => { hangarKeep = null; showLoadout(null, keep, 'arms'); });
+    screen.querySelectorAll('.fleet [data-c]').forEach((b) => b.addEventListener('click', () => { switchCraft(b.dataset.c); TF.Sound.play('click'); home(); }));
+    screen.querySelector('#go').addEventListener('click', () => { hangarKeep = null; keep ? resumeRearmed(keep) : startGame(); });
+    const bk = screen.querySelector('#back'); if (bk) bk.addEventListener('click', showMenu);
+    const rf = screen.querySelector('#refuel'); if (rf) rf.addEventListener('click', () => { W.refuel(kp); if (kp.money !== null) account = kp.money; TF.Sound.play('click'); home(); });
+    const rp = screen.querySelector('#repair'); if (rp) rp.addEventListener('click', () => { W.repair(kp); if (kp.money !== null) account = kp.money; TF.Sound.play('click'); home(); });
     screen.hidden = false;
   }
   function showSetup() { // Fly: Spielart, links die Auftraege (mit Zufallsinsel), rechts die Beschreibung, darunter Schwierigkeit
@@ -381,7 +388,7 @@
     const gunTip = (k) => { const Gk = W.GUNS[k]; return (Gk.rate >= 1 ? Gk.rate + ' shots per second' : 'one shot every ' + (1 / Gk.rate).toFixed(1) + ' s') + ' · damage ' + Gk.damage + ' · range ' + (W.gunReach(Gk) / 1000).toFixed(1) + ' km · ' + Gk.full + ' rounds'; };
     const slotName = (i) => (W.TIPS.includes(i) ? (i ? 'Right' : 'Left') + ' wingtip' : W.craftDef(loadout.craft).slots ? W.craftDef(loadout.craft).slots[i] : 'Slot ' + i);
     let sel = W.craftDef(loadout.craft).sel, favOpen = false, favNew = false; // gewaehlte Station, Favoritenmenue
-    let step = kp || result || first === 'arms' || params.get('step') === 'arms' ? 'arms' : 'craft'; // zwei Schritte: erst das Fahrzeug, dann die Waffen (am Boden und nach einem Flug gleich die Waffen)
+    let step = first === 'craft' ? 'craft' : kp || result || first === 'arms' || params.get('step') === 'arms' ? 'arms' : 'craft'; // zwei Schritte: erst das Fahrzeug, dann die Waffen (am Boden und nach einem Flug gleich die Waffen)
     const setCraft = (c) => { switchCraft(c);
       if (W.allowed(sel, loadout.craft).length < 2) sel = Math.max(0, loadout.stations.findIndex((_, i) => W.allowed(i, loadout.craft).length > 1));
     };
@@ -406,10 +413,10 @@
           <div class="pickgrid">${W.CRAFT_ORDER.map((k) => `<button data-c="${k}" class="st ${c0 === k ? 'sel' : ''} ${owns(k) ? '' : 'locked'}"><span class="mini">${TF.Art.plane([], -1, k)}</span><b>${W.CRAFT[k].name}</b><small class="tag2">${W.CRAFT[k].info}</small><small class="pts">${Math.round(W.topSpeed(k) * 3.6 / 10) * 10} km/h · ${W.energyOf(k)} health · ${W.protectOf(k)} % armour</small><small class="cost ${owns(k) ? 'own' : ''}">${W.priceOf(k) ? W.fmt(W.priceOf(k)) + (W.MODES[mode].infinite ? ' · free in Free play' : owns(k) ? ' · owned' : ' · not owned') : 'free'}</small></button>`).join('')}</div>
           <div class="pickinfo"><div class="hangar">${TF.Art.plane(loadout.stations, -1, c0)}</div>
             <div class="pfacts"><h2>${D.name}</h2>${facts.map(([a, b]) => `<div class="fact"><i>${a}</i><b>${b}</b></div>`).join('')}</div></div>
-          <div class="foot"><button id="menu" class="st back">‹ ${kp ? 'Main menu' : 'Back'}</button><button id="next" class="go" ${!owns(c0) && account < W.priceOf(c0) ? 'disabled' : ''}>${owns(c0) ? 'Next: weapons ›' : account < W.priceOf(c0) ? 'Too expensive · ' + W.fmt(W.priceOf(c0)) : 'Buy · ' + W.fmt(W.priceOf(c0))}</button></div>
+          <div class="foot"><button id="menu" class="st back">‹ ${kp ? 'Hangar' : 'Back'}</button><button id="next" class="go" ${!owns(c0) && account < W.priceOf(c0) ? 'disabled' : ''}>${owns(c0) ? 'Next: weapons ›' : account < W.priceOf(c0) ? 'Too expensive · ' + W.fmt(W.priceOf(c0)) : 'Buy · ' + W.fmt(W.priceOf(c0))}</button></div>
         </div>`;
         screen.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', () => { setCraft(b.dataset.c); render(); }));
-        screen.querySelector('#menu').addEventListener('click', showHangar);
+        screen.querySelector('#menu').addEventListener('click', () => showHangar(keep));
         screen.querySelector('#next').addEventListener('click', () => { if (!owns(c0)) { account -= W.priceOf(c0); me.owned = (me.owned || []).concat(W.craftOf(c0)); saveProfile(); TF.Sound.play('click'); render(); return; } // erst kaufen, dann weiter
           step = 'arms'; sel = Math.max(0, loadout.stations.findIndex((_, i) => W.allowed(i, loadout.craft).length > 1)); if (W.allowed(W.craftDef(loadout.craft).sel, loadout.craft).length > 1) sel = W.craftDef(loadout.craft).sel; render(); });
         return;
@@ -432,7 +439,7 @@
         </div>
         <p class="info slothint"><b>${slotName(sel)}:</b> ${S0[loadout.stations[sel]].info || 'empty'} <em>${coarse ? 'Tap' : 'Click'} a slot to choose its weapon.</em></p>
         <div class="foot ${kp ? 'kp' : ''}">
-          <button id="menu" class="st back">‹ ${kp ? 'Vehicle' : 'Hangar'}</button>
+          <button id="menu" class="st back">‹ Hangar</button>
           <span class="mass">${massLine}</span>
           ${goBtn}
         </div>
@@ -477,7 +484,7 @@
       screen.querySelectorAll('#favname').forEach((i) => i.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') doSave(); if (e.key === 'Escape') { favNew = false; render(); } }));
       screen.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { loadout.fuel = +b.dataset.f; render(); }));
       const rs = screen.querySelector('#reset'); if (rs) rs.addEventListener('click', () => { account = G.start; saveProfile(); render(); });
-      screen.querySelector('#menu').addEventListener('click', () => { if (kp) { step = 'craft'; render(); } else { saveLast(); showHangar(); } }); // zurueck geht immer in den Hangar (im Einsatz zur Fahrzeugwahl)
+      screen.querySelector('#menu').addEventListener('click', () => { saveLast(); showHangar(keep); }); // zurueck geht immer in den Hangar (auch im Einsatz)
       screen.querySelector('#go').addEventListener('click', () => kp ? resumeRearmed(keep) : startGame());
       { const sb = screen.querySelector('#skillsBtn'); if (sb) sb.addEventListener('click', () => { if (kp && kp.money !== null) account = kp.money; // im Einsatz: Konto des Flugs
         showSkills(() => { if (kp && kp.money !== null) kp.money = account; if (kp) showLoadout(null, keep); else showLoadout(null, null, 'arms'); }); }); }
@@ -608,9 +615,12 @@
   const hangarBtn = document.createElement('button'); hangarBtn.id = 'hangarBtn'; hangarBtn.hidden = true; hangarBtn.innerHTML = 'Hangar<small>refuel · repair · rearm · change vehicle</small>'; document.body.appendChild(hangarBtn);
   function openHangar() {
     if (!world || paused || endShown || !W.canRearm(world.players[ME])) return;
-    paused = true; TF.Input.unlock(); toggleHint(false); hangarBtn.hidden = true; TF.Sound.play('click'); showLoadout(null, world);
+    paused = true; TF.Input.unlock(); toggleHint(false); hangarBtn.hidden = true; TF.Sound.play('click'); showHangar(world);
   }
   hangarBtn.addEventListener('click', openHangar);
+  window.addEventListener('keydown', (e) => { // im Hangar des Einsatzes: H nochmal = weiterfliegen
+    if (e.code !== 'KeyH' || !hangarKeep || screen.hidden || e.repeat || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;
+    e.preventDefault(); const k = hangarKeep; hangarKeep = null; resumeRearmed(k); });
   function togglePause() {
     if (!world || endShown) return;
     paused = !paused;
@@ -839,6 +849,6 @@
   TF.Main = { get world() { return world; }, get paused() { return paused; }, ME }; // Testhilfe: Zugriff auf die laufende Welt
   requestAnimationFrame(frame);
   if (params.get('pause') && params.get('debug')) setTimeout(() => { if (!paused) togglePause(); }, 1500); // Testhilfe: Pausenmenue zeigen
-  if (params.get('hangar') && params.get('debug')) setTimeout(() => { if (world) showLoadout(null, world); }, +params.get('hangar')); // Testhilfe: Hangar im Einsatz oeffnen
+  if (params.get('hangar') && params.get('debug')) setTimeout(() => { if (world) { paused = true; showHangar(world); } }, +params.get('hangar')); // Testhilfe: Hangar im Einsatz oeffnen
   if (params.get('shotcam') && params.get('debug')) setTimeout(() => TF.Input.push('shotcamM'), +params.get('shotcam')); // Testhilfe: Rakete mit Actionkamera nach n ms
 })();
