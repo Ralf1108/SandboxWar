@@ -212,7 +212,7 @@
       else if (world && !paused && ['flaps', 'weapon'].includes(c)) { TF.Sound.play(c); W.command(world, ME, c); }
       else if (c === 'restart') { if (world) showLoadout(); }
       else if (c === 'help' && world && !paused) { toggleHint(); continue; }
-      else if (c === 'camera') camMode = camMode === 'chase' ? 'cockpit' : 'chase';
+      else if (c === 'camera') { if (TF.Render.follow || shotCam) { TF.Render.follow = null; shotCam = null; } else camMode = camMode === 'chase' ? 'cockpit' : 'chase'; } // C beendet erst die Geschoss-Kamera
       else if (c === 'shotcam' && world && !paused) { // K: Waffe ausloesen und Geschoss mit der Kamera verfolgen; nochmal K: zurueck
         if (TF.Render.follow || shotCam) { TF.Render.follow = null; shotCam = null; }
         else shotCam = { from: world.nextId, fire: true, wait: 0.6 };
@@ -231,6 +231,7 @@
           if (s) { TF.Render.follow = { id: s.id, kind: s.kind, pos: Object.assign({}, s.pos), vel: Object.assign({}, s.vel), hold: 0 }; shotCam = null; TF.Hud.say(SHOTCAM_KINDS[s.kind] + '-Kamera – K: zurück', 2.5); }
           else if ((shotCam.wait -= DT) <= 0) { shotCam = null; TF.Hud.say('Nichts ausgelöst – keine Bombe oder Rakete gewählt', 2); }
         }
+        if (TF.Render.follow && TF.Input.lookBack()) TF.Render.follow = null; // V (Rueckblick) beendet die Geschoss-Kamera
         { const fo = TF.Render.follow; // Verfolgung: Geschoss weg = Einschlag, dann noch 3 s stehen bleiben
           if (fo) { const s = fo.hold ? null : world.shots.find((q) => q.id === fo.id);
             if (s) { fo.pos = Object.assign({}, s.pos); fo.vel = Object.assign({}, s.vel); }

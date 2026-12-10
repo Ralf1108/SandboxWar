@@ -275,7 +275,7 @@ der Reichweite sitzen blass am Rand. Links daneben steht „RADAR 6 km“, recht
 ## Geschoss-Kamera (K)
 K löst die gewählte Bombe, Rakete oder Lenkwaffe aus (wie Enter/B) und die Kamera fliegt hinter dem Geschoss her bis
 zum Einschlag. Danach bleibt sie 3 s auf die Einschlagstelle gerichtet stehen und springt dann zur normalen Sicht
-zurück; ein zweites K springt sofort zurück. Knopf „Kamera“ in der Knopfleiste. Ist keine Außenlast gewählt oder leer,
+zurück; ein zweites K, C (Sicht) oder V (Rückblick) springt sofort zurück. Knopf „Kamera“ in der Knopfleiste. Ist keine Außenlast gewählt oder leer,
 meldet die Anzeige „Nichts ausgelöst“. Die Simulation läuft dabei normal weiter, das Flugzeug fliegt allein geradeaus.
 
 ## Bombenschacht und Bordwaffen
