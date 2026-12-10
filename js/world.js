@@ -11,8 +11,9 @@
   W.TIPS = [0, 7]; // Fluegelspitzen: nur leer oder Sidewinder
   W.CRAFT = { jet: { name: 'Erdkampfflugzeug' }, heli: { name: 'Kampfhubschrauber' }, star: { name: 'Sternenjäger' }, tank: { name: 'Kampfpanzer' }, ship: { name: 'Schlachtkreuzer' } };
   W.craftOf = (c) => (W.CRAFT[c] ? c : 'jet');
-  W.noBay = (c) => c === 'heli' || c === 'star' || c === 'tank'; // Bombenschacht nur im Flugzeug
-  W.STAR_X = [0, 0, -4.3, -2.5, 2.5, 4.3, 0, 0]; // Sternenjaeger: 2 und 5 oben auf den Fluegeln (nur Raketen), 3 und 4 darunter (alles)
+  W.noBay = (c) => c === 'heli' || c === 'tank'; // Bombenschacht im Flugzeug, Sternenjaeger und Schlachtkreuzer
+  W.STAR_X = [0, -5.6, -4.3, -2.5, 2.5, 4.3, 5.6, 0]; // Sternenjaeger: 1 und 6 ganz aussen, 2 und 5 oben auf den Fluegeln (nur Raketen), 3 und 4 darunter
+  W.STAR_ST = [1, 2, 3, 4, 5, 6];
   W.STAR_TOP = [2, 5];
   W.HELI_ST = [2, 3, 4, 5]; // Hubschrauber: vier Stationen an den Stummelfluegeln, keine Kernwaffen, kein Schacht
   // kind = Waffenart beim Ausloesen, n = Stueck je Station, unit = Masse je Stueck, rack = Masse des Traegers
@@ -132,7 +133,7 @@
   };
   W.DEFAULT_LOADOUT = { stations: ['aam', 'agm', 'rockets', 'bomb', 'bomb', 'rockets', 'arm', 'aam'], gunFull: true, bay: 150, difficulty: 'mittel' };
   // Was an einer Station haengen darf
-  W.allowed = (i, craft) => (craft === 'tank' || craft === 'ship' ? ['none'] : craft === 'star' ? (W.STAR_TOP.includes(i) ? ['none', 'aam', 'agm', 'arm', 'rockets'] : W.HELI_ST.includes(i) ? ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay), ['tank', 'boost']) : ['none']) : craft === 'heli' ? (W.HELI_ST.includes(i) ? ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay && !W.STORES[t].nuke), ['tank', 'boost']) : ['none']) : W.TIPS.includes(i) ? ['none', 'aam'] : ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay && (!W.STORES[t].nuke || W.HEAVY.includes(i))), ['tank', 'boost']));
+  W.allowed = (i, craft) => (craft === 'tank' || craft === 'ship' ? ['none'] : craft === 'star' ? (W.STAR_TOP.includes(i) ? ['none', 'aam', 'agm', 'arm', 'rockets'] : W.STAR_ST.includes(i) ? ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay), ['tank', 'boost']) : ['none']) : craft === 'heli' ? (W.HELI_ST.includes(i) ? ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay && !W.STORES[t].nuke), ['tank', 'boost']) : ['none']) : W.TIPS.includes(i) ? ['none', 'aam'] : ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].bay && (!W.STORES[t].nuke || W.HEAVY.includes(i))), ['tank', 'boost']));
 
   // ---------- Gegnerfeuer, Schwierigkeit, Eigenes Flugzeug ----------
   // gun: Reichweite m, Schuss/s, Schaden je Treffer, Geschossgeschwindigkeit, Streuung rad; cone = nur nach vorn (Jagdflugzeug)

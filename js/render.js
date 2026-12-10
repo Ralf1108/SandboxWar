@@ -498,7 +498,7 @@
     add(new THREE.BoxGeometry(1.5, 0.8, 3.2), hull, 0, 1.25, 0.6);                                     // Triebwerksbuckel
     for (const sx of [-1, 1]) { add(new THREE.CylinderGeometry(0.32, 0.32, 0.2, 14).rotateX(Math.PI / 2), dark, sx * 0.62, 1.25, -1.05);  // Einlaeufe
       add(new THREE.CylinderGeometry(0.22, 0.3, 0.6, 12).rotateZ(sx * 1.2), dark, sx * 0.95, 1.4, 2.2); }   // Auspuff seitlich nach oben
-    const wing = add(new THREE.BoxGeometry(6.6, 0.16, 1.5), hull, 0, -0.42, -0.6); wing.rotation.z = 0; // Stummelfluegel
+    const wing = add(new THREE.BoxGeometry(7.6, 0.16, 1.5), hull, 0, -0.42, -0.6); wing.rotation.z = 0; // Stummelfluegel
     for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.1, 0.5, 1.3), dark, sx * 3.3, -0.3, -0.6);
     // Kanone im Drehturm unter der Nase
     add(new THREE.SphereGeometry(0.34, 12, 8), dark, 0, -1.05, -4.6); add(new THREE.CylinderGeometry(0.06, 0.06, 1.7, 8).rotateX(Math.PI / 2), metal, 0, -1.08, -5.4);

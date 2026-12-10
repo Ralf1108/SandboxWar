@@ -247,3 +247,6 @@ body:has(#screen:not([hidden])) #touch { display: none; }
 /* Rueckfrage in der Pause: Spiel beenden? */
 .pausebtns .ask { grid-column: 1 / -1; text-align: center; color: #ffcf5a; font-weight: 600; margin-bottom: 6px; }
 .go.bad { background: #a8433a; border-color: #d0665a; }
+
+/* Bewaffnung: Schritte Fluggeraet, Hauptwaffe, Raketen und Bomben */
+.loadout h3.step { margin: 10px 0 4px; font-size: 12px; letter-spacing: .04em; color: #ffcf5a; text-transform: uppercase; }
