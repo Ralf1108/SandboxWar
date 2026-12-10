@@ -45,7 +45,7 @@
   // Bombenschacht im Rumpf: Vorrat waehlbar, bei gehaltenem Abwurf rate Bomben je Sekunde abwechselnd aus zwei Reihen
   W.BAY = { options: [0, 150, 300], unit: 8, rate: 12, radius: 14, damage: 120, spread: 2.5 };
   W.TANK = { fuel: 1100 }; // kg je Zusatztank
-  W.BOOST = { time: 10, thrust: 100000 }; // je Schubduese 100 kN; alle Duesen brennen gleichzeitig 10 s
+  W.BOOST = { time: 10, thrust: 200000 }; // je Schubduese 200 kN; alle Duesen brennen gleichzeitig 10 s
   W.boostPods = (stations) => stations.filter((t) => t === 'boost').length;
   W.boostCap = (stations) => (W.boostPods(stations) ? W.BOOST.time : 0);
   W.fuelCap = (stations, craft) => TF.Flight.of(craft).fuelMax + stations.filter((t) => t === 'tank').length * W.TANK.fuel;

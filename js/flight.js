@@ -46,7 +46,7 @@
     fuelMax: 2800,      // kg Treibstoff
     wingArea: 47,       // m^2
     thrust: 82000,      // N, beide Triebwerke
-    boostThrust: 100000, // N je brennender Zusatz-Schubduese (ac.boost = Anzahl)
+    boostThrust: 200000, // N je brennender Zusatz-Schubduese (ac.boost = Anzahl)
     cl0: 0.30, clAlpha: 5.0, stall: 0.27, // Auftrieb; Abriss bei ~15,5 Grad
     cd0: 0.070, k: 0.055,                 // Widerstand
     gearDrag: 0.020, flapDrag: 0.035, flapLift: 0.35, brakeDrag: 0.5, // Luftbremse kraeftig
@@ -61,7 +61,7 @@
   F.H = {
     emptyMass: 5200, fuelMax: 1300,
     liftMax: 170000,    // N Rotorschub bei voller Leistung: Schweben bei gut der Haelfte
-    boostThrust: 100000,
+    boostThrust: 200000,
     dragH: 3.6, dragV: 40, damp: 0.9, // Luftwiderstand waagerecht / senkrecht (quadratisch) und lineare Daempfung je kg
     tiltMax: 0.42, bankMax: 0.62, yawRate: 1.3, attRate: 3.2, // max. Neigung, Querlage (rad), Drehrate, Nachfuehren der Lage
     gearHeight: 1.35, stall: 9,
@@ -147,7 +147,7 @@
     ac.pos = M.add(ac.pos, M.mul(ac.vel, dt));
 
     // Drehung: Ruder geben Drehraten vor, die Zelle richtet sich in den Fahrtwind aus
-    const auth = Math.min(1, (V / 75) * (V / 75));
+    const auth = Math.min(1, Math.max(ac.onGround ? 0 : 0.5, (V / 75) * (V / 75))); // in der Luft nie unter halber Ruderwirkung
     // Der Knueppel gibt einen Anstellwinkel vor; begrenzt auf +6,5 g / -2,5 g (schont Pilot und Zelle)
     const gCap = (n) => ((n * ac.mass * GRAV) / Math.max(1, qd * P.wingArea) - cl0) / P.clAlpha;
     const alphaCmd = M.clamp((inp.pitch * P.pitchRate) / P.pitchStab, Math.min(0, gCap(-2.5)), Math.max(0, gCap(P.gLimit)));
@@ -163,6 +163,7 @@
       y: -inp.yaw * P.yawRate * auth - beta * P.yawStab * auth,
       z: (-inp.roll * P.rollRate + bankHelp) * auth,
     };
+    if (!ac.onGround && inp.pitch < -0.05) wt.x = Math.min(wt.x, inp.pitch * P.pitchRate * 0.7); // Druecken senkt die Nase immer zuegig, auch langsam im steilen Steigflug
     const k = Math.min(1, 6 * dt);
     ac.w.x += (wt.x - ac.w.x) * k; ac.w.y += (wt.y - ac.w.y) * k; ac.w.z += (wt.z - ac.w.z) * k;
 

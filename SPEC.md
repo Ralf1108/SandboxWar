@@ -322,15 +322,15 @@ eine Rakete unterwegs; dazu „RAKETEN: n Ziele erfasst (bis 600 m)“.
 - **Düsen glühen:** Die Triebwerksdüsen glühen mit dem Schub von dunkelrot über orange bis hellgelb, ab etwa 80 % Schub
   schaut eine kurze Flamme heraus.
 - **Booster:** Außenlast für jede Station unter dem Flügel (260 kg, 4.000 Credits). Umschalt halten (Handy: Knopf
-  „Boost“) gibt je Düse 100 kN Zusatzschub (die beiden Triebwerke: 82 kN), auch am Boden beim Startlauf. Alle Düsen
+  „Boost“) gibt je Düse 200 kN Zusatzschub (die beiden Triebwerke: 82 kN), auch am Boden beim Startlauf. Alle Düsen
   brennen gleichzeitig, zusammen 10 s; die Ladung steht in Prozent als blauer Balken über dem Kanonenfeld.
 
-  | Düsen | Zusatzschub | Beschleunigung (≈14 t) | Startlauf bei Vollschub |
-  |---|---|---|---|
-  | 0 | – | – | 11,8 s, 385 m |
-  | 1 | 100 kN | 7,1 m/s² (0,73 g) | 5,3 s, 177 m |
-  | 2 | 200 kN | 14,0 m/s² (1,4 g) | 3,5 s, 120 m |
-  | 4 | 400 kN | 27,1 m/s² (2,8 g) | 2,2 s, 77 m |
+  | Düsen | Zusatzschub | Startlauf bei Vollschub (Standardlast) |
+  |---|---|---|
+  | 0 | – | 11,8 s, 385 m |
+  | 1 | 200 kN | 4,6 s, 159 m |
+  | 2 | 400 kN | 2,7 s, 96 m |
+  | 4 | 800 kN | 1,4 s, 52 m |
 
   Im Flug mit zwei Düsen: 10 s ab 396 km/h ergeben 845 statt 520 km/h. Beim Brennen: blaue Flamme mit Stoßknoten am
   Pod, Röhren im Ton. Auf dem Vorfeld laden die Düsen nach, beim Neubewaffnen sind sie voll; im freien Spiel unendlich.
@@ -368,20 +368,33 @@ Triebwerksgondeln und blau leuchtenden Düsen, Rückenflosse, Laserrohre an den 
 türkisen Leuchtlinien.
 - **Flugmodell:** das des Flugzeugs mit eigenen Werten (`F.S`): 190 kN Schub, 6,5 t leer, wenig Widerstand, Abriss erst
   bei rund 29°. Abheben nach gut 100 m, nach 30 s über 700 km/h.
-- **Lasten:** vier Stationen unter den Flügeln (2–5), alles einschließlich Kernwaffen; kein Bombenschacht. Treibstoff 2200 kg.
+- **Lasten:** sechs Stationen: 2 und 5 oben auf den Flügeln (nur Raketen und Lenkwaffen), 1, 3, 4 und 6 darunter (alles
+  einschließlich Kernwaffen). Bombenschacht wie beim Flugzeug. Bordwaffe feuert aus den Flügelspitzen. Treibstoff 2200 kg.
 - Testhilfe: `?debug=fly&craft=star`.
+
+## Schlachtkreuzer
+Fünftes Fahrzeug, eigener Entwurf (kein Nachbau): rund 280 m langer Spindelrumpf mit zwei Seitengondeln, Deckaufbau mit
+Kommandoturm und Masten, Triebwerksblock mit vier blauen Düsen. Schwebt wie ein Luftschiff (`F.C`).
+- **Steuerung:** Knüppel vor/zurück = Fahrt (bis 150 km/h; los: hält an), links/rechts oder A/D drehen, Schub 50 % hält
+  die Höhe (mehr steigt bis 12 m/s, weniger sinkt). Bleibt immer mindestens 32 m über dem Boden.
+- **Geschütztürme:** 17 Kuppeln (5 oben, 4 unten, je 4 links und rechts) feuern selbst Laser auf militärische Ziele bis
+  2,6 km in ihrem Halbraum, mit Vorhalt. Bordwaffe am Bug, Bombenschacht möglich, keine Außenlasten.
+- **Panzerung:** Treffer machen 12 % des Schadens; großes Trefferziel (60 m).
+- Testhilfe: `?debug=ground&craft=ship`.
 
 ## Kampfpanzer
 Viertes Fahrzeug: fährt nur am Boden. Modell: allgemeiner moderner Kampfpanzer (flache Wanne, breiter kantiger Turm,
 langes Rohr mit Rauchabsauger, Ketten mit sieben Laufrollen).
 - **Steuerung:** Pfeil hoch/runter fahren (bis 70 km/h vor, 29 km/h zurück), Pfeil links/rechts Wanne drehen, A/D Turm
   drehen, W/S Rohr heben/senken (-6° bis +20°). X bremst. Kamera, Zielkreuz und Waffen folgen Turm und Rohr.
-- **Waffe:** Panzerkanone 120 mm (40 Schuss, alle 3 s, 380 Schaden, reicht 4,3 km); wahlweise Beam-Laser, Doppellaser,
+- **Waffe:** Panzerkanone 120 mm (40 Schuss, alle 3 s, 380 Schaden, reicht 4,3 km; Sprenggranate: Explosion mit 12 m Radius); wahlweise Beam-Laser, Doppellaser,
   Railgun. Keine Außenlasten, kein Schacht.
 - **Gelände:** Wanne neigt sich mit dem Boden. Wasser, zu steile Hänge, Bäume und Gebäude halten ihn auf.
 - Testhilfe: `?debug=ground&craft=tank`.
 
 ## Landen und Bremsen
+- **Nase runter:** In der Luft wirkt das Höhenruder mindestens halb; Drücken senkt die Nase immer mit mindestens 70 %
+  der Nickrate (aus 63° Steigflug bei 160 km/h in 0,9 s waagerecht).
 - **Tolerante Landung:** Aufsetzen geht gut bis 9 m/s Sinken, rund 40° Querlage, Nase -20° bis +35°; im Gelände bis
   270 km/h. Beim Aufsetzen springt das Flugzeug nicht hoch. Hubschrauber: bis 9 m/s Sinken, 40° Lage, 126 km/h.
 - **Luftbremse (X):** Widerstand 0,5 (vorher 0,22): in 5 s von 504 auf rund 300 km/h statt 410.

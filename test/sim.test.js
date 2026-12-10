@@ -596,6 +596,12 @@ require('../js/world.js');
     run(10, { pitch: 0 });
     ok(!t.alive, 'Geschuetztuerme treffen selbst einen Panzer in 900 m seitlich');
   }
+  { // Steil und langsam: Druecken bringt die Nase zuegig herunter
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'n'), ac = p.ac;
+    ac.onGround = false; ac.gear = false; ac.pos.y += 1500; ac.q = M.fromEuler(0, 1.1, 0); ac.vel = M.rot(ac.q, { x: 0, y: 0, z: -45 }); ac.throttle = 1;
+    let t = 0; while (M.toEuler(ac.q).pitch > 0 && t < 10) { W.step(w, { n: { pitch: -1, roll: 0, yaw: 0, throttle: 1 } }, 1 / 60); t += 1 / 60; }
+    ok(t < 1.5, `Nase aus 63 Grad Steigflug bei 160 km/h in ${t.toFixed(1)} s waagerecht`);
+  }
   { // Strahllaser: Dauerstrahl mit 1000 Energie, trifft ohne Flugzeit
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { gunType: 'laser' }));
     const t2 = w.targets.find((q) => q.type === 'panzer'); t2.speed = 0;
