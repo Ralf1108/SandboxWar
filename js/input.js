@@ -37,6 +37,7 @@
     return {
       pitch: stick.pitch, roll: stick.roll,
       yaw: rudder || stick.roll * 0.5,           // ohne Seitenruder lenkt der Knueppel am Boden mit
+      rudder,                                    // nur das echte Seitenruder (fuer die Schraeglage in der Luft)
       throttle, brake, airbrake: brake,
       fire: !!keys.Space || tstate.fire, release: !!keys.Enter || !!keys.KeyB || tstate.release,
     };

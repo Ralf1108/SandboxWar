@@ -333,7 +333,7 @@ require('../js/world.js');
   { // Seitenruder lenkt, Leerlauf bremst, Zusammenstoss, Aufrichten
     const { w, p } = fresh(); airborne(p, 0, 600, 0, 140); p.ac.throttle = 0.55;
     const y0 = M.toEuler(p.ac.q).yaw;
-    for (let i = 0; i < 60 * 6; i++) W.step(w, { a: { pitch: 0, roll: 0, yaw: 1, throttle: 0.55 } }, DT);
+    for (let i = 0; i < 60 * 6; i++) W.step(w, { a: { pitch: 0, roll: 0, yaw: 1, rudder: 1, throttle: 0.55 } }, DT);
     let dy = M.toEuler(p.ac.q).yaw - y0; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     ok(Math.abs(dy) > 0.6, `Seitenruder dreht den Kurs (${(Math.abs(dy) * 57.3).toFixed(0)} Grad in 6 s)`);
     const { w: w2, p: p2 } = fresh(); airborne(p2, 0, 900, 0, 140);
@@ -360,6 +360,13 @@ require('../js/world.js');
     p.weapon = 'bomb'; for (let i = 0; i < 30; i++) W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true, release: i < 5 } }, DT);
     p.weapon = 'carpet'; for (let i = 0; i < 60; i++) W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true, release: true } }, DT);
     ok(p.ac.onGround && W.count(p, 'rockets') < r0 && W.count(p, 'bomb') < b0 && p.bay < s0, `am Boden ausgeloest: ${r0 - W.count(p, 'rockets')} Raketen, ${b0 - W.count(p, 'bomb')} Bombe, ${s0 - p.bay} aus dem Schacht`);
+  }
+  { // Kurve halten: kein Ausrichten, solange gesteuert wird; ohne Eingabe erst spaet und sehr sanft
+    const run = (pull) => { const { w, p } = fresh(); airborne(p, 0, 900, 0, 140); let r = 1;
+      for (let i = 0; i < 60 * 10; i++) { r = i < 12 ? 1 : r * 0.92; W.step(w, { a: { pitch: i < 12 ? 0 : pull, roll: r, yaw: r * 0.5, rudder: 0, throttle: 0.6 } }, DT); }
+      return Math.abs(M.toEuler(p.ac.q).roll) * 57.3; };
+    const held = run(0.25), free = run(0);
+    ok(held > 60 && free > 35 && free < held, `Schraeglage nach 10 s: ${held.toFixed(0)} Grad beim Ziehen (kein Ausrichten), ${free.toFixed(0)} Grad ohne Eingabe (sanft)`);
   }
   { // Strahllaser: Dauerstrahl mit 1000 Energie, trifft ohne Flugzeit
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { gunType: 'laser' }));

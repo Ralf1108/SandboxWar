@@ -217,6 +217,10 @@ kreist langsam um die Absturzstelle, bis der Endbildschirm kommt. Debug: `?debug
 - **Wendigkeit:** Nick- und Rollrate 1,6-mal so hoch wie anfangs (2,16 / 3,04 rad/s), Lastgrenze 7,2 g.
 - **Seitenruder (A/D, Q/E):** dreht die Nase und erzeugt Seitenkraft; ohne Querruder legt es das Flugzeug sanft auf
   etwa 28° Schräglage, damit die Kurve sauber wird (rund 35° Kursänderung in 6 s).
+- **Schräglage halten:** Das Flugzeug bleibt in der Kurve, solange irgendeine Steuertaste gedrückt ist (Knüppel oder
+  Seitenruder). Erst nach 4 s ganz ohne Eingabe richtet es sich sehr sanft auf (langsam ansteigend bis höchstens
+  rund 5° je Sekunde). Die Hilfe „Seitenruder legt auf 28°“ wirkt nur beim echten Seitenruder (A/D), nicht beim
+  Mitlenken über den Knüppel.
 - **Leerlauf bremst:** ohne Schub zusätzlicher Widerstand der Triebwerke (`idleDrag`), Luftbremse (X) stärker.
   In 6 s ohne Schub von 504 auf rund 380 km/h.
 - **Hauptwaffe** liegt immer auf der Leertaste (Touch: „Kanone“) und hat links in der Cockpitleiste ein eigenes Feld
