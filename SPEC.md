@@ -35,7 +35,7 @@ alle Modelle sind eigene Entwürfe; es werden keine Inhalte eines anderen Spiels
 | Aufrichten (freies Spiel, Unverwundbar) | U | „Aufrichten“ |
 | Klappen (Fahrwerk schaltet automatisch) | F | „Klappen“ |
 | Rad- und Luftbremse | X (halten) | „Bremse“ |
-| Sicht (Verfolger / Cockpit) | C | Sicht: außen → Cockpit → nach hinten (Rückblick; Lenkwaffen erfassen dann Ziele hinter dir) |
+| Sicht (Verfolger / Cockpit) | C | Sicht: außen → Cockpit → nach unten → nach hinten. Nach unten: Blick aus dem Rumpf, Bildoberkante = Flugrichtung; mit gewählter Bombe schwenkt er zum vorhergesagten Einschlag (bis 60° nach vorn). Rückblick: Lenkwaffen erfassen Ziele hinter dir |
 | Pause, Neustart | P oder Esc, R | „Pause“ |
 
 Tasten sind digital, deshalb läuft der Knüppel weich zum Ziel und federt zurück. Ohne Seitenruder
@@ -348,9 +348,15 @@ Kufen.
   gut 55 %). Knüppel vor/zurück neigt die Nase (bis 24°), der Rotorschub zieht dann vorwärts bzw. bremst; links/rechts
   legt ihn schräg (seitwärts, im Vorwärtsflug Kurve). Seitenruder dreht auf der Stelle. Ohne Eingabe richtet er sich gerade.
   Höchstfahrt rund 230 km/h; Booster schieben nach vorn.
+- **Rotor:** Unter 12 % Schub läuft er in rund 4,5 s aus, der Hubschrauber fällt dann frei (im Test 34 m/s nach 5 s).
+  Mit Schub dreht er in 2,5 s wieder hoch. Die Anzeige meldet „ROTOR x % – läuft aus, Schub geben!“. Am Boden steht er
+  zu Beginn still und dreht mit dem ersten Schub hoch.
 - **Landen:** überall auf festem Boden, nicht zu hart (unter 7 m/s), nicht zu schief, nicht zu schnell; Wasser ist Absturz.
   Kein Fahrwerk und keine Klappen.
 - Testhilfe: `?debug=fly&craft=heli`.
+
+**Reichweite der Bordwaffen:** Kanone 2,2 km, Beam-Laser 2,5 km, Doppellaser 2,9 km, Railgun 4 km. Die Zielhilfe
+greift bis 1,8 km, bei der Railgun bis 4 km.
 
 ## Gegnermodelle
 Panzer: Kettenlaufwerk mit Laufrollen und Schürzen, schräge Bugplatte, Turm mit Blende, Rohr mit Mündungsbremse,

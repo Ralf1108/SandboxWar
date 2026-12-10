@@ -500,6 +500,24 @@ require('../js/world.js');
     run(30, { throttle: 0.5 });
     ok(ac.onGround && !ac.crashed, 'Hubschrauber setzt mit wenig Schub sanft auf');
   }
+  { // Railgun: Zielhilfe und Treffer bis 4 km, Kanone nur bis 1,8 km Zielhilfe
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'r', Object.assign({}, W.DEFAULT_LOADOUT, { gunType: 'railgun' }));
+    const t = w.targets.find((q) => q.type === 'panzer'); for (const q of w.targets) if (q !== t && !W.TYPES[q.type].civil) { q.alive = false; q.hp = 0; }
+    const ac = p.ac; ac.onGround = false; ac.gear = false; ac.pos = { x: t.x, y: t.y + 700, z: t.z + 3600 };
+    const d = M.sub({ x: t.x, y: t.y + 1, z: t.z }, ac.pos); ac.q = M.fromEuler(Math.atan2(-d.x, -d.z), Math.asin(d.y / M.len(d)) + 0.02, 0); ac.vel = M.mul(M.rot(ac.q, { x: 0, y: 0, z: -1 }), 120);
+    for (let i = 0; i < 90 && t.alive; i++) W.step(w, { r: { pitch: 0, roll: 0, yaw: 0, throttle: 0.5, fire: true } }, 1 / 60);
+    ok(!t.alive, `Railgun trifft einen Panzer aus 3,7 km Abstand (Reichweite ${W.gunReach(W.GUNS.railgun)} m)`);
+  }
+  { // Hubschrauber: Schub ganz weg -> Rotor laeuft aus, freier Fall; Schub geben -> Rotor dreht hoch
+    const L = Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'heli', stations: ['none', 'none', 'rockets', 'agm', 'agm', 'rockets', 'none', 'none'] });
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'h', L), ac = p.ac;
+    const run = (s, inp) => { for (let i = 0; i < s * 60; i++) W.step(w, { h: Object.assign({ pitch: 0, roll: 0, yaw: 0, throttle: 0 }, inp) }, 1 / 60); };
+    run(30, { throttle: 0.9 }); run(1, { throttle: 0.6 }); // erst hoch genug steigen
+    run(5, { throttle: 0 }); const r5 = ac.rotor, vy = ac.vel.y;
+    ok(r5 < 0.01 && vy < -25, `Schub weg: Rotor steht nach 5 s (${Math.round(r5 * 100)} %), freier Fall mit ${(-vy).toFixed(0)} m/s`);
+    run(3, { throttle: 0.9 });
+    ok(!ac.crashed && ac.rotor > 0.9 && ac.vel.y > vy, `Schub geben: Rotor wieder ${Math.round(ac.rotor * 100)} %, Fall gebremst`);
+  }
   { // Strahllaser: Dauerstrahl mit 1000 Energie, trifft ohne Flugzeit
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { gunType: 'laser' }));
     const t2 = w.targets.find((q) => q.type === 'panzer'); t2.speed = 0;

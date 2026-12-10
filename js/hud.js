@@ -242,7 +242,7 @@
           if (prev && now > prev.t) vel = M.mul(M.sub(c, prev.c), 1 / (now - prev.t));
           if (!prev || now - prev.t > 0.08) H.tracks[t.id] = { c, t: now, vel }; else vel = prev.vel || vel;
           const d = M.sub(c, ac.pos), dist = M.len(d);
-          if (dist > 1800 || dist < 60) continue;
+          if (dist > Math.min(W.aimRange(W.gunOf(p)), W.gunReach(W.gunOf(p))) || dist < 60) continue;
           const ang = Math.acos(M.clamp(M.dot(d, fwd) / dist, -1, 1));
           if (ang < bestAng) { bestAng = ang; best = { c, vel, dist, d }; }
         }
@@ -407,6 +407,7 @@
     const by2 = h - pad - (touch ? (small ? 150 : 170) : 0);
     if (!touch) {
       if (ac.kind !== 'heli') text('Fahrwerk ' + (ac.gear ? 'AUS' : 'EIN'), pad, by2 - 6, ac.gear ? AMBER : GREEN, 12);
+      if (ac.kind === 'heli' && (ac.rotor === undefined ? 1 : ac.rotor) < 0.97) text('ROTOR ' + Math.round((ac.rotor || 0) * 100) + ' %' + (ac.throttle < TF.Flight.H.rotorIdle ? ' – läuft aus, Schub geben!' : ' – dreht hoch'), pad, by2 - 6, ac.rotor < 0.6 ? RED : AMBER, 13);
       if (ac.kind !== 'heli') text('Klappen ' + (ac.flaps ? 'AUS' : 'EIN'), pad, by2 - 24, ac.flaps ? AMBER : GREEN, 12);
     } else {
       text((ac.gear ? 'FW ' : '') + (ac.flaps ? 'KL' : ''), pad + 64, h * (small ? 0.36 : 0.42) + 38, AMBER, 12, 'right');

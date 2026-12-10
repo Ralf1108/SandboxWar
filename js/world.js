@@ -51,17 +51,19 @@
     minigun: W.GUN,
     laser:   { name: 'Beam-Laser', short: 'Beam-Laser', full: 1000, roundMass: 0, drain: 80, dps: 110, range: 2500, speed: 3e5, price: 3, beam: true, continuous: true, vis: 'laser' }, // Dauerstrahl: full = Energie, drain je Sekunde
     dlaser:  { name: 'Doppellaser', short: 'Doppellaser', full: 1000, roundMass: 0, rate: 6, perShot: 2, speed: 2200, life: 1.3, damage: 24, spread: 0.0015, price: 6, beam: true, twin: true, vis: 'laser' },
-    railgun: { name: 'Railgun', short: 'Railgun', full: 150, roundMass: 2, rate: 0.7, perShot: 1, speed: 7000, life: 0.6, damage: 450, spread: 0, price: 40, beam: true, vis: 'rail' },
+    railgun: { name: 'Railgun', short: 'Railgun', full: 150, roundMass: 2, rate: 0.7, perShot: 1, speed: 7000, life: 0.572, damage: 450, spread: 0, price: 40, beam: true, vis: 'rail', range: 4000 }, // trifft bis 4 km
   };
   // Zielhilfe der Hauptwaffe: liegt ein Gegner im Kreis um das Zielkreuz (Kegel um die Nase), zielt die Waffe selbst
   // auf ihn, mit Vorhalt fuer seine Bewegung, die eigene Fahrt und (bei Geschossen mit Fall) die Schwerkraft.
-  W.AUTOAIM = { cone: 0.1, range: 1800 };
+  W.AUTOAIM = { cone: 0.1, range: 1800 }; // range: Kanone und Laser; Waffen mit groesserer Reichweite (Railgun) zielen weiter
+  W.gunReach = (G) => (G.range ? G.range : G.speed * G.life); // Kanone 2,2 km, Doppellaser 2,9 km, Beam-Laser 2,5 km, Railgun 4 km
+  W.aimRange = (G) => Math.max(W.AUTOAIM.range, G.vis === 'rail' ? G.range : 0);
   W.autoAimTarget = function (world, p, from, f) { // nur auswaehlen (auch fuer die Anzeige)
     const G = W.gunOf(p); let best = null, bestAng = W.AUTOAIM.cone;
     for (const t of world.targets) {
       if (!t.alive || W.TYPES[t.type].civil) continue;
       const c = targetCenter(t), d = M.sub(c, from), dist = M.len(d);
-      if (dist > Math.min(W.AUTOAIM.range, G.range || 1e9) || dist < 40) continue;
+      if (dist > Math.min(W.aimRange(G), W.gunReach(G)) || dist < 40) continue;
       const ang = Math.acos(M.clamp(M.dot(d, f) / dist, -1, 1));
       if (ang < bestAng) { bestAng = ang; best = { t, c, dist }; }
     }

@@ -1098,7 +1098,7 @@
         u.rudders.forEach((Rd) => { Rd.rotation.y = u.yawK * 0.45; });                 // rechts treten: Hinterkante nach rechts
         u.bayK = step(u.bayK, p.bayOpen > 0 ? 1 : 0, 1 / 0.45); // Schachtklappen
         u.bayDoors.forEach((D, i) => { D.rotation.z = (i ? 1 : -1) * u.bayK * 1.45; });
-        if (u.rotor) { const rs = ac.crashed ? 0 : ac.onGround && ac.throttle < 0.05 ? 0.15 : 1; u.rotorW = (u.rotorW || 0) + (rs - (u.rotorW || 0)) * Math.min(1, dt); // Rotor laeuft mit dem Schub hoch
+        if (u.rotor) { u.rotorW = ac.crashed ? Math.max(0, (u.rotorW || 0) - dt) : ac.rotor === undefined ? 1 : ac.rotor; // Rotor dreht mit seiner Drehzahl // Rotor laeuft mit dem Schub hoch
           u.rotor.rotation.y -= u.rotorW * 28 * dt; u.tailRotor.rotation.x += u.rotorW * 60 * dt; u.disc.material.opacity = 0.14 * u.rotorW; }
       }
       m.userData.stores.forEach((s, i) => {
@@ -1119,7 +1119,7 @@
         const on = has && (t === p.bombW || t === p.misW) && !ac.crashed, pulse = 0.8 + 0.35 * Math.sin(performance.now() / 140); // gewaehlte Waffe: rotes Licht hinten
         for (const o of [s.bomb, s.bomb2, s.bomb3, s.bomb4, s.pod, s.mis, s.mis2, s.mis3, s.mis4]) { const a = o.getObjectByName('armed'); if (a) { a.visible = on; if (on) a.children[1].scale.setScalar(pulse); } }
       });
-      m.visible = !ac.crashed && !(id === localId && camMode === 'cockpit');
+      m.visible = !ac.crashed && !(id === localId && (camMode === 'cockpit' || camMode === 'down'));
       if (p.beamTo) beamFx(id, M.add(ac.pos, M.rot(ac.q, { x: 0, y: -0.6, z: -9 })), p.beamTo, p.beamHit); else if (beams[id]) beamFx(id, null);
       if (ac.crashed && !wrecks[id]) { wrecks[id] = wreckModel(ac, Object.keys(wrecks).length + 7); scene.add(wrecks[id]); }
       if (!ac.crashed && p.hp < 45 && rr() < 0.5) { // beschaedigt: Rauchfahne, bei schwerem Schaden mit Feuer
@@ -1184,6 +1184,15 @@
         const p = M.add(ac.pos, M.add(M.mul(f, 34), { x: 0, y: 9, z: 0 }));
         camera.position.set(p.x, Math.max(p.y, Te.surfaceAt(p.x, p.z) + 2.5), p.z); camera.up.set(0, 1, 0);
         camera.lookAt(ac.pos.x - f.x * 120, ac.pos.y - f.y * 120 - 12, ac.pos.z - f.z * 120); camPos = null;
+      } else if (camMode === 'down' && !ac.crashed) { // Blick senkrecht nach unten aus dem Rumpf (Bombenvisier); Bildoberkante = Flugrichtung
+        // Mit gewaehlter Bombe schwenkt der Blick zum vorhergesagten Einschlag (hoechstens 60 Grad nach vorn), sonst senkrecht nach unten
+        const hf = M.norm({ x: f.x, y: 0, z: f.z }), p = M.add(ac.pos, { x: 0, y: -2.2, z: 0 }), pl = world.players[localId];
+        let tilt = 0;
+        if (pl && pl.bombW && TF.World.count(pl, pl.bombW) > 0) { const hit = TF.World.predictBomb(ac, pl.bombW);
+          if (hit) { const ahead = (hit.x - p.x) * hf.x + (hit.z - p.z) * hf.z; tilt = M.clamp(Math.atan2(ahead, Math.max(1, p.y - hit.y)), 0, 1.05); } }
+        R.downTilt = R.downTilt === undefined || R.snapAnim ? tilt : R.downTilt + (tilt - R.downTilt) * Math.min(1, 3 * dt);
+        const look = { x: hf.x * Math.sin(R.downTilt), y: -Math.cos(R.downTilt), z: hf.z * Math.sin(R.downTilt) };
+        camera.position.set(p.x, p.y, p.z); camera.up.set(hf.x, 0, hf.z); camera.lookAt(p.x + look.x * 100, p.y + look.y * 100, p.z + look.z * 100); camPos = null;
       } else if (camMode === 'cockpit' && !ac.crashed) {
         const p = M.add(ac.pos, M.add(M.mul(u, 1.25), M.mul(f, 3.2)));
         camera.position.set(p.x, p.y, p.z); camera.quaternion.set(ac.q.x, ac.q.y, ac.q.z, ac.q.w); camPos = null;

@@ -65,6 +65,8 @@
     dragH: 3.6, dragV: 40, damp: 0.9, // Luftwiderstand waagerecht / senkrecht (quadratisch) und lineare Daempfung je kg
     tiltMax: 0.42, bankMax: 0.62, yawRate: 1.3, attRate: 3.2, // max. Neigung, Querlage (rad), Drehrate, Nachfuehren der Lage
     gearHeight: 1.35, stall: 9,
+    rotorIdle: 0.12,    // unter diesem Schub laeuft der Rotor aus (freier Fall); darueber dreht er wieder hoch
+    spinDown: 0.22, spinUp: 0.4, // Anteil Drehzahl je Sekunde
   };
   F.Pof = (ac) => (ac && ac.kind === 'heli' ? F.H : F.P);
   const GRAV = 9.81;
@@ -194,13 +196,16 @@
     ac.w = { x: 0, y: 0, z: 0 };
     // Kraefte: Rotorschub entlang der Rotorachse, Zusatz-Schubduesen nach vorn, Widerstand, Schwerkraft
     const u = M.rot(ac.q, { x: 0, y: 1, z: 0 }), f = M.rot(ac.q, { x: 0, y: 0, z: -1 });
-    const lift = ac.throttle * P.liftMax * Math.pow(rho / 1.225, 0.8);
+    // Rotordrehzahl: Schub fast ganz weg -> Rotor laeuft in rund 4,5 s aus, der Hubschrauber faellt frei; Schub geben dreht ihn in 2,5 s hoch
+    if (ac.rotor === undefined) ac.rotor = ac.onGround ? 0 : 1;
+    ac.rotor = ac.throttle < P.rotorIdle ? Math.max(0, ac.rotor - P.spinDown * dt) : Math.min(1, ac.rotor + P.spinUp * dt);
+    const lift = ac.throttle * P.liftMax * Math.pow(rho / 1.225, 0.8) * ac.rotor * ac.rotor;
     let force = M.mul(u, lift);
     force = M.add(force, M.mul(f, (ac.boost || 0) * P.boostThrust));
     const vh = Math.hypot(ac.vel.x, ac.vel.z);
     force.x -= P.dragH * vh * ac.vel.x + P.damp * ac.mass * ac.vel.x * 0.05;
     force.z -= P.dragH * vh * ac.vel.z + P.damp * ac.mass * ac.vel.z * 0.05;
-    force.y -= P.dragV * Math.abs(ac.vel.y) * ac.vel.y + P.damp * ac.mass * ac.vel.y * 0.3;
+    force.y -= (2 + (P.dragV - 2) * ac.rotor) * Math.abs(ac.vel.y) * ac.vel.y + P.damp * ac.mass * ac.vel.y * 0.3 * ac.rotor; // ohne Rotor kaum Bremse: freier Fall
     const acc = M.mul(force, 1 / ac.mass); acc.y -= GRAV;
     ac.vel = M.add(ac.vel, M.mul(acc, dt));
     ac.pos = M.add(ac.pos, M.mul(ac.vel, dt));
