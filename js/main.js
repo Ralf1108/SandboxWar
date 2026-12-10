@@ -676,7 +676,7 @@
     if (!p || TF.Input.touch) return;
     const ac = p.ac;
     if (aim.of !== ac) { const e = M.toEuler(ac.q); aim.of = ac; aim.yaw = e.yaw + (+params.get('ay') || 0) / 57.3; aim.pitch = (+params.get('ap') || 0) / 57.3; TF.Input.takeLook(); } // neues Fahrzeug: Blick nach vorn (Testhilfe &ay=, &ap= in Grad)
-    const d = TF.Input.takeLook(), zoom = inp.zoom && p.sk && p.sk.sniper && !p.ac.crashed ? 4 : 1, LK = LOOK / zoom; TF.Render.zoom = zoom; // Fernglas (Skill): Z halten
+    const d = TF.Input.takeLook(), zoom = ((inp.zoom && p.sk && p.sk.sniper) || params.get('zoom')) && !p.ac.crashed ? 4 : 1, LK = LOOK / zoom; TF.Render.zoom = zoom; // Fernglas (Skill): Z halten
     aim.yaw = wrapA(aim.yaw - d.dx * LK); aim.pitch = M.clamp(aim.pitch - d.dy * LK, -1.2, 1.2);
     W.control(p, inp, aim); TF.Render.aim = inp.aim; // Befehlssatz der Steuerklasse (world.js: W.CONTROLS)
   }

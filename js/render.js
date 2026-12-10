@@ -1567,6 +1567,7 @@
         camera.position.set(camPos.x, camPos.y, camPos.z);
         camera.up.set(0, 1, 0);
         if (ac.crashed) camera.lookAt(ac.pos.x + fl.x * 8, Te.heightAt(ac.pos.x, ac.pos.z) + 1, ac.pos.z + fl.z * 8);
+        else if ((R.zoom || 1) > 1) camera.lookAt(ac.pos.x + fl.x * 1200, ac.pos.y + fl.y * 1200, ac.pos.z + fl.z * 1200); // Fernglas: genau auf den Zielpunkt der Waffe (sonst wandert das Zielkreuz mit der Vergroesserung aus dem Bild)
         else camera.lookAt(ac.pos.x + fl.x * 50, ac.pos.y + fl.y * 50 - 5, ac.pos.z + fl.z * 50);
       }
       R.sky.position.copy(camera.position);
