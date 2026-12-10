@@ -289,7 +289,9 @@
   // Suchkopf: passendes Ziel mit dem kleinsten Winkel zur Blickrichtung f, gesehen von pos
   W.findLock = function (world, p, type, from, maxRange) { // maxRange: groesser als die Reichweite, um Ziele ausserhalb anzuzeigen
     const spec = W.MISSILES[type]; if (!spec) return null;
-    const f = from ? from.dir : M.rot(p.ac.q, { x: 0, y: 0, z: -1 }), pos = from ? from.pos : p.ac.pos, minD = from ? 30 : 150;
+    // Blickrichtung: Nase, im Rueckblick nach hinten (die Rakete startet nach vorn und dreht dann im Bogen auf das Ziel)
+    const back = !from && p.lastInput && p.lastInput.lookBack;
+    const f = from ? from.dir : M.rot(p.ac.q, { x: 0, y: 0, z: back ? 1 : -1 }), pos = from ? from.pos : p.ac.pos, minD = from ? 30 : 150;
     let best = null, bestAng = spec.cone * (from ? 1.25 : 1);
     for (const t of world.targets) {
       const T = W.TYPES[t.type];
@@ -398,7 +400,14 @@
           }
           const want = M.norm(M.sub(aim, s.pos));
           const ang = Math.acos(M.clamp(M.dot(dir, want), -1, 1)), max = spec.turn * dt;
-          dir = ang <= max ? want : M.norm(M.add(M.mul(dir, 1 - max / ang), M.mul(want, max / ang)));
+          if (ang <= max) dir = want;
+          else { // echte Drehung um die Achse dir x want (Ziel hinten: waagerechte Kehre, nicht in den Boden)
+            let ax = M.cross(dir, want);
+            if (M.dot(dir, want) < 0) ax = M.cross({ x: dir.x, y: 0, z: dir.z }, { x: want.x, y: 0, z: want.z }); // Ziel hinten: erst waagerecht kehren
+            if (M.len(ax) < 1e-3) ax = { x: 0, y: 1, z: 0 }; ax = M.norm(ax);
+            const c = Math.cos(max), sn = Math.sin(max), ad = M.dot(ax, dir);
+            dir = M.norm(M.add(M.add(M.mul(dir, c), M.mul(M.cross(ax, dir), sn)), M.mul(ax, ad * (1 - c))));
+          }
         } else gravity = 3;
         s.vel = M.mul(dir, v);
       } else if (s.kind === 'nuke') { s.vel = nukeFall(s.vel, W.NUKES[s.sub].sink, dt); gravity = 0; }

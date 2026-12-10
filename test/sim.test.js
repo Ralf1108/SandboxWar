@@ -391,6 +391,22 @@ require('../js/world.js');
     W.step(w2, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0 } }, DT); W.command(w2, 'a', 'gear'); W.step(w2, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0 } }, DT);
     ok(/Fahrwerk am Boden/.test(p.ac.crashed || '') && !p2.ac.crashed && p2.ac.gear, `Fahrwerk im Stand eingefahren: normal "${p.ac.crashed}", freies Spiel faehrt wieder aus`);
   }
+  { // Rueckblick: Sidewinder und Maverick erfassen Ziele hinter dem Flugzeug, starten nach vorn und drehen im Bogen um
+    const shootBack = (type, pick, dist, h) => {
+      const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a'), t = w.targets.find(pick);
+      for (const q of w.targets) if (q !== t && (W.TYPES[q.type].air || q.speed !== undefined)) q.speed = 0;
+      t.speed = 0; airborne(p, t.x, (t.y || 0) + h, t.z - dist, 140, 0); // Nase nach Norden, Ziel liegt suedlich = hinten
+      p.weapon = type; const back = Object.assign({}, idle, { lookBack: true });
+      W.step(w, { a: back }, DT); const lockB = W.findLock(w, p, type), lockF = (p.lastInput = idle, W.findLock(w, p, type));
+      let turned = false;
+      for (let i = 0; i < 60 * 30 && t.alive; i++) { W.step(w, { a: Object.assign({}, back, { release: i === 0 }) }, DT);
+        const m = w.shots.find((s) => s.kind === 'missile'); if (m && m.vel.z > 50) turned = true; }
+      return { lockB: lockB === t, lockF: !!lockF, turned, hit: !t.alive };
+    };
+    const a = shootBack('aam', (q) => q.type === 'jet', 2500, 0), g = shootBack('agm', (q) => q.type === 'panzer', 3000, 500);
+    ok(a.lockB && !a.lockF && a.turned && a.hit, `Rueckblick: Sidewinder erfasst Jaeger hinten, dreht um und trifft (${JSON.stringify(a)})`);
+    ok(g.lockB && g.turned && g.hit, `Rueckblick: Maverick erfasst Panzer hinten, dreht um und trifft (${JSON.stringify(g)})`);
+  }
   { // Strahllaser: Dauerstrahl mit 1000 Energie, trifft ohne Flugzeit
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { gunType: 'laser' }));
     const t2 = w.targets.find((q) => q.type === 'panzer'); t2.speed = 0;
