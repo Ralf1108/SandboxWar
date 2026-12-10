@@ -389,8 +389,8 @@
       const mass = W.loadoutMass(loadout), cost = W.loadoutCost(loadout) - W.paidValue(loadout) - (kp ? W.fuelCap(loadout.stations) * (loadout.fuel === undefined ? 1 : loadout.fuel) * W.MONEY.fuel : 0) /* Neubewaffnen: Tanken extra */, rest = account - cost, G = W.MONEY, price = (n) => (economy ? W.fmt(n) : '');
       const S0 = W.STORES, to = W.takeoff(Object.assign({}, loadout, { skills }));
       const massLine = 'Take-off mass ' + (TF.Flight.of(loadout.craft).emptyMass + mass).toFixed(0) + ' kg' + (W.craftDef(loadout.craft).cls !== 'plane' ? '' : to ? ' · lifts off at ' + Math.round(to.speed * 3.6) + ' km/h after at least ' + to.time.toFixed(0) + ' s (' + Math.round(to.dist / 10) * 10 + ' m)' : ' · too heavy to lift off');
-      const goBtn = `<button id="go" class="go">${kp ? 'Continue flight' : 'Take off'}${economy && cost > 0 ? '<small>fuel, ammo and refills · ' + W.fmt(cost) + '</small>' : ''}</button>`;
-      const service = kp ? `<div class="result good"><b>At the airfield:</b> the new loadout is fully loaded. Health ${Math.round(kp.hp)} % <button id="repair" class="st" ${kp.hp >= 100 ? 'disabled' : ''}>Repair${economy && kp.hp < 100 ? ' · ' + W.fmt(W.repairCost(kp)) : ''}</button> Fuel ${Math.round(100 * kp.fuel / kp.fuelMax)} % <button id="refuel" class="st" ${kp.fuel >= kp.fuelMax - 1 ? 'disabled' : ''}>Refuel${economy && kp.fuel < kp.fuelMax - 1 ? ' · ' + W.fmt(W.refuelCost(kp)) : ''}</button></div>` : '';
+      const goBtn = (kp ? `<button id="repair" class="st svc" ${kp.hp >= 100 ? 'disabled' : ''}>Repair${economy && kp.hp < 100 ? '<small>' + W.fmt(W.repairCost(kp)) + '</small>' : ''}</button><button id="refuel" class="st svc" ${kp.fuel >= kp.fuelMax - 1 ? 'disabled' : ''}>Refuel${economy && kp.fuel < kp.fuelMax - 1 ? '<small>' + W.fmt(W.refuelCost(kp)) + '</small>' : ''}</button>` : '')
+        + `<button id="go" class="go">${kp ? 'Continue flight' : 'Take off'}${economy && cost > 0 && !kp ? '<small>fuel, ammo and refills · ' + W.fmt(cost) + '</small>' : ''}</button>`; // Weiterfliegen kostet nichts
       if (step === 'craft') { // Schritt 1: Fahrzeug waehlen
         const c0 = loadout.craft || 'jet', D = W.craftDef(c0), CLS = { plane: 'Aircraft', hover: 'Hover', ground: 'Ground vehicle' }, nSt = loadout.stations.filter((_, i) => W.allowed(i, c0).length > 1).length, HU0 = W.hudOf(c0);
         const top = W.topSpeed(c0) * 3.6, bar = (v, max) => `<span class="sbar"><u style="width:${Math.min(100, Math.round(100 * v / max))}%"></u></span>`;
@@ -415,9 +415,8 @@
         return;
       }
       screen.innerHTML = `<div class="panel loadout">
-        <div class="head"><h1>Weapons</h1><span class="tag">Step 2 of 2 · ${W.craftDef(loadout.craft).name} · ${W.energyOf(loadout.craft || 'jet')} health · ${W.MODES[mode].name} · ${W.DIFFICULTY[loadout.difficulty].name}</span><span class="headfav">${favMenu(favOpen, favNew)}</span><button id="skillsBtn" class="st">Skills</button></div>
+        <div class="head"><h1>Weapons</h1><span class="tag">Step 2 of 2 · ${W.craftDef(loadout.craft).name} · ${W.energyOf(loadout.craft || 'jet')} health · ${W.MODES[mode].name} · ${W.DIFFICULTY[loadout.difficulty].name}</span><span class="headfav">${favMenu(favOpen, favNew)}</span></div>
         ${result ? `<div class="result ${result.good ? 'good' : 'bad'}"><b>${result.title}</b> ${result.text}</div>` : ''}
-        ${kp ? `<div class="result good"><b>At the airfield:</b> the new loadout is fully loaded. Health ${Math.round(kp.hp)} % <button id="repair" class="st" ${kp.hp >= 100 ? 'disabled' : ''}>Repair${economy && kp.hp < 100 ? ' · ' + W.fmt(W.repairCost(kp)) : ''}</button> Fuel ${Math.round(100 * kp.fuel / kp.fuelMax)} % <button id="refuel" class="st" ${kp.fuel >= kp.fuelMax - 1 ? 'disabled' : ''}>Refuel${economy && kp.fuel < kp.fuelMax - 1 ? ' · ' + W.fmt(W.refuelCost(kp)) : ''}</button></div>` : ''}
         <div class="armwrap">
             <div class="hangar">${TF.Art.plane(loadout.stations, sel, loadout.craft)}${favMenu(favOpen, favNew)}</div>
             ${(() => { // Faecher unter dem Bild in der Reihenfolge der Stationen; die Hauptwaffe sitzt in der Mitte (Rumpf) und ist genauso gross
@@ -432,7 +431,7 @@
             <div class="diff fuel"><span>Fuel</span>${[0.5, 0.75, 1].map((f) => `<button data-f="${f}" class="st ${loadout.fuel === f ? 'sel' : ''}">${f * 100} %${economy ? '<small>' + price(W.fuelCap(loadout.stations) * f * G.fuel) + '</small>' : ''}</button>`).join('')}</div>
         </div>
         <p class="info slothint"><b>${slotName(sel)}:</b> ${S0[loadout.stations[sel]].info || 'empty'} <em>${coarse ? 'Tap' : 'Click'} a slot to choose its weapon.</em></p>
-        <div class="foot">
+        <div class="foot ${kp ? 'kp' : ''}">
           <button id="menu" class="st back">‹ ${kp ? 'Vehicle' : 'Hangar'}</button>
           <span class="mass">${massLine}</span>
           ${goBtn}
@@ -451,7 +450,7 @@
           return `<button data-buy="${t}" class="buy" ${account < net ? 'disabled' : ''}>${TF.Art.icon('bounty')}<span>${account < net ? 'Too expensive' : 'Buy'} · ${W.fmt(net)}${back && t !== cur ? `<small>${W.fmt(G.stores[t])} − ${W.fmt(back)} back</small>` : ''}</span></button>`; };
         screen.insertAdjacentHTML('beforeend', `<div class="slotmenu"><div class="slotlist ${economy ? 'shop' : ''}"><h2>${slotName(drop)}</h2>${economy && back ? `<p class="refund">The ${S0[cur].short} in this slot gives back half its price (${W.fmt(back)}) when you replace it.</p>` : ''}${sorted(drop).map((t) => { const S = S0[t]; return `<${economy ? 'div' : 'button'} data-pick="${t}" class="st ${cur === t ? 'sel' : ''}">${TF.Art.store(t)}<b>${t === 'none' ? 'empty' : S.short + (S.n > 1 ? ' · ' + S.n + '×' : '')}</b><u>${t === 'none' ? '–' : (S.rack + S.unit * S.n) + ' kg' + (economy ? ' · ' + W.fmt(G.stores[t]) : '')}</u><small>${tip(t)}</small>${act(t)}</${economy ? 'div' : 'button'}>`; }).join('')}</div></div>`);
         screen.querySelectorAll('[data-buy]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const t = b.dataset.buy, net = (t === 'none' ? 0 : G.stores[t]) - back; if (account < net) return;
-          account -= net; loadout.stations[drop] = t; loadout.paid = loadout.stations.map((s, i) => (i === drop ? (t === 'none' ? null : t) : (loadout.paid || [])[i] || null));
+          account -= net; loadout.stations[drop] = t; if (kp) { loadout.refill = loadout.refill || []; loadout.refill[drop] = t !== 'none'; } // im Einsatz: dieser Slot wird beim Weiterfliegen frisch geladen loadout.paid = loadout.stations.map((s, i) => (i === drop ? (t === 'none' ? null : t) : (loadout.paid || [])[i] || null));
           if (kp && kp.money !== null) kp.money = account; saveProfile(); saveLast(); TF.Sound.play('click'); drop = null; render(); }));
         screen.querySelector('.slotmenu').addEventListener('click', (e) => { if (e.target.classList.contains('slotmenu')) { drop = null; render(); } });
         if (!economy) screen.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => { loadout.stations[drop] = b.dataset.pick; drop = null; render(); }));
@@ -557,7 +556,7 @@
   }
   function resumeRearmed(keep) { // neue Bewaffnung uebernehmen und im selben Flug weitermachen
     saveLast();
-    W.rearm(keep, ME, Object.assign({}, loadout, { skills })); world = keep; keep.settled = false; markPaid(); if (world.players[ME].money !== null) account = world.players[ME].money;
+    W.rearm(keep, ME, Object.assign({}, loadout, { skills })); world = keep; keep.settled = false; delete loadout.refill; markPaid(); if (world.players[ME].money !== null) account = world.players[ME].money;
     TF.Input.reset(); TF.Input.active = true; screen.hidden = true; screen.innerHTML = ''; TF.Input.setBoost(keep.players[ME].boostMax > 0);
     paused = false; acc = 0; if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     TF.Sound.play('service'); TF.Hud.say('Rearmed', 3);
@@ -706,7 +705,7 @@
     if (paused) TF.Input.takeLook(); // Mausweg waehrend der Pause verwerfen
     hangarBtn.hidden = !(world && !paused && !endShown && screen.hidden && W.canRearm(world.players[ME])); // am Platz gelandet: Knopf Hangar
     if (!paused) {
-      acc += dt * (TF.Render.timeScale || 1); // Zeitlupe der Actionkamera (K)
+      const ts = TF.Render.timeScale || 1; acc += dt; // Zeitlupe der Actionkamera (K): je Bild ein kleiner Schritt statt seltener grosser (ruckelfrei)
       while (acc >= DT) {
         const myIn = TF.Input.read(DT); if (invert) myIn.pitch = -myIn.pitch;
         steer(myIn, world.players[ME]);
@@ -718,7 +717,7 @@
             const e = M.toEuler(ac.q);
             myIn.pitch = M.clamp((fo.alt - ac.pos.y) * 0.004 - ac.vel.y * 0.03, -0.6, 0.6); myIn.roll = M.clamp(e.roll * 2, -1, 1);
           } }
-        W.step(world, { [ME]: myIn }, DT);
+        W.step(world, { [ME]: myIn }, DT * ts);
         if (shotCam) { // neues eigenes Geschoss suchen und an die Kamera geben
           const s = world.shots.find((q) => q.id >= shotCam.from && q.owner === ME && SHOTCAM_KINDS[q.kind]);
           if (s) { TF.Render.follow = { id: s.id, kind: s.kind, pos: Object.assign({}, s.pos), vel: Object.assign({}, s.vel), hold: 0 }; shotCam = null; TF.Hud.say(SHOTCAM_KINDS[s.kind] + ' camera – K: back', 2.5); }
@@ -771,7 +770,7 @@
   // ---------- Testhilfen: ?debug=ground|fly|strafe|bomb, &cam=cockpit ----------
   { const found = players.find((q) => q.id === store.get('sandboxwar.player', '')) || players[0]; // aktiver Spieler; Testhilfen spielen mit einem Profil, das nicht gespeichert wird
     if (params.get('debug') || params.get('screen')) usePlayer(Object.assign(newPlayer('Test pilot', 0, account, skills), { temp: true })); else if (found) usePlayer(found); }
-    if (params.get('screen') && W.MODES[params.get('mode')]) { mode = params.get('mode'); economy = !!W.MODES[mode].money; } // Testhilfe &mode=soeldner
+    if ((params.get('screen') || params.get('debug')) && W.MODES[params.get('mode')]) { mode = params.get('mode'); economy = !!W.MODES[mode].money; } // Testhilfe &mode=soeldner
   const dbg = params.get('debug');
   if (params.get('cam') === 'cockpit' || params.get('cam') === 'down') camMode = params.get('cam');
   if (params.get('thr')) setTimeout(() => { if (world) { world.players[ME].ac.throttle = +params.get('thr'); world.players[ME].ac.boost = params.get('boost') ? 1 : 0; TF.Render.snapAnim = true; } }, 0); // Testhilfe: Schub setzen
@@ -838,5 +837,6 @@
   TF.Main = { get world() { return world; }, get paused() { return paused; }, ME }; // Testhilfe: Zugriff auf die laufende Welt
   requestAnimationFrame(frame);
   if (params.get('pause') && params.get('debug')) setTimeout(() => { if (!paused) togglePause(); }, 1500); // Testhilfe: Pausenmenue zeigen
+  if (params.get('hangar') && params.get('debug')) setTimeout(() => { if (world) showLoadout(null, world); }, +params.get('hangar')); // Testhilfe: Hangar im Einsatz oeffnen
   if (params.get('shotcam') && params.get('debug')) setTimeout(() => TF.Input.push('shotcamM'), +params.get('shotcam')); // Testhilfe: Rakete mit Actionkamera nach n ms
 })();

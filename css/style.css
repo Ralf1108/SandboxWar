@@ -516,3 +516,6 @@ body:has(#screen:not([hidden])) #coach { display: none; }
 .pausebtns { grid-template-columns: 1fr 1fr 1.3fr; } .pausebtns #tomenu, .pausebtns #rearm { justify-self: stretch; min-width: 0; } #screen #rearm:disabled { opacity: .45; cursor: not-allowed; } #screen #rearm small { display: block; font-size: 11px; font-weight: 400; }
 /* Pause: Knoepfe unten immer sichtbar, die Tastenliste scrollt */
 .panel.pausepanel { display: flex; flex-direction: column; max-height: 94vh; overflow: hidden; } .pausepanel .keys.help { overflow-y: auto; flex: 1 1 auto; min-height: 0; } .pausepanel .pausebtns { flex: none; }
+/* Hangar im Einsatz: Reparieren und Tanken links neben Weiterfliegen */
+#screen .foot .svc { min-height: 48px; min-width: 110px; font-weight: 700; } #screen .foot .svc small { display: block; font-size: 11px; font-weight: 400; opacity: .85; } #screen .foot .svc:disabled { opacity: .4; }
+.loadout .foot.kp { display: flex; flex-wrap: nowrap; gap: 10px; align-items: stretch; } .loadout .foot.kp .mass { display: none; } .loadout .foot.kp .go { flex: 1; margin: 0; } .loadout .foot.kp .svc { flex: 0 0 auto; }

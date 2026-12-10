@@ -441,8 +441,8 @@ require('../js/world.js');
     W.rearm(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { stations: ['aam', 'cluster', 'cluster', 'bomb', 'bomb', 'cluster', 'cluster', 'aam'] }));
     const afterRearm = p.money, fuelKept = p.fuel === 500;
     W.repair(p); W.refuel(p);
-    ok(can && fuelKept && W.count(p, 'cluster') === 4 && p.bombW === 'bomb' && p.hp === 100 && Math.abs(p.fuel - p.fuelMax) < 1 && afterRearm < m0 && p.money < afterRearm,
-      `Neubewaffnen am Boden: Streubomben geladen, Treibstoff bleibt bis "Tanken", Reparatur und Tanken kosten (${Math.round(m0 - p.money)})`);
+    ok(can && fuelKept && W.count(p, 'cluster') === 4 && p.bombW === 'bomb' && p.hp === 100 && Math.abs(p.fuel - p.fuelMax) < 1 && afterRearm === m0 && p.money < afterRearm,
+      `Neubewaffnen am Boden: Streubomben geladen, Weiterfliegen kostet nichts (gekauft wird im Slot), Treibstoff bleibt bis "Tanken", Reparatur und Tanken kosten (${Math.round(m0 - p.money)})`);
   }
   { // Neubewaffnen mit anderem Fahrzeug: Fahrzeug wechselt an Ort und Stelle
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT));

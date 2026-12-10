@@ -394,15 +394,16 @@
       const o = p.ac, n = F.create(o.pos.x, TF.Terrain.surfaceAt(o.pos.x, o.pos.z) + F.of(craft).gearHeight, o.pos.z, M.toEuler(o.q).yaw, craft);
       n.invulnerable = o.invulnerable; n.noCrash = o.noCrash; p.ac = n; p.craft = craft;
     }
-    p.stations = loadout.stations.slice(); p.left = p.stations.map((t) => W.STORES[t].n);
+    const old = p.stations, oldLeft = p.left, shop = p.money !== null; // Soeldner: Waffen kauft man im Slot; was nicht neu gekauft ist, bleibt so voll, wie es ist
+    p.stations = loadout.stations.slice(); p.left = p.stations.map((t, i) => (shop && !changed && old[i] === t && !(loadout.refill || [])[i] ? oldLeft[i] : W.STORES[t].n));
     p.shipGuns = W.shipGunsOf(loadout);
     setGun2(p, loadout); p.gunType = W.gunFor(p.craft, loadout.gunType); p.gun = roundsOf(loadout); p.bay = W.bayOf(Object.assign({}, loadout, { craft: p.craft }));
     p.boostMax = W.boostCap(p.stations); p.boost = p.boostMax;
     if (loadout.skills !== undefined) p.sk = W.skillSet(loadout.skills);
     skillScale(p);
     p.fuelMax = W.fuelCap(p.stations, p.craft) * p.sk.fuel; p.fuel = changed ? Math.min(1, fuelFrac) * p.fuelMax : Math.min(p.fuel, p.fuelMax); // Treibstoff bleibt; getankt wird mit "Tanken"
-    p.full = { left: p.left.slice(), gun: p.gun, gun2: p.gun2, bay: p.bay };
-    pay(p, W.loadoutCost(loadout) - W.paidValue(loadout) - fuelOf(loadout) * W.MONEY.fuel);
+    p.full = { left: p.stations.map((t) => W.STORES[t].n), gun: p.gun, gun2: p.gun2, bay: p.bay };
+    if (!shop) pay(p, W.loadoutCost(loadout) - W.paidValue(loadout) - fuelOf(loadout) * W.MONEY.fuel); // Weiterfliegen kostet im Soeldner-Modus nichts (gekauft wird im Slot, Tanken und Reparieren extra)
     p.bombW = p.misW = null; W.fixSel(p); p.weapon = p.bombW || p.misW || 'bomb'; p.selSeen = p.weapon;
     W.updateMass(p);
   };
