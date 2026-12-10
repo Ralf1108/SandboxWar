@@ -285,11 +285,13 @@
     for (const t of briefWorld.targets) { const T = W.TYPES[t.type], [x, z] = P(t.x, t.z);
       c.fillStyle = T.civil ? 'rgba(235,240,255,.8)' : T.primary ? '#ff5a4a' : '#ffcf5a';
       if (T.civil) c.fillRect(x - 1.5, z - 1.5, 3, 3); else if (!T.air) { c.beginPath(); c.arc(x, z, T.primary ? 4.5 : 3.5, 0, 7); c.fill(); c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 1; c.stroke(); }
+      if (t.wave || t.rs !== undefined) continue; // Zuege und Verstaerkung bewegen sich: nicht in die Auftragskarte
       const g0 = t.type === 'panzer' ? 'Tank column' : t.type === 'halle' || t.type === 'tanklager' ? 'Depot' : t.type === 'radar' ? 'Radar' : null;
       if (g0) { const q = (sum[g0] = sum[g0] || { x: 0, z: 0, n: 0, top: 1e9 }); q.x += x; q.z += z; q.n++; q.top = Math.min(q.top, z); } }
     const label = (txt, x, y, col) => { c.font = '700 27px "Segoe UI", system-ui, sans-serif'; c.textAlign = 'center'; c.lineWidth = 6; c.lineJoin = 'round'; c.strokeStyle = 'rgba(0,0,0,.85)'; c.strokeText(txt, x, y); c.fillStyle = col; c.fillText(txt, x, y); };
     for (const k in sum) label(k, sum[k].x / sum[k].n, sum[k].top - 12, k === 'Radar' ? '#ffcf5a' : '#ff8a7a');
-    for (const tw of Te.TOWNS) { const st = Te.SITES[tw.site], [x, z] = P(st.x, st.z); label(tw.name === 'Town' ? 'Town' : 'Harbour', x, z - 26, '#e8ecf5'); }
+    for (const tw of Te.TOWNS) { const st = Te.SITES[tw.site], [x, z] = P(st.x, st.z); label(tw.name === 'Harbour village' ? 'Harbour' : tw.name, x, z - 26, '#e8ecf5'); }
+    { const b = Te.SITES.find((q) => q.name === 'basis'), [x, z] = P(b.x, b.z); label('Air base', x, z - 14, '#ffd76a'); }
     { const [x, z] = P(A.x, A.z + A.halfLen); label('Airfield', x + 62, z + 4, '#fff'); }
     c.fillStyle = '#fff'; c.font = '700 15px "Segoe UI", system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('N', S - 20, 22); c.beginPath(); c.moveTo(S - 20, 26); c.lineTo(S - 25, 40); c.lineTo(S - 15, 40); c.closePath(); c.fill();
   }
@@ -728,6 +730,9 @@
     if (dbg === 'nukehud') { const s = TF.Terrain.SITES[0]; p.stations[3] = params.get('w') || 'hbomb'; p.left[3] = 1; p.weapon = p.stations[3]; ac.pos = { x: s.x, y: s.elev + (+params.get('h') || 1200), z: s.z + 2500 }; ac.q = M.fromEuler(0, 0, 0); ac.vel = { x: 0, y: 0, z: -140 }; ac.onGround = false; ac.gear = false; run(0.1, {}); }
     if (dbg === 'crash') { ac.pos = { x: 600, y: TF.Terrain.heightAt(600, -400) + 60, z: -400 }; ac.q = M.fromEuler(0.4, -0.5, 0.3); ac.vel = M.mul(M.rot(ac.q, { x: 0, y: 0, z: -1 }), 120); ac.onGround = false; ac.gear = false;
       run(2, {}); for (let i = 0; i < (+params.get('t') || 4) * 30; i++) TF.Render.frame(world, ME, 1 / 30, camMode); }
+    if (dbg === 'train' || dbg === 'base') { // Testbild: Zug am Bahnhof bzw. Militaerbasis von schraeg oben
+      const tr = world.trains[0], c = world.targets.find((t) => t.id === tr.cars[+params.get('car') || 2]), b = world.base, tx = dbg === 'train' ? c.x : b.x, tz = dbg === 'train' ? c.z : b.z - 20, ty = TF.Terrain.heightAt(tx, tz), d = dbg === 'train' ? 75 : 330;
+      ac.pos = { x: tx + d * 0.35, y: ty + d * 0.42, z: tz + d }; ac.q = M.fromEuler(Math.atan2(d * 0.35, d), -0.36, 0); ac.vel = { x: 0, y: 0, z: -1 }; ac.onGround = false; camMode = 'cockpit'; TF.Render.frame(world, ME, 1 / 30, camMode); }
     if (dbg === 'town') { const s = TF.Terrain.SITES[2]; ac.pos = { x: s.x - 150, y: s.elev + 170, z: s.z + 900 }; ac.q = M.fromEuler(0, -0.12, 0); ac.vel = { x: 0, y: -10, z: -110 }; ac.onGround = false; ac.gear = false; }
     if (dbg === 'nuke') { const s = TF.Terrain.SITES[0]; p.stations[3] = params.get('w') || 'hbomb'; p.left[3] = 1; p.weapon = p.stations[3]; ac.pos = { x: s.x + 600 + (+params.get('dx') || 0), y: s.elev + (+params.get('alt') || 900), z: s.z + 5200 + (+params.get('dz') || 0) }; ac.q = M.fromEuler(0.1, 0, 0); ac.vel = { x: -13, y: 0, z: -130 }; ac.onGround = false; ac.gear = false;
       world.shots.push({ id: 9999, kind: 'nuke', sub: p.weapon, owner: ME, life: 99, pos: { x: s.x, y: s.elev + 40, z: s.z }, vel: { x: 0, y: -30, z: 0 } }); run(2.5, {}); TF.Render.frame(world, ME, 0.016, camMode); for (let i = 0; i < 30; i++) TF.Render.frame(world, ME, (+params.get('t') || 14) / 30, camMode); /* grosse Schritte: schont die CPU */ TF.Render.nukeFlash = 0; }

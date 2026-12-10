@@ -75,7 +75,7 @@ require('../js/world.js');
 
   { const { w, p } = fresh();
     const mil = w.targets.filter((t) => !W.TYPES[t.type].civil), civ = w.targets.length - mil.length;
-    ok(mil.length === 26 && mil.filter((t) => W.TYPES[t.type].air).length === 4 && civ > 40 && w.targets.every((t) => t.y > 1), `26 militaerische Ziele (4 in der Luft), ${civ} zivile Gebaeude`);
+    ok(mil.length === 44 && mil.filter((t) => W.TYPES[t.type].air).length === 4 && civ > 40 && w.targets.every((t) => t.y > 1), `${mil.length} militaerische Ziele (4 in der Luft, 13 Zugteile, 3 Hangars), ${civ} zivile Gebaeude`);
     ok(W.count(p, 'bomb') === 8 && W.count(p, 'rockets') === 22 && W.count(p, 'agm') === 3 && W.count(p, 'arm') === 2 && W.count(p, 'aam') === 8 && p.ac.mass > F.P.emptyMass + F.P.fuelMax + 2000,
       `Standardbeladung auf 8 Stationen, ${p.ac.mass.toFixed(0)} kg`); }
 
@@ -388,6 +388,7 @@ require('../js/world.js');
     const shootBack = (type, pick, dist, h) => {
       const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a'), t = w.targets.find(pick);
       for (const q of w.targets) if (q !== t && (W.TYPES[q.type].air || q.speed !== undefined)) q.speed = 0;
+      for (const q of w.targets) if (q.rs !== undefined) q.alive = false; // die Zuege fahren in der Naehe vorbei: hier nicht gefragt
       t.speed = 0; airborne(p, t.x, (t.y || 0) + h, t.z - dist, 140, 0); // Nase nach Norden, Ziel liegt suedlich = hinten
       p.weapon = type; const back = Object.assign({}, idle, { lookBack: true });
       W.step(w, { a: back }, DT); const lockB = W.findLock(w, p, type), lockF = (p.lastInput = idle, W.findLock(w, p, type));
@@ -780,6 +781,32 @@ require('../js/world.js');
   }
   { const k = (c) => Math.round(W.topSpeed(c) * 3.6);
     ok(k('tank') === 70 && k('bike') === 259 && k('star') > k('jet') && k('jet') > 500 && k('freighter') > k('bus') && k('heli') === 230, `Hoechsttempo fuer die Fahrzeugwahl: Jet ${k('jet')}, Sternenjaeger ${k('star')}, Bus ${k('bus')}, Frachter ${k('freighter')}, Hubschrauber ${k('heli')}, Kreuzer ${k('ship')} km/h`); }
+  { // Zuege, Bahnhoefe und Militaerbasis
+    const Te = TF.Terrain, mk = (d) => { const w = W.create({ seed: 7, difficulty: d || 'aus' }), p = W.addPlayer(w, 'a'); return { w, p }; };
+    const run = (w, secs) => { for (let i = 0; i < 60 * secs; i++) { W.step(w, { a: idle }, DT); w.events.length = 0; } };
+    { const { w } = mk(), tr = w.trains[0], lok = w.targets.find((t) => t.type === 'lok'), stops = Te.railStops(), L = Te.railLength(); let maxV = 0, halts = 0, was = false, slope = 0;
+      for (let i = 0; i < 60 * 240; i++) { W.step(w, { a: idle }, DT); w.events.length = 0; maxV = Math.max(maxV, tr.speed); const h = tr.wait > 0; if (h && !was) halts++; was = h; }
+      for (let s = 0; s < L; s += 25) { const a = Te.railPoint(s), b = Te.railPoint(s + 25); slope = Math.max(slope, Math.abs(Te.heightAt(a.x, a.z) - Te.heightAt(b.x, b.z)) / 25); if (Te.isWater(a.x, a.z)) slope = 9; }
+      const cars = tr.cars.map((id) => w.targets.find((t) => t.id === id)), gap = Math.hypot(cars[0].x - cars[1].x, cars[0].z - cars[1].z);
+      ok(stops.length === 6 && w.targets.filter((t) => t.type === 'bahnhof').length === 4 && tr.s > 3000 && Math.abs(maxV - W.TRAIN.speed) < 0.1 && halts >= 2 && Math.abs(gap - W.TRAIN.gap) < 1.5 && Math.abs(lok.y - Te.heightAt(lok.x, lok.z)) < 0.01,
+        `Zug: faehrt den Ring (${Math.round(L / 100) / 10} km, 6 Halte) mit ${maxV.toFixed(0)} m/s, haelt an Bahnhoefen (${halts} Halte in 4 min), Wagen folgen im Abstand`);
+      ok(slope < 0.2, `Bahndamm: Strecke bleibt an Land und flach (groesste Steigung ${(slope * 100).toFixed(0)} %)`); }
+    { const { w } = mk(), tr = w.trains[0], cars = tr.cars.map((id) => w.targets.find((t) => t.id === id)); run(w, 30);
+      W.damageTarget(w, cars[3], 1e6, 'a'); const tail = cars[5].rs; run(w, 20); const front = cars[1].rs, moved = cars[5].rs === tail && tr.cars.length === 3 && tr.speed > 5;
+      W.damageTarget(w, cars[0], 1e6, 'a'); run(w, 10);
+      ok(moved && tr.cars.length === 0 && cars[1].rs === front && tr.speed === 0, 'Zug: zerstoerter Wagen kuppelt die hinteren ab, ohne Lok steht der Rest'); }
+    { const { w, p } = mk('mittel'); p.ac.invulnerable = true; const j0 = w.targets.filter((t) => t.type === 'jet').length; let msg = 0;
+      for (let i = 0; i < 60 * 200; i++) { W.step(w, { a: idle }, DT); for (const e of w.events) if (e.type === 'message' && /Enemy base/.test(e.text)) msg++; w.events.length = 0; }
+      const jets = w.targets.filter((t) => t.type === 'jet' && t.wave), hunters = w.targets.filter((t) => t.type === 'jagdpanzer'), d0 = Math.hypot(w.base.x - p.ac.pos.x, w.base.z - p.ac.pos.z);
+      ok(msg === 2 && jets.length === W.BASE.jets && hunters.length === W.BASE.tanks && hunters.every((t) => Math.hypot(t.x - p.ac.pos.x, t.z - p.ac.pos.z) < d0 - 300) && w.mission.left === 9,
+        `Militaerbasis: Wellen im Minutentakt, hoechstens ${jets.length} Jaeger und ${hunters.length} Jagdpanzer zugleich, die Panzer fahren auf den Spieler zu`);
+      for (const t of w.targets) if (t.type === 'hangar') W.damageTarget(w, t, 1e6, 'a'); const n = w.targets.length; run(w, 130);
+      ok(w.base.down && w.targets.length === n, 'Militaerbasis: ohne Hangars keine Verstaerkung mehr'); }
+    { const { w, p } = mk('mittel'), k = w.targets.find((t) => t.type === 'kanonenwagen'); p.ac.pos = { x: k.x + 2500, y: k.y + 600, z: k.z }; p.ac.onGround = false; p.ac.vel = { x: 0, y: 0, z: -100 };
+      for (const t of w.targets) if (t !== k && W.ENEMY_GUNS[t.type]) t.alive = false; let shots = 0;
+      for (let i = 0; i < 60 * 8; i++) { const n = w.nextId; W.step(w, { a: idle }, DT); shots += w.shots.filter((s) => s.kind === 'eround' && s.id >= n).length; w.events.length = 0; }
+      ok(shots >= 1 && shots <= 4, `Schienengeschuetz: schiesst auf 2,5 km, aber selten (${shots} Schuss in 8 s)`); }
+  }
   process.exitCode = failCountNow() ? 1 : 0;
 }
 function failCountNow() { return fail; }

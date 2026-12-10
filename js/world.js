@@ -268,6 +268,9 @@
     panzer: { range: 900,  rate: 4,  dmg: 2, speed: 800, spread: 0.030 },
     heli:   { range: 1200, rate: 6,  dmg: 3, speed: 850, spread: 0.022 },
     jet:    { range: 900,  rate: 10, dmg: 4, speed: 950, spread: 0.015, cone: 0.25 },
+    flakwagen: { range: 1700, rate: 8, dmg: 4, speed: 900, spread: 0.018 },
+    kanonenwagen: { range: 4200, rate: 0.3, dmg: 26, speed: 750, spread: 0.007 }, // Schienengeschuetz: weit, selten, schwer
+    jagdpanzer: { range: 900, rate: 4, dmg: 2, speed: 800, spread: 0.030 },
   };
   // Feuerstoesse: so lange schiessen, so lange Pause
   W.BURST = { on: 1.2, off: 2.4 };
@@ -325,7 +328,7 @@
     stores: { none: 0, bomb: 3000, cluster: 2500, rockets: 3000, agm: 12000, arm: 8000, aam: 8000, tank: 1500, boost: 4000, abomb: 60000, hbomb: 150000, fbomb: 400000 },
     round: 2, fuel: 1, hp: 150, small: 40, // je Schuss, je kg Treibstoff, je Prozent Reparatur, je Kleinbombe im Schacht
     reward: { panzer: 6000, lkw: 2000, flak: 8000, halle: 5000, tanklager: 5000, baracke: 1500, radar: 10000, heli: 9000, jet: 15000,
-              wohnhaus: 1000, kirche: 2000, hochhaus: 3000 }, // Soeldner: alles Zerstoerte bringt Geld, auch zivile Gebaeude
+              wohnhaus: 1000, kirche: 2000, hochhaus: 3000, lok: 8000, waggon: 1500, flakwagen: 8000, kanonenwagen: 15000, bahnhof: 2000, hangar: 8000, jagdpanzer: 6000 }, // Soeldner: alles Zerstoerte bringt Geld, auch zivile Gebaeude
     civil: 0,                             // frueher Abzug je zivilem Gebaeude; Soeldner bekommen jetzt Geld dafuer
     won: 20000,                           // Praemie fuer den erfuellten Auftrag samt Landung
   };
@@ -392,7 +395,16 @@
     hochhaus: { name: 'High-rise', hp: 200, r: 10, h: 14, civil: true },
     kirche:   { name: 'Church', hp: 120, r: 9, h: 8, civil: true },
     jet:    { name: 'Fighter jet', hp: 60, r: 8, h: 0, air: true },
+    lok:    { name: 'Locomotive', hp: 160, r: 7, h: 3 },          // Zuege: faellt die Lok aus, steht der Zug
+    waggon: { name: 'Freight car', hp: 60, r: 6.5, h: 2.6 },
+    flakwagen: { name: 'Flak car', hp: 80, r: 6.5, h: 3 },
+    kanonenwagen: { name: 'Rail gun car', hp: 150, r: 7, h: 3.5 },
+    bahnhof: { name: 'Station', hp: 150, r: 11, h: 5, civil: true },
+    hangar: { name: 'Hangar', hp: 220, r: 17, h: 8, building: true }, // Militaerbasis: solange ein Hangar steht, kommt Verstaerkung
+    jagdpanzer: { name: 'Hunter tank', hp: 100, r: 5, h: 1.6 },    // faehrt von der Basis auf den Spieler zu
   };
+  W.TRAIN = { speed: 24, accel: 1.2, brake: 2.5, gap: 15, wait: 12 }; // m/s, m/s2, Wagenabstand m, Halt am Bahnhof s
+  W.BASE = { every: 60, jets: 4, tanks: 4, tankSpeed: 11, standoff: 500 }; // Welle alle 60 s; Obergrenzen lebender Verstaerkung (Jaeger x Schwierigkeit)
 
   function rnd(world) { // eigener Zufall im Zustand -> auf allen Rechnern gleich
     world.rng = (Math.imul(world.rng, 1664525) + 1013904223) | 0;
@@ -455,6 +467,20 @@
       const s = 700 - i * 45, p = W.roadPoint(s);
       add(type, p.x, p.z, p.heading, { s, speed: 6 });
     });
+    // Bahnhoefe (zivil) an den Halten der Orte
+    for (const st of Te.railStops()) if (st.house) { const p = Te.railPoint(st.s), nx = Math.cos(p.heading), nz = -Math.sin(p.heading); add('bahnhof', p.x + nx * 17, p.z + nz * 17, p.heading); }
+    // Zuege auf dem Ring: Lok voraus, dahinter Wagen im Abstand W.TRAIN.gap
+    world.trains = [];
+    [[0, ['lok', 'kanonenwagen', 'flakwagen', 'waggon', 'waggon', 'flakwagen', 'waggon']], [Te.railLength() / 2, ['lok', 'waggon', 'waggon', 'flakwagen', 'waggon', 'waggon']]].forEach(([s0, cars], k) => {
+      const tr = { s: s0, speed: 0, wait: W.TRAIN.wait * (k ? 0.5 : 1), last: -1, cars: [] };
+      cars.forEach((type, i) => { const rs = s0 - i * W.TRAIN.gap, p = Te.railPoint(rs); add(type, p.x, p.z, p.heading, { rs, train: k }); tr.cars.push(world.targets[world.targets.length - 1].id); });
+      world.trains.push(tr);
+    });
+    // Militaerbasis: drei Hangars und Flak; Verstaerkung in Wellen (stepBase)
+    { const b = Te.SITES.find((q) => q.name === 'basis');
+      for (const dx of [-110, 0, 110]) add('hangar', b.x + dx, b.z - 70, 0);
+      add('flak', b.x - 190, b.z + 60, 1.0); add('flak', b.x + 190, b.z + 40, 2.6);
+      world.base = { timer: W.BASE.every, wave: 0, x: b.x, z: b.z }; }
     world.mission.left = world.targets.filter((t) => W.TYPES[t.type].primary).length;
     return world;
   };
@@ -950,6 +976,54 @@
     }
   }
 
+  // Zuege: fahren den Ring ab und halten an jedem Bahnhof. Ohne Lok steht der Zug; ein zerstoerter Wagen kuppelt alles dahinter ab.
+  function stepTrains(world, dt) {
+    if (!world.trains) return;
+    const Te = TF.Terrain, L = Te.railLength(), stops = Te.railStops(), C = W.TRAIN, byId = new Map();
+    for (const t of world.targets) if (t.rs !== undefined) byId.set(t.id, t);
+    world.trains.forEach((tr, k) => {
+      const cut = tr.cars.findIndex((id) => !byId.get(id).alive);
+      if (cut >= 0) { for (const id of tr.cars.slice(cut)) byId.get(id).train = -1; tr.cars = tr.cars.slice(0, cut); } // abgekuppelt: bleibt als Hindernis stehen
+      if (!tr.cars.length) { tr.speed = 0; return; }
+      let vt = C.speed;
+      for (const t of byId.values()) if (t.train !== k) { const d = (((t.rs - tr.s) % L) + L) % L; if (d > 0 && d < 60) vt = 0; } // Wrack oder anderer Zug voraus
+      if (tr.wait > 0) { tr.wait -= dt; vt = 0; }
+      else { let ds = 1e9, ni = -1; stops.forEach((st, i) => { if (i === tr.last) return; const d = (((st.s - tr.s) % L) + L) % L; if (d < ds) { ds = d; ni = i; } });
+        vt = Math.min(vt, Math.sqrt(2 * C.brake * 0.6 * ds) + 0.6);
+        if (ds < 1.5 && vt > 0) { tr.wait = C.wait; tr.last = ni; vt = 0; tr.speed = 0; } }
+      tr.speed += M.clamp(vt - tr.speed, -C.brake * dt, C.accel * dt);
+      tr.s = (tr.s + tr.speed * dt) % L;
+      tr.cars.forEach((id, i) => { const t = byId.get(id), p = Te.railPoint(tr.s - i * C.gap); t.rs = (((tr.s - i * C.gap) % L) + L) % L; t.x = p.x; t.z = p.z; t.heading = p.heading; t.y = Te.heightAt(p.x, p.z); });
+    });
+  }
+  // Militaerbasis: solange ein Hangar steht, startet jede Minute eine Welle Jaeger (2 oder 3) und zwei Jagdpanzer fahren los.
+  // Die Verstaerkung haelt auf den naechsten Spieler zu. Obergrenzen: W.BASE.
+  function stepBase(world, dt) {
+    const B = world.base, D = W.DIFFICULTY[world.difficulty], Te = TF.Terrain;
+    if (!B || !D.rate) return;
+    const near = nearestPlayer(world, { x: B.x, y: 0, z: B.z }, 1e9, false);
+    for (const t of world.targets) { // Verstaerkung folgt dem Spieler
+      if (!t.wave || !t.alive || !near) continue;
+      const pp = near.p.ac.pos;
+      if (t.type === 'jet') { t.px = pp.x; t.pz = pp.z; }
+      else { const dx = pp.x - t.x, dz = pp.z - t.z, d = Math.hypot(dx, dz);
+        if (d > W.BASE.standoff) { const nx = t.x + (dx / d) * W.BASE.tankSpeed * dt, nz = t.z + (dz / d) * W.BASE.tankSpeed * dt;
+          if (!Te.isWater(nx, nz)) { t.x = nx; t.z = nz; t.y = Te.heightAt(nx, nz); } }
+        t.heading = Math.atan2(-dx, -dz); }
+    }
+    const hangars = world.targets.filter((t) => t.type === 'hangar' && t.alive);
+    if (!hangars.length) { if (!B.down) { B.down = true; world.events.push({ type: 'message', text: 'Military base destroyed – no more reinforcements' }); } return; }
+    B.timer -= dt; if (B.timer > 0 || !near) return;
+    B.timer = W.BASE.every; B.wave++;
+    const alive = (type) => world.targets.filter((t) => t.wave && t.alive && t.type === type).length, pp = near.p.ac.pos;
+    const nJ = Math.max(0, Math.min(2 + (B.wave % 2), Math.round(W.BASE.jets * D.rate) - alive('jet'))), nT = Math.max(0, Math.min(2, W.BASE.tanks - alive('jagdpanzer')));
+    const mk = (type, x, z, extra) => { const T = W.TYPES[type]; world.targets.push(Object.assign({ id: world.nextId++, type, x, y: Te.heightAt(x, z), z, heading: 0, hp: T.hp, alive: true, wave: true }, extra)); };
+    for (let i = 0; i < nJ; i++) { const h = hangars[i % hangars.length], a = Math.atan2(pp.z - h.z, pp.x - h.x);
+      mk('jet', h.x + i * 30, h.z + 60, { px: pp.x, pz: pp.z, rad: 1400, alt: Math.max(500, pp.y), a, spd: 110 }); world.targets[world.targets.length - 1].y += 25; }
+    for (let i = 0; i < nT; i++) mk('jagdpanzer', B.x - 30 + i * 60, B.z + 150, {});
+    if (nJ || nT) world.events.push({ type: 'message', text: 'Enemy base: ' + [nJ ? nJ + (nJ > 1 ? ' fighters take off' : ' fighter takes off') : '', nT ? nT + (nT > 1 ? ' hunter tanks roll out' : ' hunter tank rolls out') : ''].filter(Boolean).join(', ') });
+  }
+
   // Naechster fliegender, lebender Spieler in Reichweite
   function nearestPlayer(world, pos, range, airborneOnly) {
     let best = null, bd = range;
@@ -1108,7 +1182,7 @@
       stepWeapons(world, p, inp, dt);
     }
     stepShots(world, dt);
-    stepTargets(world, dt);
+    stepTargets(world, dt); stepTrains(world, dt); stepBase(world, dt);
     stepJets(world, dt);
     stepEnemyFire(world, dt);
     stepMission(world);

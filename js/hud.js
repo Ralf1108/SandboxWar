@@ -31,6 +31,9 @@
       img.data[k] = land ? 70 + v * 90 : 20; img.data[k + 1] = land ? 100 + v * 60 : 50; img.data[k + 2] = land ? 50 + v * 70 : 80; img.data[k + 3] = land ? 215 : 150;
     }
     c.putImageData(img, 0, 0);
+    const P = (p) => [(p.x / Te.SIZE + 0.5) * (N - 1), (p.z / Te.SIZE + 0.5) * (N - 1)]; // Bahnstrecke und Bahnhoefe
+    c.strokeStyle = 'rgba(30,26,22,.85)'; c.lineWidth = 1.2; c.setLineDash([3, 2]); c.beginPath(); Te.RAIL.forEach((p, i) => { const [x, y] = P(p); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath(); c.stroke(); c.setLineDash([]);
+    c.fillStyle = 'rgba(30,26,22,.9)'; for (const p of Te.RAIL) if (p.stop) { const [x, y] = P(p); c.fillRect(x - 1.5, y - 1.5, 3, 3); }
   }
 
   const FONT = '"Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif';

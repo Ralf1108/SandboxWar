@@ -18,12 +18,34 @@
     { name: 'dorf', x: 1500, z: -1300, r: 320 },
     { name: 'stadt', x: -2400, z: 400, r: 340 },
     { name: 'hafen', x: 2500, z: 1700, r: 230 },
+    { name: 'ost', x: 3000, z: -600, r: 250 },
+    { name: 'west', x: -3300, z: -1900, r: 230 },
+    { name: 'basis', x: 900, z: -3750, r: 330 }, // Militaerbasis: Hangars, von hier starten Jaeger und Jagdpanzer
   ];
   // Zivile Orte: Haeuserraster (cols x rows im Abstand gap), in der Mitte Hochhaeuser
   Te.TOWNS = [
     { site: 2, name: 'Town', cols: 8, rows: 6, gap: 62, towers: 6 },
     { site: 3, name: 'Harbour village', cols: 5, rows: 4, gap: 58, towers: 0 },
+    { site: 4, name: 'Eastfield', cols: 5, rows: 5, gap: 58, towers: 2 },
+    { site: 5, name: 'Westport', cols: 4, rows: 4, gap: 58, towers: 0 },
   ];
+  // Bahnstrecke: geschlossener Ring von Ort zu Ort (stop: Bahnhof mit Namen, house: Bahnhofsgebaeude steht dort)
+  Te.RAIL = [
+    { x: -2400, z: 670, stop: 'Town', house: true }, { x: -3050, z: -300 }, { x: -3300, z: -1630, stop: 'Westport', house: true }, { x: -2700, z: -2500 }, { x: -1700, z: -3050 },
+    { x: -900, z: -3010, stop: 'Depot' }, { x: 100, z: -3380 }, { x: 900, z: -3380, stop: 'Base' }, { x: 2000, z: -2900 }, { x: 2800, z: -1700 },
+    { x: 3000, z: -890, stop: 'Eastfield', house: true }, { x: 3420, z: -500 }, { x: 3350, z: 500 }, { x: 2500, z: 1430, stop: 'Harbour', house: true }, { x: 1400, z: 1250 }, { x: 0, z: 950 }, { x: -1300, z: 1200 },
+  ];
+  Te.railLength = () => Te.RAIL.reduce((s, p, i, R) => { const q = R[(i + 1) % R.length]; return s + Math.hypot(q.x - p.x, q.z - p.z); }, 0);
+  // Punkt auf dem Ring nach Weglaenge s (laeuft um), mit Fahrtrichtung
+  Te.railPoint = function (s) {
+    const R = Te.RAIL, total = Te.railLength(); s = ((s % total) + total) % total;
+    for (let i = 0; i < R.length; i++) {
+      const a = R[i], b = R[(i + 1) % R.length], L = Math.hypot(b.x - a.x, b.z - a.z);
+      if (s <= L || i === R.length - 1) { const t = Math.min(1, s / L); return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, heading: Math.atan2(-(b.x - a.x), -(b.z - a.z)) }; }
+      s -= L;
+    }
+  };
+  Te.railStops = function () { let s = 0; const out = []; Te.RAIL.forEach((p, i, R) => { if (p.stop) out.push({ s, name: p.stop, house: !!p.house, x: p.x, z: p.z }); const q = R[(i + 1) % R.length]; s += Math.hypot(q.x - p.x, q.z - p.z); }); return out; };
   Te.ROAD = [
     { x: 3300, z: -3900 }, { x: 2500, z: -2900 }, { x: 1900, z: -1900 }, { x: 1500, z: -1300 },
     { x: 700, z: -1500 }, { x: -100, z: -2200 }, { x: -900, z: -2700 },
@@ -67,6 +89,7 @@
       if (Math.abs(x - A.x) < A.flatX + 60 && Math.abs(z - A.z) < A.flatZ + 300) continue;
       if (Te.SITES.some((q) => Math.hypot(x - q.x, z - q.z) < q.r)) continue;
       if (Te.ROAD.some((p, k) => k && seg(x, z, Te.ROAD[k - 1], p) < 28)) continue;
+      if (Te.RAIL.some((p, k) => seg(x, z, p, Te.RAIL[(k + 1) % Te.RAIL.length]) < 30)) continue;
       const t = { x, y: h, z, s: 0.7 + r() * 0.8 }; list.push(t);
       const key = Math.floor(x / 100) + ',' + Math.floor(z / 100); if (!grid.has(key)) grid.set(key, []); grid.get(key).push(t);
     }
@@ -98,6 +121,16 @@
       const k = 1 - smooth(0, 450, rectDist(x, z, A.x, A.z, A.flatX, A.flatZ));
       h += (A.elev - h) * k;                                // Flugplatz einebnen
       H[j * N + i] = h;
+    }
+    { // Bahndamm: Gelaende entlang der Strecke auf ein geglaettetes Laengsprofil ziehen (keine Bergbahn, kein Wasser)
+      const total = Te.railLength(), n = Math.round(total / 50), pts = [];
+      for (let k = 0; k < n; k++) { const p = Te.railPoint((k / n) * total); pts.push({ x: p.x, z: p.z, y: Math.max(5, Te.heightAt(p.x, p.z)) }); }
+      for (let pass = 0; pass < 3; pass++) { const ys = pts.map((_, k) => { let a = 0; for (let d = -7; d <= 7; d++) a += pts[(k + d + n) % n].y; return a / 15; }); pts.forEach((p, k) => { p.y = ys[k]; }); }
+      const bestD = new Float32Array(N * N).fill(1e9), bestY = new Float32Array(N * N);
+      for (const p of pts) { const ci = Math.round((p.x + half) / Te.CELL), cj = Math.round((p.z + half) / Te.CELL);
+        for (let j = Math.max(0, cj - 5); j <= Math.min(N - 1, cj + 5); j++) for (let i = Math.max(0, ci - 5); i <= Math.min(N - 1, ci + 5); i++) {
+          const d = Math.hypot(i * Te.CELL - half - p.x, j * Te.CELL - half - p.z), q = j * N + i; if (d < bestD[q]) { bestD[q] = d; bestY[q] = p.y; } } }
+      for (let q = 0; q < N * N; q++) if (bestD[q] < 230) H[q] += (bestY[q] - H[q]) * (1 - smooth(60, 230, bestD[q]));
     }
     Te.base = H.slice(); Te.craters = []; // unberuehrtes Gelaende fuer Neustart ohne Krater
     return Te;

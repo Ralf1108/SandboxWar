@@ -185,6 +185,10 @@
       statics.push({ obj: c, x: c.position.x, z: c.position.z, r: 7 });
     }
     strip(Te.ROAD, 9, 0.5, lambert(0x6d675c, off));
+    { const ring = Te.RAIL.concat([Te.RAIL[0]]); // Bahnstrecke: Schotterbett und Gleis
+      strip(ring, 6.5, 0.55, lambert(0x6b6257, off)); strip(ring, 2.2, 0.75, lambert(0x3b3a3a, off));
+      const b = Te.SITES.find((q) => q.name === 'basis'); // Militaerbasis: Startbahn und Vorfeld
+      strip([{ x: b.x - 300, z: b.z + 20 }, { x: b.x + 300, z: b.z + 20 }], 26, 0.5, lambert(0x3f4347, off)); strip([{ x: b.x - 170, z: b.z - 30 }, { x: b.x + 170, z: b.z - 30 }], 50, 0.45, lambert(0x595d5f, off)); }
     for (const town of Te.TOWNS) { // Strassenraster zwischen den Haeuserreihen
       const s = Te.SITES[town.site], w = (town.cols * town.gap) / 2, d = (town.rows * town.gap) / 2, mat = lambert(0x5a5a58, off);
       for (let c = 0; c <= town.cols; c++) { const x = s.x - w + c * town.gap; strip([{ x, z: s.z - d }, { x, z: s.z + d }], 7, 0.45, mat); }
@@ -363,9 +367,45 @@
     } else return false;
     return true;
   }
+  // Zugteile (vorn -Z): Fahrgestell mit Raedern, darauf der Aufbau
+  function railBase(g, len) {
+    const dk = lambert(0x24262a), wh = lambert(0x15161a);
+    box(2.9, 0.5, len, dk, 0, 1.15, 0, g);
+    for (const z of [-len / 2 + 2.2, len / 2 - 2.2]) { box(2.3, 0.7, 3.2, dk, 0, 0.75, z, g); for (const sx of [-1, 1]) for (const dz of [-0.9, 0.9]) cyl(0.5, 0.5, 0.25, 10, wh, sx * 1.15, 0.5, z + dz, g, 0, Math.PI / 2); }
+    box(0.5, 0.4, 0.9, dk, 0, 1.1, -len / 2 - 0.4, g); box(0.5, 0.4, 0.9, dk, 0, 1.1, len / 2 + 0.4, g); // Kupplungen
+  }
+  const RAILCARS = {
+    lok: (g) => { const gr = lambert(0x2f4a3a), yl = lambert(0xd8b23a), dk = lambert(0x24262a);
+      railBase(g, 13.5); box(2.7, 2.2, 8.2, gr, 0, 2.5, -2.3, g); box(2.9, 3.0, 3.6, gr, 0, 2.9, 3.6, g); box(3.0, 0.25, 3.8, dk, 0, 4.5, 3.6, g);
+      box(2.75, 0.5, 0.3, yl, 0, 2.0, -6.5, g); box(2.75, 0.3, 8.3, yl, 0, 1.55, -2.3, g);
+      box(2.4, 0.9, 0.1, new THREE.MeshLambertMaterial({ color: 0x23323c, emissive: 0x0b1419 }), 0, 3.6, 1.75, g);
+      for (const z of [-4.6, -2.3, 0]) cyl(0.35, 0.45, 0.7, 8, dk, 0, 3.9, z, g); box(1.2, 0.4, 1.2, dk, 0, 3.7, -5.6, g); },
+    waggon: (g, seed) => { railBase(g, 12.5);
+      if (seed % 3 === 0) { const cr = lambert(0x7a6a4a); box(2.8, 0.25, 12, lambert(0x5a4a36), 0, 1.5, 0, g); for (const z of [-4, -1, 2.5]) box(2.2, 1.7, 2.4, cr, (z % 2) * 0.2, 2.5, z, g); box(2.4, 1.2, 2.2, lambert(0x4f5a3e), 0, 2.2, 4.8, g); } // Flachwagen mit Kisten
+      else { const c = lambert([0x6e4332, 0x4d5560, 0x5b5a3a][seed % 3]); box(2.9, 2.7, 12, c, 0, 2.75, 0, g); box(3.0, 0.2, 12.2, lambert(0x2e3033), 0, 4.2, 0, g); box(0.1, 2.2, 2.6, lambert(0x2e3033), 1.47, 2.6, 0, g); box(0.1, 2.2, 2.6, lambert(0x2e3033), -1.47, 2.6, 0, g); } },
+    flakwagen: (g) => { const ol = lambert(0x55603a), dk = lambert(0x24262a), sand = lambert(0x9a8c68);
+      railBase(g, 12.5); box(2.9, 0.25, 12, lambert(0x4a4a40), 0, 1.5, 0, g);
+      for (const z of [-5.2, 5.2]) box(2.8, 1.0, 1.0, sand, 0, 2.1, z, g); for (const sx of [-1, 1]) box(0.5, 1.0, 9.4, sand, sx * 1.2, 2.1, 0, g);
+      const t = new THREE.Group(); t.name = 'dish'; t.position.set(0, 2.4, 0); g.add(t); box(1.8, 1.2, 2.0, ol, 0, 0.4, 0, t);
+      for (const sx of [-0.45, 0.45]) { const b = cyl(0.09, 0.09, 3.4, 6, dk, sx, 1.7, -1.1, t, Math.PI / 2 - 0.9); b.name = 'barrel'; } },
+    kanonenwagen: (g) => { const ol = lambert(0x4b5536), dk = lambert(0x24262a);
+      railBase(g, 14); box(2.9, 0.9, 13.5, ol, 0, 1.9, 0, g); box(2.8, 1.9, 5, ol, 0, 3.3, 1.5, g); box(2.4, 0.5, 4.4, lambert(0x3d4430), 0, 4.5, 1.5, g);
+      cyl(0.36, 0.42, 11.5, 10, dk, 0, 5.2, -5.2, g, Math.PI / 2 - 0.32); cyl(0.55, 0.55, 1.2, 10, dk, 0, 6.85, -10.3, g, Math.PI / 2 - 0.32);
+      for (const sx of [-1, 1]) box(0.3, 1.4, 3, dk, sx * 1.5, 1.6, -4.5, g); },
+  };
   function targetModel(type, seed) {
     const g = new THREE.Group(), olive = lambert(0x55603a), dk = lambert(0x2e3326), grey = lambert(0x8d8f86), rf = lambert(0x5f4f43);
-    if (unitModel(type, seed || 0, g)) { /* Fahrzeuge und Luftfahrzeuge: eigene Modelle oben */ }
+    if (RAILCARS[type]) RAILCARS[type](g, seed || 0);
+    else if (unitModel(type === 'jagdpanzer' ? 'panzer' : type, (seed || 0) + (type === 'jagdpanzer' ? 1 : 0), g)) { /* Fahrzeuge und Luftfahrzeuge: eigene Modelle oben */ }
+    else if (type === 'bahnhof') { // Bahnhof: Empfangsgebaeude mit Uhrturm, Bahnsteig mit Dach zum Gleis hin
+      const st = lambert(0xc9b79a);
+      box(10, 6, 26, st, 4, 3, 0, g); roof(11, 3, 27, lambert(0x7a3d33), 6, g).position.x = 4; box(4.5, 12, 4.5, st, 4, 6, -9, g); box(5.2, 0.6, 5.2, dk, 4, 12.3, -9, g);
+      box(5, 0.9, 44, grey, -6, 0.45, 0, g); box(5.4, 0.3, 30, lambert(0x4f5559), -6, 4.4, 0, g); for (const z of [-13, 0, 13]) box(0.3, 4, 0.3, dk, -6, 2.4, z, g);
+    } else if (type === 'hangar') { // Flugzeughalle: Tonnendach, grosses Tor nach Sueden
+      box(30, 8, 34, lambert(0x7e8576), 0, 4, 0, g);
+      const rf2 = new THREE.Mesh(new THREE.CylinderGeometry(15, 15, 34, 14, 1, false, 0, Math.PI), lambert(0x4c5446)); rf2.rotation.set(Math.PI / 2, 0, Math.PI / 2); rf2.scale.set(1, 1, 0.45); rf2.position.y = 8; g.add(rf2);
+      box(22, 7, 0.5, dk, 0, 3.5, 17.2, g); box(30.6, 0.8, 0.6, lambert(0xd8b23a), 0, 7.4, 17.2, g);
+    }
     else if (type === 'panzer') {
       box(3.6, 1.0, 7, dk, 0, 0.6, 0, g); box(3.2, 0.9, 6.4, olive, 0, 1.4, 0, g); box(2.4, 0.9, 2.8, olive, 0, 2.3, 0.3, g);
       const b = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 4.6, 6), dk); b.rotation.x = Math.PI / 2; b.position.set(0, 2.35, -3.2); g.add(b);
@@ -1303,13 +1343,13 @@
       let v = targetViews[t.id];
       if (!v) { v = targetViews[t.id] = { g: cast(targetModel(t.type, t.id)), alive: true }; scene.add(v.g); }
       v.g.position.set(t.x, t.y, t.z); v.g.rotation.y = t.heading;
-      if ((t.type === 'radar' || t.type === 'flak' || t.type === 'radarcar') && t.alive) { const d = v.g.getObjectByName('dish'); if (d) d.rotation.y = world.time * (t.type === 'flak' ? 4 : t.type === 'radarcar' ? 2.2 : 1.5); }
+      if ((t.type === 'radar' || t.type === 'flak' || t.type === 'flakwagen' || t.type === 'radarcar') && t.alive) { const d = v.g.getObjectByName('dish'); if (d) d.rotation.y = world.time * (t.type === 'flak' ? 4 : t.type === 'radarcar' ? 2.2 : 1.5); }
       if (t.type === 'heli') { const r = v.g.getObjectByName('rotor'), tr = v.g.getObjectByName('tailrotor'); if (tr && t.alive) tr.rotation.x = world.time * 40; if (r && t.alive) r.rotation.y = world.time * 25; if (t.alive) v.g.rotation.z = 0.12; }
       if (t.type === 'jet' && t.alive) v.g.rotation.z = 0.35;
       if (v.alive && !t.alive) { // Wrack: Fahrzeuge verkohlt und schief, Gebaeude als Truemmerhaufen
         v.alive = false;
         if (W_AIR(t)) { v.g.rotation.z = 0.7; v.g.traverse((o) => { if (o.material) o.material = lambert(0x1c1a18); }); }
-        else if (['panzer', 'lkw', 'flak', 'radarcar'].includes(t.type)) { v.g.rotation.z = 0.12; v.g.rotation.x = -0.06; v.g.traverse((o) => { if (o.material) o.material = lambert(0x1c1a18); }); const tur = v.g.getObjectByName('dish'); if (tur) tur.rotation.z = 0.5; }
+        else if (['panzer', 'lkw', 'flak', 'radarcar', 'jagdpanzer', 'lok', 'waggon', 'flakwagen', 'kanonenwagen'].includes(t.type)) { v.g.rotation.z = 0.12; v.g.rotation.x = -0.06; v.g.traverse((o) => { if (o.material) o.material = lambert(0x1c1a18); }); const tur = v.g.getObjectByName('dish'); if (tur) tur.rotation.z = 0.5; }
         else { scene.remove(v.g); v.g = cast(rubbleModel(t.type, t.id)); scene.add(v.g); v.g.position.set(t.x, t.y, t.z); v.g.rotation.y = t.heading; }
       }
       if (!t.alive && !W_AIR(t)) v.g.visible = !Te.inCrater(t.x, t.z, 0.9);
