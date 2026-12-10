@@ -247,7 +247,7 @@
   // Einmalige Befehle (im Mehrspielermodus als Nachricht verschickt)
   W.command = function (world, id, cmd) {
     const p = world.players[id]; if (!p || p.ac.crashed) return;
-    if (cmd === 'gear' && !p.ac.onGround) p.ac.gear = !p.ac.gear;
+    if (cmd === 'gear') p.ac.gear = !p.ac.gear; // auch im Stand erlaubt (dann sackt das Flugzeug auf den Bauch)
     else if (cmd === 'flaps') p.ac.flaps = !p.ac.flaps;
     else if (cmd === 'weapon') W.nextWeapon(p);
     else if (cmd === 'upright' && (p.ac.noCrash || p.ac.invulnerable)) W.upright(p.ac);

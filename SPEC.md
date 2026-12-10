@@ -234,6 +234,10 @@ kreist langsam um die Absturzstelle, bis der Endbildschirm kommt. Debug: `?debug
   dazwischen schaltet G von Hand). Meldung und Ton.
 - **Pause (Esc / P):** unten links „Hauptmenü“ (Spielmodus und Schwierigkeit), Mitte „Weiter“, rechts „Abbrechen“
   (zurück zur Bewaffnung).
+- **Fahrwerk im Stand:** G fährt es auch am Boden ein. Normal sackt das Flugzeug dann auf den Bauch (Absturz
+  „Fahrwerk am Boden eingefahren“); im freien Spiel und bei Unverwundbar fährt es sofort wieder aus.
+- **Modell:** geschwungene Vorder- und Hinterkante, elliptische Flügelspitzen, Flügel steigt nach außen sanft an.
+  Querruder (außen), Höhenruder und beide Seitenruder bewegen sich sichtbar mit Knüppel und Seitenruder.
 - **Rückblick:** **V** halten (Knopf „Zurück“) zeigt die Sicht von vorn nach hinten: Einschläge und Verfolger.
 - **Zusammenstoß** mit Bäumen und Gebäuden (Bäume stehen jetzt in der Simulation, `Terrain.trees()`): normal Absturz,
   ein getroffenes Gebäude wird zerstört. Im freien Spiel und bei Unverwundbar wird das Flugzeug herumgeworfen

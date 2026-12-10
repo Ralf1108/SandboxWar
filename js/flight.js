@@ -139,6 +139,10 @@
       } else if (!Terrain.onAirfield(ac.pos.x, ac.pos.z) && V > 55) {
         return F.crash(ac, 'Im Gelände überschlagen', ground);
       }
+      if (ac.onGround && !ac.gear) { // Fahrwerk am Boden eingefahren
+        if (ac.invulnerable || ac.noCrash) ac.gear = true; // freies Spiel / Unverwundbar: faehrt gleich wieder aus
+        else return F.crash(ac, 'Fahrwerk am Boden eingefahren', ground);
+      }
       ac.onGround = true;
       ac.pos.y = ground + P.gearHeight;
       if (ac.vel.y < 0) ac.vel.y = 0;

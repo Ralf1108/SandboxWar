@@ -299,6 +299,7 @@
     return g;
   }
 
+  const WING_BEND = (x) => Math.max(0, Math.abs(x) - 1.3) ** 2 * 0.0055; // Fluegel steigt nach aussen sanft an (geschwungen)
   // Fiktives Erdkampfflugzeug: gerader Fluegel, zwei Triebwerke am Heck, doppeltes Seitenleitwerk
   // Wrack nach dem Absturz: Rumpf zerbrochen, Fluegel und Leitwerk abgerissen, Truemmer entlang der
   // Flugrichtung verstreut, verbrannter Boden. Im Wasser nur treibende Teile und ein Oelfleck.
@@ -404,12 +405,15 @@
     add(new THREE.CylinderGeometry(0.2, 0.2, 0.25, 12).rotateX(Math.PI / 2), dark, 0, -0.42, -8.35);
     // Tragflaeche: Grundriss mit gerundeten Spitzen, abgerundete Kanten durch Fase
     const wing = new THREE.Shape(), half = 8.75;
-    wing.moveTo(-half + 0.35, -1.85); wing.lineTo(half - 0.35, -1.85); wing.quadraticCurveTo(half, -1.85, half, -1.2);
-    wing.lineTo(half, 0.2); wing.quadraticCurveTo(half, 0.45, half - 0.4, 0.45); wing.lineTo(1.2, 0.9); wing.lineTo(-1.2, 0.9);
-    wing.lineTo(-half + 0.4, 0.45); wing.quadraticCurveTo(-half, 0.45, -half, 0.2); wing.lineTo(-half, -1.2); wing.quadraticCurveTo(-half, -1.85, -half + 0.35, -1.85);
-    const wg = new THREE.ExtrudeGeometry(wing, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.08, bevelSegments: 3, curveSegments: 6 }).rotateX(Math.PI / 2);
+    wing.moveTo(-half + 0.7, -1.45);
+    wing.quadraticCurveTo(-4.6, -2.2, 0, -2.12); wing.quadraticCurveTo(4.6, -2.2, half - 0.7, -1.45);       // geschwungene Vorderkante
+    wing.quadraticCurveTo(half + 0.2, -1.05, half, -0.35); wing.quadraticCurveTo(half - 0.15, 0.3, half - 0.9, 0.32); // elliptische Spitze
+    wing.quadraticCurveTo(4.4, 0.42, 1.2, 0.95); wing.lineTo(-1.2, 0.95); wing.quadraticCurveTo(-4.4, 0.42, -half + 0.9, 0.32); // Hinterkante
+    wing.quadraticCurveTo(-half + 0.15, 0.3, -half, -0.35); wing.quadraticCurveTo(-half - 0.2, -1.05, -half + 0.7, -1.45);
+    const wg = new THREE.ExtrudeGeometry(wing, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.08, bevelSegments: 3, curveSegments: 14 }).rotateX(Math.PI / 2);
+    { const pa = wg.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i); pa.setY(i, pa.getY(i) + WING_BEND(x)); } wg.computeVertexNormals(); }
     add(wg, wingMat, 0, -0.27, -0.75);
-    for (const sx of [-1, 1]) { const tip = add(new THREE.BoxGeometry(0.12, 0.45, 2.1), wingMat, sx * 8.78, -0.5, -0.9); tip.rotation.z = sx * 0.35; } // abgesenkte Fluegelenden
+    for (const sx of [-1, 1]) { const tip = add(new THREE.BoxGeometry(0.12, 0.42, 1.7), wingMat, sx * 8.74, -0.5 + WING_BEND(8.74), -1.0); tip.rotation.z = sx * 0.35; } // abgesenkte Fluegelenden
     // Fahrwerksgondeln, stromlinienfoermig
     for (const sx of [-1, 1]) { const pod = add(lathe([[0.001, -1.9], [0.38, -1.4], [0.55, -0.6], [0.55, 0.9], [0.3, 1.9], [0.001, 2.1]], 14), dark, sx * 5.2, -0.62, -0.4); pod.scale.set(1, 0.85, 1); }
     // Triebwerke: Gondel mit Einlauflippe, Fan, Schubduese, Pylon zum Rumpf
@@ -461,9 +465,21 @@
       box(x1 - x0, 0.02, 0.05, dark, 0, -0.06, 0.02, F); // Spalt an der Drehachse
     }
 
+    // Ruder: Querruder aussen an der Hinterkante, Hoehenruder am Hoehenleitwerk, Seitenruder an beiden Seitenleitwerken
+    const ailerons = (g.userData.ailerons = []), elevators = (g.userData.elevators = []), rudders = (g.userData.rudders = []);
+    for (const sx of [-1, 1]) {
+      const x0 = 5.25, x1 = 7.9, xm = (x0 + x1) / 2;
+      const A = new THREE.Group(); A.position.set(sx * xm, -0.33 + WING_BEND(xm), 0.12 - ((xm - 1.2) / 7.15) * 0.62 - 0.75 + 0.18); g.add(A); ailerons.push(A);
+      box(x1 - x0, 0.09, 0.62, wingMat, 0, 0, 0.31, A); box(x1 - x0, 0.02, 0.04, dark, 0, -0.05, 0.02, A);
+      const E = new THREE.Group(); E.position.set(sx * 1.6, 0.15, 6.8); g.add(E); elevators.push(E);
+      box(2.6, 0.08, 0.55, wingMat, 0, 0, 0.27, E); box(2.6, 0.02, 0.04, dark, 0, -0.045, 0.02, E);
+      const Rd = new THREE.Group(); Rd.position.set(sx * 2.9 - 0.05, 0.1 + 1.35, 7.12); g.add(Rd); rudders.push(Rd);
+      box(0.09, 2.3, 0.5, wingMat, 0, 0, 0.25, Rd); box(0.02, 2.3, 0.04, dark, 0.05, 0, 0.02, Rd);
+    }
     const stores = (g.userData.stores = []);               // Aussenlasten an 6 Stationen
     TF.World.STATION_X.forEach((x) => {
-      box(0.14, 0.35, 1.2, dark, x, -0.55, -0.6, g); // Pylon
+      const wb = WING_BEND(x); // Fluegel ist hier etwas angehoben
+      box(0.14, 0.35, 1.2, dark, x, -0.55 + wb, -0.6, g); // Pylon
       const bomb = new THREE.Group(); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 2.2, 8), lambert(0x4f5a3e)); b.rotation.x = Math.PI / 2; bomb.add(b);
       const n = new THREE.Mesh(new THREE.ConeGeometry(0.27, 0.6, 8), lambert(0x4f5a3e)); n.rotation.x = -Math.PI / 2; n.position.z = -1.4; bomb.add(n);
       const pod = new THREE.Group(); { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 2.3, 14), lambert(0xa9aca4)); c.rotation.x = Math.PI / 2; pod.add(c);
@@ -475,8 +491,8 @@
       const bomb2 = bomb.clone(), mis2 = mis.clone(); // zweite Last am Doppeltraeger
       const tank = new THREE.Mesh(new THREE.LatheGeometry([[0.001, -2.6], [0.25, -2.3], [0.42, -1.4], [0.46, 0], [0.42, 1.4], [0.22, 2.4], [0.001, 2.7]].map(([r, y]) => new THREE.Vector2(r, y)), 16).rotateX(Math.PI / 2), lambert(0x8c948e));
       box(0.03, 0.5, 0.5, lambert(0x6c746e), 0, 0.15, 2.1, tank); // Leitflosse
-      for (const o of [bomb, pod, mis, bomb2, mis2, tank]) { o.position.set(x, -1.05, -0.6); o.visible = false; g.add(o); }
-      tank.position.y = -1.15;
+      for (const o of [bomb, pod, mis, bomb2, mis2, tank]) { o.position.set(x, -1.05 + wb, -0.6); o.visible = false; g.add(o); }
+      tank.position.y = -1.15 + wb;
       stores.push({ bomb, pod, mis, bomb2, mis2, tank, x });
     });
     return g;
@@ -849,6 +865,12 @@
         const e = u.gearK * u.gearK * (3 - 2 * u.gearK); // weich anfahren und abbremsen
         u.legs.forEach((L, i) => { L.rotation.x = (1 - e) * (i === 0 ? 1.5 : 1.42); });
         u.flaps.forEach((F) => { F.rotation.x = u.flapK * 0.75; });
+        // Ruder folgen den Steuereingaben (weich nachgefuehrt)
+        const li = p.lastInput || {}, sm = (k, v) => (k === undefined || R.snapAnim ? v : k + (v - k) * Math.min(1, 10 * dt));
+        u.pitchK = sm(u.pitchK, ac.crashed ? 0 : M.clamp(li.pitch || 0, -1, 1)); u.rollK = sm(u.rollK, ac.crashed ? 0 : M.clamp(li.roll || 0, -1, 1)); u.yawK = sm(u.yawK, ac.crashed ? 0 : M.clamp(li.yaw || 0, -1, 1));
+        u.elevators.forEach((E) => { E.rotation.x = -u.pitchK * 0.45; });           // ziehen: Hinterkante hoch
+        u.ailerons.forEach((A, i) => { A.rotation.x = (i ? -1 : 1) * u.rollK * 0.4; }); // rechts rollen: rechtes Ruder hoch, linkes runter
+        u.rudders.forEach((Rd) => { Rd.rotation.y = u.yawK * 0.45; });                 // rechts treten: Hinterkante nach rechts
         u.bayK = step(u.bayK, p.bayOpen > 0 ? 1 : 0, 1 / 0.45); // Schachtklappen
         u.bayDoors.forEach((D, i) => { D.rotation.z = (i ? 1 : -1) * u.bayK * 1.45; });
       }
