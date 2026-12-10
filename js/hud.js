@@ -140,7 +140,7 @@
     if (img && img.complete && img.naturalWidth) { g.globalAlpha = has ? 1 : 0.35; const iw = bw - 8, ih = iw / 2; g.drawImage(img, x - iw / 2, y - ih / 2 - R * 0.12, iw, ih); g.globalAlpha = 1; }
     text(p.infinite ? '∞' : n + ' Stk', x + bw / 2 - 6, top + 2 * R - 6, has ? AMBER : '#fff', Math.max(10, R * 0.32), 'right');
     if (!has) text('LEER', x, y + R * 0.15, '#fff', Math.max(12, R * 0.42), 'center');
-    caption(x, y, R, W.STORES[p.weapon] ? W.STORES[p.weapon].short : '–', touch() ? 'Abwurf' : 'Enter / B · N', has ? AMBER : RED, small);
+    caption(x, y, R, W.STORES[p.weapon] ? W.STORES[p.weapon].short : '–', touch() ? (W.groupOf(p.weapon) === 'mis' ? 'Rakete' : 'Bombe') : W.groupOf(p.weapon) === 'mis' ? 'M · ,' : 'B · N', has ? AMBER : RED, small);
   }
 
   const touch = () => !!(TF.Input && TF.Input.touch);
@@ -188,12 +188,12 @@
         if (fp.front) { g.beginPath(); g.arc(fp.x, fp.y, 5, 0, 7); g.moveTo(fp.x - 14, fp.y); g.lineTo(fp.x - 5, fp.y); g.moveTo(fp.x + 5, fp.y); g.lineTo(fp.x + 14, fp.y); g.moveTo(fp.x, fp.y - 5); g.lineTo(fp.x, fp.y - 10); stroke(GREEN, 1.2); }
       }
       // Bomben-Zielpunkt
-      if ((p.weapon === 'bomb' || p.weapon === 'cluster' || p.weapon === 'carpet' || W.NUKES[p.weapon]) && W.count(p, p.weapon) > 0 && !ac.onGround) {
-        const hit = W.predictBomb(ac, p.weapon);
+      if ((p.bombW === 'bomb' || p.bombW === 'cluster' || p.bombW === 'carpet' || W.NUKES[p.bombW]) && W.count(p, p.bombW) > 0 && !ac.onGround) {
+        const hit = W.predictBomb(ac, p.bombW);
         if (hit) {
           // Wirkradius am Boden (nicht bei Kernwaffen: dort nur der Punkt), Ziele darin hervorheben
-          const nuke = W.NUKES[p.weapon];
-          const blast = nuke ? nuke.radius : p.weapon === 'bomb' ? W.BOMB.radius : p.weapon === 'cluster' ? W.BOMBLET.spread : p.weapon === 'carpet' ? W.BAY.radius + 12 : 0;
+          const nuke = W.NUKES[p.bombW];
+          const blast = nuke ? nuke.radius : p.bombW === 'bomb' ? W.BOMB.radius : p.bombW === 'cluster' ? W.BOMBLET.spread : p.bombW === 'carpet' ? W.BAY.radius + 12 : 0;
           const inRing = blast && !nuke ? world.targets.filter((t) => t.alive && !W.TYPES[t.type].air && Math.hypot(t.x - hit.x, t.z - hit.z) <= blast + W.TYPES[t.type].r) : [];
           const armed = inRing.length > 0; // irgendein Ziel oder Gebaeude im Kreis: rot = jetzt abwerfen
           const RC = armed ? RED : AMBER;
@@ -215,12 +215,12 @@
           }
           const s = TF.Render.project(hit);
           if (s.front) { g.beginPath(); g.arc(s.x, s.y, 14, 0, 7); g.moveTo(s.x - 4, s.y); g.lineTo(s.x + 4, s.y); g.moveTo(s.x, s.y - 4); g.lineTo(s.x, s.y + 4); stroke(RC, 2);
-            text(armed ? 'ABWERFEN' : W.NUKES[p.weapon] ? W.STORES[p.weapon].short.toUpperCase() + ' · ' + hit.time.toFixed(0) + ' s' : p.weapon === 'carpet' ? 'TEPPICH' : 'BOMBE', s.x, s.y + 30, RC, armed ? 13 : 11, 'center'); }
+            text(armed ? 'ABWERFEN' : W.NUKES[p.bombW] ? W.STORES[p.bombW].short.toUpperCase() + ' · ' + hit.time.toFixed(0) + ' s' : p.bombW === 'carpet' ? 'TEPPICH' : 'BOMBE', s.x, s.y + 30, RC, armed ? 13 : 11, 'center'); }
         }
       }
       // Kernwaffe gewaehlt: Abwurfrechnung zum Ueberleben
-      if (W.NUKES[p.weapon] && W.count(p, p.weapon) > 0) {
-        const n = W.nukeEscape(ac, p.weapon), km = (v) => (v / 1000).toFixed(1).replace('.', ',') + ' km';
+      if (W.NUKES[p.bombW] && W.count(p, p.bombW) > 0) {
+        const n = W.nukeEscape(ac, p.bombW), km = (v) => (v / 1000).toFixed(1).replace('.', ',') + ' km';
         // Sicher ist, wer bei der Zuendung weiter als der Wirkradius vom Einschlag entfernt ist (Hoehe zaehlt nicht)
         const ok2 = !ac.onGround && n.safe;
         const msg = ac.onGround ? 'Wirkradius ' + km(n.radius) + ' – bei der Zündung weiter weg sein'
@@ -257,8 +257,8 @@
         }
       }
       // Lenkwaffe: erfasstes Ziel einrahmen
-      if (W.MISSILES[p.weapon] && W.count(p, p.weapon) > 0) {
-        const MS = W.MISSILES[p.weapon], cand = W.findLock(world, p, p.weapon, null, MS.range * 3); // auch Ziele ausserhalb der Reichweite zeigen
+      if (W.MISSILES[p.misW] && W.count(p, p.misW) > 0) {
+        const MS = W.MISSILES[p.misW], cand = W.findLock(world, p, p.misW, null, MS.range * 3); // auch Ziele ausserhalb der Reichweite zeigen
         if (cand) {
           const s = TF.Render.project({ x: cand.x, y: cand.y + W.TYPES[cand.type].h, z: cand.z });
           const dist = M.len(M.sub({ x: cand.x, y: cand.y + W.TYPES[cand.type].h, z: cand.z }, ac.pos)), inR = dist <= MS.range;
@@ -269,7 +269,7 @@
             text((inR ? 'ERFASST · ' : '') + W.TYPES[cand.type].name, s.x, s.y - r - 8, col, 12, 'center');
             text((dist / 1000).toFixed(1) + ' km · ' + (inR ? 'IN REICHWEITE' : 'ZU WEIT (max ' + (MS.range / 1000).toFixed(0) + ' km)'), s.x, s.y + r + 15, col, 12, 'center');
           }
-        } else text('KEIN ZIEL vor der Nase – Suchkopf sucht nach dem Start selbst', w / 2, h * (small ? 0.62 : 0.66), AMBER, small ? 11 : 13, 'center');
+        } else if (p.weapon === p.misW) text('KEIN ZIEL vor der Nase – Suchkopf sucht nach dem Start selbst', w / 2, h * (small ? 0.62 : 0.66), AMBER, small ? 11 : 13, 'center');
       }
       // Horizontlinie in der Cockpitsicht
       if (camMode === 'cockpit') {
@@ -385,9 +385,10 @@
     // Waffenliste rechts neben dem Waffenfeld (nur Desktop; auf dem Handy zeigt das Waffenfeld Waffe und Kanone)
     if (!touch && !ac.crashed) {
       const ws = small ? 11 : 12, lh = small ? 14 : 16;
-      const types = W.ORDER.filter((t) => p.stations.includes(t) || (t === 'carpet' && p.full && p.full.bay > 0));
-      const lines = types.map((t) => ({ s: (t === p.weapon ? '▶ ' : '') + W.STORES[t].short + ' ' + (p.infinite ? '∞' : W.count(p, t)), c: t === p.weapon ? AMBER : W.count(p, t) ? GREEN : 'rgba(125,255,154,.45)' }));
-      lines.push({ s: W.gunOf(p).short + ' ' + (p.infinite ? '∞' : Math.ceil(p.gun)), c: p.gun ? GREEN : RED });
+      const has = (t) => p.stations.includes(t) || (t === 'carpet' && p.full && p.full.bay > 0);
+      const line = (t, sel) => ({ s: (t === sel ? '▶ ' : '  ') + W.STORES[t].short + ' ' + (p.infinite ? '∞' : W.count(p, t)), c: t === sel ? AMBER : W.count(p, t) ? GREEN : 'rgba(125,255,154,.45)' });
+      const mis = W.MIS_ORDER.filter(has).map((t) => line(t, p.misW)), bombs = W.BOMB_ORDER.filter(has).map((t) => line(t, p.bombW));
+      const lines = mis.concat(mis.length && bombs.length ? [{ s: '', c: GREEN }] : [], bombs); // Raketen (M / ,) oben, Bomben (B / N) unten
       const lx = cockpit.weapon + 1.25 * R + 10, ly0 = gy + R + (small ? 25 : 32) - (lines.length - 1) * lh;
       lines.forEach((l, i) => text(l.s, lx, ly0 + i * lh, l.c, ws, 'left'));
     }

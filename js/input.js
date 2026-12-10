@@ -5,10 +5,10 @@
   const I = (TF.Input = { touch: false });
   const keys = {}, cmds = [];
   let stick = { pitch: 0, roll: 0 }, throttle = 0;
-  const tstate = { x: 0, y: 0, fire: false, release: false, brake: false, back: false };
+  const tstate = { x: 0, y: 0, fire: false, release: false, launch: false, brake: false, back: false };
 
-  const ONCE = { KeyF: 'flaps', KeyN: 'weapon', KeyC: 'camera', KeyP: 'pause', KeyM: 'sound', KeyH: 'help', F1: 'help', KeyR: 'restart', Escape: 'pause', KeyT: 'upright', KeyK: 'shotcam' };
-  const USED = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyB', 'KeyX', 'KeyV'];
+  const ONCE = { KeyF: 'flaps', KeyN: 'weapon', Comma: 'missile', KeyC: 'camera', KeyP: 'pause', KeyT: 'sound', KeyH: 'help', F1: 'help', KeyR: 'restart', Escape: 'pause', KeyU: 'upright', KeyK: 'shotcam' };
+  const USED = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyB', 'KeyM', 'KeyX', 'KeyV'];
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (ONCE[e.code] && !e.repeat) cmds.push(ONCE[e.code]);
@@ -40,7 +40,8 @@
       rudder,                                    // nur das echte Seitenruder (fuer die Schraeglage in der Luft)
       lookBack: I.lookBack(),                    // Rueckblick: Lenkwaffen erfassen Ziele hinter dem Flugzeug
       throttle, brake, airbrake: brake,
-      fire: !!keys.Space || tstate.fire, release: !!keys.Enter || !!keys.KeyB || tstate.release,
+      fire: !!keys.Space || tstate.fire, release: !!keys.Enter || !!keys.KeyB || tstate.release, // B: Bombe
+      launch: !!keys.KeyM || tstate.launch,                        // M: Rakete
     };
   };
 
@@ -48,8 +49,8 @@
   // Knopfleiste oben rechts: auf Touch und Desktop gleich, am Desktop mit der Taste dazu
   const smallBtns = (keysShown) => {
     const k = (key) => (keysShown ? ' <kbd>' + key + '</kbd>' : '');
-    return '<div id="smallBtns"><button data-c="weapon">Waffe' + k('N') + '</button><button data-c="flaps">Klappen' + k('F') + '</button><button data-c="shotcam">Kamera' + k('K') + '</button><button data-c="upright" class="upr">Aufrichten' + k('T') + '</button>' +
-      '<button id="bBrake">Bremse' + k('X') + '</button><button data-c="camera">Sicht' + k('C') + '</button><button id="bBack">Zurück' + k('V') + '</button><button data-c="sound">Ton' + k('M') + '</button>' +
+    return '<div id="smallBtns"><button data-c="weapon">Bombe' + k('N') + '</button><button data-c="missile">Rakete' + k(',') + '</button><button data-c="flaps">Klappen' + k('F') + '</button><button data-c="shotcam">Kamera' + k('K') + '</button><button data-c="upright" class="upr">Aufrichten' + k('U') + '</button>' +
+      '<button id="bBrake">Bremse' + k('X') + '</button><button data-c="camera">Sicht' + k('C') + '</button><button id="bBack">Zurück' + k('V') + '</button><button data-c="sound">Ton' + k('T') + '</button>' +
       '<button data-c="help">Hilfe' + k('H') + '</button><button data-c="pause">Pause' + k('P') + '</button><button data-c="restart">Neu' + k('R') + '</button></div>';
   };
   const wireSmall = (root, hold) => {
@@ -73,7 +74,7 @@
     root.innerHTML =
       '<div id="stick"><div id="knob"></div></div>' +
       '<div id="thr"><div id="thrKnob"></div><span>Schub</span></div>' +
-      '<button id="bFire" class="big">Kanone</button><button id="bRel" class="big">Abwurf</button>' +
+      '<button id="bFire" class="big">Kanone</button><button id="bRel" class="big">Bombe</button><button id="bMis" class="big">Rakete</button>' +
       smallBtns(false);
     const $ = (id) => root.querySelector(id);
     const st = $('#stick'), knob = $('#knob');
@@ -95,7 +96,7 @@
     thr.addEventListener('pointerdown', (e) => { thr.setPointerCapture(e.pointerId); moveThr(e); });
     thr.addEventListener('pointermove', (e) => { if (thr.hasPointerCapture(e.pointerId)) moveThr(e); });
 
-    holdBtn($('#bFire'), 'fire'); holdBtn($('#bRel'), 'release');
+    holdBtn($('#bFire'), 'fire'); holdBtn($('#bRel'), 'release'); holdBtn($('#bMis'), 'launch');
     wireSmall(root, holdBtn);
     root.addEventListener('contextmenu', (e) => e.preventDefault());
   };

@@ -38,6 +38,7 @@ summary { cursor: pointer; font-size: 13px; margin-top: 10px; color: #b9c7d2; }
 #touch .big { width: 76px; height: 60px; border-radius: 12px; font-weight: 700; }
 #bFire { right: calc(max(12px, env(safe-area-inset-right)) + 56px); bottom: 14px; }
 #bRel { right: calc(max(12px, env(safe-area-inset-right)) + 56px); bottom: 84px; }
+#bMis { right: calc(max(12px, env(safe-area-inset-right)) + 56px); bottom: 154px; }
 #smallBtns { right: max(8px, env(safe-area-inset-right)); top: 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 #smallBtns button { min-height: 34px; padding: 4px 6px; font-size: 11px; pointer-events: auto; }
 
@@ -49,7 +50,7 @@ summary { cursor: pointer; font-size: 13px; margin-top: 10px; color: #b9c7d2; }
 @media (max-height: 430px) {
   .panel { padding: 8px 14px; } .panel h1 { font-size: 18px; margin: 0; } .panel h2 { margin: 4px 0; }
   .panel p { font-size: 12px; margin: 3px 0; } button { min-height: 34px; padding: 4px 6px; } .go { margin-top: 4px; }
-  #stick { width: 112px; height: 112px; } #thr { height: 120px; } #touch .big { height: 50px; } #bRel { bottom: 72px; }
+  #stick { width: 112px; height: 112px; } #thr { height: 120px; } #touch .big { height: 50px; } #bRel { bottom: 72px; } #bMis { bottom: 130px; }
 }
 
 /* Bilder der Waffenauswahl */

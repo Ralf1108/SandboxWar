@@ -27,8 +27,12 @@ alle Modelle sind eigene Entwürfe; es werden keine Inhalte eines anderen Spiels
 | Seitenruder | A / D (auch Q / E) | – (Knüppel lenkt am Boden mit) |
 | Schub | W / S | Schieberegler rechts |
 | Kanone | Leertaste (halten) | „Kanone“ |
-| Bombe / Rakete | Enter oder B (halten = Reihe) | „Abwurf“ |
-| Waffe wechseln (nur vorhandene) | N | „Waffe“ |
+| Bombe abwerfen (gewählte Bombe, auch Bombenteppich) | B oder Enter (halten = Reihe) | „Bombe“ (unten rechts) |
+| Bombe wechseln (nur vorhandene) | N | „Bombe“ (oben) |
+| Rakete feuern (Sidewinder, Maverick, HARM, Raketenbehälter) | M (halten = Reihe) | „Rakete“ (unten rechts) |
+| Rakete wechseln | , (Komma) | „Rakete“ (oben) |
+| Ton an / aus | T | „Ton“ |
+| Aufrichten (freies Spiel, Unverwundbar) | U | „Aufrichten“ |
 | Klappen (Fahrwerk schaltet automatisch) | F | „Klappen“ |
 | Rad- und Luftbremse | X (halten) | „Bremse“ |
 | Sicht (Verfolger / Cockpit) | C | „Sicht“ |
@@ -88,12 +92,12 @@ Die Liste ist nicht aus einem anderen Spiel übernommen.
 | Waffe | Stück je Station | Masse | Daten |
 |---|---|---|---|
 | Kanone 30 mm | – | 0,7 kg je Schuss | 1100 Schuss (halb: 550), 30 Geschosse/s zu je 2 Schuss, 1000 m/s, Schaden 7, Streuung ±0,004 rad |
-| Bomben 250 kg (Doppelträger) | 2 | 30 kg + 250 kg je Bombe | frei fallend, Sprengradius 45 m, Schaden 400 im Zentrum, linear abnehmend |
+| Bomben 250 kg (4er-Träger) | 4 | 30 kg + 250 kg je Bombe | frei fallend, Sprengradius 45 m, Schaden 400 im Zentrum, linear abnehmend |
 | Streubombe | 1 | 240 kg | öffnet sich 140 m über Grund in 24 Kleinbomben (Radius 18 m, Schaden 130), Streukreis rund 40 m |
 | Raketenbehälter (11 Rohre: 1 Mitte, 10 im Ring) | 11 | 100 kg + 20 kg je Rakete | ungelenkt, 1,2 s Brenndauer mit 420 m/s², Sprengradius 14 m, Schaden 170 |
-| Maverick (Luft-Boden) | 2 | 45 kg + 220 kg je Stück | erfasst Bodenziele, 8 km, Erfassungskegel 20°, 320 m/s, Schaden 330 |
+| Maverick (Luft-Boden) | 3 | 45 kg + 220 kg je Stück | erfasst Bodenziele, 8 km, Erfassungskegel 20°, 320 m/s, Schaden 330 |
 | HARM (Anti-Radar) | 1 | 360 kg | erfasst nur Radarziele (Radarturm, Flakpanzer), 9 km, Kegel 26°, 600 m/s, Schaden 260 |
-| Sidewinder (Luft-Luft) | 2 | 30 kg + 85 kg je Stück | erfasst nur Luftziele (Hubschrauber, Jagdflugzeuge), 4 km, Kegel 23°, 750 m/s, wendig (2,6 rad/s), 9 s Flugzeit, Annäherungszünder 18 m, Schaden 140 |
+| Sidewinder (Luft-Luft) | 3 | 30 kg + 85 kg je Stück | erfasst nur Luftziele (Hubschrauber, Jagdflugzeuge), 4 km, Kegel 23°, 750 m/s, wendig (2,6 rad/s), 9 s Flugzeit, Annäherungszünder 18 m, Schaden 140 |
 | Zusatztank | 1 | 140 kg + Treibstoff | +1100 kg Treibstoff je Tank, keine Waffe; Füllstand gilt für den Gesamttank |
 
 ### Kernwaffen (zum Spaß)
@@ -245,7 +249,7 @@ kreist langsam um die Absturzstelle, bis der Endbildschirm kommt. Debug: `?debug
 - **Rückblick:** **V** halten (Knopf „Zurück“) zeigt die Sicht von vorn nach hinten: Einschläge und Verfolger.
 - **Zusammenstoß** mit Bäumen und Gebäuden (Bäume stehen jetzt in der Simulation, `Terrain.trees()`): normal Absturz,
   ein getroffenes Gebäude wird zerstört. Im freien Spiel und bei Unverwundbar wird das Flugzeug herumgeworfen
-  (Fahrt −45 %, Drehung) und stürzt nicht ab; **T** (Knopf „Aufrichten“) richtet es waagerecht aus, mindestens
+  (Fahrt −45 %, Drehung) und stürzt nicht ab; **U** (Knopf „Aufrichten“) richtet es waagerecht aus, mindestens
   150 m über Grund und 430 km/h. Im freien Spiel prallt es auch vom Boden ab.
 
 ## Kernexplosionen (Darstellung)
@@ -277,21 +281,35 @@ Verlässt man den Tab oder das Browserfenster, geht das Spiel in die Pause wie m
 Hauptmenü, Weiter, Abbrechen). Weiter geht es erst mit „Weiter“ oder Esc.
 
 ## Zielhilfe der Hauptwaffe
-Das Zielkreuz hat einen größeren Kreis (Kegel 0,07 rad ≈ 4° um die Nase, `World.AUTOAIM`). Liegt ein Gegner (nicht zivil)
+Das Zielkreuz hat einen größeren Kreis (Kegel 0,1 rad ≈ 6° um die Nase, `World.AUTOAIM`). Liegt ein Gegner (nicht zivil)
 bis 1,8 km darin, wird der Kreis rot, das Ziel bekommt einen roten Ring und darunter steht „AUTO x m“. Beim Feuern
 zielt die Waffe dann selbst auf ihn: Kanone, Doppellaser und Railgun mit Vorhalt für Zielbewegung, eigene Fahrt und
 Geschossfall, der Beam-Laser direkt auf das Ziel. Die Streuung der Kanone bleibt. Ohne Gegner im Kreis schießt die
 Waffe wie bisher geradeaus.
 
+## Waffengruppen
+Außenlasten bilden zwei Gruppen mit je eigener Auswahl: **Raketen** (Sidewinder, Maverick, HARM, Raketenbehälter; M feuert,
+Komma schaltet) und **Bomben** (Bombe, Streubombe, Atom-, H- und Fusionsbombe, Bombenteppich; B wirft, N schaltet). Die
+Liste rechts unten zeigt oben die Raketen, nach einer Leerzeile die Bomben nach Stärke, je mit ▶ an der gewählten; die
+Hauptwaffe steht dort nicht (sie hat ihr eigenes Feld links). Beide gewählten Lasten leuchten am Flugzeug rot.
+Lenkwaffen überspringen Ziele, die schon eine eigene Rakete verfolgt: jeder Druck auf M nimmt das nächste Ziel.
+Erfassungskegel: Maverick 0,45 rad, HARM 0,58 rad, Sidewinder 0,52 rad.
+
+## Neu bewaffnen am Boden
+Steht das Flugzeug auf dem Flugplatz (unter 3 m/s), hat die Pause den Knopf „Bewaffnung ändern · Reparieren“. Er öffnet
+den Bewaffnungsbildschirm im selben Flug: „Reparieren“ setzt den Zustand auf 100 % (Söldner: 150 je Prozent),
+„Weiterfliegen“ lädt die gewählte Bewaffnung voll, tankt und setzt den Flug fort (Söldner: Kosten wie beim Start).
+
 ## Geschoss-Kamera (K)
-K löst die gewählte Bombe, Rakete oder Lenkwaffe aus (wie Enter/B) und die Kamera fliegt hinter dem Geschoss her bis
+K löst die aktive Waffe aus (die zuletzt mit B oder M benutzte Gruppe) und die Kamera fliegt hinter dem Geschoss her bis
 zum Einschlag. Danach bleibt sie 3 s auf die Einschlagstelle gerichtet stehen und springt dann zur normalen Sicht
 zurück; ein zweites K, C (Sicht) oder V (Rückblick) springt sofort zurück. Knopf „Kamera“ in der Knopfleiste. Ist keine Außenlast gewählt oder leer,
-meldet die Anzeige „Nichts ausgelöst“. Die Simulation läuft dabei normal weiter, das Flugzeug fliegt allein geradeaus.
+meldet die Anzeige „Nichts ausgelöst“. Die Simulation läuft dabei normal weiter; solange man nicht steuert, hält ein Autopilot Höhe und Flügel waagerecht.
+Mit gehaltenem V (Rückblick) und K folgt die Kamera trotzdem der Rakete; erst ein neuer Druck auf V beendet sie.
 
 ## Bombenschacht und Bordwaffen
 - **Bombenschacht** im Rumpf (`World.BAY`): wählbar leer, 150 oder 300 Kleinbomben (je 8 kg, 40 Cr).
-  Als Waffe „Bombenteppich“ (mit N wie jede andere Waffe wählbar): sobald gewählt, stehen die Klappen offen; Abwurf (B/Enter)
+  Als Waffe „Bombenteppich“ (mit N wie jede andere Bombe wählbar): sobald gewählt, stehen die Klappen offen; Abwurf (B)
   gedrückt halten, dann fallen 12 Bomben je Sekunde abwechselnd aus zwei Reihen mit leichter Streuung.
   Kleinbombe: Sprengradius 14 m, Schaden 120. Die Anzeige zeigt den Einschlagpunkt mit Ring („TEPPICH“).
   Die Klappen schließen nach einem Waffenwechsel. Der Schacht ist ab Werk mit 150 Bomben gefüllt. Die Wartung füllt den Schacht wieder auf.

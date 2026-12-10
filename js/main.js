@@ -15,7 +15,7 @@
   // Konto und Geldoption bleiben im Browser gespeichert
   const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* privates Fenster */ } } };
   { const d0 = store.get('tiefflug.diff', 'mittel'); loadout.difficulty = d0 === 'aus' ? 'gott' : W.DIFFICULTY[d0] ? d0 : 'mittel'; }
-  let shotCam = null; // K gedrueckt: wartet auf das ausgeloeste Geschoss
+  let lastLB = false, shotCam = null; // K gedrueckt: wartet auf das ausgeloeste Geschoss
   const SHOTCAM_KINDS = { bomb: 'Bomben', cluster: 'Bomben', nuke: 'Bomben', small: 'Bomben', rocket: 'Raketen', missile: 'Raketen' };
   let account = +store.get('tiefflug.money', W.MONEY.start), mode = store.get('tiefflug.mode', 'karriere'), economy = false, savedMoney = null;
   if (!W.MODES[mode]) mode = 'karriere';
@@ -38,16 +38,16 @@
   const controlsHtml = () => (TF.Input.touch
     ? keyRows([
         ['Linker Knüppel', 'nach unten ziehen = steigen, seitlich = rollen'], ['Schubregler', 'rechts: Schub'],
-        ['Kanone', 'Hauptwaffe feuern'], ['Abwurf', 'Bombe, Rakete oder Lenkwaffe'], ['Waffe', 'Außenlast oder Bombenschacht wechseln'],
+        ['Kanone', 'Hauptwaffe feuern'], ['Bombe', 'gewählte Bombe abwerfen'], ['Rakete', 'gewählte Rakete feuern'], ['Bombe (oben)', 'nächste Bombe'], ['Rakete (oben)', 'nächste Rakete'],
         ['Klappen', 'Landeklappen'], ['Bremse', 'Luftbremse (halten)'],
         ['Sicht', 'Außen- / Cockpitsicht'], ['Zurück', 'nach hinten schauen (halten)'], ['Kamera', 'Bombe/Rakete auslösen, Kamera folgt'], ['Aufrichten', 'nach Zusammenstoß (freies Spiel, Unverwundbar)'],
         ['Ton', 'an / aus'], ['Hilfe / Pause / Neu', 'oben rechts']]) +
       '<p class="kstart">Zum Start: Schub ganz hoch, bei etwa 230 km/h Knüppel nach unten ziehen.</p>'
     : keyRows([
         ['W / S', 'Schub mehr / weniger'], ['Pfeil runter / hoch', 'ziehen / drücken'], ['Pfeil links / rechts', 'rollen'], ['A / D', 'Seitenruder'],
-        ['Leertaste', 'Hauptwaffe feuern'], ['Enter oder B', 'Bombe, Rakete oder Lenkwaffe'], ['N', 'Außenlast oder Bombenschacht wechseln'],
+        ['Leertaste', 'Hauptwaffe feuern'], ['B (oder Enter)', 'Bombe abwerfen'], ['N', 'nächste Bombe (auch Bombenteppich)'], ['M', 'Rakete feuern (Sidewinder, Maverick, HARM, Raketen)'], [',', 'nächste Rakete'],
         ['F', 'Landeklappen'], ['X', 'Luftbremse (halten)'], ['C', 'Außen- / Cockpitsicht'], ['V', 'nach hinten schauen (halten)'], ['K', 'Bombe/Rakete auslösen, Kamera folgt (nochmal K: zurück)'],
-        ['T', 'Aufrichten (freies Spiel, Unverwundbar)'], ['M', 'Ton an / aus'], ['H oder F1', 'diese Hilfe'], ['P / Esc', 'Pause'], ['R', 'Neustart']]) +
+        ['U', 'Aufrichten (freies Spiel, Unverwundbar)'], ['T', 'Ton an / aus'], ['H oder F1', 'diese Hilfe'], ['P / Esc', 'Pause'], ['R', 'Neustart']]) +
       '<p class="kstart">Zum Start: W halten bis 100 % Schub, bei etwa 230 km/h Pfeil runter.</p>');
 
   // ---------- Startmenue: Spielmodus, Schwierigkeit, Ton (spaeter ueber "Einstellungen" erreichbar) ----------
@@ -81,8 +81,9 @@
     </div>` : ''}</div>`;
 
   // ---------- Bewaffnungsbildschirm: alles auf einer Seite. result = Ergebnis des letzten Einsatzes ----------
-  function showLoadout(result) {
+  function showLoadout(result, keep) { // keep: laufende Welt (Neubewaffnen am Boden), sonst neuer Flug
     TF.Input.active = false; world = null; toggleHint(false);
+    const kp = keep && keep.players[ME]; if (kp && kp.money !== null) account = kp.money;
     let sel = 1, favOpen = false, favNew = false; // gewaehlte Station, Favoritenmenue
     const render = () => {
       const mass = W.loadoutMass(loadout), cost = W.loadoutCost(loadout), rest = account - cost, G = W.MONEY, price = (n) => (economy ? W.fmt(n) : '');
@@ -90,6 +91,7 @@
       screen.innerHTML = `<div class="panel loadout">
         <div class="head"><h1>Bewaffnung</h1><span class="tag">${W.MODES[mode].name} · ${W.DIFFICULTY[loadout.difficulty].name}</span><span class="headfav">${favMenu(favOpen, favNew)}</span><button id="menu" class="st">Einstellungen</button></div>
         ${result ? `<div class="result ${result.good ? 'good' : 'bad'}"><b>${result.title}</b> ${result.text}</div>` : ''}
+        ${kp ? `<div class="result good"><b>Auf dem Flugplatz:</b> neue Bewaffnung wird voll aufgeladen und getankt. Zustand ${Math.round(kp.hp)} % <button id="repair" class="st" ${kp.hp >= 100 ? 'disabled' : ''}>Reparieren${economy && kp.hp < 100 ? ' · ' + W.fmt(W.repairCost(kp)) : ''}</button></div>` : ''}
         <p class="brief"><b>Auftrag:</b> Panzer der Kolonne, drei Depothallen und zwei Tanks im Norden zerstören, dann landen. Stadt (West) und Hafenort (Ost) sind zivil. Wartung auf dem gelben Vorfeld.</p>
         <div class="cols">
           <div class="left">
@@ -109,7 +111,7 @@
         <div class="foot">
           ${economy ? `<div class="sum ${rest < 0 ? 'bad' : ''}"><span>Konto <b>${W.fmt(account)}</b></span><span>Einkauf <b>${W.fmt(-cost)}</b></span><span>Rest <b>${W.fmt(rest)}</b></span>${account < 12000 ? '<button id="reset" class="st">Neues Konto</button>' : ''}</div>` : ''}
           <span class="mass">Startmasse ${(TF.Flight.P.emptyMass + mass).toFixed(0)} kg</span>
-          <button id="go" class="go" ${economy && rest < 0 ? 'disabled' : ''}>${economy && rest < 0 ? 'Zu teuer – es fehlen ' + W.fmt(-rest) : 'Start'}</button>
+          <button id="go" class="go" ${economy && rest < 0 ? 'disabled' : ''}>${economy && rest < 0 ? 'Zu teuer – es fehlen ' + W.fmt(-rest) : kp ? 'Weiterfliegen' : 'Start'}</button>
         </div>
       </div>`;
       screen.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => { sel = +b.dataset.i; render(); }));
@@ -130,7 +132,8 @@
       screen.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { loadout.fuel = +b.dataset.f; render(); }));
       const rs = screen.querySelector('#reset'); if (rs) rs.addEventListener('click', () => { account = G.start; store.set('tiefflug.money', account); render(); });
       screen.querySelector('#menu').addEventListener('click', showMenu);
-      screen.querySelector('#go').addEventListener('click', startGame);
+      screen.querySelector('#go').addEventListener('click', () => kp ? resumeRearmed(keep) : startGame());
+      const rp = screen.querySelector('#repair'); if (rp) rp.addEventListener('click', () => { W.repair(kp); if (kp.money !== null) account = kp.money; TF.Sound.play('click'); render(); });
     };
     screen.hidden = false; render();
   }
@@ -143,6 +146,12 @@
     hint.innerHTML = '<b class="t">Steuerung</b><span class="x">H blendet aus</span><div class="keys help">' + controlsHtml() + '</div>';
     hint.hidden = !show;
     if (show && secs) hintTimer = setTimeout(() => { hint.hidden = true; }, secs * 1000);
+  }
+  function resumeRearmed(keep) { // neue Bewaffnung uebernehmen und im selben Flug weitermachen
+    W.rearm(keep, ME, loadout); world = keep; if (world.players[ME].money !== null) account = world.players[ME].money;
+    TF.Input.reset(); TF.Input.active = true; screen.hidden = true; screen.innerHTML = '';
+    paused = false; acc = 0; if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    TF.Sound.play('service'); TF.Hud.say('Neu bewaffnet und getankt', 3);
   }
   function startGame() {
     TF.Render.follow = null; shotCam = null; world = W.create({ seed: 7, difficulty: loadout.difficulty });
@@ -174,11 +183,12 @@
     if (!paused && document.activeElement && document.activeElement.blur) document.activeElement.blur(); // nach Weiter: Fokus nicht auf dem Knopf lassen
     if (paused) {
       toggleHint(false);
-      screen.innerHTML = '<div class="panel small wide"><h1>Pause</h1><h2>Steuerung</h2><div class="keys help">' + controlsHtml() + '</div><div class="pausebtns"><button id="tomenu" class="st">Hauptmenü</button><button id="cont" class="go">Weiter</button><button id="quit" class="st">Abbrechen</button></div></div>';
+      screen.innerHTML = '<div class="panel small wide"><h1>Pause</h1><h2>Steuerung</h2><div class="keys help">' + controlsHtml() + '</div><div class="pausebtns"><button id="tomenu" class="st">Hauptmenü</button><button id="cont" class="go">Weiter</button><button id="quit" class="st">Abbrechen</button></div>' + (W.canRearm(world.players[ME]) ? '<div class="pausebtns"><button id="rearm" class="st">Bewaffnung ändern · Reparieren</button></div>' : '') + '</div>';
       screen.hidden = false;
       screen.querySelector('#cont').addEventListener('click', togglePause);
       screen.querySelector('#quit').addEventListener('click', () => { paused = false; world = null; showLoadout(); }); // zur Bewaffnung
       screen.querySelector('#tomenu').addEventListener('click', () => { paused = false; world = null; showMenu(); });
+      const ra = screen.querySelector('#rearm'); if (ra) ra.addEventListener('click', () => showLoadout(null, world)); // am Boden: neu bewaffnen, Flug geht weiter
     } else { screen.hidden = true; screen.innerHTML = ''; }
   }
 
@@ -215,7 +225,7 @@
     for (const c of TF.Input.takeCommands()) {
       if (c === 'pause') togglePause();
       else if (c === 'sound') TF.Hud.say(TF.Sound.toggle() ? 'Ton an' : 'Ton aus', 1.5);
-      else if (world && !paused && ['flaps', 'weapon'].includes(c)) { TF.Sound.play(c); W.command(world, ME, c); }
+      else if (world && !paused && ['flaps', 'weapon', 'missile'].includes(c)) { TF.Sound.play(c === 'missile' ? 'weapon' : c); W.command(world, ME, c); }
       else if (c === 'restart') { if (world) showLoadout(); }
       else if (c === 'help' && world && !paused) { toggleHint(); continue; }
       else if (c === 'camera') { if (TF.Render.follow || shotCam) { TF.Render.follow = null; shotCam = null; } else camMode = camMode === 'chase' ? 'cockpit' : 'chase'; } // C beendet erst die Geschoss-Kamera
@@ -230,14 +240,20 @@
       acc += dt;
       while (acc >= DT) {
         const myIn = TF.Input.read(DT);
-        if (shotCam && shotCam.fire) { myIn.release = true; shotCam.fire = false; } // K loest einmal aus
+        if (shotCam && shotCam.fire) { const pw = world.players[ME]; myIn[W.groupOf(pw.weapon) === 'mis' ? 'launch' : 'release'] = true; shotCam.fire = false; } // K loest die aktive Waffe einmal aus
+        { const fo = TF.Render.follow, ac = world.players[ME].ac; // Geschoss-Kamera: Autopilot haelt Hoehe und Fluegel waagerecht, solange man nicht steuert
+          if (fo && !ac.onGround && !ac.crashed && Math.abs(myIn.pitch) < 0.05 && Math.abs(myIn.roll) < 0.05) {
+            if (fo.alt === undefined) fo.alt = Math.max(ac.pos.y, TF.Terrain.surfaceAt(ac.pos.x, ac.pos.z) + 150);
+            const e = M.toEuler(ac.q);
+            myIn.pitch = M.clamp((fo.alt - ac.pos.y) * 0.004 - ac.vel.y * 0.03, -0.6, 0.6); myIn.roll = M.clamp(e.roll * 2, -1, 1);
+          } }
         W.step(world, { [ME]: myIn }, DT);
         if (shotCam) { // neues eigenes Geschoss suchen und an die Kamera geben
           const s = world.shots.find((q) => q.id >= shotCam.from && q.owner === ME && SHOTCAM_KINDS[q.kind]);
           if (s) { TF.Render.follow = { id: s.id, kind: s.kind, pos: Object.assign({}, s.pos), vel: Object.assign({}, s.vel), hold: 0 }; shotCam = null; TF.Hud.say(SHOTCAM_KINDS[s.kind] + '-Kamera – K: zurück', 2.5); }
           else if ((shotCam.wait -= DT) <= 0) { shotCam = null; TF.Hud.say('Nichts ausgelöst – keine Bombe oder Rakete gewählt', 2); }
         }
-        if (TF.Render.follow && TF.Input.lookBack()) TF.Render.follow = null; // V (Rueckblick) beendet die Geschoss-Kamera
+        { const lb = TF.Input.lookBack(); if (TF.Render.follow && lb && !lastLB) TF.Render.follow = null; lastLB = lb; } // neues V beendet die Geschoss-Kamera; mit gehaltenem V und K folgt sie trotzdem der Rakete
         { const fo = TF.Render.follow; // Verfolgung: Geschoss weg = Einschlag, dann noch 3 s stehen bleiben
           if (fo) { const s = fo.hold ? null : world.shots.find((q) => q.id === fo.id);
             if (s) { fo.pos = Object.assign({}, s.pos); fo.vel = Object.assign({}, s.vel); }
@@ -258,8 +274,8 @@
     TF.Render.frame(world, ME, paused ? 0 : dt, camMode);
     TF.Hud.draw(world, ME, camMode);
     const p = world.players[ME];
-    { const inp = TF.Input.read(0), guided = W.MISSILES[p.weapon] && W.count(p, p.weapon) > 0 && !p.ac.onGround;
-      TF.Sound.update(p, inp, guided && !!W.findLock(world, p, p.weapon), paused || endShown);
+    { const inp = TF.Input.read(0), guided = W.MISSILES[p.misW] && W.count(p, p.misW) > 0 && !p.ac.onGround;
+      TF.Sound.update(p, inp, guided && !!W.findLock(world, p, p.misW), paused || endShown);
       if (p.service && !p.serviceDone && !paused) TF.Sound.play('service'); }
     if (p.money !== null && !params.get('debug') && Math.round(p.money) !== savedMoney) { savedMoney = account = Math.round(p.money); store.set('tiefflug.money', account); } // Konto laufend sichern
     if (!endShown && p.ac.crashed && world.time - crashAt > 2.2) showEnd('Abgestürzt:', p.ac.crashed + '.', false);
