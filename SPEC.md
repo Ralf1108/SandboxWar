@@ -191,6 +191,15 @@ Zustand übrig, schwer abgeschossen.
   und alle 1,5 s eine Außenlast wieder aufgehängt, bis der Stand der Bewaffnungswahl erreicht ist.
   Die Karte zeigt die Wartungsfläche als gelben Punkt.
 
+## Flugzeugmodell (Darstellung)
+Eigenes, fiktives Modell aus dem Code (`planeModel` in `js/render.js`), Maße wie im Flugmodell (17,5 m Spannweite):
+Rumpf als Drehkörper mit gerundeter Nase und Heckkonus, Glaskanzel mit Rahmen, siebenläufige Kanone,
+Tragfläche als Grundriss mit gerundeten Spitzen und abgerundeten Kanten, abgesenkte Flügelenden,
+stromlinienförmige Fahrwerksgondeln, zwei Triebwerke mit Einlauflippe, Fan, Spinner und Düse, Pylone,
+Höhenleitwerk und zwei Seitenleitwerke mit erfundener Kennung „TF 07“. Haut: Tarnanstrich mit Blechstößen,
+Nietreihen und feinem Rauschen als Canvas-Textur, Glanz über Phong-Material.
+Testansicht: `?debug=fly&cam=show&yaw=0.7&dist=15&up=4`.
+
 ## Absturz und Wrack
 Beim Absturz bleibt ein Wrack liegen (`wreckModel` in `js/render.js`, reine Darstellung): Rumpf in zwei
 Teilen, abgerissene Nase, losgerissene Triebwerke, ein Flügel am Mittelteil, der andere abgebrochen,

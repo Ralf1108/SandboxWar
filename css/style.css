@@ -192,3 +192,4 @@ body:has(#screen:not([hidden])) #touch.desk #smallBtns { display: none; }
 
 /* Flugbedienung nur im Flug, nicht hinter Menue und Bewaffnung */
 body:has(#screen:not([hidden])) #touch { display: none; }
+@media (max-width: 1150px) and (min-height: 431px) { #hint { top: 150px; } }

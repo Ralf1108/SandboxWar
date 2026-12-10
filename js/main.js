@@ -119,7 +119,7 @@
     screen.hidden = true; screen.innerHTML = '';
     paused = false; endShown = false; crashAt = 0; acc = 0;
     TF.Hud.say('Schub geben und nach Norden starten', 6);
-    toggleHint(true, 12); // Steuerung zu Beginn jedes Flugs kurz einblenden
+    if (!params.get('debug')) toggleHint(true, 12); // Steuerung zu Beginn jedes Flugs kurz einblenden
   }
 
   function showEnd(title, textLine, good) {
@@ -220,6 +220,7 @@
   // ---------- Testhilfen: ?debug=ground|fly|strafe|bomb, &cam=cockpit ----------
   const dbg = params.get('debug');
   if (params.get('cam') === 'cockpit') camMode = 'cockpit';
+  if (params.get('cam') === 'show') { TF.Render.show = +(params.get('yaw') || 0.8); TF.Render.showDist = +(params.get('dist') || 19); TF.Render.showUp = +(params.get('up') || 3.5); }
   if (dbg) {
     startGame();
     const p = world.players[ME], ac = p.ac, T = world.targets.find((t) => t.type === (dbg === 'bomb' ? 'halle' : 'panzer'));

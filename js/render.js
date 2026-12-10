@@ -361,26 +361,97 @@
     return g;
   }
 
+  // Tarnanstrich mit Blechstoessen und Nieten als Textur (einmal erzeugt, je Bauteil mit eigener Wiederholung)
+  let skinTex = null;
+  function skinTexture(rx, ry) {
+    if (!skinTex) {
+      const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
+      x.fillStyle = '#6d7973'; x.fillRect(0, 0, 512, 512);
+      let sd = 5; const r = () => ((sd = (sd * 9301 + 49297) % 233280) / 233280);
+      for (let i = 0; i < 26; i++) { // weiche Tarnflecken in zwei Grautoenen
+        x.fillStyle = i % 2 ? 'rgba(84,96,90,.55)' : 'rgba(128,140,132,.45)';
+        x.beginPath(); x.ellipse(r() * 512, r() * 512, 30 + r() * 70, 20 + r() * 50, r() * 3, 0, 6.3); x.fill();
+      }
+      x.strokeStyle = 'rgba(30,36,34,.35)'; x.lineWidth = 1.2; // Blechstoesse
+      for (let p = 0; p <= 512; p += 64) { x.beginPath(); x.moveTo(p, 0); x.lineTo(p, 512); x.stroke(); }
+      for (let p = 0; p <= 512; p += 96) { x.beginPath(); x.moveTo(0, p); x.lineTo(512, p); x.stroke(); }
+      x.fillStyle = 'rgba(25,30,28,.35)'; // Nietreihen
+      for (let p = 0; p < 512; p += 64) for (let q = 4; q < 512; q += 8) { x.fillRect(p + 3, q, 1.2, 1.2); x.fillRect(q, (Math.floor(q / 96) * 96 + 4) % 512, 1.2, 1.2); }
+      const img = x.getImageData(0, 0, 512, 512), d = img.data; // feines Rauschen
+      for (let i = 0; i < d.length; i += 4) { const n = (r() - 0.5) * 12; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+      x.putImageData(img, 0, 0);
+      skinTex = new THREE.CanvasTexture(c); skinTex.wrapS = skinTex.wrapT = THREE.RepeatWrapping; skinTex.colorSpace = THREE.SRGBColorSpace; skinTex.anisotropy = 4;
+    }
+    const t = skinTex.clone(); t.needsUpdate = true; t.repeat.set(rx, ry); return t;
+  }
+  // Seitenleitwerk mit Kennung (erfunden) auf eigener Textur
+  function finTexture() {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256; const x = c.getContext('2d');
+    x.drawImage(skinTexture(1, 1).image, 0, 0, 256, 256);
+    x.fillStyle = '#20262a'; x.font = 'bold 44px sans-serif'; x.textAlign = 'center'; x.fillText('TF 07', 128, 150);
+    x.fillStyle = '#e0b040'; x.fillRect(40, 62, 176, 10);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+
   function planeModel() {
-    const g = new THREE.Group(), body = lambert(0x66736c), dark = lambert(0x3d4643), light = lambert(0x8a968f);
-    const cyl = (r1, r2, len, mat, x, y, z, seg) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, len, seg || 10), mat); m.rotation.x = Math.PI / 2; m.position.set(x, y, z); g.add(m); return m; };
-    cyl(0.95, 0.75, 11, body, 0, 0, 0.5);                 // Rumpf (y-Achse des Zylinders zeigt nach -z)
-    cyl(0.25, 0.95, 3.2, body, 0, 0, -6.6);               // Nase
-    cyl(0.16, 0.16, 1.6, dark, 0, -0.5, -8.3, 6);         // Kanonenrohr
-    const can = new THREE.Mesh(new THREE.SphereGeometry(0.85, 10, 8), new THREE.MeshLambertMaterial({ color: 0x1d2f3a, emissive: 0x0b151b }));
-    can.scale.set(0.85, 0.8, 2.3); can.position.set(0, 0.75, -3.4); g.add(can);
-    box(17.5, 0.28, 2.9, body, 0, -0.35, -0.6, g);        // Tragflaeche, 17,5 m Spannweite
-    box(0.45, 0.5, 2.9, light, 8.75, -0.5, -0.6, g); box(0.45, 0.5, 2.9, light, -8.75, -0.5, -0.6, g); // abgesenkte Fluegelenden
-    box(1.2, 0.6, 3.2, dark, 5.2, -0.6, -0.6, g); box(1.2, 0.6, 3.2, dark, -5.2, -0.6, -0.6, g); // Fahrwerksgondeln
-    box(5.8, 0.18, 1.7, body, 0, 0.1, 6.2, g);            // Hoehenleitwerk
-    box(0.18, 2.6, 1.9, light, 2.9, 1.2, 6.2, g); box(0.18, 2.6, 1.9, light, -2.9, 1.2, 6.2, g);
-    for (const s of [-1, 1]) { cyl(0.8, 0.72, 3.4, dark, s * 1.55, 1.15, 3.2, 12); cyl(0.6, 0.6, 0.2, lambert(0x15181a), s * 1.55, 1.15, 1.45, 12); }
+    const g = new THREE.Group();
+    const phong = (o) => new THREE.MeshPhongMaterial(Object.assign({ shininess: 22, specular: 0x2a2f2c }, o));
+    const body = phong({ map: skinTexture(3, 2) }), wingMat = phong({ map: skinTexture(0.22, 0.3) }) /* Extrude-UVs sind in Metern */, dark = phong({ color: 0x3a423f, shininess: 30 });
+    const metal = phong({ color: 0x9aa2a0, shininess: 60, specular: 0x666666 }), black = phong({ color: 0x15181a, shininess: 10 });
+    const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); g.add(m); return m; };
+    const lathe = (prof, seg) => new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg || 24).rotateX(Math.PI / 2); // Achse nach z
+    // Rumpf: gerundete Nase, schlanker Heckkonus, leicht hochoval
+    const fus = add(lathe([[0.001, -8.7], [0.22, -8.55], [0.5, -8.0], [0.78, -7.0], [0.93, -5.6], [1.0, -3.5], [1.0, -0.5], [0.95, 1.8], [0.82, 3.8], [0.6, 5.6], [0.34, 6.9], [0.001, 7.1]], 28), body);
+    fus.scale.set(0.92, 1.06, 1);
+    // Kanzel: Glas als Halbkugel, Rahmen
+    const glass = new THREE.MeshPhongMaterial({ color: 0x18303e, specular: 0xb8d8ea, shininess: 110, transparent: true, opacity: 0.9 });
+    const can = add(new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), glass, 0, 0.62, -4.5); can.scale.set(0.62, 0.62, 1.55);
+    const bow = add(new THREE.TorusGeometry(0.6, 0.04, 6, 20, Math.PI), dark, 0, 0.64, -4.15); bow.scale.set(1.02, 1.02, 1);
+    add(new THREE.BoxGeometry(0.05, 0.05, 2.9), dark, 0, 1.25, -4.5); // Mittelstrebe
+    // Kanone: sieben Laeufe unter der Nase
+    for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; add(new THREE.CylinderGeometry(0.035, 0.035, 1.3, 6).rotateX(Math.PI / 2), black, Math.cos(a) * 0.11, -0.42 + Math.sin(a) * 0.11, -8.9); }
+    add(new THREE.CylinderGeometry(0.2, 0.2, 0.25, 12).rotateX(Math.PI / 2), dark, 0, -0.42, -8.35);
+    // Tragflaeche: Grundriss mit gerundeten Spitzen, abgerundete Kanten durch Fase
+    const wing = new THREE.Shape(), half = 8.75;
+    wing.moveTo(-half + 0.35, -1.85); wing.lineTo(half - 0.35, -1.85); wing.quadraticCurveTo(half, -1.85, half, -1.2);
+    wing.lineTo(half, 0.2); wing.quadraticCurveTo(half, 0.45, half - 0.4, 0.45); wing.lineTo(1.2, 0.9); wing.lineTo(-1.2, 0.9);
+    wing.lineTo(-half + 0.4, 0.45); wing.quadraticCurveTo(-half, 0.45, -half, 0.2); wing.lineTo(-half, -1.2); wing.quadraticCurveTo(-half, -1.85, -half + 0.35, -1.85);
+    const wg = new THREE.ExtrudeGeometry(wing, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.08, bevelSegments: 3, curveSegments: 6 }).rotateX(Math.PI / 2);
+    add(wg, wingMat, 0, -0.27, -0.75);
+    for (const sx of [-1, 1]) { const tip = add(new THREE.BoxGeometry(0.12, 0.45, 2.1), wingMat, sx * 8.78, -0.5, -0.9); tip.rotation.z = sx * 0.35; } // abgesenkte Fluegelenden
+    // Fahrwerksgondeln, stromlinienfoermig
+    for (const sx of [-1, 1]) { const pod = add(lathe([[0.001, -1.9], [0.38, -1.4], [0.55, -0.6], [0.55, 0.9], [0.3, 1.9], [0.001, 2.1]], 14), dark, sx * 5.2, -0.62, -0.4); pod.scale.set(1, 0.85, 1); }
+    // Triebwerke: Gondel mit Einlauflippe, Fan, Schubduese, Pylon zum Rumpf
+    for (const sx of [-1, 1]) {
+      const x = sx * 1.55, y = 1.15, z = 3.2;
+      add(lathe([[0.7, -1.75], [0.8, -1.62], [0.84, -1.2], [0.82, 0.6], [0.72, 1.4], [0.5, 1.8], [0.47, 1.85]], 24), body, x, y, z);
+      add(new THREE.TorusGeometry(0.72, 0.07, 8, 24), metal, x, y, z - 1.72);
+      add(new THREE.CircleGeometry(0.68, 20).rotateY(Math.PI), black, x, y, z - 1.55);
+      add(new THREE.ConeGeometry(0.22, 0.45, 12).rotateX(-Math.PI / 2), metal, x, y, z - 1.5); // Spinner
+      add(new THREE.CylinderGeometry(0.46, 0.38, 0.3, 16).rotateX(Math.PI / 2), black, x, y, z + 1.95);
+      const py = add(new THREE.BoxGeometry(0.55, 0.5, 1.8), body, sx * 0.95, 0.72, 3.4); py.rotation.z = sx * -0.5;
+    }
+    // Hoehenleitwerk und zwei Seitenleitwerke (Trapez, oben gerundet)
+    const st = new THREE.Shape(); st.moveTo(-2.95, -0.75); st.lineTo(2.95, -0.75); st.lineTo(3.05, 0.55); st.lineTo(-3.05, 0.55); st.closePath();
+    add(new THREE.ExtrudeGeometry(st, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2 }).rotateX(Math.PI / 2), wingMat, 0, 0.15, 6.25);
+    const fin = new THREE.Shape(); fin.moveTo(-1.0, 0); fin.lineTo(0.95, 0); fin.lineTo(0.85, 2.55); fin.quadraticCurveTo(0.8, 2.85, 0.45, 2.85); fin.lineTo(-0.15, 2.85); fin.quadraticCurveTo(-0.5, 2.8, -0.55, 2.5); fin.closePath();
+    const finMat = phong({ map: finTexture() });
+    for (const sx of [-1, 1]) {
+      const fg = new THREE.ExtrudeGeometry(fin, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.05, bevelSegments: 2 });
+      fg.computeBoundingBox(); const uv = fg.attributes.uv; // Kennung passend auf die Flaeche legen
+      for (let i = 0; i < uv.count; i++) { const u = (uv.getX(i) + 1.0) / 2.0; uv.setXY(i, sx > 0 ? 1 - u : u, uv.getY(i) / 2.9); } // Kennung aussen lesbar
+      fg.rotateY(-Math.PI / 2);
+      add(fg, finMat, sx * 2.9 - 0.05, 0.1, 6.2);
+    }
+    add(new THREE.CylinderGeometry(0.03, 0.03, 1.4, 5).rotateX(Math.PI / 2), metal, 0.75, -0.1, -8.9); // Staurohr
+    add(new THREE.BoxGeometry(0.04, 0.5, 0.25), dark, 0, 1.2, -1.2); // Antenne
     const gear = new THREE.Group(); g.add(gear); g.userData.gear = gear;
-    const wheel = (x, z, y) => { box(0.16, 1.5, 0.16, dark, x, y + 0.6, z, gear); const w = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 10), lambert(0x161616)); w.rotation.z = Math.PI / 2; w.position.set(x, y - 0.2, z); gear.add(w); };
+    const wheel = (x, z, y) => { box(0.14, 1.5, 0.14, metal, x, y + 0.6, z, gear); const w = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 16), black); w.rotation.z = Math.PI / 2; w.position.set(x, y - 0.2, z); gear.add(w);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.32, 10), metal); hub.rotation.z = Math.PI / 2; hub.position.copy(w.position); gear.add(hub); };
     wheel(0, -5.5, -1.55); wheel(5.2, -0.4, -1.55); wheel(-5.2, -0.4, -1.55);
     const stores = (g.userData.stores = []);               // Aussenlasten an 6 Stationen
     TF.World.STATION_X.forEach((x) => {
-      box(0.14, 0.35, 1.2, dark, x, -0.65, -0.6, g);
+      box(0.14, 0.35, 1.2, dark, x, -0.55, -0.6, g); // Pylon
       const bomb = new THREE.Group(); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 2.2, 8), lambert(0x4f5a3e)); b.rotation.x = Math.PI / 2; bomb.add(b);
       const n = new THREE.Mesh(new THREE.ConeGeometry(0.27, 0.6, 8), lambert(0x4f5a3e)); n.rotation.x = -Math.PI / 2; n.position.z = -1.4; bomb.add(n);
       const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 2.3, 10), lambert(0xa9aca4)); pod.rotation.x = Math.PI / 2;
@@ -678,6 +749,11 @@
         camera.position.set(p.x, p.y, p.z); camera.quaternion.set(ac.q.x, ac.q.y, ac.q.z, ac.q.w); camPos = null;
       } else {
         if (ac.crashed) orbit += dt * 0.18; else orbit = Math.atan2(-f.x, -f.z); // Startwinkel = hinter dem Flugzeug
+        if (R.show !== undefined && !ac.crashed) { // Testansicht: Flugzeug von schraeg aussen
+          const a = R.show, d = R.showDist || 19;
+          camera.position.set(ac.pos.x + Math.sin(a) * d, ac.pos.y + (R.showUp || 3.5), ac.pos.z + Math.cos(a) * d); camera.up.set(0, 1, 0); camera.lookAt(ac.pos.x, ac.pos.y, ac.pos.z);
+          R.sky.position.copy(camera.position); renderer.render(scene, camera); return;
+        }
         const fl = ac.crashed ? { x: -Math.sin(orbit), y: 0, z: -Math.cos(orbit) } : f;
         const far = ac.crashed ? 48 : 30;
         const want = { x: ac.pos.x - fl.x * far, y: ac.pos.y - fl.y * far + (ac.crashed ? 16 : 8.5), z: ac.pos.z - fl.z * far };
