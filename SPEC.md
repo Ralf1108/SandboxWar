@@ -241,7 +241,7 @@ kreist langsam um die Absturzstelle, bis der Endbildschirm kommt. Debug: `?debug
   150 m über Grund und 430 km/h. Im freien Spiel prallt es auch vom Boden ab.
 
 ## Bombenkreis
-Liegt ein Gegner (kein ziviles Gebäude) im Wirkradius am Boden, wird der Kreis rot gefüllt, der Zielpunkt rot und
+Liegt irgendein Ziel im Wirkradius am Boden (Gegner, Gebäude, auch zivile), wird der Kreis rot gefüllt, der Zielpunkt rot und
 statt „BOMBE“ / „TEPPICH“ steht „ABWERFEN“. Sonst bleibt er gelb.
 
 ## Radar

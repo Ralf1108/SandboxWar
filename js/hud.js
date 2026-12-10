@@ -183,7 +183,7 @@
           // Wirkradius am Boden (nicht bei Kernwaffen: dort nur der Punkt), Ziele darin hervorheben
           const blast = p.weapon === 'bomb' ? W.BOMB.radius : p.weapon === 'cluster' ? W.BOMBLET.spread : p.weapon === 'carpet' ? W.BAY.radius + 12 : 0;
           const inRing = blast ? world.targets.filter((t) => t.alive && !W.TYPES[t.type].air && Math.hypot(t.x - hit.x, t.z - hit.z) <= blast + W.TYPES[t.type].r) : [];
-          const armed = inRing.some((t) => !W.TYPES[t.type].civil); // Gegner im Kreis: rot = jetzt abwerfen
+          const armed = inRing.length > 0; // irgendein Ziel oder Gebaeude im Kreis: rot = jetzt abwerfen
           const RC = armed ? RED : AMBER;
           if (blast) {
             g.beginPath(); let started = false, ok3 = true;
