@@ -223,7 +223,7 @@
         g.restore();
       }
       // Zielkreuz der Kanone: Punkt 1200 m voraus
-      { const la = TF.Render.aim; if (la && !ac.crashed) { // Blickrichtung der Maus: kleiner Ring; die Nase: Winkel (wenn sie woanders hinzeigt)
+      { const la = TF.Render.aim; if (la && !ac.crashed && !TF.Render.follow) { // Blickrichtung der Maus: kleiner Ring; die Nase: Winkel (wenn sie woanders hinzeigt)
         const lp = TF.Render.project(M.add(ac.pos, M.mul(la, 1200)));
         if (lp.front) { g.strokeStyle = 'rgba(255,220,120,.9)'; g.lineWidth = 1.6; g.beginPath(); g.arc(lp.x, lp.y, 7, 0, Math.PI * 2); g.stroke(); }
         if (M.dot(f, fa) < 0.9995) { const np = TF.Render.project(M.add(ac.pos, M.mul(f, 1200)));

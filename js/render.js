@@ -1580,7 +1580,7 @@
           fo.orbit = { c: { x: fo.tgt.x, y: fo.tgt.y, z: fo.tgt.z }, a: Math.atan2(c.z - fo.tgt.z, c.x - fo.tgt.x), r: Math.hypot(c.x - fo.tgt.x, c.z - fo.tgt.z), h: 16 + (fo.tgt.r || 6), t0: fo.t, outro: true };
         }
         if (fo.hold && !fo.orbit) fo.orbit = { c: { x: fo.pos.x, y: fo.pos.y, z: fo.pos.z }, a: Math.atan2((fo.cam ? fo.cam.z : fo.pos.z + 1) - fo.pos.z, (fo.cam ? fo.cam.x : fo.pos.x) - fo.pos.x), r: 42, h: 14, t0: fo.t }; // ohne Ziel: um die Einschlagstelle kreisen
-        R.timeScale = fo.orbit && fo.orbit.outro ? 1 : fo.intro && !fo.hold ? (!fo.swoop ? 0.1 : Math.min(1, 0.1 + (fo.t - fo.swoop) / 0.7)) : 1; // Zeitlupe beim Vorbeizischen und kurz vor dem Einschlag
+        R.timeScale = R.SLOWMO && !(fo.orbit && fo.orbit.outro) && fo.intro && !fo.hold ? (!fo.swoop ? 0.1 : Math.min(1, 0.1 + (fo.t - fo.swoop) / 0.7)) : 1; // Test: ohne Zeitlupe (R.SLOWMO = true schaltet sie beim Abschuss wieder ein) // Zeitlupe beim Vorbeizischen und kurz vor dem Einschlag
         if (fo.orbit && fo.orbit.outro && fo.tgt && !fo.hold) fo.orbit.c = { x: fo.tgt.x, y: fo.tgt.y, z: fo.tgt.z }; // das Ziel faehrt weiter: Kamera kreist mit
         if (fo.orbit) { const o = fo.orbit, a = o.a + (fo.t - o.t0) * 0.35, x = o.c.x + Math.cos(a) * o.r, z = o.c.z + Math.sin(a) * o.r;
           fo.cam = { x, y: Math.max(o.c.y + o.h, Te.surfaceAt(x, z) + 3), z }; camera.position.set(fo.cam.x, fo.cam.y, fo.cam.z); camera.up.set(0, 1, 0);
