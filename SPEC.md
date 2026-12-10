@@ -365,9 +365,9 @@ Gilt nur im Modus **Söldner**. Währung: Credits (Cr). Alle Werte stehen in `Wo
 | Lastwagen 2.000 · Baracke 1.500 · Depothalle 5.000 · Treibstofftank 5.000 | |
 | Panzer 6.000 · Radarturm 7.000 · Flakpanzer 8.000 · Hubschrauber 9.000 · Jagdflugzeug 15.000 | |
 | Auftrag erfüllt und gelandet | 20.000 |
-| Zerstörtes ziviles Gebäude | −5.000 |
+| Zerstörtes ziviles Gebäude (nur Söldner: alles Zerstörte bringt Geld) | Wohnhaus 1.000 · Kirche 2.000 · Hochhaus 3.000 |
 
-- **Startkonto 70.000.** Die Standardbeladung kostet 53.000. Der Einkauf (`World.loadoutCost`) wird beim
+- **Startkonto 70.000.** Die Standardbeladung kostet 59.000 (mit 150 Bomben im Schacht). Der Einkauf (`World.loadoutCost`) wird beim
   Start abgezogen; reicht das Konto nicht, ist „Start“ gesperrt. Gekauftes wird nicht erstattet,
   auch nicht nach Absturz oder Neustart.
 - **Wartung auf dem Vorfeld** kostet dieselben Preise und kauft nur, was das Konto hergibt (Reihenfolge:
@@ -382,7 +382,8 @@ Gilt nur im Modus **Söldner**. Währung: Credits (Cr). Alle Werte stehen in `Wo
 Stadt und Hafenort sind keine Ziele: keine Zielmarken, Lenkwaffen erfassen sie nicht, auf der Karte
 sind sie kleine helle Punkte. Sie können aber zerstört werden. `mission.civil` zählt sie; beim ersten
 Treffer kommt eine Meldung, die Anzeige nennt die Zahl, und am Ende heißt es statt „Einsatz
-erfolgreich“ dann „Auftrag erfüllt – mit zivilen Schäden“.
+erfolgreich“ dann „Auftrag erfüllt – mit zivilen Schäden“. Im Söldnermodus bringt jedes zerstörte zivile Gebäude Geld
+(siehe Prämien); in der Karriere soll es später von der jeweiligen Mission abhängen.
 
 ## Mission
 `fly` → alle 9 Hauptziele zerstört → `rtb` → auf dem Flugplatz stehen (unter 3 m/s) → `won`.

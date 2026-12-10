@@ -90,8 +90,9 @@
     start: 70000,
     stores: { none: 0, bomb: 3000, cluster: 2500, rockets: 3000, agm: 12000, arm: 8000, aam: 8000, tank: 1500, abomb: 60000, hbomb: 150000, fbomb: 400000 },
     round: 2, fuel: 1, hp: 150, small: 40, // je Schuss, je kg Treibstoff, je Prozent Reparatur, je Kleinbombe im Schacht
-    reward: { panzer: 6000, lkw: 2000, flak: 8000, halle: 5000, tanklager: 5000, baracke: 1500, radar: 7000, heli: 9000, jet: 15000 },
-    civil: 5000,                          // Abzug je zerstoertem zivilen Gebaeude
+    reward: { panzer: 6000, lkw: 2000, flak: 8000, halle: 5000, tanklager: 5000, baracke: 1500, radar: 7000, heli: 9000, jet: 15000,
+              wohnhaus: 1000, kirche: 2000, hochhaus: 3000 }, // Soeldner: alles Zerstoerte bringt Geld, auch zivile Gebaeude
+    civil: 0,                             // frueher Abzug je zivilem Gebaeude; Soeldner bekommen jetzt Geld dafuer
     won: 20000,                           // Praemie fuer den erfuellten Auftrag samt Landung
   };
   W.fmt = (n) => (n < 0 ? '−' : '') + String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+$)/g, '.') + ' Cr';
@@ -316,8 +317,8 @@
     if (t.hp <= 0) {
       t.alive = false; t.hp = 0;
       if (W.TYPES[t.type].civil) {
-        const o = world.players[owner];
-        if (o && o.money !== null) { o.money -= W.MONEY.civil; o.fines += W.MONEY.civil; world.events.push({ type: 'message', owner, text: 'Ziviles Gebäude zerstört: ' + W.fmt(-W.MONEY.civil) }); }
+        const o = world.players[owner], r = W.MONEY.reward[t.type] || 0;
+        if (o && o.money !== null) { o.money += r; o.earned += r; world.events.push({ type: 'message', owner, text: W.TYPES[t.type].name + ' zerstört: +' + W.fmt(r) }); }
         else if (!world.mission.civil) world.events.push({ type: 'message', text: 'Zivile Gebäude getroffen!' });
         world.mission.civil++;
       } else if (world.players[owner]) {
