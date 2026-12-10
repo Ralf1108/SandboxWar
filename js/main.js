@@ -278,7 +278,7 @@
     if (dbg === 'service') { const A = TF.Terrain.AIRFIELD; ac.pos.x = A.x - 200; ac.pos.z = A.z + 200; p.hp = 35; p.fuel = 300; run(0.5, { throttle: 0, brake: true }); }
     if (dbg === 'flak') { const fl = world.targets.find((t) => t.type === 'flak'); ac.pos = { x: fl.x + 100, y: fl.y + 300, z: fl.z + 2300 }; ac.q = M.fromEuler(0, 0, 0); ac.vel = { x: 0, y: 0, z: -130 }; ac.onGround = false; ac.gear = false; run(+params.get('t') || 9, {}); }
     if (dbg === 'strafe') { for (const t of world.targets) if (t.s !== undefined) t.speed = 0; place(950, 230, 130); run(+params.get('t') || 1.1, { fire: true }); }
-    if (dbg === 'bomb') { place(1500, 380, 130); ac.q = M.fromEuler(0, 0, 0); ac.vel = { x: 0, y: 0, z: -130 }; run(4.6, {}); run(0.9, { release: true }); run(+params.get('t') || 4.2, {}); }
+    if (dbg === 'bomb') { place(1500, 380, 130); ac.q = M.fromEuler(0, 0, 0); ac.vel = { x: 0, y: 0, z: -130 }; run(+params.get('pre') || 4.6, {}); run(0.9, { release: !params.get('norel') }); run(+params.get('t') || 4.2, {}); }
     paused = dbg !== 'ground' && params.get('run') !== '1';
     window.TFDebug = { world };
   } else showMenu();

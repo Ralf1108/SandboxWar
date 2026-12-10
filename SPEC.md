@@ -218,7 +218,7 @@ kreist langsam um die Absturzstelle, bis der Endbildschirm kommt. Debug: `?debug
 - **Seitenruder (A/D, Q/E):** dreht die Nase und erzeugt Seitenkraft; ohne Querruder legt es das Flugzeug sanft auf
   etwa 28° Schräglage, damit die Kurve sauber wird (rund 35° Kursänderung in 6 s).
 - **Schräglage halten:** Das Flugzeug bleibt in der Kurve, solange irgendeine Steuertaste gedrückt ist (Knüppel oder
-  Seitenruder). Erst nach 4 s ganz ohne Eingabe richtet es sich sehr sanft auf (langsam ansteigend bis höchstens
+  Seitenruder). Erst nach 3 s ganz ohne Eingabe richtet es sich sehr sanft auf (langsam ansteigend bis höchstens
   rund 5° je Sekunde). Die Hilfe „Seitenruder legt auf 28°“ wirkt nur beim echten Seitenruder (A/D), nicht beim
   Mitlenken über den Knüppel.
 - **Leerlauf bremst:** ohne Schub zusätzlicher Widerstand der Triebwerke (`idleDrag`), Luftbremse (X) stärker.
@@ -232,6 +232,10 @@ kreist langsam um die Absturzstelle, bis der Endbildschirm kommt. Debug: `?debug
   ein getroffenes Gebäude wird zerstört. Im freien Spiel und bei Unverwundbar wird das Flugzeug herumgeworfen
   (Fahrt −45 %, Drehung) und stürzt nicht ab; **T** (Knopf „Aufrichten“) richtet es waagerecht aus, mindestens
   150 m über Grund und 430 km/h. Im freien Spiel prallt es auch vom Boden ab.
+
+## Bombenkreis
+Liegt ein Gegner (kein ziviles Gebäude) im Wirkradius am Boden, wird der Kreis rot gefüllt, der Zielpunkt rot und
+statt „BOMBE“ / „TEPPICH“ steht „ABWERFEN“. Sonst bleibt er gelb.
 
 ## Radar
 Unter der Karte oben links (Handy hoch: unter der Cockpitleiste) liegt ein Radar in Schrägsicht, Kurs nach oben,

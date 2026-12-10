@@ -112,12 +112,12 @@
     const gCap = (n) => ((n * ac.mass * GRAV) / Math.max(1, qd * P.wingArea) - cl0) / P.clAlpha;
     const alphaCmd = M.clamp((inp.pitch * P.pitchRate) / P.pitchStab, Math.min(0, gCap(-2.5)), Math.max(0, gCap(P.gLimit)));
     // Schraeglage ohne Querruder: echtes Seitenruder legt sanft auf 28 Grad; sonst haelt das Flugzeug die Kurve
-    // und richtet sich erst nach 4 s ganz ohne Steuereingabe (Knueppel und Seitenruder los) sehr langsam auf (hoechstens rund 5 Grad je Sekunde)
+    // und richtet sich erst nach 3 s ganz ohne Steuereingabe (Knueppel und Seitenruder los) sehr langsam auf (hoechstens rund 5 Grad je Sekunde)
     const bank = Math.atan2(r.y, u.y), rud = inp.rudder !== undefined ? inp.rudder : 0;
     ac.noRoll = Math.abs(inp.roll) < 0.05 && Math.abs(inp.pitch) < 0.05 && !rud ? (ac.noRoll || 0) + dt : 0;
     let bankHelp = 0;
     if (Math.abs(inp.roll) < 0.05 && rud) bankHelp = (-rud * 0.5 - bank) * 2;
-    else if (!ac.onGround && ac.noRoll > 4 && Math.abs(bank) < 2.2) bankHelp = M.clamp(-bank * 0.1, -0.09, 0.09) * Math.min(1, (ac.noRoll - 4) / 4);
+    else if (!ac.onGround && ac.noRoll > 3 && Math.abs(bank) < 2.2) bankHelp = M.clamp(-bank * 0.1, -0.09, 0.09) * Math.min(1, (ac.noRoll - 3) / 4);
     const wt = {
       x: (alphaCmd - alpha) * P.pitchStab * auth,
       y: -inp.yaw * P.yawRate * auth - beta * P.yawStab * auth,

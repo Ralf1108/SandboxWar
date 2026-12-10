@@ -182,6 +182,9 @@
         if (hit) {
           // Wirkradius am Boden (nicht bei Kernwaffen: dort nur der Punkt), Ziele darin hervorheben
           const blast = p.weapon === 'bomb' ? W.BOMB.radius : p.weapon === 'cluster' ? W.BOMBLET.spread : p.weapon === 'carpet' ? W.BAY.radius + 12 : 0;
+          const inRing = blast ? world.targets.filter((t) => t.alive && !W.TYPES[t.type].air && Math.hypot(t.x - hit.x, t.z - hit.z) <= blast + W.TYPES[t.type].r) : [];
+          const armed = inRing.some((t) => !W.TYPES[t.type].civil); // Gegner im Kreis: rot = jetzt abwerfen
+          const RC = armed ? RED : AMBER;
           if (blast) {
             g.beginPath(); let started = false, ok3 = true;
             for (let k = 0; k <= 40; k++) {
@@ -190,16 +193,15 @@
               if (!q.front) { ok3 = false; break; }
               if (started) g.lineTo(q.x, q.y); else { g.moveTo(q.x, q.y); started = true; }
             }
-            if (ok3) { g.closePath(); g.fillStyle = 'rgba(255,190,60,.16)'; g.fill(); stroke(AMBER, 1.5); }
-            for (const t of world.targets) {
-              if (!t.alive || W.TYPES[t.type].air || Math.hypot(t.x - hit.x, t.z - hit.z) > blast + W.TYPES[t.type].r) continue;
+            if (ok3) { g.closePath(); g.fillStyle = armed ? 'rgba(255,60,40,.30)' : 'rgba(255,190,60,.16)'; g.fill(); stroke(RC, armed ? 2.5 : 1.5); }
+            for (const t of inRing) {
               const q = TF.Render.project({ x: t.x, y: t.y + W.TYPES[t.type].h + 6, z: t.z });
               if (q.front) { g.beginPath(); g.moveTo(q.x, q.y + 2); g.lineTo(q.x - 6, q.y - 8); g.lineTo(q.x + 6, q.y - 8); g.closePath(); g.fillStyle = W.TYPES[t.type].civil ? '#e8ecf5' : RED; g.fill(); }
             }
           }
           const s = TF.Render.project(hit);
-          if (s.front) { g.beginPath(); g.arc(s.x, s.y, 14, 0, 7); g.moveTo(s.x - 4, s.y); g.lineTo(s.x + 4, s.y); g.moveTo(s.x, s.y - 4); g.lineTo(s.x, s.y + 4); stroke(AMBER, 2);
-            text(W.NUKES[p.weapon] ? W.STORES[p.weapon].short.toUpperCase() + ' · ' + hit.time.toFixed(0) + ' s' : p.weapon === 'carpet' ? 'TEPPICH' : 'BOMBE', s.x, s.y + 30, AMBER, 11, 'center'); }
+          if (s.front) { g.beginPath(); g.arc(s.x, s.y, 14, 0, 7); g.moveTo(s.x - 4, s.y); g.lineTo(s.x + 4, s.y); g.moveTo(s.x, s.y - 4); g.lineTo(s.x, s.y + 4); stroke(RC, 2);
+            text(armed ? 'ABWERFEN' : W.NUKES[p.weapon] ? W.STORES[p.weapon].short.toUpperCase() + ' · ' + hit.time.toFixed(0) + ' s' : p.weapon === 'carpet' ? 'TEPPICH' : 'BOMBE', s.x, s.y + 30, RC, armed ? 13 : 11, 'center'); }
         }
       }
       // Kernwaffe gewaehlt: Abwurfrechnung zum Ueberleben
