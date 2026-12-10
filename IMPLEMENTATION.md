@@ -813,3 +813,4 @@ current vehicle (control class, `W.hudOf` for bombs and missiles, `DRIVE` table 
 - Name and account badge also in flight (top right next to Help/Pause; on phones centred under the compass); the Account text left the top-left HUD line. Main weapon caption on desktop: "Left button".
 - Trees run over by the tank shatter: `setTree(i, 5)` leaves a light stump, `spawnSplinters` throws ~26 light, elongated wooden chips (own InstancedMesh, no fire/smoke) plus green needle puffs.
 - Target name and range rows sit under the aim ring (`H.ring`, bottom edge of the circle) instead of under the target, so the target stays visible at range.
+- Missiles in flight use their own model per type (`missileModel`: aam slim with yellow bands, agm stubby with blue band and dark seeker, harm long with red band; body, nose cone, bands, tail and canard fins, nozzle, glowing flame core), pools `aamM`/`agmM`/`harmM`.

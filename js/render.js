@@ -1308,6 +1308,24 @@
   }
 
 
+  // Lenkwaffen im Flug: eigenes Modell je Typ (Rumpf, Spitze, Ringe, Leit- und Steuerflossen, gluehende Duese); Spitze zeigt nach +Z (lookAt)
+  function missileModel(sub) {
+    const C = { aam: { body: 0xeef0ea, band: 0xf2c230, nose: 0x8a9096, len: 3.0, r: 0.13 }, agm: { body: 0xd9dccf, band: 0x2f6fd6, nose: 0x1c2024, len: 2.6, r: 0.19 },
+      harm: { body: 0xf0f0ec, band: 0xd8432e, nose: 0xe9e4d8, len: 4.0, r: 0.15 } }[sub] || { body: 0xeceeea, band: 0xf2c230, nose: 0x8a9096, len: 3, r: 0.14 };
+    const g = new THREE.Group(), L = C.len, r = C.r;
+    const add = (geo, mat, z, rx) => { const m = new THREE.Mesh(geo, mat); if (rx) geo.rotateX(Math.PI / 2); m.position.z = z; g.add(m); return m; };
+    add(new THREE.CylinderGeometry(r, r, L, 10), lambert(C.body), 0, true);
+    add(new THREE.ConeGeometry(r, r * (sub === 'agm' ? 2.2 : 4.5), 10), lambert(C.nose), L / 2 + r * (sub === 'agm' ? 1.1 : 2.25), true);
+    add(new THREE.CylinderGeometry(r * 1.03, r * 1.03, L * 0.08, 10), lambert(C.band), L * 0.22, true);
+    add(new THREE.CylinderGeometry(r * 1.03, r * 1.03, L * 0.05, 10), lambert(C.band), -L * 0.1, true);
+    const fin = (span, chord, z, col) => { for (let k = 0; k < 4; k++) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.03, span, chord), lambert(col)); const a = k * Math.PI / 2 + Math.PI / 4;
+      f.position.set(Math.cos(a) * (r + span / 2), Math.sin(a) * (r + span / 2), z); f.rotation.z = a - Math.PI / 2; g.add(f); } };
+    fin(r * 3.2, L * 0.16, -L / 2 + L * 0.09, C.body); // Leitwerk hinten
+    fin(r * (sub === 'aam' ? 1.6 : 2.2), L * 0.08, L * 0.32, C.body); // Steuerflossen vorn
+    add(new THREE.CylinderGeometry(r * 0.75, r * 0.9, 0.2, 10), lambert(0x2a2a2a), -L / 2 - 0.08, true); // Duese
+    const glow = add(new THREE.SphereGeometry(r * 1.5, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd27a, fog: false }), -L / 2 - 0.25); glow.scale.set(1, 1, 2.2); // Flammenkern
+    g.scale.setScalar(1.25); return g;
+  }
   function makeShotPools() {
     const mk = (geo, mat, n) => { const a = []; for (let i = 0; i < n; i++) { const m = new THREE.Mesh(geo, mat); m.visible = false; scene.add(m); a.push(m); } return a; };
     const tr = new THREE.BoxGeometry(0.35, 0.35, 16), cyl = new THREE.CylinderGeometry(0.3, 0.3, 2.4, 6), rk = new THREE.CylinderGeometry(0.12, 0.12, 1.6, 5);
@@ -1318,7 +1336,8 @@
       nuke: mk(new THREE.CylinderGeometry(0.7, 0.7, 5, 8).rotateX(Math.PI / 2), lambert(0x2b2f33), 100), // viele gleichzeitig: haengen lange am Schirm, im freien Spiel unbegrenzt
       laser: mk(new THREE.BoxGeometry(0.7, 0.7, 30), new THREE.MeshBasicMaterial({ color: 0xff3020, fog: false }), 60),   // Laserbolzen
       rail: mk(new THREE.BoxGeometry(0.5, 0.5, 90), new THREE.MeshBasicMaterial({ color: 0x8ff0ff, fog: false }), 6),     // Railgun-Geschoss mit langer Spur
-      small: mk(new THREE.CylinderGeometry(0.13, 0.13, 0.9, 6).rotateX(Math.PI / 2), lambert(0x46512f), 400) };            // Kleinbomben aus dem Schacht
+      small: mk(new THREE.CylinderGeometry(0.13, 0.13, 0.9, 6).rotateX(Math.PI / 2), lambert(0x46512f), 400),             // Kleinbomben aus dem Schacht
+      ...Object.fromEntries(['aam', 'agm', 'harm'].map((k) => [k + 'M', Array.from({ length: 24 }, () => { const m = missileModel(k); m.visible = false; scene.add(m); return m; })])) };
   }
 
   // ---------- oeffentliche Schnittstelle ----------
@@ -1504,9 +1523,9 @@
       }
     }
     // Geschosse
-    const used = { round: 0, bomb: 0, rocket: 0, missile: 0, eround: 0, nuke: 0, laser: 0, rail: 0, small: 0 }, POOL = { cluster: 'bomb', bomblet: 'rocket' };
+    const used = { round: 0, bomb: 0, rocket: 0, missile: 0, eround: 0, nuke: 0, laser: 0, rail: 0, small: 0, aamM: 0, agmM: 0, harmM: 0 }, POOL = { cluster: 'bomb', bomblet: 'rocket' };
     for (const s of world.shots) {
-      const pk = s.kind === 'round' && s.vis && s.vis !== 'round' ? s.vis : POOL[s.kind] || s.kind, m = shotPools[pk][used[pk]];
+      const pk = s.kind === 'round' && s.vis && s.vis !== 'round' ? s.vis : s.kind === 'missile' && shotPools[s.sub + 'M'] ? s.sub + 'M' : POOL[s.kind] || s.kind, m = shotPools[pk][used[pk]];
       if (!m) continue;
       used[pk]++;
       m.visible = true; m.position.set(s.pos.x, s.pos.y, s.pos.z);
