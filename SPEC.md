@@ -227,6 +227,13 @@ kreist langsam um die Absturzstelle, bis der Endbildschirm kommt. Debug: `?debug
   (Fahrt −45 %, Drehung) und stürzt nicht ab; **T** (Knopf „Aufrichten“) richtet es waagerecht aus, mindestens
   150 m über Grund und 430 km/h. Im freien Spiel prallt es auch vom Boden ab.
 
+## Radar
+Unter der Karte oben links (Handy hoch: unter der Cockpitleiste) liegt ein Radar in Schrägsicht, Kurs nach oben,
+Reichweite 6 km mit Ringen bei 2 und 4 km und dem Blickfeld nach vorn. Jeder Kontakt steht auf einem Stiel über
+seinem Fußpunkt in der Ebene: Stiel nach oben = höher als ich, nach unten = tiefer (volle Länge bei 1,5 km Unterschied).
+Rot (Punkt) Bodenziele, gelb (Dreieck) Luftziele, blau Mitspieler; zivile Gebäude erscheinen nicht. Kontakte außerhalb
+der Reichweite sitzen blass am Rand. Darunter steht die Last in g.
+
 ## Bombenschacht und Bordwaffen
 - **Bombenschacht** im Rumpf (`World.BAY`): wählbar leer, 150 oder 300 Kleinbomben (je 8 kg, 40 Cr).
   Als Waffe „Bombenteppich“ (mit V oder N wählbar): sobald gewählt, stehen die Klappen offen; Abwurf (B/Enter)

@@ -303,7 +303,7 @@
       // Fahrt und Hoehe
       const midY = h * (small ? 0.36 : 0.42);
       // Fahrt, Hoehe und Steigen zeigen die Rundinstrumente unten; hier nur noch die Last
-      text((ac.gload).toFixed(1) + ' g', pad + 64, midY + 20, Math.abs(ac.gload) > 5 ? AMBER : GREEN, 12, 'right');
+      // Last (g) steht unter dem Radar
 
       // Warnungen
       let warn = '';
@@ -319,7 +319,8 @@
     const fuelPct = p.fuel / (p.fuelMax || TF.Flight.P.fuelMax);
     const portrait = touch && h > w * 1.2;
     const R = Math.round(M.clamp(Math.min(w * 0.032, h * 0.062), 24, 44)), gp = small ? 6 : 10;
-    const gy = portrait ? 128 + R : h - pad - R - (small ? 26 : 32);
+    const sbEl = portrait && document.getElementById('smallBtns'), sbBottom = sbEl ? sbEl.getBoundingClientRect().bottom : 116; // Hochformat: unter der Knopfleiste
+    const gy = portrait ? Math.max(128, sbBottom + 12) + R : h - pad - R - (small ? 26 : 32);
     const wImg = TF.Art && W.STORES[p.weapon] && p.weapon !== 'none' ? TF.Art.storeImage(p.weapon) : null;
     const items = []; // Breiten in Pixeln, von links nach rechts
     items.push({ k: 'gun', w: 2.5 * R });
@@ -383,6 +384,40 @@
       const o = world.players[k].ac, [x, z] = toMap(o.pos.x, o.pos.z), yaw = M.toEuler(o.q).yaw;
       g.save(); g.translate(x, z); g.rotate(-yaw); g.fillStyle = k === id ? '#fff' : '#7fd0ff';
       g.beginPath(); g.moveTo(0, -6); g.lineTo(4, 5); g.lineTo(0, 2.5); g.lineTo(-4, 5); g.closePath(); g.fill(); g.restore();
+    }
+    // Radar: Scheibe in Schraegsicht, Kurs nach oben. Jeder Kontakt sitzt an einem Stiel ueber oder unter der Ebene:
+    // nach oben = hoeher als ich, nach unten = tiefer. Rot Bodenziele, gelb Luftziele, blau Mitspieler.
+    if (!ac.crashed) {
+      const rw = small ? 118 : 156, rh = rw * 0.42, range = 6000;
+      const rcx = mx + rw / 2 + (small ? 0 : 2), rcy = portrait ? gy + R + (small ? 70 : 84) + rh / 2 : my + ms + 16 + rh / 2 + (small ? 4 : 10);
+      const yawR = M.toEuler(ac.q).yaw, cs = Math.cos(yawR), sn = Math.sin(yawR);
+      g.save();
+      g.fillStyle = 'rgba(8,20,14,.62)'; g.strokeStyle = 'rgba(120,230,150,.75)'; g.lineWidth = 1.2;
+      g.beginPath(); g.ellipse(rcx, rcy, rw / 2, rh / 2, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.strokeStyle = 'rgba(120,230,150,.3)';
+      for (const f of [1 / 3, 2 / 3]) { g.beginPath(); g.ellipse(rcx, rcy, rw / 2 * f, rh / 2 * f, 0, 0, Math.PI * 2); g.stroke(); }
+      g.beginPath(); g.moveTo(rcx - rw / 2, rcy); g.lineTo(rcx + rw / 2, rcy); g.moveTo(rcx, rcy - rh / 2); g.lineTo(rcx, rcy + rh / 2); g.stroke();
+      g.beginPath(); g.moveTo(rcx, rcy); g.lineTo(rcx - rw * 0.33, rcy - rh * 0.47); g.moveTo(rcx, rcy); g.lineTo(rcx + rw * 0.33, rcy - rh * 0.47); g.stroke(); // Blickfeld
+      const blips = [];
+      for (const t of world.targets) { const T = W.TYPES[t.type]; if (t.alive && !T.civil) blips.push({ x: t.x, y: t.y + (T.h || 0), z: t.z, c: T.air ? '#ffd84a' : RED, air: T.air }); }
+      for (const k in world.players) if (k !== id && !world.players[k].ac.crashed) { const o = world.players[k].ac.pos; blips.push({ x: o.x, y: o.y, z: o.z, c: '#7fd0ff', air: true }); }
+      for (const b of blips) {
+        const dx = b.x - ac.pos.x, dz = b.z - ac.pos.z;
+        let right = dx * cs - dz * sn, fwd = -dx * sn - dz * cs; // in Flugrichtung gedreht
+        const d = Math.hypot(right, fwd); if (d > range) { right *= range / d; fwd *= range / d; }
+        const px = rcx + (right / range) * rw / 2, py = rcy - (fwd / range) * rh / 2;
+        const dh = M.clamp((b.y - ac.pos.y) / 1500, -1, 1) * rh * 0.9, by = py - dh;
+        g.globalAlpha = d > range ? 0.45 : 1; g.strokeStyle = b.c; g.fillStyle = b.c; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(px, py); g.lineTo(px, by); g.stroke();
+        g.fillRect(px - 1.5, py - 0.5, 3, 1); // Fusspunkt auf der Ebene
+        if (b.air) { g.beginPath(); g.moveTo(px, by - 3.5); g.lineTo(px + 3.2, by + 2.5); g.lineTo(px - 3.2, by + 2.5); g.closePath(); g.fill(); }
+        else { g.beginPath(); g.arc(px, by, 2.4, 0, Math.PI * 2); g.fill(); }
+      }
+      g.globalAlpha = 1; g.fillStyle = '#fff';
+      g.beginPath(); g.moveTo(rcx, rcy - 5); g.lineTo(rcx + 3.5, rcy + 3); g.lineTo(rcx - 3.5, rcy + 3); g.closePath(); g.fill();
+      text('RADAR 6 km', rcx - rw / 2 + 4, rcy + rh / 2 + 12, 'rgba(150,240,170,.85)', small ? 9 : 10, 'left');
+      text(ac.gload.toFixed(1) + ' g', rcx + rw / 2 - 2, rcy + rh / 2 + 13, Math.abs(ac.gload) > 5 ? AMBER : GREEN, small ? 11 : 12, 'right');
+      g.restore();
     }
     // Auftrag und Meldungen
     const m = world.mission;
