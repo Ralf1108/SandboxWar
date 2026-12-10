@@ -69,7 +69,7 @@
   }
   function arcBand(x, y, R, a0, a1, color) { g.beginPath(); g.arc(x, y, R * 0.89, a0, a1); g.lineWidth = R * 0.1; g.strokeStyle = color; g.stroke(); }
   function caption(x, y, R, big, small2, col, small) {
-    text(big, x, y + R + (small ? 13 : 17), col || GREEN, tiny ? 9 : small ? 11 : 13, 'center');
+    text(big, x, y + R + (small ? 13 : 17), col || GREEN, (tiny ? 9 : small ? 11 : 13) - (String(big).length > 7 ? 3 : 0), 'center'); // lange Werte (1667/1667) kleiner
     if (small2 && !tiny) text(small2, x, y + R + (small ? 25 : 32), GREEN, small ? 9 : 11, 'center');
   }
   // Fahrtmesser: 0 bis 900 km/h ueber 300 Grad, gruener Bereich 250-700, rote Marke 800
@@ -134,7 +134,7 @@
     freighter: { polys: [[[-3, 8], [3, 8], [7.5, 3], [7.5, -4], [4, -8], [-4, -8], [-7.5, -4], [-7.5, 3]], [[-1.2, 8.8], [1.2, 8.8], [1.2, 6], [-1.2, 6]]] },
     star: { polys: [[[0, 8.7], [1.2, 3], [8, -5], [8, -7], [1.5, -5.5], [1, -8], [-1, -8], [-1.5, -5.5], [-8, -7], [-8, -5], [-1.2, 3]]] },
   };
-  function gaugePlane(x, y, R, hp, small, kind) {
+  function gaugePlane(x, y, R, hp, small, kind, max) { // max: Energiepunkte des Fahrzeugs (mit Panzerungs-Skill); angezeigt wird "jetzt / voll"
     dial(x, y, R);
     const k = R * 0.098; // Meter -> Pixel (17,5 m Spannweite = 1,7 R)
     const col = hp <= 0 ? '#3a3a3a' : hp < 25 && Math.floor(performance.now() / 300) % 2 ? '#ff3a2a' : hpColor(hp);
@@ -144,7 +144,7 @@
     if (S) { // eigener Umriss je Fahrzeug
       S.polys.forEach((pts, i) => { P(pts); if (S.mir && S.mir.includes(i)) P(mirror(pts)); });
       if (S.ring) { g.beginPath(); g.arc(S.ring[0] * k, -S.ring[1] * k, S.ring[2] * k, 0, 7); g.strokeStyle = col; g.globalAlpha = 0.55; g.lineWidth = 1.5; g.stroke(); g.globalAlpha = 1; }
-      g.restore(); caption(x, y, R, Math.ceil(hp) + ' %', 'Health', hp < 25 ? RED : hp < 50 ? AMBER : GREEN, small); return;
+      g.restore(); caption(x, y, R, Math.ceil(hp * max / 100) + '/' + max, 'Energy', hp < 25 ? RED : hp < 50 ? AMBER : GREEN, small); return;
     }
     P([[-8.75, 1.3], [8.75, 1.3], [8.75, -1.3], [-8.75, -1.3]]);                   // Tragflaeche
     P([[-3.1, -5.6], [3.1, -5.6], [3.1, -7.0], [-3.1, -7.0]]);                     // Hoehenleitwerk
@@ -152,7 +152,7 @@
     P([[0, 8.7], [0.75, 7.6], [1.0, 5.5], [1.0, -4.5], [0.55, -7.0], [-0.55, -7.0], [-1.0, -4.5], [-1.0, 5.5], [-0.75, 7.6]]); // Rumpf
     g.fillStyle = 'rgba(20,40,55,.85)'; g.beginPath(); g.ellipse(0, -5.6 * k, 0.55 * k, 1.3 * k, 0, 0, 7); g.fill(); // Kanzel
     g.restore();
-    caption(x, y, R, Math.ceil(hp) + ' %', 'Health', hp < 25 ? RED : hp < 50 ? AMBER : GREEN, small);
+    caption(x, y, R, Math.ceil(hp * max / 100) + '/' + max, 'Energy', hp < 25 ? RED : hp < 50 ? AMBER : GREEN, small);
   }
   // Treibstoff: senkrechter Fuellstand; mit Zusatztanks markiert ein Strich den Haupttank
   function gaugeFuel(x, y, R, pct, kg, mainFrac, small) {
@@ -447,7 +447,7 @@
       H.hits = [['fire', cockpit.gun], ['launch', cockpit.weapon], ['release', cockpit.weapon2]].filter((q) => q[1] !== undefined).map(([a, x]) => ({ a, x0: x - 1.25 * R, x1: x + 1.25 * R, y0: gy - 1.1 * R, y1: gy + 1.1 * R })); // Tipp aufs Waffenfeld feuert
       if (cockpit.lever) gaugeLever(cockpit.lever, gy, R, ac.throttle, small);
       gaugeSpeed(cockpit.speed, gy, R, ac.speed * 3.6, small, HU.speed);
-      gaugePlane(cockpit.hp, gy, R, p.hp, small, p.craft);
+      gaugePlane(cockpit.hp, gy, R, p.hp, small, p.craft, Math.round(TF.World.energyOf(p.craft) * ((p.sk && p.sk.armor) || 1)));
       { const br = document.getElementById('bRel'), bm = document.getElementById('bMis'); if (br) br.hidden = !HU.bombs; if (bm) bm.hidden = !HU.missiles; } // Touch: nur Knoepfe fuer Waffen, die das Fahrzeug tragen kann
       gaugeFuel(cockpit.fuel, gy, R, fuelPct, p.infinite ? Infinity : p.fuel, (p.fuelMax || 0) > TF.Flight.Pof(ac).fuelMax ? TF.Flight.Pof(ac).fuelMax / p.fuelMax : 0, small);
       if (cockpit.alt) gaugeAlt(cockpit.alt, gy, R, Math.max(0, ac.pos.y), agl, ac.onGround, small);
