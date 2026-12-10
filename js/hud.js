@@ -69,15 +69,15 @@
     if (small2 && !tiny) text(small2, x, y + R + (small ? 25 : 32), GREEN, small ? 9 : 11, 'center');
   }
   // Fahrtmesser: 0 bis 900 km/h ueber 300 Grad, gruener Bereich 250-700, rote Marke 800
-  function gaugeSpeed(x, y, R, kmh, small) {
+  function gaugeSpeed(x, y, R, kmh, small, sc) { // sc: Skala je Fahrzeug { max, unit, bands }
     dial(x, y, R);
-    const a0 = Math.PI * 0.667, span = Math.PI * 1.667, ang = (v) => a0 + span * M.clamp(v / 900, 0, 1);
-    arcBand(x, y, R, ang(250), ang(700), 'rgba(90,200,110,.85)'); arcBand(x, y, R, ang(700), ang(800), 'rgba(240,200,60,.85)'); arcBand(x, y, R, ang(800), ang(900), 'rgba(230,70,60,.9)');
-    ticks(x, y, R, a0, a0 + span, 18, 2, (k) => (R > 30 || k % 2 === 0 ? String(k) : null), small);
+    const a0 = Math.PI * 0.667, span = Math.PI * 1.667, ang = (v) => a0 + span * M.clamp(v / sc.max, 0, 1);
+    if (sc.bands) { arcBand(x, y, R, ang(250), ang(700), 'rgba(90,200,110,.85)'); arcBand(x, y, R, ang(700), ang(800), 'rgba(240,200,60,.85)'); arcBand(x, y, R, ang(800), ang(900), 'rgba(230,70,60,.9)'); }
+    ticks(x, y, R, a0, a0 + span, Math.round(sc.max / sc.unit) * 2, 2, (k) => (R > 30 || k % 2 === 0 ? String(k) : null), small);
     needle(x, y, R * 0.86, ang(kmh), Math.max(1.6, R * 0.05), '#fff');
     g.beginPath(); g.arc(x, y, R * 0.08, 0, 7); g.fillStyle = '#888'; g.fill();
-    text('×100', x, y + R * 0.38, 'rgba(232,236,232,.7)', Math.max(7, R * 0.18), 'center');
-    caption(x, y, R, kmh.toFixed(0) + ' km/h', 'Speed', kmh < 230 ? AMBER : GREEN, small);
+    text('×' + sc.unit, x, y + R * 0.38, 'rgba(232,236,232,.7)', Math.max(7, R * 0.18), 'center');
+    caption(x, y, R, kmh.toFixed(0) + ' km/h', 'Speed', sc.bands && kmh < 230 ? AMBER : GREEN, small);
   }
   // Hoehenmesser: langer Zeiger 1000 m je Umdrehung, kurzer 10 000 m; Ziffern = Hunderter
   function gaugeAlt(x, y, R, alt, agl, onGround, small) {
@@ -176,6 +176,7 @@
     g.clearRect(0, 0, w, h);
     if (!p) return;
     const ac = p.ac, e = M.toEuler(ac.q), small = Math.min(w, h) < 480, fs = small ? 12 : 15, pad = small ? 8 : 16;
+    const HU = W.hudOf(p.craft); // Anzeigen dieses Fahrzeugs (je Steuerklasse)
     const f = M.rot(ac.q, { x: 0, y: 0, z: -1 }), fa = W.aimDir(p); // fa: dorthin zielen die Waffen (Blick der Maus, soweit sie schwenken)
     const agl = ac.pos.y - TF.Flight.Pof(ac).gearHeight - Te.surfaceAt(ac.pos.x, ac.pos.z);
     const heading = ((-e.yaw * 180) / Math.PI + 360) % 360;
@@ -189,7 +190,7 @@
 
     if (!ac.crashed) {
       // Horizontlinie in der Cockpitsicht
-      if (camMode === 'cockpit') {
+      if (camMode === 'cockpit' && HU.marks.includes('horizon')) {
         g.save(); g.translate(w / 2, h / 2); g.rotate(e.roll);
         const ppd = h / 62; // Pixel pro Grad (Bildwinkel 62 Grad)
         for (let d = -30; d <= 30; d += 10) {
@@ -223,7 +224,7 @@
         }
       }
       // Flugrichtung
-      if (ac.speed > 30) {
+      if (ac.speed > 30 && HU.marks.includes('path')) {
         const fp = TF.Render.project(M.add(ac.pos, M.mul(ac.vel, 10)));
         if (fp.front) { g.beginPath(); g.arc(fp.x, fp.y, 5, 0, 7); g.moveTo(fp.x - 14, fp.y); g.lineTo(fp.x - 5, fp.y); g.moveTo(fp.x + 5, fp.y); g.lineTo(fp.x + 14, fp.y); g.moveTo(fp.x, fp.y - 5); g.lineTo(fp.x, fp.y - 10); stroke(GREEN, 1.2); }
       }
@@ -369,10 +370,11 @@
 
       // Warnungen
       let warn = '';
-      if (!ac.onGround && ac.alpha > 0.21) warn = 'STALL';
-      else if (!ac.onGround && agl < 90 && ac.vel.y < -12) warn = 'PULL UP';
-      else if (TF.Flight.Pof(ac).landMax && !ac.onGround && agl < 70 && ac.vel.y < -1 && ac.speed > TF.Flight.Pof(ac).landMax) warn = 'TOO FAST';
-      else if (ac.kind === 'jet' && !ac.onGround && !ac.gear && agl < 150 && ac.speed < 95 && ac.vel.y < 0) warn = 'GEAR';
+      const wn = (k) => HU.warn.includes(k);
+      if (wn('stall') && !ac.onGround && ac.alpha > 0.21) warn = 'STALL';
+      else if (wn('pullup') && !ac.onGround && agl < 90 && ac.vel.y < -12) warn = 'PULL UP';
+      else if (wn('toofast') && TF.Flight.Pof(ac).landMax && !ac.onGround && agl < 70 && ac.vel.y < -1 && ac.speed > TF.Flight.Pof(ac).landMax) warn = 'TOO FAST';
+      else if (wn('gear') && !ac.onGround && !ac.gear && agl < 150 && ac.speed < 95 && ac.vel.y < 0) warn = 'GEAR';
       if (warn && Math.floor(performance.now() / 250) % 2) text(warn, w / 2, h * 0.3, RED, fs + 6, 'center');
     }
 
@@ -384,14 +386,15 @@
     if (!touch && !ac.crashed) {
       const has = (t) => p.stations.includes(t) || (t === 'carpet' && p.full && p.full.bay > 0);
       const line = (t, sel) => ({ s: (t === sel ? '▶ ' : '  ') + (t === 'carpet' ? 'Carpet' : W.STORES[t].short), n: p.infinite ? '∞' : String(W.count(p, t)), c: t === sel ? AMBER : W.count(p, t) ? GREEN : 'rgba(125,255,154,.45)' });
-      wl.mis = W.MIS_ORDER.filter(has).map((t) => line(t, p.misW)); wl.bomb = W.BOMB_ORDER.filter(has).map((t) => line(t, p.bombW));
+      if (HU.missiles) wl.mis = W.MIS_ORDER.filter(has).map((t) => line(t, p.misW)); if (HU.bombs) wl.bomb = W.BOMB_ORDER.filter(has).map((t) => line(t, p.bombW));
     }
     const listH = Math.max(wl.mis.length, wl.bomb.length) * wl.lh + (wl.mis.length || wl.bomb.length ? 4 : 0);
     const gy = portrait ? sbBottom + 10 + R : h - pad - R - (small ? 26 : 32) - listH; // beide Bilder auf gleicher Hoehe
     const items = []; // Breiten in Pixeln, von links nach rechts
+    const GW = { lever: 0.6, fuel: 1.2 }; // Breite in R; alle anderen Instrumente 2 R
     items.push({ k: 'gun', w: 2.5 * R });
-    if (!touch) items.push({ k: 'lever', w: R * 0.6 });
-    items.push({ k: 'speed', w: 2 * R }, { k: 'hp', w: 2 * R }, { k: 'fuel', w: R * 1.2 }, { k: 'alt', w: 2 * R }, { k: 'vario', w: 2 * R }); items.push({ k: 'weapon', w: 2.5 * R }, { k: 'weapon2', w: 2.5 * R }); // Raketen, daneben Bomben
+    for (const k of HU.gauges) if (k !== 'lever' || !touch) items.push({ k, w: (GW[k] || 2) * R }); // welche Instrumente: W.HUD je Steuerklasse
+    if (HU.missiles) items.push({ k: 'weapon', w: 2.5 * R }); if (HU.bombs) items.push({ k: 'weapon2', w: 2.5 * R }); // Raketen, daneben Bomben
     const total = items.reduce((n, it) => n + it.w, 0) + gp * (items.length - 1);
     let cx = w / 2 - total / 2;
     if (touch && !portrait) cx = M.clamp(cx, (small ? 150 : 190), w - (small ? 160 : 200) - total); // zwischen Knueppel und Feuerknoepfen
@@ -401,14 +404,14 @@
     if (!ac.crashed) {
       const agl = ac.pos.y - Te.surfaceAt(ac.pos.x, ac.pos.z);
       gaugeGun(cockpit.gun, gy, R, p, small);
-      H.hits = [['fire', cockpit.gun], ['launch', cockpit.weapon], ['release', cockpit.weapon2]].map(([a, x]) => ({ a, x0: x - 1.25 * R, x1: x + 1.25 * R, y0: gy - 1.1 * R, y1: gy + 1.1 * R })); // Tipp aufs Waffenfeld feuert
+      H.hits = [['fire', cockpit.gun], ['launch', cockpit.weapon], ['release', cockpit.weapon2]].filter((q) => q[1] !== undefined).map(([a, x]) => ({ a, x0: x - 1.25 * R, x1: x + 1.25 * R, y0: gy - 1.1 * R, y1: gy + 1.1 * R })); // Tipp aufs Waffenfeld feuert
       if (cockpit.lever) gaugeLever(cockpit.lever, gy, R, ac.throttle, small);
-      gaugeSpeed(cockpit.speed, gy, R, ac.speed * 3.6, small);
+      gaugeSpeed(cockpit.speed, gy, R, ac.speed * 3.6, small, HU.speed);
       gaugePlane(cockpit.hp, gy, R, p.hp, small);
       gaugeFuel(cockpit.fuel, gy, R, fuelPct, p.infinite ? Infinity : p.fuel, (p.fuelMax || 0) > TF.Flight.Pof(ac).fuelMax ? TF.Flight.Pof(ac).fuelMax / p.fuelMax : 0, small);
-      gaugeAlt(cockpit.alt, gy, R, Math.max(0, ac.pos.y), agl, ac.onGround, small);
-      gaugeVario(cockpit.vario, gy, R, ac.vel.y, small);
-      gaugeWeapon(cockpit.weapon, gy, R, p.misW, 'mis', p, small); gaugeWeapon(cockpit.weapon2, gy, R, p.bombW, 'bomb', p, small);
+      if (cockpit.alt) gaugeAlt(cockpit.alt, gy, R, Math.max(0, ac.pos.y), agl, ac.onGround, small);
+      if (cockpit.vario) gaugeVario(cockpit.vario, gy, R, ac.vel.y, small);
+      if (cockpit.weapon) gaugeWeapon(cockpit.weapon, gy, R, p.misW, 'mis', p, small); if (cockpit.weapon2) gaugeWeapon(cockpit.weapon2, gy, R, p.bombW, 'bomb', p, small);
       if (p.boostMax > 0) { // Ladebalken der Schubduesen ueber dem Kanonenfeld
         const bw = 2.5 * R, bx = cockpit.gun - bw / 2, bh = small ? 7 : 9, byy = portrait ? gy + R + 34 : gy - R - bh - (small ? 6 : 8);
         const k = p.infinite ? 1 : p.boost / p.boostMax, on = ac.boost > 0;
@@ -431,12 +434,13 @@
     // Status unten links: Schub, Fahrwerk, Klappen
     const by2 = h - pad - (touch ? (small ? 150 : 170) : 0);
     if (!touch) {
-      if (ac.kind === 'jet') text('Gear ' + (ac.gear ? 'DOWN' : 'UP'), pad, by2 - 6, ac.gear ? AMBER : GREEN, 12);
-      if (ac.kind === 'ship' && TF.Render.aim && p.turretsOnAim !== undefined) text(p.turretsOnAim ? p.turretsOnAim + ' turrets follow your view' : 'No turret bears on your view', pad, by2 - 6, p.turretsOnAim ? AMBER : GREEN, 12);
-      if (ac.kind === 'heli' && (ac.rotor === undefined ? 1 : ac.rotor) < 0.97) text('ROTOR ' + Math.round((ac.rotor || 0) * 100) + ' %' + (ac.throttle < TF.Flight.H.rotorIdle ? ' – spinning down, add throttle!' : ' – spinning up'), pad, by2 - 6, ac.rotor < 0.6 ? RED : AMBER, 13);
-      if (ac.kind === 'jet') text('Flaps ' + (ac.flaps ? 'DOWN' : 'UP'), pad, by2 - 24, ac.flaps ? AMBER : GREEN, 12);
+      const stt = (k) => HU.status.includes(k);
+      if (stt('gear')) text('Gear ' + (ac.gear ? 'DOWN' : 'UP'), pad, by2 - 6, ac.gear ? AMBER : GREEN, 12);
+      if (stt('turrets') && TF.Render.aim && p.turretsOnAim !== undefined) text(p.turretsOnAim ? p.turretsOnAim + ' turrets follow your view' : 'No turret bears on your view', pad, by2 - 6, p.turretsOnAim ? AMBER : GREEN, 12);
+      if (stt('rotor') && (ac.rotor === undefined ? 1 : ac.rotor) < 0.97) text('ROTOR ' + Math.round((ac.rotor || 0) * 100) + ' %' + (ac.throttle < TF.Flight.H.rotorIdle ? ' – spinning down, add throttle!' : ' – spinning up'), pad, by2 - 6, ac.rotor < 0.6 ? RED : AMBER, 13);
+      if (stt('flaps')) text('Flaps ' + (ac.flaps ? 'DOWN' : 'UP'), pad, by2 - 24, ac.flaps ? AMBER : GREEN, 12);
     } else {
-      text((ac.gear ? 'GEAR ' : '') + (ac.flaps ? 'FLAPS' : ''), pad + rw + 8, rcy + 4, AMBER, 12, 'left');
+      if (HU.status.includes('gear')) text((ac.gear ? 'GEAR ' : '') + (ac.flaps ? 'FLAPS' : ''), pad + rw + 8, rcy + 4, AMBER, 12, 'left');
     }
     // Waffenlisten unter den beiden Waffenfeldern, linksbuendig an deren Kante
     if (wl.mis.length || wl.bomb.length) {
@@ -445,7 +449,7 @@
         text(l.s, cx - 1.25 * R, ly0 + i * wl.lh, l.c, wl.ws, 'left');
         text(l.n, cx + 1.25 * R, ly0 + i * wl.lh, l.c, wl.ws, 'right');
       });
-      col(wl.mis, cockpit.weapon); col(wl.bomb, cockpit.weapon2);
+      if (cockpit.weapon) col(wl.mis, cockpit.weapon); if (cockpit.weapon2) col(wl.bomb, cockpit.weapon2);
     }
 
     // Karte oben links
@@ -492,7 +496,7 @@
       g.globalAlpha = 1; g.fillStyle = '#fff';
       g.beginPath(); g.moveTo(rcx, rcy - 5); g.lineTo(rcx + 3.5, rcy + 3); g.lineTo(rcx - 3.5, rcy + 3); g.closePath(); g.fill();
       text('RADAR 6 km', rcx - rw / 2, rcy + rh / 2 + 14, 'rgba(150,240,170,.9)', small ? 9 : 10, 'left');
-      text(ac.gload.toFixed(1) + ' g', rcx + rw / 2, rcy + rh / 2 + 14, Math.abs(ac.gload) > 5 ? AMBER : GREEN, small ? 11 : 12, 'right');
+      if (HU.marks.includes('gload')) text(ac.gload.toFixed(1) + ' g', rcx + rw / 2, rcy + rh / 2 + 14, Math.abs(ac.gload) > 5 ? AMBER : GREEN, small ? 11 : 12, 'right');
       g.restore();
     }
     // Auftrag und Meldungen

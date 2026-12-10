@@ -126,3 +126,21 @@ low drag, late stall, 8 g. Measured with the demo loadout: lifts off at about 19
 - **Main weapon:** twin muzzles under the bow (`gunX` ±1.0 m); all main weapons except the 120 mm gun.
 - **Model:** fixed skids, gun dome on top (decoration, does not fire), three nozzles.
 - Flight tips: `plane(190)`; controls: jet. Test helper: `?debug=ground&craft=freighter`.
+
+## Instruments per control class
+Defined in `W.HUD` (`js/world.js`), read by the HUD through `W.hudOf(craft)`. A vehicle overrides single fields with
+`hud: {...}` in its `W.CRAFT` entry. No `if` on vehicle kinds in `js/hud.js`.
+
+| Display | Aircraft | Hover | Ground |
+|---|---|---|---|
+| Main weapon, speed, health, fuel | yes | yes | yes |
+| Throttle lever | yes | – | – |
+| Altimeter, climb gauge | yes | yes | – |
+| Horizon lines in the cockpit view | yes | yes | – |
+| Flight path marker, g-load | yes | – | – |
+| Warnings | STALL, PULL UP, TOO FAST | PULL UP | – |
+| Speed scale | 0–900 km/h with green band | 0–500 (helicopter 0–300) | 0–100 (motorbike 0–500) |
+
+Everywhere: crosshair, target markers, compass band, map, radar, booster bar, FUEL LOW. The missile panel and the bomb
+panel appear only if the vehicle can carry such stores at all (tank and motorbike: no bomb panel).
+Overrides: jet adds the GEAR warning and the Gear/Flaps lines, helicopter the ROTOR line, battlecruiser the turret line.

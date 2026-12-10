@@ -765,6 +765,13 @@ require('../js/world.js');
     { const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { skills: { bounty: 10 }, money: 100000 })), t2 = w.targets.find((q) => q.type === 'panzer'), m0 = p.money;
       W.damageTarget(w, t2, 1e6, 'a'); ok(!t2.alive && p.money - m0 === Math.round(W.MONEY.reward.panzer * 1.5), `Skill Verhandler: +50 % Praemie (${p.money - m0} statt ${W.MONEY.reward.panzer})`); }
   }
+  { // Anzeigen je Steuerklasse
+    const hu = (c) => W.hudOf(c), has = (c, k) => hu(c).gauges.includes(k);
+    ok(has('jet', 'alt') && has('jet', 'vario') && has('jet', 'lever') && hu('jet').warn.includes('stall'), 'Anzeigen Flugzeug: Schubhebel, Hoehe, Steigen, Stall-Warnung');
+    ok(has('heli', 'alt') && has('ship', 'vario') && !has('heli', 'lever') && !hu('ship').warn.includes('stall') && !hu('heli').marks.includes('gload'), 'Anzeigen Schweber: Hoehe und Steigen, kein Schubhebel, keine Stall-Warnung');
+    ok(['tank', 'bike'].every((c) => !has(c, 'alt') && !has(c, 'vario') && !has(c, 'lever') && has(c, 'speed') && has(c, 'fuel') && !hu(c).warn.length && !hu(c).bombs && hu(c).missiles), 'Anzeigen Boden: nur Fahrt, Zustand, Treibstoff; kein Bombenfeld');
+    ok(Object.keys(W.CRAFT).every((c) => { const p = TF.Flight.of(c), top = (p.speedMax || 0) * 3.6; return hu(c).speed.max >= top && has(c, 'hp'); }) && hu('heli').bombs && hu('tank').speed.max === 100, 'Anzeigen: Fahrtmesser-Skala reicht je Fahrzeug bis zur Hoechstfahrt');
+  }
   process.exitCode = failCountNow() ? 1 : 0;
 }
 function failCountNow() { return fail; }

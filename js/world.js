@@ -28,10 +28,10 @@
   W.CRAFT_BASE = { cls: 'plane', gimbal: 0.1, turnToAim: false, turret: false, armor: 1, bay: true, ground: false, fuelRate: 1, muzzle: [-0.6, 9], railUp: -1.5, dropUp: -1.3, hitR: 0, heavyGun: false, gunX: null, twinX: 8.4, sel: 1,
     slots: null, storesTitle: 'Missiles and bombs', view: { far: 44, up: 13, farCrash: 48, eye: [1.25, 3.2] }, demo: ['none', 'none', 'rockets', 'agm', 'agm', 'rockets', 'none', 'none'] };
   W.CRAFT = {
-    jet: { name: 'Ground-attack jet', info: 'Rugged all-rounder, biggest payload',
+    jet: { hud: { warn: ['stall', 'pullup', 'toofast', 'gear'], status: ['gear', 'flaps'] }, name: 'Ground-attack jet', info: 'Rugged all-rounder, biggest payload',
       x: [-8.75, -6.6, -4.0, -2.2, 2.2, 4.0, 6.6, 8.75], // Stationen unter dem Fluegel
       allowed: (i) => (W.TIPS.includes(i) ? ['none', 'aam'] : hung(W.HEAVY.includes(i))) },
-    heli: { name: 'Attack helicopter', info: 'Hovers and strikes precisely', cls: 'hover', gimbal: 0.9, turnToAim: true, armor: 1.25, bay: false, sel: 2,
+    heli: { name: 'Attack helicopter', info: 'Hovers and strikes precisely', hud: { status: ['rotor'], speed: { max: 300, unit: 100 } }, cls: 'hover', gimbal: 0.9, turnToAim: true, armor: 1.25, bay: false, sel: 2,
       x: [0, 0, -3.0, -2.15, 2.15, 3.0, 0, 0], // Stationen 2..5 an den Stummelfluegeln
       allowed: (i) => (W.HELI_ST.includes(i) ? hung(false) : ['none']) },
     star: { name: 'Star fighter', info: 'Very fast, short take-off', gunX: [-6.5, 6.5], // Kanonen an den Fluegelspitzen
@@ -41,11 +41,11 @@
       x: [0, 0, -2.3, -0.9, 0.9, 2.3, 0, 0], slots: ['', '', 'Left side', 'Turret left', 'Turret right', 'Right side'], storesTitle: 'Missiles and boosters',
       allowed: (i) => (i >= 2 && i <= 5 ? GUIDED.concat('boost') : ['none']), view: { far: 20, up: 6.5, farCrash: 48, eye: [1.25, 3.2] },
       demo: ['none', 'none', 'rockets', 'aam', 'agm', 'boost', 'none', 'none'] },
-    ship: { name: 'Battlecruiser', info: 'Flying fortress, 12 turrets', cls: 'hover', gimbal: 1.2, armor: 0.12, muzzle: [-0.6, 140], railUp: -9, dropUp: -9, hitR: 60, sel: 3,
+    ship: { name: 'Battlecruiser', info: 'Flying fortress, 12 turrets', hud: { status: ['turrets'] }, cls: 'hover', gimbal: 1.2, armor: 0.12, muzzle: [-0.6, 140], railUp: -9, dropUp: -9, hitR: 60, sel: 3,
       x: [0, 0, 0, -14, 14, 0, 0, 0], // zwei Stationen unter dem Rumpf
       allowed: (i) => (i === 3 || i === 4 ? hung(true) : ['none']), view: { far: 330, up: 70, farCrash: 420, eye: [27, -8] },
       demo: ['none', 'none', 'none', 'none', 'none', 'none', 'none', 'none'] },
-    bike: { name: 'Combat motorbike', info: 'Tiny and very fast, two missile racks', cls: 'ground', gimbal: 0.6, armor: 1.6, bay: false, ground: true, fuelRate: 0.012, muzzle: [0.15, 1.7], railUp: 0.1, twinX: 0.3, sel: 3,
+    bike: { name: 'Combat motorbike', info: 'Tiny and very fast, two missile racks', hud: { speed: { max: 500, unit: 100 } }, cls: 'ground', gimbal: 0.6, armor: 1.6, bay: false, ground: true, fuelRate: 0.012, muzzle: [0.15, 1.7], railUp: 0.1, twinX: 0.3, sel: 3,
       x: [0, 0, 0, -0.62, 0.62, 0, 0, 0], slots: ['', 'Rear rack', '', 'Left side', 'Right side'], storesTitle: 'Missiles and booster',
       allowed: (i) => (i === 3 || i === 4 ? GUIDED : i === 1 ? ['none', 'boost'] : ['none']), view: { far: 10, up: 3.2, farCrash: 30, eye: [0.75, 0.1] },
       demo: ['none', 'boost', 'none', 'rockets', 'agm', 'none', 'none', 'none'] },
@@ -108,6 +108,19 @@
   };
   W.energyOf = (craft) => Math.round(100 / (W.ARMOR * (W.CRAFT[craft] || W.CRAFT.jet).armor)); // Energie in Punkten zum Vergleich
   W.craftOf = (c) => (W.CRAFT[c] ? c : 'jet');
+  // ---------- Anzeigen je Steuerklasse (ein Fahrzeug kann mit hud: {...} einzelne Felder ueberschreiben) ----------
+  // gauges: Instrumente der Leiste; marks: Zeichen im Bild; warn: Warnungen; status: Textzeilen; speed: Skala des Fahrtmessers
+  W.HUD = {
+    plane:  { gauges: ['lever', 'speed', 'hp', 'fuel', 'alt', 'vario'], marks: ['horizon', 'path', 'gload'], warn: ['stall', 'pullup', 'toofast'], status: [], speed: { max: 900, unit: 100, bands: true } },
+    hover:  { gauges: ['speed', 'hp', 'fuel', 'alt', 'vario'], marks: ['horizon'], warn: ['pullup'], status: [], speed: { max: 500, unit: 100 } },
+    ground: { gauges: ['speed', 'hp', 'fuel'], marks: [], warn: [], status: [], speed: { max: 100, unit: 20 } },
+  };
+  W.hudOf = function (craft) {
+    const D = W.craftDef(craft), h = Object.assign({}, W.HUD[D.cls] || W.HUD.plane, D.hud || {}), can = new Set();
+    for (let i = 0; i < 8; i++) for (const t of D.allowed(i) || []) can.add(t);
+    h.missiles = W.MIS_ORDER.some((t) => can.has(t)); h.bombs = !!D.bay || W.BOMB_ORDER.some((t) => can.has(t)); // Waffenfelder nur, wenn das Fahrzeug so etwas tragen kann
+    return h;
+  };
   W.noBay = (c) => !W.craftDef(c).bay; // Bombenschacht im Flugzeug, Sternenjaeger und Schlachtkreuzer
   W.STAR_X = W.CRAFT.star.x;
   W.STAR_ST = [1, 2, 3, 4, 5, 6];
