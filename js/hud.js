@@ -119,12 +119,29 @@
     const c = t > 0.5 ? [lerp(240, 90, (t - 0.5) * 2), lerp(200, 215, (t - 0.5) * 2), lerp(50, 95, (t - 0.5) * 2)] : [lerp(225, 240, t * 2), lerp(45, 200, t * 2), lerp(40, 50, t * 2)];
     return 'rgb(' + c.join(',') + ')';
   }
-  function gaugePlane(x, y, R, hp, small) {
+  // Umrisse von oben fuer die Zustandsanzeige (Einheiten wie beim Jet: +-8,75 fuellt das Instrument). mir: auch gespiegelt, ring: Rotorkreis
+  const mirror = (pts) => pts.map(([a, b]) => [-a, b]);
+  const SHAPES = {
+    heli: { polys: [[[-4, 1.5], [4, 1.5], [4, 0.3], [-4, 0.3]], [[-1.8, -7.2], [1.8, -7.2], [1.8, -8], [-1.8, -8]], [[0, 7], [1.4, 5], [1.4, -1], [0.5, -3], [0.4, -8], [-0.4, -8], [-0.5, -3], [-1.4, -1], [-1.4, 5]]], ring: [0, 1.5, 7.2] },
+    tank: { polys: [[[3.2, 7], [5, 7], [5, -7], [3.2, -7]], [[-3.2, 6.3], [3.2, 6.3], [3.2, -6.3], [-3.2, -6.3]], [[-0.45, 8.7], [0.45, 8.7], [0.45, 2], [-0.45, 2]], [[-2.4, 2.2], [2.4, 2.2], [2.4, -3], [-2.4, -3]]], mir: [0] },
+    ship: { polys: [[[2.6, -4], [5.6, -7.6], [2.6, -7]], [[0, 8.7], [2.2, 5], [2.8, -6], [1.8, -8.5], [-1.8, -8.5], [-2.8, -6], [-2.2, 5]], [[-1, -1], [1, -1], [1, -4], [-1, -4]]], mir: [0] },
+    bike: { polys: [[[-0.7, 8.5], [0.7, 8.5], [0.7, 4.5], [-0.7, 4.5]], [[-0.7, -4.5], [0.7, -4.5], [0.7, -8.5], [-0.7, -8.5]], [[1.5, 0.5], [3.3, 0.5], [3.3, -3.5], [1.5, -3.5]], [[-3.6, 3.7], [3.6, 3.7], [3.6, 2.9], [-3.6, 2.9]], [[0, 5.2], [1.6, 2], [1.3, -4.8], [-1.3, -4.8], [-1.6, 2]]], mir: [2] },
+    bus: { polys: [[[-7.5, 1.6], [7.5, 1.6], [7.5, -1.4], [-7.5, -1.4]], [[-4, -6.3], [4, -6.3], [4, -7.8], [-4, -7.8]], [[-2.2, 8.5], [2.2, 8.5], [2.2, -8.2], [-2.2, -8.2]]] },
+    freighter: { polys: [[[-3, 8], [3, 8], [7.5, 3], [7.5, -4], [4, -8], [-4, -8], [-7.5, -4], [-7.5, 3]], [[-1.2, 8.8], [1.2, 8.8], [1.2, 6], [-1.2, 6]]] },
+    star: { polys: [[[0, 8.7], [1.2, 3], [8, -5], [8, -7], [1.5, -5.5], [1, -8], [-1, -8], [-1.5, -5.5], [-8, -7], [-8, -5], [-1.2, 3]]] },
+  };
+  function gaugePlane(x, y, R, hp, small, kind) {
     dial(x, y, R);
     const k = R * 0.098; // Meter -> Pixel (17,5 m Spannweite = 1,7 R)
     const col = hp <= 0 ? '#3a3a3a' : hp < 25 && Math.floor(performance.now() / 300) % 2 ? '#ff3a2a' : hpColor(hp);
     g.save(); g.translate(x, y + R * 0.05); g.fillStyle = col; g.strokeStyle = 'rgba(0,0,0,.65)'; g.lineWidth = 1;
     const P = (pts) => { g.beginPath(); pts.forEach(([px, py], i) => (i ? g.lineTo(px * k, -py * k) : g.moveTo(px * k, -py * k))); g.closePath(); g.fill(); g.stroke(); };
+    const S = SHAPES[kind];
+    if (S) { // eigener Umriss je Fahrzeug
+      S.polys.forEach((pts, i) => { P(pts); if (S.mir && S.mir.includes(i)) P(mirror(pts)); });
+      if (S.ring) { g.beginPath(); g.arc(S.ring[0] * k, -S.ring[1] * k, S.ring[2] * k, 0, 7); g.strokeStyle = col; g.globalAlpha = 0.55; g.lineWidth = 1.5; g.stroke(); g.globalAlpha = 1; }
+      g.restore(); caption(x, y, R, Math.ceil(hp) + ' %', 'Health', hp < 25 ? RED : hp < 50 ? AMBER : GREEN, small); return;
+    }
     P([[-8.75, 1.3], [8.75, 1.3], [8.75, -1.3], [-8.75, -1.3]]);                   // Tragflaeche
     P([[-3.1, -5.6], [3.1, -5.6], [3.1, -7.0], [-3.1, -7.0]]);                     // Hoehenleitwerk
     for (const sx of [-1, 1]) { P([[sx * 0.75, -1.4], [sx * 2.35, -1.4], [sx * 2.35, -5.1], [sx * 0.75, -5.1]]); P([[sx * 2.75, -5.2], [sx * 3.05, -5.2], [sx * 3.05, -7.3], [sx * 2.75, -7.3]]); } // Triebwerke, Seitenleitwerke
@@ -407,7 +424,8 @@
       H.hits = [['fire', cockpit.gun], ['launch', cockpit.weapon], ['release', cockpit.weapon2]].filter((q) => q[1] !== undefined).map(([a, x]) => ({ a, x0: x - 1.25 * R, x1: x + 1.25 * R, y0: gy - 1.1 * R, y1: gy + 1.1 * R })); // Tipp aufs Waffenfeld feuert
       if (cockpit.lever) gaugeLever(cockpit.lever, gy, R, ac.throttle, small);
       gaugeSpeed(cockpit.speed, gy, R, ac.speed * 3.6, small, HU.speed);
-      gaugePlane(cockpit.hp, gy, R, p.hp, small);
+      gaugePlane(cockpit.hp, gy, R, p.hp, small, p.craft);
+      { const br = document.getElementById('bRel'), bm = document.getElementById('bMis'); if (br) br.hidden = !HU.bombs; if (bm) bm.hidden = !HU.missiles; } // Touch: nur Knoepfe fuer Waffen, die das Fahrzeug tragen kann
       gaugeFuel(cockpit.fuel, gy, R, fuelPct, p.infinite ? Infinity : p.fuel, (p.fuelMax || 0) > TF.Flight.Pof(ac).fuelMax ? TF.Flight.Pof(ac).fuelMax / p.fuelMax : 0, small);
       if (cockpit.alt) gaugeAlt(cockpit.alt, gy, R, Math.max(0, ac.pos.y), agl, ac.onGround, small);
       if (cockpit.vario) gaugeVario(cockpit.vario, gy, R, ac.vel.y, small);
