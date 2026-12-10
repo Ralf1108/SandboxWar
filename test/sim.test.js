@@ -140,16 +140,17 @@ require('../js/world.js');
     const { w: w2, p: p2 } = fresh(); airborne(p2, 5000, 900, 5000, 130, 0); p2.q; p2.ac.q = M.fromEuler(Math.PI, 0, 0); p2.weapon = 'agm';
     W.step(w2, { a: Object.assign({}, idle, { release: true }) }, DT);
     ok(W.count(p2, 'agm') === 1 && w2.shots.some((s) => s.kind === 'missile' && s.target === null), 'ohne Erfassung startet die Lenkwaffe trotzdem und sucht selbst');
-    { // Sidewinder ausserhalb der Erfassungsreichweite abgefeuert: Suchkopf schaltet im Flug auf und verfolgt
+    { // Sidewinder ohne Erfassung abgefeuert (Ziel knapp neben dem Suchkegel): Suchkopf schaltet im Flug auf und verfolgt
       const w4 = W.create({ seed: 7, difficulty: 'aus' }), p4 = W.addPlayer(w4, 'a'), j = w4.targets.find((t) => t.type === 'jet');
+      for (const q of w4.targets) if (W.TYPES[q.type].air && q !== j) { q.alive = false; q.hp = 0; } /* nur ein Luftziel */
       for (let i = 0; i < 60; i++) W.step(w4, {}, DT);
       const dx = j.x - 0, dz = j.z - 0, L = Math.hypot(dx, dz);
-      airborne(p4, j.x - dx / L * 5200, j.y, j.z - dz / L * 5200, 150, 0); /* knapp ausserhalb der 4 km Erfassung */ p4.ac.q = M.fromEuler(Math.atan2(-dx, -dz), 0, 0); p4.ac.vel = M.mul(M.rot(p4.ac.q, { x: 0, y: 0, z: -1 }), 150);
+      airborne(p4, j.x - dx / L * 3200, j.y, j.z - dz / L * 3200, 150, 0); /* in Reichweite, Nase aber 0,45 rad neben dem Ziel: keine Erfassung beim Start */ p4.ac.q = M.fromEuler(Math.atan2(-dx, -dz) + 0.45, 0, 0); p4.ac.vel = M.mul(M.rot(p4.ac.q, { x: 0, y: 0, z: -1 }), 150);
       p4.weapon = 'aam'; const noLock = !W.findLock(w4, p4, 'aam');
       let locked = false;
-      for (let i = 0; i < 60 * 25 && !w4.targets.some((q) => W.TYPES[q.type].air && !q.alive); i++) { W.step(w4, { a: Object.assign({}, idle, { release: i === 0 }) }, DT); if (w4.events.some((e) => e.type === 'seekerlock')) locked = true; if (process.argv.includes('--dbg') && i % 30 === 0) { const m = w4.shots.find((s) => s.kind === 'missile'); console.log('dbg t', i / 60, m && m.pos, w4.events.map((e) => e.type).join()); } w4.events.length = 0; }
+      for (let i = 0; i < 60 * 25 && j.alive; i++) { W.step(w4, { a: Object.assign({}, idle, { release: i === 0 }) }, DT); if (w4.events.some((e) => e.type === 'seekerlock')) locked = true; if (process.argv.includes('--dbg') && i % 30 === 0) { const m = w4.shots.find((s) => s.kind === 'missile'); console.log('dbg t', i / 60, m && m.pos, w4.events.map((e) => e.type).join()); } w4.events.length = 0; }
       if (process.argv.includes('--dbg')) console.log('dbg', W.count(p4, 'aam'), p4.stations.join(), w4.shots.length, noLock, locked, w4.targets.filter((q) => W.TYPES[q.type].air).map((q) => q.alive));
-      ok(noLock && locked && w4.targets.some((q) => W.TYPES[q.type].air && !q.alive), 'Sidewinder ohne Erfassung: Suchkopf schaltet im Flug selbst auf ein Luftziel, verfolgt und trifft es');
+      ok(noLock && locked && !j.alive, 'Sidewinder ohne Erfassung: Suchkopf schaltet im Flug selbst auf ein Luftziel, verfolgt und trifft es');
     }
   }
   { // Streubombe zerlegt sich und trifft die geparkten Lastwagen
@@ -367,6 +368,21 @@ require('../js/world.js');
       return Math.abs(M.toEuler(p.ac.q).roll) * 57.3; };
     const held = run(0.25), free = run(0);
     ok(held > 60 && free > 35 && free < held, `Schraeglage nach 10 s: ${held.toFixed(0)} Grad beim Ziehen (kein Ausrichten), ${free.toFixed(0)} Grad ohne Eingabe (sanft)`);
+  }
+  { // Lenkwaffe mit Ziel ausserhalb der Reichweite startet nicht
+    const { w, p } = fresh(); const j = w.targets.find((q) => W.TYPES[q.type].air);
+    const dx = 0, dz = 1, L = 1; airborne(p, j.x, j.y, j.z + 7000, 150, 0); p.weapon = 'aam';
+    const n0 = W.count(p, 'aam'); let msg = '';
+    for (let i = 0; i < 10; i++) { j.speed = 0; W.step(w, { a: Object.assign({}, idle, { release: true }) }, DT); for (const e of w.events) if (e.type === 'nolock') msg = e.text; w.events.length = 0; }
+    ok(W.count(p, 'aam') === n0 && /zu weit/.test(msg), `Sidewinder auf Ziel in 7 km: nicht gestartet (${msg})`);
+  }
+  { // Fahrwerk automatisch: ueber 120 m ein, unter 60 m aus
+    const { w, p } = fresh(); const g0 = TF.Terrain.surfaceAt(0, 0);
+    airborne(p, 0, g0 + 40, 0, 120, 0); p.ac.gear = true; p.gearZone = 'low';
+    for (let i = 0; i < 60 * 12 && p.ac.pos.y - TF.Terrain.surfaceAt(p.ac.pos.x, p.ac.pos.z) < 140; i++) W.step(w, { a: { pitch: 0.5, roll: 0, yaw: 0, throttle: 1 } }, DT);
+    const upHigh = !p.ac.gear;
+    p.ac.pos.y = TF.Terrain.surfaceAt(p.ac.pos.x, p.ac.pos.z) + 45; W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0.6 } }, DT);
+    ok(upHigh && p.ac.gear, 'Fahrwerk faehrt ueber 120 m selbst ein und unter 60 m selbst aus');
   }
   { // Strahllaser: Dauerstrahl mit 1000 Energie, trifft ohne Flugzeit
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { gunType: 'laser' }));

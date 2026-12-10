@@ -227,6 +227,13 @@ kreist langsam um die Absturzstelle, bis der Endbildschirm kommt. Debug: `?debug
   mit Bild und Vorrat. **N** wechselt die Außenlasten und den Bombenschacht (Bomben, Raketen, Lenkwaffen, Bombenteppich).
 - **Waffen am Boden:** Bomben, Raketen, Lenkwaffen und der Bombenschacht lassen sich auch im Stand oder beim Rollen
   auslösen (eine Bombe am Boden explodiert direkt unter dem Flugzeug).
+- **Lenkwaffe zu weit:** Liegt ein passendes Ziel im Suchkegel, aber außerhalb der Reichweite („ZU WEIT“), startet die
+  Lenkwaffe beim Drücken nicht; die Anzeige meldet „Ziel zu weit – max x km“. Ohne Ziel im Kegel startet sie wie bisher
+  und sucht selbst.
+- **Fahrwerk automatisch:** unter 60 m über Grund fährt es aus, über 120 m ein (nur beim Überschreiten der Grenze,
+  dazwischen schaltet G von Hand). Meldung und Ton.
+- **Pause (Esc / P):** unten links „Hauptmenü“ (Spielmodus und Schwierigkeit), Mitte „Weiter“, rechts „Abbrechen“
+  (zurück zur Bewaffnung).
 - **Rückblick:** **V** halten (Knopf „Zurück“) zeigt die Sicht von vorn nach hinten: Einschläge und Verfolger.
 - **Zusammenstoß** mit Bäumen und Gebäuden (Bäume stehen jetzt in der Simulation, `Terrain.trees()`): normal Absturz,
   ein getroffenes Gebäude wird zerstört. Im freien Spiel und bei Unverwundbar wird das Flugzeug herumgeworfen

@@ -166,10 +166,11 @@
     paused = !paused;
     if (paused) {
       toggleHint(false);
-      screen.innerHTML = '<div class="panel small wide"><h1>Pause</h1><h2>Steuerung</h2><div class="keys help">' + controlsHtml() + '</div><button id="cont" class="go">Weiter</button> <button id="quit" class="st">Abbrechen</button></div>';
+      screen.innerHTML = '<div class="panel small wide"><h1>Pause</h1><h2>Steuerung</h2><div class="keys help">' + controlsHtml() + '</div><div class="pausebtns"><button id="tomenu" class="st">Hauptmenü</button><button id="cont" class="go">Weiter</button><button id="quit" class="st">Abbrechen</button></div></div>';
       screen.hidden = false;
       screen.querySelector('#cont').addEventListener('click', togglePause);
-      screen.querySelector('#quit').addEventListener('click', () => { paused = false; world = null; showLoadout(); });
+      screen.querySelector('#quit').addEventListener('click', () => { paused = false; world = null; showLoadout(); }); // zur Bewaffnung
+      screen.querySelector('#tomenu').addEventListener('click', () => { paused = false; world = null; showMenu(); });
     } else { screen.hidden = true; screen.innerHTML = ''; }
   }
 
@@ -193,6 +194,7 @@
     }
     else if (e.type === 'launch' && mine) S.play(e.missile ? 'missile' : 'rocket');
     else if (e.type === 'nolock' && mine) S.play('nolock');
+    else if (e.type === 'autogear' && mine) { S.play('gear'); TF.Hud.say(e.down ? 'Fahrwerk automatisch aus' : 'Fahrwerk automatisch ein', 1.5); }
     else if (e.type === 'message' && mine && /zerstört: \+/.test(e.text)) S.play('reward');
     else if (e.type === 'message' && mine && /Ziviles Gebäude/.test(e.text)) S.play('fine');
     else if (e.type === 'message' && /Einsatz erfolgreich/.test(e.text)) S.play('won');
@@ -220,7 +222,7 @@
         for (const e of world.events) {
           if (e.type === 'message' && (!e.owner || e.owner === ME)) TF.Hud.say(e.text, 8);
           if (e.type === 'hit' && e.owner === ME) TF.Hud.hitAt = performance.now();
-          if (e.type === 'nolock' && e.owner === ME) TF.Hud.say('Kein Ziel erfasst', 1.5);
+          if (e.type === 'nolock' && e.owner === ME) TF.Hud.say(e.text || 'Kein Ziel erfasst', 1.5);
           if (e.type === 'crash' && e.owner === ME) crashAt = world.time;
           sound(e);
         }

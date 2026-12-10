@@ -495,7 +495,11 @@
     if (p.weapon !== 'carpet' && inp.release && p.relTimer <= 0 && W.count(p, p.weapon) > 0) {
       const type = p.weapon, spec = W.MISSILES[type];
       const lock = spec ? W.findLock(world, p, type) : null;
-      { // Lenkwaffen starten auch ohne Erfassung: ihr Suchkopf schaltet im Flug selbst auf
+      // Ziel im Visier, aber ausserhalb der Reichweite: nicht verschwenden, nicht starten
+      const cand = spec ? W.findLock(world, p, type, null, spec.range * 3) : null;
+      const far = cand && M.len(M.sub({ x: cand.x, y: cand.y + W.TYPES[cand.type].h, z: cand.z }, ac.pos)) > spec.range;
+      if (far) { p.relTimer = 0.6; world.events.push({ type: 'nolock', owner: p.id, text: 'Ziel zu weit – max ' + (spec.range / 1000).toFixed(0) + ' km' }); }
+      else { // Lenkwaffen starten auch ohne Erfassung: ihr Suchkopf schaltet im Flug selbst auf
         const side = W.STATION_X[take(p, type)];
         const from = M.add(ac.pos, M.add(M.mul(u, -1.5), M.mul(r, side)));
         const shot = { id: world.nextId++, owner: p.id, pos: from };
@@ -621,6 +625,15 @@
     } else p.dry = false;
     const was = p.service;
     p.service = ac.onGround && ac.speed < 1 && W.inService(ac.pos.x, ac.pos.z);
+    // Fahrwerk automatisch: unter 60 m ueber Grund aus, ueber 120 m ein (nur beim Ueberschreiten, G schaltet dazwischen von Hand)
+    if (!ac.onGround && !ac.crashed) {
+      const agl = ac.pos.y - TF.Terrain.surfaceAt(ac.pos.x, ac.pos.z), zone = agl < 60 ? 'low' : agl > 120 ? 'high' : p.gearZone;
+      if (zone !== p.gearZone) {
+        if (zone === 'low' && !ac.gear) { ac.gear = true; world.events.push({ type: 'autogear', owner: p.id, down: true }); }
+        if (zone === 'high' && ac.gear) { ac.gear = false; world.events.push({ type: 'autogear', owner: p.id, down: false }); }
+        p.gearZone = zone;
+      }
+    } else p.gearZone = 'low';
     if (p.service) {
       const S = W.SERVICE, before = p.hp + p.fuel + p.gun + p.bay + p.left.reduce((a, b) => a + b, 0);
       // Jede Leistung kostet; ohne Geld (money null = freies Spiel) ist alles frei. Gekauft wird nur, was das Konto hergibt.
