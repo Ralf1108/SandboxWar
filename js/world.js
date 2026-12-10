@@ -18,15 +18,27 @@
     agm:     { name: 'Maverick (Luft-Boden)',   short: 'Maverick',   n: 1, unit: 220, rack: 20, drag: 0.003, guided: true },
     arm:     { name: 'HARM (Anti-Radar)',       short: 'HARM',       n: 1, unit: 360, rack: 20, drag: 0.004, guided: true },
     aam:     { name: 'Sidewinder (Luft-Luft)',  short: 'Sidewinder', n: 1, unit: 85,  rack: 15, drag: 0.002, guided: true },
+    abomb:   { name: 'Atombombe',               short: 'Atombombe',  n: 1, unit: 500,  rack: 0, drag: 0.005, nuke: true },
+    hbomb:   { name: 'Wasserstoffbombe',        short: 'H-Bombe',    n: 1, unit: 1000, rack: 0, drag: 0.007, nuke: true },
+    fbomb:   { name: 'Fusionsbombe (Riese)',    short: 'Fusionsbombe', n: 1, unit: 1800, rack: 0, drag: 0.010, nuke: true },
   };
   // Kurzbeschreibung fuer die Waffenauswahl
   const INFO = { none: 'Station bleibt frei: weniger Gewicht und Widerstand', bomb: 'Frei fallend, großer Sprengradius', cluster: 'Öffnet sich in 24 Kleinbomben, gegen Kolonnen',
-    rockets: 'Sieben ungelenkte Raketen, in Reihe abfeuerbar', agm: 'Gelenkt gegen Bodenziele, bis 8 km', arm: 'Gelenkt, nur gegen Radarziele, bis 9 km', aam: 'Gelenkt, nur gegen Luftziele, bis 7 km' };
+    rockets: 'Sieben ungelenkte Raketen, in Reihe abfeuerbar', agm: 'Gelenkt gegen Bodenziele, bis 8 km', arm: 'Gelenkt, nur gegen Radarziele, bis 9 km', aam: 'Gelenkt, nur gegen Luftziele, bis 7 km',
+    abomb: 'Kernspaltung. Zerstört alles im Umkreis von 700 m', hbomb: 'Kernfusion. Zerstört alles im Umkreis von 2 km', fbomb: 'Größte Fusionsbombe. Umkreis 4,8 km – fast die ganze Insel' };
   for (const k in INFO) W.STORES[k].info = INFO[k];
-  W.ORDER = ['bomb', 'cluster', 'rockets', 'agm', 'arm', 'aam']; // Reihenfolge beim Waffenwechsel
+  W.ORDER = ['bomb', 'cluster', 'rockets', 'agm', 'arm', 'aam', 'abomb', 'hbomb', 'fbomb'];
+  W.HEAVY = [3, 4]; // nur die inneren Stationen tragen Kernwaffen // Reihenfolge beim Waffenwechsel
   W.GUN = { full: 1100, roundMass: 0.7, rate: 30, perShot: 2, speed: 1000, life: 2.2, damage: 7, spread: 0.004 };
   W.BOMB = { radius: 45, damage: 400 };
   W.BOMBLET = { radius: 18, damage: 130, count: 24, burstHeight: 140 };
+  // Kernwaffen (zum Spass, Reichweiten auf die kleine Insel zugeschnitten). Fallen am Bremsschirm:
+  // sink = Sinkgeschwindigkeit m/s, damit das Flugzeug wegkommt. self = Schaden am Flugzeug im Zentrum
+  W.NUKES = {
+    abomb: { radius: 700,  damage: 4000, self: 260, sink: 32 },
+    hbomb: { radius: 2000, damage: 4000, self: 320, sink: 26 },
+    fbomb: { radius: 4800, damage: 4000, self: 400, sink: 22 },
+  };
   W.ROCKET = { radius: 14, damage: 170, burn: 1.2, accel: 420, life: 7 };
   // Lenkwaffen: seek = welche Ziele, cone = Erfassungswinkel (rad), turn = Wendigkeit (rad/s)
   W.MISSILES = {
@@ -36,7 +48,7 @@
   };
   W.DEFAULT_LOADOUT = { stations: ['aam', 'agm', 'rockets', 'bomb', 'bomb', 'rockets', 'arm', 'aam'], gunFull: true, difficulty: 'mittel' };
   // Was an einer Station haengen darf
-  W.allowed = (i) => (W.TIPS.includes(i) ? ['none', 'aam'] : ['none'].concat(W.ORDER));
+  W.allowed = (i) => (W.TIPS.includes(i) ? ['none', 'aam'] : ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].nuke || W.HEAVY.includes(i))));
 
   // ---------- Gegnerfeuer, Schwierigkeit, Eigenes Flugzeug ----------
   // gun: Reichweite m, Schuss/s, Schaden je Treffer, Geschossgeschwindigkeit, Streuung rad; cone = nur nach vorn (Jagdflugzeug)
@@ -73,6 +85,9 @@
     baracke: { name: 'Baracke', hp: 120, r: 9, h: 3 },
     radar:  { name: 'Radarturm', hp: 90, r: 6, h: 8, radar: true },
     heli:   { name: 'Hubschrauber', hp: 45, r: 7, h: 0, air: true },
+    wohnhaus: { name: 'Wohnhaus', hp: 60, r: 7, h: 3, civil: true },
+    hochhaus: { name: 'Hochhaus', hp: 200, r: 10, h: 14, civil: true },
+    kirche:   { name: 'Kirche', hp: 120, r: 9, h: 8, civil: true },
     jet:    { name: 'Jagdflugzeug', hp: 60, r: 8, h: 0, air: true },
   };
 
@@ -99,7 +114,7 @@
     opts = opts || {};
     const Te = TF.Terrain;
     if (Te.seed !== (opts.seed || 7)) Te.init(opts.seed || 7);
-    const world = { seed: Te.seed, difficulty: W.DIFFICULTY[opts.difficulty] ? opts.difficulty : 'mittel', time: 0, rng: Te.seed * 7919, nextId: 1, players: {}, targets: [], shots: [], events: [], mission: { state: 'fly', left: 0 } };
+    const world = { seed: Te.seed, difficulty: W.DIFFICULTY[opts.difficulty] ? opts.difficulty : 'mittel', time: 0, rng: Te.seed * 7919, nextId: 1, players: {}, targets: [], shots: [], events: [], mission: { state: 'fly', left: 0, civil: 0 } };
     const add = (type, x, z, heading, extra) => {
       const T = W.TYPES[type];
       world.targets.push(Object.assign({ id: world.nextId++, type, x, y: Te.heightAt(x, z), z, heading: heading || 0, hp: T.hp, alive: true }, extra));
@@ -119,6 +134,17 @@
       const cx = 300, cz = -1800, rad = 2600;
       add('jet', cx + Math.cos(ang) * rad, cz + Math.sin(ang) * rad, 0, { px: cx, pz: cz, rad, alt, a: ang + Math.PI / 2, spd: 110 });
       world.targets[world.targets.length - 1].y = alt;
+    }
+    // Zivile Orte: Haeuser im Raster, Hochhaeuser und Kirche in der Mitte. Keine Ziele!
+    for (const town of Te.TOWNS) {
+      const s = Te.SITES[town.site]; let towers = town.towers;
+      for (let c = 0; c < town.cols; c++) for (let r = 0; r < town.rows; r++) {
+        const x = s.x + (c - (town.cols - 1) / 2) * town.gap, z = s.z + (r - (town.rows - 1) / 2) * town.gap;
+        const mid = Math.abs(c - (town.cols - 1) / 2) < 1.6 && Math.abs(r - (town.rows - 1) / 2) < 1.1;
+        if (c === 0 && r === 0) add('kirche', x, z, 0);
+        else if (mid && towers > 0) { towers--; add('hochhaus', x, z, 0); }
+        else if (rnd(world) > 0.12) add('wohnhaus', x + (rnd(world) - 0.5) * 14, z + (rnd(world) - 0.5) * 14, rnd(world) > 0.5 ? 0 : Math.PI / 2);
+      }
     }
     // Kolonne: 4 Panzer und 2 Lastwagen fahren die Strasse entlang zum Depot
     ['panzer', 'panzer', 'lkw', 'panzer', 'lkw', 'panzer'].forEach((type, i) => {
@@ -184,7 +210,7 @@
     let best = null, bestAng = spec.cone;
     for (const t of world.targets) {
       const T = W.TYPES[t.type];
-      if (!t.alive) continue;
+      if (!t.alive || T.civil) continue;
       if (spec.seek === 'air' ? !T.air : spec.seek === 'radar' ? !T.radar : T.air) continue;
       const d = M.sub(targetCenter(t), p.ac.pos), dist = M.len(d);
       if (dist > spec.range || dist < 150) continue;
@@ -207,7 +233,9 @@
     t.hp -= amount;
     if (t.hp <= 0) {
       t.alive = false; t.hp = 0;
-      if (world.players[owner]) world.players[owner].kills++;
+      if (W.TYPES[t.type].civil) {
+        if (!world.mission.civil++) world.events.push({ type: 'message', text: 'Zivile Gebäude getroffen!' });
+      } else if (world.players[owner]) world.players[owner].kills++;
       world.events.push({ type: 'destroyed', id: t.id, pos: targetCenter(t), big: W.TYPES[t.type].r > 6 });
     }
   }
@@ -220,6 +248,28 @@
     }
   }
 
+  function nukeExplode(world, pos, sub, owner) {
+    const spec = W.NUKES[sub];
+    world.events.push({ type: 'nuke', pos, radius: spec.radius, sub });
+    for (const t of world.targets) {
+      if (!t.alive) continue;
+      const d = M.len(M.sub(targetCenter(t), pos));
+      if (d < spec.radius) damage(world, t, spec.damage * (1 - d / spec.radius), owner);
+    }
+    for (const id in world.players) { // die Druckwelle trifft auch das eigene Flugzeug
+      const p = world.players[id], d = M.len(M.sub(p.ac.pos, pos));
+      if (!p.ac.crashed && d < spec.radius) {
+        p.hp = Math.max(0, p.hp - spec.self * (1 - d / spec.radius));
+        if (p.hp <= 0) p.shotDown = 'Von der eigenen Druckwelle zerrissen';
+        world.events.push({ type: 'hit', owner: id, pos: Object.assign({}, p.ac.pos), hp: p.hp });
+      }
+    }
+  }
+  // Fall am Bremsschirm: waagerecht schnell abgebremst, Sinken begrenzt
+  function nukeFall(vel, sink, dt) {
+    const k = Math.max(0, 1 - 0.7 * dt);
+    return { x: vel.x * k, y: Math.max(-sink, vel.y - 9.81 * dt), z: vel.z * k };
+  }
   const SPEC = { bomb: W.BOMB, rocket: W.ROCKET, bomblet: W.BOMBLET };
   const specOf = (s) => (s.kind === 'missile' ? W.MISSILES[s.sub] : SPEC[s.kind]);
   function stepShots(world, dt) {
@@ -246,7 +296,8 @@
           dir = ang <= max ? want : M.norm(M.add(M.mul(dir, 1 - max / ang), M.mul(want, max / ang)));
         } else gravity = 3;
         s.vel = M.mul(dir, v);
-      } else if (s.kind === 'bomb' || s.kind === 'cluster' || s.kind === 'bomblet') s.vel = M.mul(s.vel, 1 - 0.015 * dt);
+      } else if (s.kind === 'nuke') { s.vel = nukeFall(s.vel, W.NUKES[s.sub].sink, dt); gravity = 0; }
+      else if (s.kind === 'bomb' || s.kind === 'cluster' || s.kind === 'bomblet') s.vel = M.mul(s.vel, 1 - 0.015 * dt);
       if (s.kind === 'eround') gravity = 0;
       s.vel.y -= gravity * dt;
       const next = M.add(s.pos, M.mul(s.vel, dt));
@@ -279,10 +330,12 @@
       }
       if (hit) {
         if (s.kind === 'round') { damage(world, hit, W.GUN.damage, s.owner); world.events.push({ type: 'spark', pos: targetCenter(hit) }); }
+        else if (s.kind === 'nuke') nukeExplode(world, targetCenter(hit), s.sub, s.owner);
         else explode(world, targetCenter(hit), specOf(s), s.owner);
       } else if (next.y <= ground) {
         const p = { x: next.x, y: ground, z: next.z };
         if (s.kind === 'round') world.events.push({ type: 'puff', pos: p, water: Te.isWater(p.x, p.z) });
+        else if (s.kind === 'nuke') nukeExplode(world, p, s.sub, s.owner);
         else explode(world, p, specOf(s), s.owner);
       } else if (s.life > 0) { s.pos = next; keep.push(s); }
     }
@@ -311,7 +364,10 @@
         const side = W.STATION_X[take(p, type)];
         const from = M.add(ac.pos, M.add(M.mul(u, -1.5), M.mul(r, side)));
         const shot = { id: world.nextId++, owner: p.id, pos: from };
-        if (type === 'bomb' || type === 'cluster') {
+        if (W.STORES[type].nuke) {
+          p.relTimer = 1; Object.assign(shot, { kind: 'nuke', sub: type, life: 300, vel: M.add(ac.vel, M.mul(u, -3)) });
+          world.events.push({ type: 'release', owner: p.id });
+        } else if (type === 'bomb' || type === 'cluster') {
           p.relTimer = 0.4; Object.assign(shot, { kind: type, life: 60, vel: M.add(ac.vel, M.mul(u, -3)) });
           world.events.push({ type: 'release', owner: p.id });
         } else if (type === 'rockets') {
@@ -419,8 +475,8 @@
     const ac = p.ac;
     if (ac.crashed) return inp;
     if (p.hp <= 0) { // abgeschossen: steuerlos
-      if (ac.onGround) { F.crash(ac, 'Abgeschossen', ac.pos.y - F.P.gearHeight); return inp; }
-      p.shotDown = true;
+      if (ac.onGround) { F.crash(ac, p.shotDown || 'Abgeschossen', ac.pos.y - F.P.gearHeight); return inp; }
+      p.shotDown = p.shotDown || 'Abgeschossen';
       return { pitch: -0.25, roll: 0.7, yaw: 0, throttle: 0 };
     }
     p.fuel = Math.max(0, p.fuel - (W.FUEL.idle + (W.FUEL.full - W.FUEL.idle) * ac.throttle) * dt);
@@ -469,7 +525,7 @@
       inp = stepPlayerState(world, p, inp, dt);
       F.step(p.ac, inp, dt, TF.Terrain);
       if (!was && p.ac.crashed) {
-        if (p.shotDown) p.ac.crashed = 'Abgeschossen';
+        if (p.shotDown) p.ac.crashed = p.shotDown;
         world.events.push({ type: 'crash', owner: id, pos: Object.assign({}, p.ac.pos), reason: p.ac.crashed });
       }
       stepWeapons(world, p, inp, dt);
@@ -482,12 +538,13 @@
   };
 
   // Wo wuerde eine jetzt ausgeloeste Bombe einschlagen? (fuer das Zielkreuz)
-  W.predictBomb = function (ac) {
+  W.predictBomb = function (ac, type) {
+    const nuke = W.NUKES[type];
     const u = M.rot(ac.q, { x: 0, y: 1, z: 0 });
     let pos = Object.assign({}, ac.pos), vel = M.add(ac.vel, M.mul(u, -3));
     const dt = 0.05;
-    for (let t = 0; t < 40; t += dt) {
-      vel.y -= 9.81 * dt; vel = M.mul(vel, 1 - 0.015 * dt);
+    for (let t = 0; t < (nuke ? 200 : 40); t += dt) {
+      if (nuke) vel = nukeFall(vel, nuke.sink, dt); else { vel.y -= 9.81 * dt; vel = M.mul(vel, 1 - 0.015 * dt); }
       pos = M.add(pos, M.mul(vel, dt));
       const g = TF.Terrain.surfaceAt(pos.x, pos.z);
       if (pos.y <= g) return { x: pos.x, y: g, z: pos.z, time: t };

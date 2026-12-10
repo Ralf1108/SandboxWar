@@ -15,6 +15,7 @@ alle Modelle sind eigene Entwürfe; es werden keine Inhalte eines anderen Spiels
      (`World.allowed(i)`), jeweils mit Bild, Name, Kurzbeschreibung (`STORES[..].info`) und Masse.
      Ein Klick hängt die Last an die gewählte Station; die aktuelle Last ist hervorgehoben.
      Unterflügelstationen: leer, Bombe, Streubombe, Raketenbehälter, Maverick, HARM, Sidewinder.
+     Die beiden inneren Stationen (3 und 4) tragen zusätzlich die drei Kernwaffen.
      Flügelspitzen: leer oder Sidewinder.
    - Alle Bilder sind eigene SVG-Zeichnungen aus `js/art.js` mit gemeinsamen Verläufen
      (`TF.Art.DEFS`); jede Lastart hat ein eigenes Bild, die Kanone eines mit Munitionsgurt
@@ -77,6 +78,9 @@ Einfach, aber aus Kräften gerechnet. Werte in `TF.Flight.P`.
   drei Hallen, Kontrollturm, Tanklager. Das Gelände ist im Umkreis eingeebnet und nach Norden flach.
 - **Depot** bei (−900, −2700): drei Hallen, zwei Treibstofftanks, zwei Lastwagen.
 - **Stellung** bei (1500, −1300): sechs Baracken und ein Radarturm (Nebenziele).
+- **Stadt** bei (−2400, 400): Raster 8 × 6 mit Wohnhäusern, sechs Hochhäusern in der Mitte, Kirche, Straßen.
+- **Hafenort** bei (2500, 1700): Raster 5 × 4 mit Wohnhäusern und Kirche. Zusammen 62 zivile Gebäude
+  (`Terrain.TOWNS`).
 - **Straße** von (3300, −3900) über die Stellung zum Depot; darauf fährt die Kolonne.
 - Darstellung: Geländefarben nach Höhe, Hangneigung und Rauschen (Sand, Gras, trockene Flächen, Fels),
   Körnungstextur für das Geschwindigkeitsgefühl, 5200 Bäume, Meer, Himmelskuppel mit Dunst, Wolken.
@@ -94,6 +98,23 @@ Die Liste ist nicht aus einem anderen Spiel übernommen.
 | Maverick (Luft-Boden) | 1 | 220 kg | erfasst Bodenziele, 8 km, Erfassungskegel 20°, 320 m/s, Schaden 330 |
 | HARM (Anti-Radar) | 1 | 360 kg | erfasst nur Radarziele (Radarturm, Flakpanzer), 9 km, Kegel 26°, 600 m/s, Schaden 260 |
 | Sidewinder (Luft-Luft) | 1 | 85 kg | erfasst nur Luftziele (Hubschrauber, Jagdflugzeuge), 7 km, Kegel 23°, 700 m/s, Schaden 140 |
+
+### Kernwaffen (zum Spaß)
+| Waffe | Masse | Wirkradius | Sinken am Bremsschirm |
+|---|---|---|---|
+| Atombombe (Kernspaltung) | 500 kg | 700 m | 32 m/s |
+| Wasserstoffbombe (Kernfusion) | 1000 kg | 2000 m | 26 m/s |
+| Fusionsbombe (Riese) | 1800 kg | 4800 m | 22 m/s |
+
+- Wasserstoffbombe und Fusionsbombe sind physikalisch dasselbe Prinzip; im Spiel ist die „Fusionsbombe“
+  die größte Stufe. Die Radien sind auf die 12,8 km große Insel zugeschnitten, nicht maßstäblich.
+- Nur an den inneren Stationen (`World.HEAVY`). Sie fallen am Bremsschirm (waagerecht schnell
+  abgebremst, Sinken begrenzt), damit das Flugzeug wegkommt. Der Zielpunkt zeigt die Fallzeit an.
+- Schaden an Zielen im Zentrum 4000, linear bis zum Rand abnehmend. Die Druckwelle trifft auch das
+  eigene Flugzeug (im Zentrum 260 / 320 / 400 % Zustand, linear abnehmend). Aus 1500 m Höhe abgeworfen
+  entkommt man; ein Tiefabwurf der Wasserstoffbombe aus 200 m kostet im Test über 80 % Zustand.
+- Darstellung: Lichtblitz über den ganzen Bildschirm, wachsender Feuerball, Druckwellenring am Boden,
+  Pilzwolke (steigt etwa 25 s, verblasst nach 110 s), bleibende verbrannte Fläche.
 
 - **Acht Stationen** (`World.STATION_X`): sechs unter dem Flügel bei ±2,2 / ±4,0 / ±6,6 m und zwei an den
   Flügelspitzen bei ±8,75 m. Die Spitzen (`World.TIPS`) nehmen nur „leer“ oder Sidewinder
@@ -117,6 +138,9 @@ Die Liste ist nicht aus einem anderen Spiel übernommen.
 | Treibstofftank (2) | 80 | 7 m | Hauptziel |
 | Baracke (6) | 120 | 9 m | |
 | Radarturm (1) | 90 | 6 m | Radarziel |
+| Wohnhaus | 60 | 7 m | zivil, kein Ziel |
+| Hochhaus (6) | 200 | 10 m | zivil, kein Ziel |
+| Kirche (2) | 120 | 9 m | zivil, kein Ziel |
 | Hubschrauber (2) | 45 | 7 m | Luftziel; kreist mit 38 m/s über Depot und Stellung, stürzt nach Abschuss ab |
 | Jagdflugzeug (2) | 60 | 8 m | Luftziel; patrouilliert mit 110 m/s in 750 und 900 m Höhe im Kreis über der Inselmitte, verfolgt fliegende Spieler im Umkreis von 4,5 km |
 
@@ -155,6 +179,12 @@ Zustand übrig, schwer abgeschossen.
   und alle 1,5 s eine Außenlast wieder aufgehängt, bis der Stand der Bewaffnungswahl erreicht ist.
   Die Karte zeigt die Wartungsfläche als gelben Punkt.
 
+## Zivile Gebäude
+Stadt und Hafenort sind keine Ziele: keine Zielmarken, Lenkwaffen erfassen sie nicht, auf der Karte
+sind sie kleine helle Punkte. Sie können aber zerstört werden. `mission.civil` zählt sie; beim ersten
+Treffer kommt eine Meldung, die Anzeige nennt die Zahl, und am Ende heißt es statt „Einsatz
+erfolgreich“ dann „Auftrag erfüllt – mit zivilen Schäden“.
+
 ## Mission
 `fly` → alle 9 Hauptziele zerstört → `rtb` → auf dem Flugplatz stehen (unter 3 m/s) → `won`.
 
@@ -192,13 +222,14 @@ Horizontleiter in der Cockpitsicht.
 
 ## Testhilfen
 `?debug=ground` (sofort auf der Bahn), `?debug=service&run=1` (beschädigt auf dem Vorfeld),
-`?debug=flak&t=11` (Überflug über einen Flakpanzer), `?debug=fly` (im Anflug, pausiert), `?debug=strafe&t=2.6`
+`?debug=flak&t=11` (Überflug über einen Flakpanzer), `?debug=town` (Anflug auf die Stadt),
+`?debug=nuke&w=hbomb&t=14` (Kernexplosion über dem Depot, 14 s danach), `?debug=fly` (im Anflug, pausiert), `?debug=strafe&t=2.6`
 (Kanonenangriff vorgespult), `?debug=bomb&t=3` (Bombenwurf vorgespult), `&cam=cockpit`, `&run=1` (nicht pausieren).
 
 ## Stand
 - Fertig: Plan-Schritte 1 bis 9 in einer ersten Fassung, dazu Lenkwaffen, Streubombe, Hubschrauber,
   Jagdflugzeuge und Flakpanzer, Gegnerfeuer mit Schwierigkeitsgraden, Zustand, Treibstoff und Wartung;
-  39 Simulationstests grün.
+  dazu Kernwaffen, Stadt und Hafenort; 46 Simulationstests grün.
 - Geprüft per Screenshot: Desktop 1280 × 720, Handy quer 740 × 360, Handy hoch 360 × 726.
 - Nicht geprüft: echtes Fliegen von Hand über längere Zeit, echtes Touch-Gerät, Bildrate auf schwachen Handys.
 - Offen: Ton, Schadensfolgen am Flugverhalten, gegnerische Lenkwaffen, weitere Missionen, Mehrspieler.

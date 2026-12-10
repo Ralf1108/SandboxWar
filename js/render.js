@@ -6,7 +6,7 @@
   const col = (hex) => new THREE.Color(hex);
   const lambert = (hex, extra) => new THREE.MeshLambertMaterial(Object.assign({ color: hex }, extra));
   let renderer, scene, camera, sun;
-  let fx, shotPools, planes = {}, targetViews = {}, shadow, camPos = null, emitters = [];
+  let fx, shotPools, planes = {}, targetViews = {}, shadow, camPos = null, emitters = [], nukes = [], scars = [];
 
   function rng(seed) { let s = seed | 0; return () => ((s = (Math.imul(s, 1664525) + 1013904223) | 0) >>> 0) / 4294967296; }
 
@@ -164,6 +164,11 @@
       const c = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 8, 14), lambert(0xd9d9d2)); c.position.set(A.x - 290 + (i % 2) * 20, y + 4, A.z - 260 - Math.floor(i / 2) * 20); scene.add(c);
     }
     strip(Te.ROAD, 9, 0.5, lambert(0x6d675c, off));
+    for (const town of Te.TOWNS) { // Strassenraster zwischen den Haeuserreihen
+      const s = Te.SITES[town.site], w = (town.cols * town.gap) / 2, d = (town.rows * town.gap) / 2, mat = lambert(0x5a5a58, off);
+      for (let c = 0; c <= town.cols; c++) { const x = s.x - w + c * town.gap; strip([{ x, z: s.z - d }, { x, z: s.z + d }], 7, 0.45, mat); }
+      for (let r = 0; r <= town.rows; r++) { const z = s.z - d + r * town.gap; strip([{ x: s.x - w, z }, { x: s.x + w, z }], 7, 0.45, mat); }
+    }
   }
 
   function buildTrees() {
@@ -194,7 +199,17 @@
   }
 
   // ---------- Modelle (eigene Entwuerfe aus Grundkoerpern) ----------
-  function targetModel(type) {
+  let winTex = null;
+  function windowTexture() { // Fensterraster fuer Hochhaeuser (jede Instanz eigene Wiederholung)
+    if (!winTex) {
+      const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+      x.fillStyle = '#b9bfc4'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#2c4254';
+      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) x.fillRect(6 + i * 32, 8 + j * 32, 20, 16);
+      winTex = new THREE.CanvasTexture(c); winTex.wrapS = winTex.wrapT = THREE.RepeatWrapping; winTex.colorSpace = THREE.SRGBColorSpace;
+    }
+    return winTex.clone();
+  }
+  function targetModel(type, seed) {
     const g = new THREE.Group(), olive = lambert(0x55603a), dk = lambert(0x2e3326), grey = lambert(0x8d8f86), rf = lambert(0x5f4f43);
     if (type === 'panzer') {
       box(3.6, 1.0, 7, dk, 0, 0.6, 0, g); box(3.2, 0.9, 6.4, olive, 0, 1.4, 0, g); box(2.4, 0.9, 2.8, olive, 0, 2.3, 0.3, g);
@@ -220,6 +235,19 @@
       for (const sx of [-1, 1]) { const w = box(5, 0.15, 2.6, gy, sx * 2.8, 0, 1, g); w.rotation.y = sx * -0.5; const t = box(2.2, 0.12, 1.4, gy, sx * 1.4, 0.1, 5, g); t.rotation.y = sx * -0.4; }
       box(0.15, 2.2, 1.8, dg, 0, 1.2, 4.8, g);
       const c = new THREE.Mesh(new THREE.SphereGeometry(0.7, 8, 6), new THREE.MeshLambertMaterial({ color: 0x1d2f3a, emissive: 0x0b151b })); c.scale.set(0.8, 0.8, 2); c.position.set(0, 0.6, -3); g.add(c);
+    } else if (type === 'wohnhaus') {
+      const walls = [0xd9cdb4, 0xc9b79a, 0xe3dccb, 0xbfa98a, 0xd2c1a8][seed % 5], roofs = [0x9b4a3c, 0x7a3d33, 0x5f4f43][seed % 3];
+      box(9, 5, 11, lambert(walls), 0, 2.5, 0, g); roof(10, 3.2, 12, lambert(roofs), 5, g);
+      box(1.4, 2.2, 0.2, dk, 0, 1.1, -5.6, g);
+    } else if (type === 'hochhaus') {
+      const h = 24 + (seed % 4) * 6, m = new THREE.MeshLambertMaterial({ map: windowTexture(), color: [0xffffff, 0xdfe6ea, 0xe9e2d2][seed % 3] });
+      m.map.repeat.set(3, h / 6);
+      box(14, h, 14, m, 0, h / 2, 0, g); box(15, 0.8, 15, dk, 0, h + 0.4, 0, g); box(4, 3, 4, grey, 2, h + 2, -2, g);
+    } else if (type === 'kirche') {
+      const st = lambert(0xcfc8b8);
+      box(9, 8, 20, st, 0, 4, 2, g); roof(10, 4.5, 21, lambert(0x5f4f43), 8, g).position.z = -8.5;
+      box(6, 20, 6, st, 0, 10, -10, g);
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(4.4, 11, 4), lambert(0x3f5a52)); sp.position.set(0, 25.5, -10); sp.rotation.y = Math.PI / 4; g.add(sp);
     } else if (type === 'halle') {
       box(18, 8, 30, grey, 0, 4, 0, g); const r = roof(19, 3.5, 31, rf, 8, g); r.material = lambert(0x4f5559); box(7, 6, 0.4, dk, 0, 3, -15.1, g);
     } else if (type === 'tanklager') {
@@ -303,13 +331,53 @@
       { x: (rr() - 0.5) * 22 * k, y: 8 + rr() * 22 * k, z: (rr() - 0.5) * 22 * k }, 2.5 + rr() * 2.5, size * 0.4, size * 1.9, i % 3 ? 0x2b2824 : 0x6b5a45, 0.8, false);
   }
 
+  // Kernexplosion: Feuerball, Druckwelle am Boden, Pilzwolke, verbrannte Flaeche
+  function nukeFx(pos, R) {
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: 0xfff6d0, transparent: true, fog: false }));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, fog: false }));
+    ring.rotation.x = -Math.PI / 2;
+    const smoke = new THREE.MeshLambertMaterial({ color: 0x8a7868, emissive: 0x3a1c08, transparent: true });
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.8, 1, 16, 1, true), smoke);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), smoke), skirt = new THREE.Mesh(new THREE.TorusGeometry(1, 0.35, 10, 24), smoke);
+    skirt.rotation.x = Math.PI / 2;
+    const scar = new THREE.Mesh(new THREE.CircleGeometry(R * 0.55, 40), new THREE.MeshBasicMaterial({ color: 0x15120f, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+    scar.rotation.x = -Math.PI / 2;
+    const n = { pos, R, t: 0, ball, ring, stem, cap, skirt, scar };
+    for (const m of [ball, ring, stem, cap, skirt, scar]) { m.position.set(pos.x, pos.y + (m === scar ? 6 : m === ring ? 8 : 0), pos.z); scene.add(m); }
+    nukes.push(n); scars.push(scar);
+    TF.Render.nukeFlash = performance.now(); // (R ist hier der Radius)
+  }
+  function stepNukes(dt) {
+    for (const n of nukes) {
+      n.t += dt;
+      const t = n.t, R = n.R, grow = 1 - Math.exp(-t * 1.6);
+      // Feuerball: waechst schnell, steigt und verglueht
+      const br = R * 0.3 * grow; n.ball.scale.setScalar(br);
+      n.ball.position.y = n.pos.y + br * 0.6 + Math.max(0, t - 2) * R * 0.03;
+      n.ball.material.opacity = Math.max(0, 1 - t / 9); n.ball.material.color.setHSL(0.09, 1, Math.max(0.5, 0.95 - t * 0.06));
+      // Druckwelle laeuft in 5 s bis zum Rand
+      const wr = R * Math.min(1, t / 5); n.ring.scale.setScalar(wr); n.ring.material.opacity = 0.6 * Math.max(0, 1 - t / 5.5);
+      // Pilzwolke steigt in etwa 25 s auf
+      const up = 1 - Math.exp(-t / 9), top = n.pos.y + R * 0.95 * up;
+      n.stem.scale.set(R * 0.14, Math.max(1, top - n.pos.y), R * 0.14); n.stem.position.y = n.pos.y + (top - n.pos.y) / 2;
+      n.cap.scale.set(R * 0.42 * (0.4 + 0.6 * up), R * 0.2 * (0.4 + 0.6 * up), R * 0.42 * (0.4 + 0.6 * up)); n.cap.position.y = top;
+      n.skirt.scale.setScalar(R * 0.34 * (0.4 + 0.6 * up)); n.skirt.position.y = top - R * 0.1 * up;
+      const fade = Math.max(0, Math.min(1, t / 3) * (1 - Math.max(0, t - 70) / 40));
+      n.stem.material.opacity = fade * 0.92; n.stem.material.emissive.setHSL(0.06, 0.8, Math.max(0, 0.25 - t * 0.012));
+      n.scar.material.opacity = Math.min(0.72, t / 4);
+      if (t > 110) for (const m of [n.ball, n.ring, n.stem, n.cap, n.skirt]) scene.remove(m);
+    }
+    nukes = nukes.filter((n) => n.t <= 110);
+  }
+
   function makeShotPools() {
     const mk = (geo, mat, n) => { const a = []; for (let i = 0; i < n; i++) { const m = new THREE.Mesh(geo, mat); m.visible = false; scene.add(m); a.push(m); } return a; };
     const tr = new THREE.BoxGeometry(0.35, 0.35, 16), cyl = new THREE.CylinderGeometry(0.3, 0.3, 2.4, 6), rk = new THREE.CylinderGeometry(0.12, 0.12, 1.6, 5);
     cyl.rotateX(Math.PI / 2); rk.rotateX(Math.PI / 2);
     const ms = new THREE.CylinderGeometry(0.2, 0.2, 3, 6); ms.rotateX(Math.PI / 2);
     return { round: mk(tr, new THREE.MeshBasicMaterial({ color: 0xffe08a, fog: false }), 90), bomb: mk(cyl, lambert(0x3f4a30), 12), rocket: mk(rk, lambert(0xd8d8d0), 70), missile: mk(ms, lambert(0xeceeea), 8),
-      eround: mk(tr, new THREE.MeshBasicMaterial({ color: 0xff5a3a, fog: false }), 120) };
+      eround: mk(tr, new THREE.MeshBasicMaterial({ color: 0xff5a3a, fog: false }), 120),
+      nuke: mk(new THREE.CylinderGeometry(0.7, 0.7, 5, 8).rotateX(Math.PI / 2), lambert(0x2b2f33), 3) };
   }
 
   // ---------- oeffentliche Schnittstelle ----------
@@ -335,7 +403,9 @@
   R.reset = function () {
     for (const k in targetViews) scene.remove(targetViews[k].g);
     for (const k in planes) scene.remove(planes[k]);
-    targetViews = {}; planes = {}; emitters = []; camPos = null;
+    for (const n of nukes) for (const m of [n.ball, n.ring, n.stem, n.cap, n.skirt]) scene.remove(m);
+    for (const s of scars) scene.remove(s);
+    targetViews = {}; planes = {}; emitters = []; nukes = []; scars = []; camPos = null;
   };
 
   // Weltpunkt -> Bildschirm (fuer das HUD)
@@ -350,6 +420,7 @@
       if (e.type === 'explosion') explosionFx(e.pos, e.size);
       else if (e.type === 'burst') fx.emit(e.pos, { x: 0, y: 0, z: 0 }, 0.5, 6, 26, 0xd8d8d8, 0.6, false);
       else if (e.type === 'hit') fx.emit({ x: e.pos.x + (rr() - 0.5) * 4, y: e.pos.y + rr() * 2, z: e.pos.z + (rr() - 0.5) * 4 }, { x: 0, y: 3, z: 0 }, 0.25, 2, 6, 0xffd070, 1, true);
+      else if (e.type === 'nuke') nukeFx(e.pos, e.radius);
       else if (e.type === 'puff') fx.emit(e.pos, { x: 0, y: 5, z: 0 }, 0.7, 2, 9, e.water ? 0xdfeef5 : 0x9a8a68, 0.7, false);
       else if (e.type === 'spark') fx.emit({ x: e.pos.x + (rr() - 0.5) * 3, y: e.pos.y + rr() * 2, z: e.pos.z + (rr() - 0.5) * 3 }, { x: 0, y: 4, z: 0 }, 0.2, 2, 5, 0xffe9a0, 1, true);
       else if (e.type === 'destroyed') { explosionFx(e.pos, e.big ? 34 : 20); emitters.push({ pos: e.pos, until: 90, t: 0, size: e.big ? 16 : 9 }); }
@@ -363,7 +434,7 @@
     // Ziele
     for (const t of world.targets) {
       let v = targetViews[t.id];
-      if (!v) { v = targetViews[t.id] = { g: targetModel(t.type), alive: true }; scene.add(v.g); }
+      if (!v) { v = targetViews[t.id] = { g: targetModel(t.type, t.id), alive: true }; scene.add(v.g); }
       v.g.position.set(t.x, t.y, t.z); v.g.rotation.y = t.heading;
       if ((t.type === 'radar' || t.type === 'flak') && t.alive) { const d = v.g.getObjectByName('dish'); if (d) d.rotation.y = world.time * (t.type === 'flak' ? 4 : 1.5); }
       if (t.type === 'heli') { const r = v.g.getObjectByName('rotor'); if (r && t.alive) r.rotation.y = world.time * 25; if (t.alive) v.g.rotation.z = 0.12; }
@@ -382,7 +453,9 @@
       m.userData.gear.visible = ac.gear;
       m.userData.stores.forEach((s, i) => {
         const t = p.stations[i], has = p.left[i] > 0;
-        s.bomb.visible = has && (t === 'bomb' || t === 'cluster');
+        const nk = TF.World.STORES[t].nuke;
+        s.bomb.visible = has && (t === 'bomb' || t === 'cluster' || nk);
+        s.bomb.scale.setScalar(nk ? (t === 'fbomb' ? 2.1 : t === 'hbomb' ? 1.8 : 1.5) : 1);
         s.pod.visible = has && t === 'rockets';
         s.mis.visible = has && (t === 'agm' || t === 'arm' || t === 'aam');
         if (s.mis.visible) s.mis.scale.setScalar(t === 'arm' ? 1.35 : t === 'aam' ? 0.85 : 1.1);
@@ -399,13 +472,14 @@
       }
     }
     // Geschosse
-    const used = { round: 0, bomb: 0, rocket: 0, missile: 0, eround: 0 }, POOL = { cluster: 'bomb', bomblet: 'rocket' };
+    const used = { round: 0, bomb: 0, rocket: 0, missile: 0, eround: 0, nuke: 0 }, POOL = { cluster: 'bomb', bomblet: 'rocket' };
     for (const s of world.shots) {
       const pk = POOL[s.kind] || s.kind, m = shotPools[pk][used[pk]];
       if (!m) continue;
       used[pk]++;
       m.visible = true; m.position.set(s.pos.x, s.pos.y, s.pos.z);
       look.set(s.pos.x + s.vel.x, s.pos.y + s.vel.y, s.pos.z + s.vel.z); m.lookAt(look);
+      if (s.kind === 'nuke') { m.rotation.set(Math.PI / 2, 0, 0); if (rr() < 0.3) fx.emit({ x: s.pos.x, y: s.pos.y + 9, z: s.pos.z }, { x: 0, y: 0, z: 0 }, 0.3, 9, 9, 0xf0ece0, 0.9, false); } // haengt am Bremsschirm
       if (s.kind === 'missile') {
         fx.emit(s.pos, { x: 0, y: 1.5, z: 0 }, 2.2, 1.6, 8, 0xe4e4e4, 0.55, false);
         fx.emit(s.pos, { x: 0, y: 0, z: 0 }, 0.08, 3.5, 3.5, 0xffc060, 1, true);
@@ -425,7 +499,7 @@
         if (e.until > 60) fx.emit({ x: e.pos.x, y: e.pos.y + 1.5, z: e.pos.z }, { x: 0, y: 5, z: 0 }, 0.5, e.size * 0.5, e.size, 0xff7a20, 0.9, true);
       }
     }
-    fx.update(dt);
+    fx.update(dt); stepNukes(dt);
 
     // Kamera
     const me = world.players[localId];

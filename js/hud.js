@@ -55,12 +55,12 @@
         if (fp.front) { g.beginPath(); g.arc(fp.x, fp.y, 5, 0, 7); g.moveTo(fp.x - 14, fp.y); g.lineTo(fp.x - 5, fp.y); g.moveTo(fp.x + 5, fp.y); g.lineTo(fp.x + 14, fp.y); g.moveTo(fp.x, fp.y - 5); g.lineTo(fp.x, fp.y - 10); stroke(GREEN, 1.2); }
       }
       // Bomben-Zielpunkt
-      if ((p.weapon === 'bomb' || p.weapon === 'cluster') && W.count(p, p.weapon) > 0 && !ac.onGround) {
-        const hit = W.predictBomb(ac);
+      if ((p.weapon === 'bomb' || p.weapon === 'cluster' || W.NUKES[p.weapon]) && W.count(p, p.weapon) > 0 && !ac.onGround) {
+        const hit = W.predictBomb(ac, p.weapon);
         if (hit) {
           const s = TF.Render.project(hit);
           if (s.front) { g.beginPath(); g.arc(s.x, s.y, 14, 0, 7); g.moveTo(s.x - 4, s.y); g.lineTo(s.x + 4, s.y); g.moveTo(s.x, s.y - 4); g.lineTo(s.x, s.y + 4); stroke(AMBER, 2);
-            text('BOMBE', s.x, s.y + 30, AMBER, 11, 'center'); }
+            text(W.NUKES[p.weapon] ? W.STORES[p.weapon].short.toUpperCase() + ' · ' + hit.time.toFixed(0) + ' s' : 'BOMBE', s.x, s.y + 30, AMBER, 11, 'center'); }
         }
       }
       // Lenkwaffe: erfasstes Ziel einrahmen
@@ -88,6 +88,7 @@
       for (const t of world.targets) {
         if (!t.alive) continue;
         const T = W.TYPES[t.type], d = Math.hypot(t.x - ac.pos.x, t.y - ac.pos.y, t.z - ac.pos.z);
+        if (T.civil) continue; // zivile Gebaeude sind keine Ziele
         if (T.primary && (!nearest || d < nearest.d)) nearest = { t, d };
         if (d > 9000) continue;
         const s = TF.Render.project({ x: t.x, y: t.y + T.h, z: t.z });
@@ -145,6 +146,8 @@
     bar(barX, 'Zustand', p.hp / 100, 0.25); bar(barX + bw2 + gap, 'Treibstoff', fuelPct, 0.15);
     if (p.service) text('WARTUNG LÄUFT', w / 2, h * 0.5, AMBER, small ? 14 : 18, 'center');
     if (!ac.crashed && fuelPct < 0.15 && Math.floor(performance.now() / 400) % 2) text(fuelPct > 0 ? 'TREIBSTOFF KNAPP' : 'TANK LEER', w / 2, h * 0.36, RED, small ? 13 : 16, 'center');
+    const nf = TF.Render.nukeFlash ? (performance.now() - TF.Render.nukeFlash) / 1000 : 99; // Lichtblitz der Kernexplosion
+    if (nf < 3.5) { g.fillStyle = 'rgba(255,252,235,' + Math.max(0, 1 - nf / 3.5).toFixed(2) + ')'; g.fillRect(0, 0, w, h); }
     if (H.hitAt && performance.now() - H.hitAt < 220) { // Treffer: roter Rand
       const a = 1 - (performance.now() - H.hitAt) / 220, gr = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.7);
       gr.addColorStop(0, 'rgba(255,40,20,0)'); gr.addColorStop(1, 'rgba(255,40,20,' + (0.55 * a).toFixed(2) + ')');
@@ -179,7 +182,7 @@
     const A = Te.AIRFIELD, [ax, az] = toMap(A.x, A.z - A.halfLen), [bx2, bz2] = toMap(A.x, A.z + A.halfLen);
     g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(ax, az); g.lineTo(bx2, bz2); g.stroke();
     g.fillStyle = '#f2c230'; { const [hx, hz] = toMap(A.x - 200, A.z + 150); g.fillRect(hx - 2, hz - 2, 4, 4); } // Wartungsflaeche
-    for (const t of world.targets) if (t.alive) { const [x, z] = toMap(t.x, t.z); g.fillStyle = W.TYPES[t.type].primary ? RED : AMBER; g.fillRect(x - 1.5, z - 1.5, 3, 3); }
+    for (const t of world.targets) if (t.alive) { const [x, z] = toMap(t.x, t.z), T = W.TYPES[t.type]; g.fillStyle = T.civil ? 'rgba(235,240,255,.75)' : T.primary ? RED : AMBER; if (T.civil) g.fillRect(x - 0.7, z - 0.7, 1.4, 1.4); else g.fillRect(x - 1.5, z - 1.5, 3, 3); }
     for (const k in world.players) {
       const o = world.players[k].ac, [x, z] = toMap(o.pos.x, o.pos.z), yaw = M.toEuler(o.q).yaw;
       g.save(); g.translate(x, z); g.rotate(-yaw); g.fillStyle = k === id ? '#fff' : '#7fd0ff';
@@ -187,7 +190,7 @@
     }
     // Auftrag und Meldungen
     const m = world.mission;
-    const line = m.state === 'fly' ? 'Hauptziele übrig: ' + m.left : m.state === 'rtb' ? 'Zurück zum Platz und landen' : m.state === 'won' ? 'Einsatz erfolgreich' : '';
+    const line = (m.civil ? 'Zivile Gebäude zerstört: ' + m.civil + ' · ' : '') + (m.state === 'fly' ? 'Hauptziele übrig: ' + m.left : m.state === 'rtb' ? 'Zurück zum Platz und landen' : m.state === 'won' ? 'Einsatz beendet' : '');
     text(line, mx + ms + 10, my + 12, m.state === 'fly' ? GREEN : AMBER, small ? 11 : 13);
     if (message && performance.now() < message.until) text(message.text, w / 2, h * (small ? 0.4 : 0.2), AMBER, small ? 14 : 18, 'center');
   };

@@ -27,7 +27,8 @@
         <p class="brief"><b>Auftrag:</b> Eine Kolonne aus Panzern und Lastwagen rollt auf das Depot im Norden der Insel zu.
         Zerstöre alle Panzer, die drei Depothallen und die zwei Treibstofftanks. Kehre danach zum Flugplatz zurück und lande.
         Hubschrauber, zwei Jagdflugzeuge, Panzer und radargeführte Flakpanzer schießen zurück. Treibstoff und Zustand sind begrenzt:
-        Auf dem gelb markierten Vorfeld vor den Hallen wird repariert, getankt und aufmunitioniert, sobald das Flugzeug dort steht.</p>
+        Auf dem gelb markierten Vorfeld vor den Hallen wird repariert, getankt und aufmunitioniert, sobald das Flugzeug dort steht.
+        Die Stadt im Westen und der Hafenort im Osten sind zivil und keine Ziele.</p>
         <h2>Bewaffnung <small>– Station wählen, dann unten die Waffe dafür aussuchen</small></h2>
         <div class="hangar">${TF.Art.plane(loadout.stations, sel)}</div>
         <div class="stations">${loadout.stations.map((s, i) => `<button data-i="${i}" class="st ${s} ${i === sel ? 'active' : ''}">${TF.Art.store(s)}<small>${W.TIPS.includes(i) ? 'Flügelspitze' : 'Station ' + i}</small>${W.STORES[s].name}</button>`).join('')}</div>
@@ -69,7 +70,7 @@
   function showEnd(title, textLine) {
     endShown = true; TF.Input.active = false;
     const p = world.players[ME];
-    screen.innerHTML = `<div class="panel small"><h1>${title}</h1><p>${textLine}</p><p>Zerstörte Ziele: ${p.kills}</p>
+    screen.innerHTML = `<div class="panel small"><h1>${title}</h1><p>${textLine}</p><p>Zerstörte militärische Ziele: ${p.kills}<br>Zerstörte zivile Gebäude: ${world.mission.civil}</p>
       <button id="again" class="go">Neuer Einsatz</button></div>`;
     screen.hidden = false;
     screen.querySelector('#again').addEventListener('click', showLoadout);
@@ -115,7 +116,10 @@
     TF.Hud.draw(world, ME, camMode);
     const p = world.players[ME];
     if (!endShown && p.ac.crashed && world.time - crashAt > 2.2) showEnd('Abgestürzt', p.ac.crashed + '.');
-    if (!endShown && world.mission.state === 'won') showEnd('Einsatz erfolgreich', 'Alle Hauptziele zerstört und sicher gelandet.');
+    if (!endShown && world.mission.state === 'won') {
+      if (world.mission.civil) showEnd('Auftrag erfüllt – mit zivilen Schäden', 'Alle Hauptziele zerstört und gelandet, aber zivile Gebäude wurden getroffen.');
+      else showEnd('Einsatz erfolgreich', 'Alle Hauptziele zerstört und sicher gelandet.');
+    }
   }
   // Hinter dem Bewaffnungsbildschirm: das Flugzeug steht auf der Bahn
   let idle = null;
@@ -139,6 +143,9 @@
     };
     const run = (secs, inp) => { for (let i = 0; i < secs * 60; i++) { W.step(world, { [ME]: Object.assign({ pitch: 0, roll: 0, yaw: 0, throttle: 0.5 }, inp) }, DT); TF.Render.handleEvents(world.events); world.events.length = 0; } };
     if (dbg === 'fly') place(2600, 420, 130);
+    if (dbg === 'town') { const s = TF.Terrain.SITES[2]; ac.pos = { x: s.x - 150, y: s.elev + 170, z: s.z + 900 }; ac.q = M.fromEuler(0, -0.12, 0); ac.vel = { x: 0, y: -10, z: -110 }; ac.onGround = false; ac.gear = false; }
+    if (dbg === 'nuke') { const s = TF.Terrain.SITES[0]; p.stations[3] = params.get('w') || 'hbomb'; p.left[3] = 1; p.weapon = p.stations[3]; ac.pos = { x: s.x + 600, y: s.elev + 900, z: s.z + 5200 }; ac.q = M.fromEuler(0.1, 0, 0); ac.vel = { x: -13, y: 0, z: -130 }; ac.onGround = false; ac.gear = false;
+      world.shots.push({ id: 9999, kind: 'nuke', sub: p.weapon, owner: ME, life: 99, pos: { x: s.x, y: s.elev + 40, z: s.z }, vel: { x: 0, y: -30, z: 0 } }); run(2.5, {}); TF.Render.frame(world, ME, 0.016, camMode); for (let i = 0; i < (+params.get('t') || 14) * 30; i++) TF.Render.frame(world, ME, 1 / 30, camMode); TF.Render.nukeFlash = 0; }
     if (dbg === 'service') { const A = TF.Terrain.AIRFIELD; ac.pos.x = A.x - 200; ac.pos.z = A.z + 200; p.hp = 35; p.fuel = 300; run(0.5, { throttle: 0, brake: true }); }
     if (dbg === 'flak') { const fl = world.targets.find((t) => t.type === 'flak'); ac.pos = { x: fl.x + 100, y: fl.y + 300, z: fl.z + 2300 }; ac.q = M.fromEuler(0, 0, 0); ac.vel = { x: 0, y: 0, z: -130 }; ac.onGround = false; ac.gear = false; run(+params.get('t') || 9, {}); }
     if (dbg === 'strafe') { for (const t of world.targets) if (t.s !== undefined) t.speed = 0; place(950, 230, 130); run(+params.get('t') || 1.1, { fire: true }); }

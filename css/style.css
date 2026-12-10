@@ -83,3 +83,7 @@ summary { cursor: pointer; font-size: 13px; margin-top: 10px; color: #b9c7d2; }
 .palette .st.sel { background: #7a5a16; border-color: #ffcf5a; }
 @media (max-width: 620px) { .palette { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); } }
 @media (max-height: 430px) { .palette .st small { display: none; } .palette .st .art { max-height: 34px; } .palette { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+
+.st.abomb, .st.hbomb, .st.fbomb { background: #4a2a1c; border-color: #ff8a2a; }
+
+.stations .st { overflow-wrap: anywhere; hyphens: auto; }

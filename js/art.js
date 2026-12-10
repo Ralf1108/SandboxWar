@@ -83,6 +83,21 @@
       `<path d="M22 35h94" stroke="#2a2615" stroke-width="1.2"/>` + // Trennfuge der beiden Schalen
       [44, 60, 76, 92].map((x) => `<circle cx="${x}" cy="27" r="3.2" fill="url(#gBall)" stroke="#161a0d" stroke-width=".6"/><circle cx="${x + 8}" cy="44" r="3.2" fill="url(#gBall)" stroke="#161a0d" stroke-width=".6"/>`).join('') +
       `<rect x="30" y="18.5" width="4" height="33" fill="#c23a2a" opacity=".9"/>`);
+    // Kernwaffen: dicke Bomben mit Strahlenwarnzeichen
+    const trefoil = (cx, cy, r, c) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#f2c230" stroke="#15191b" stroke-width=".8"/>` +
+      [0, 120, 240].map((a) => `<path d="M${cx} ${cy}L${cx + Math.cos((a - 30) * 0.01745) * r * 0.82} ${cy + Math.sin((a - 30) * 0.01745) * r * 0.82}A${r * 0.82} ${r * 0.82} 0 0 1 ${cx + Math.cos((a + 30) * 0.01745) * r * 0.82} ${cy + Math.sin((a + 30) * 0.01745) * r * 0.82}z" fill="${c}"/>`).join('') +
+      `<circle cx="${cx}" cy="${cy}" r="${r * 0.3}" fill="#f2c230"/><circle cx="${cx}" cy="${cy}" r="${r * 0.16}" fill="${c}"/>`;
+    const nukeArt = (o) => svg(140, 70,
+      `<ellipse cx="70" cy="36" rx="60" ry="26" fill="${o.glow}" opacity=".28" filter="url(#fGlow)"/>` + shadow(70, 56) + pylon +
+      `<path d="M${o.tail} ${36 - o.h}h${132 - o.tail}v${o.h * 2}h-${132 - o.tail}z" fill="url(#gDark)" stroke="#0e1113"/>` +
+      `<path d="M${o.tail} 36h${132 - o.tail}" stroke="#596168" stroke-width="3"/>` +
+      `<path d="M${o.x0} 36c3-${o.h} 16-${o.h} 28-${o.h}h${o.len}c9 0 14 ${o.h * 0.45} 16 ${o.h}-2 ${o.h * 0.55}-7 ${o.h}-16 ${o.h}h-${o.len}c-12 0-25 0-28-${o.h}z" fill="url(#${o.body})" stroke="#15191b" stroke-width="1.2"/>` +
+      `<path d="M${o.x0 + 12} ${36 - o.h + 4}c8-2 16-2 24-2h${o.len - 8}" fill="none" stroke="#fff" stroke-width="1.8" opacity=".5" stroke-linecap="round"/>` +
+      (o.bands || []).map((b) => `<rect x="${b.x}" y="${36 - o.h + 0.6}" width="${b.w}" height="${o.h * 2 - 1.2}" fill="${b.c}" opacity=".95"/>`).join('') +
+      trefoil(o.sx, 36, o.h * 0.62, '#15191b'));
+    if (type === 'abomb') return nukeArt({ x0: 14, len: 46, h: 15, tail: 100, body: 'gDark', glow: '#ffe14a', sx: 62, bands: [{ x: 30, w: 4, c: '#f2c230' }] });
+    if (type === 'hbomb') return nukeArt({ x0: 8, len: 62, h: 13, tail: 108, body: 'gSteel', glow: '#ff8a2a', sx: 70, bands: [{ x: 22, w: 5, c: '#c23a2a' }, { x: 96, w: 4, c: '#c23a2a' }] });
+    if (type === 'fbomb') return nukeArt({ x0: 4, len: 68, h: 17, tail: 108, body: 'gDark', glow: '#ff3a1a', sx: 68, bands: [{ x: 18, w: 5, c: '#ff6a1a' }, { x: 27, w: 3, c: '#ff6a1a' }, { x: 100, w: 5, c: '#ff6a1a' }] });
     return svg(140, 70, // leere Station
       pylon + `<path d="M22 35c8-11 22-15 38-15h44c9 0 14 5 18 15-4 10-9 15-18 15H60c-16 0-30-4-38-15z" fill="none" stroke="#8fa0ad" stroke-width="1.3" stroke-dasharray="5 4" opacity=".55"/>` +
       `<text x="70" y="39" text-anchor="middle" font-size="10" font-family="system-ui,sans-serif" fill="#8fa0ad" opacity=".8">frei</text>`);
@@ -130,6 +145,9 @@
       } else if (s === 'agm' || s === 'arm' || s === 'aam') {
         const r = s === 'agm' ? 7.5 : s === 'arm' ? 6 : 4;
         stores += fins(r + 7, '#aeb7bc') + `<circle cx="${x}" cy="${y + 16}" r="${r}" fill="url(#gWhite)" stroke="#15191b"/><circle cx="${x}" cy="${y + 16}" r="${r * 0.55}" fill="url(#${s === 'arm' ? 'gSteel' : 'gSeeker'})"/>`;
+      } else if (TF.World.STORES[s].nuke) {
+        const r = s === 'fbomb' ? 15 : s === 'hbomb' ? 13 : 12;
+        stores += fins(r + 3, '#2d3438') + `<circle cx="${x}" cy="${y + 18}" r="${r}" fill="url(#${s === 'hbomb' ? 'gSteel' : 'gDark'})" stroke="#0e1113"/><circle cx="${x}" cy="${y + 18}" r="${r * 0.5}" fill="#f2c230" stroke="#15191b"/><circle cx="${x}" cy="${y + 18}" r="${r * 0.18}" fill="#15191b"/>`;
       } else stores += `<circle cx="${x}" cy="${y + 16}" r="9" fill="none" stroke="#8fa0ad" stroke-dasharray="3 3" opacity=".5"/>`;
       stores += `<text x="${x}" y="${y + 46}" text-anchor="middle" font-size="11" font-family="monospace" fill="#b9c7d2">${TF.World.TIPS.includes(i) ? 'S' : i}</text></g>`;
     });

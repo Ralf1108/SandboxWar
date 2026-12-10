@@ -74,7 +74,8 @@ require('../js/world.js');
     p.ac.vel = M.mul(M.rot(p.ac.q, { x: 0, y: 0, z: -1 }), v); p.ac.onGround = false; p.ac.gear = false; };
 
   { const { w, p } = fresh();
-    ok(w.targets.length === 26 && w.targets.filter((t) => W.TYPES[t.type].air).length === 4, `26 Ziele (davon 4 in der Luft)`);
+    const mil = w.targets.filter((t) => !W.TYPES[t.type].civil), civ = w.targets.length - mil.length;
+    ok(mil.length === 26 && mil.filter((t) => W.TYPES[t.type].air).length === 4 && civ > 40 && w.targets.every((t) => t.y > 1), `26 militaerische Ziele (4 in der Luft), ${civ} zivile Gebaeude`);
     ok(W.count(p, 'bomb') === 2 && W.count(p, 'rockets') === 14 && W.count(p, 'agm') === 1 && W.count(p, 'arm') === 1 && W.count(p, 'aam') === 2 && p.ac.mass > F.P.emptyMass + F.P.fuelMax + 2000,
       `Standardbeladung auf 8 Stationen, ${p.ac.mass.toFixed(0)} kg`); }
 
@@ -135,7 +136,7 @@ require('../js/world.js');
       airborne(p3, j.x, j.y, j.z + 3000, 150, 0); p3.weapon = 'aam';
       for (let i = 0; i < 60 * 20 && j.alive; i++) W.step(w3, { a: Object.assign({}, idle, { release: i % 120 === 0 }) }, DT);
       ok(!j.alive, 'Sidewinder holt ein Jagdflugzeug ein (' + (2 - W.count(p3, 'aam')) + ' verschossen)');
-      ok(W.allowed(0).join() === 'none,aam' && W.allowed(7).join() === 'none,aam' && W.allowed(3).length === 7, 'Fluegelspitzen nehmen nur Sidewinder'); }
+      ok(W.allowed(0).join() === 'none,aam' && W.allowed(7).join() === 'none,aam' && W.allowed(1).length === 7, 'Fluegelspitzen nehmen nur Sidewinder'); }
     const { w: w2, p: p2 } = fresh(); airborne(p2, 5000, 900, 5000, 130, 0); p2.q; p2.ac.q = M.fromEuler(Math.PI, 0, 0); p2.weapon = 'agm';
     W.step(w2, { a: Object.assign({}, idle, { release: true }) }, DT);
     ok(W.count(p2, 'agm') === 1 && w2.events.some((e) => e.type === 'nolock'), 'ohne Erfassung bleibt die Lenkwaffe am Flugzeug');
@@ -186,6 +187,34 @@ require('../js/world.js');
     ok(p.hp === 100 && p.fuel === F.P.fuelMax && p.gun === W.GUN.full && W.count(p, 'rockets') === 14 && W.count(p, 'aam') === 2, 'nach 40 s Wartung wieder voll');
     const { w: w2, p: p2 } = fresh(); p2.hp = 50; for (let i = 0; i < 600; i++) W.step(w2, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true } }, DT);
     ok(p2.hp === 50, 'auf der Bahn wird nicht repariert');
+  }
+  { // Kernwaffen: nur innere Stationen, Bremsschirm, Wirkung, Druckwelle, zivile Verluste
+    ok(W.allowed(3).includes('fbomb') && !W.allowed(1).includes('abomb') && !W.allowed(0).includes('hbomb'), 'Kernwaffen nur an den inneren Stationen');
+    const drop = (type, runSecs, alt) => {
+      alt = alt || 1500;
+      const w = W.create({ seed: 7, difficulty: 'aus' }); const p = W.addPlayer(w, 'a', { stations: ['none', 'none', 'none', type, 'none', 'none', 'none', 'none'], gunFull: false });
+      const t = w.targets.find((q) => q.type === 'halle');
+      airborne(p, t.x, t.y + alt, t.z + 3000, 150);
+      let dropped = false, boom = null, dist = 0;
+      for (let i = 0; i < 60 * runSecs && !p.ac.crashed; i++) {
+        const pred = W.predictBomb(p.ac, type), rel = !dropped && pred && pred.z <= t.z;
+        if (rel) dropped = true;
+        const e = M.toEuler(p.ac.q); // nach dem Abwurf Hoehe halten und mit Vollschub weg
+        W.step(w, { a: { pitch: M.clamp((t.y + alt - p.ac.pos.y) * 0.004 - p.ac.vel.y * 0.02, -1, 1), roll: M.clamp(e.roll * 2, -1, 1), yaw: 0, throttle: 1, release: rel } }, DT);
+        for (const ev of w.events) if (ev.type === 'nuke') { boom = ev; dist = M.len(M.sub(p.ac.pos, ev.pos)); }
+        w.events.length = 0;
+      }
+      return { w, p, t, boom, dist };
+    };
+    const a = drop('abomb', 90);
+    ok(a.boom && Math.hypot(a.boom.pos.x - a.t.x, a.boom.pos.z - a.t.z) < 150, `Atombombe trifft den vorhergesagten Punkt (Abstand des Flugzeugs ${(a.dist / 1000).toFixed(1)} km)`);
+    ok(!a.t.alive && a.w.targets.filter((q) => q.type === 'halle' && !q.alive).length === 3 && a.p.hp === 100, 'Atombombe zerstoert das Depot, Flugzeug bleibt heil');
+    ok(a.w.mission.civil === 0, 'Atombombe aufs Depot: keine zivilen Gebaeude getroffen');
+    const f = drop('fbomb', 120);
+    ok(f.boom && f.w.mission.civil > 40 && f.w.mission.left === 0, `Fusionsbombe zerstoert alle Hauptziele und ${f.w.mission.civil} zivile Gebaeude`);
+    ok(f.p.hp === 100, `aus 1500 m Hoehe entkommt das Flugzeug (Abstand ${(f.dist / 1000).toFixed(1)} km)`);
+    const h = drop('hbomb', 60, 200);
+    ok(h.boom && h.p.hp < 100, `Tiefabwurf der H-Bombe: Druckwelle trifft das Flugzeug (Zustand ${h.p.hp.toFixed(0)} %, Abstand ${(h.dist / 1000).toFixed(1)} km)`);
   }
   { // Kolonne faehrt, Mission: alle Hauptziele weg -> Rueckflug -> Landung
     const { w, p } = fresh(); const tank = w.targets.find((q) => q.type === 'panzer'); const s0 = tank.s;
