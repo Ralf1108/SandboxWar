@@ -200,6 +200,11 @@ stromlinienförmige Fahrwerksgondeln, zwei Triebwerke mit Einlauflippe, Fan, Spi
 Höhenleitwerk und zwei Seitenleitwerke mit erfundener Kennung „TF 07“. Haut: Tarnanstrich mit Blechstößen,
 Nietreihen und feinem Rauschen als Canvas-Textur, Glanz über Phong-Material.
 Testansicht: `?debug=fly&cam=show&yaw=0.7&dist=15&up=4`.
+Bewegliche Teile: Das Fahrwerk (drei Beine) schwenkt in 2,2 s nach vorn in Gondeln und Rumpf, die Räder
+bleiben eingefahren halb sichtbar. Die Landeklappen an der inneren Hinterkante senken sich in 1,2 s um 43°.
+Testhilfe: `&flaps=1&gear=0` setzt beide sofort.
+Verfolgersicht: 44 m hinter und 13 m über dem Flugzeug, Blick leicht nach unten, damit Boden und Lasten
+im Bild sind.
 
 ## Absturz und Wrack
 Beim Absturz bleibt ein Wrack liegen (`wreckModel` in `js/render.js`, reine Darstellung): Rumpf in zwei

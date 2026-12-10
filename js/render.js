@@ -446,9 +446,24 @@
     add(new THREE.CylinderGeometry(0.03, 0.03, 1.4, 5).rotateX(Math.PI / 2), metal, 0.75, -0.1, -8.9); // Staurohr
     add(new THREE.BoxGeometry(0.04, 0.5, 0.25), dark, 0, 1.2, -1.2); // Antenne
     const gear = new THREE.Group(); g.add(gear); g.userData.gear = gear;
-    const wheel = (x, z, y) => { box(0.14, 1.5, 0.14, metal, x, y + 0.6, z, gear); const w = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 16), black); w.rotation.z = Math.PI / 2; w.position.set(x, y - 0.2, z); gear.add(w);
-      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.32, 10), metal); hub.rotation.z = Math.PI / 2; hub.position.copy(w.position); gear.add(hub); };
-    wheel(0, -5.5, -1.55); wheel(5.2, -0.4, -1.55); wheel(-5.2, -0.4, -1.55);
+    // Fahrwerk: drei Beine, jedes um seinen Drehpunkt oben schwenkbar; eingefahren klappen sie nach vorn in Gondel bzw. Rumpf
+    const legs = (g.userData.legs = []);
+    const leg = (x, z, top, len) => {
+      const L = new THREE.Group(); L.position.set(x, top, z); gear.add(L); legs.push(L);
+      box(0.14, len, 0.14, metal, 0, -len / 2, 0, L);
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 16), black); w.rotation.z = Math.PI / 2; w.position.set(0, -len, 0); L.add(w);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.32, 10), metal); hub.rotation.z = Math.PI / 2; hub.position.copy(w.position); L.add(hub);
+    };
+    leg(0, -5.5, -0.85, 0.9); leg(5.2, -0.4, -0.85, 0.9); leg(-5.2, -0.4, -0.85, 0.9);
+    // Landeklappen: innere Hinterkante, um die Vorderkante der Klappe nach unten schwenkbar
+    const flaps = (g.userData.flaps = []);
+    for (const sx of [-1, 1]) {
+      const x0 = 1.35, x1 = 5.0, te = (x) => 0.15 - ((x - 1.2) / 7.15) * 0.45; // Hinterkante (z) entlang der Spannweite
+      const F = new THREE.Group(); F.position.set(sx * (x0 + x1) / 2, -0.35, te((x0 + x1) / 2) - 0.85); g.add(F); flaps.push(F);
+      box(x1 - x0, 0.1, 0.92, wingMat, 0, 0, 0.46, F); box(x1 - x0, 0.03, 0.9, dark, 0, -0.065, 0.46, F); // Unterseite dunkler, damit die ausgefahrene Klappe auffaellt
+      box(x1 - x0, 0.02, 0.05, dark, 0, -0.06, 0.02, F); // Spalt an der Drehachse
+    }
+
     const stores = (g.userData.stores = []);               // Aussenlasten an 6 Stationen
     TF.World.STATION_X.forEach((x) => {
       box(0.14, 0.35, 1.2, dark, x, -0.55, -0.6, g); // Pylon
@@ -694,7 +709,13 @@
       let m = planes[id];
       if (!m) { m = planes[id] = planeModel(); scene.add(m); }
       m.position.set(ac.pos.x, ac.pos.y, ac.pos.z); m.quaternion.set(ac.q.x, ac.q.y, ac.q.z, ac.q.w);
-      m.userData.gear.visible = ac.gear;
+      { // Fahrwerk und Klappen fahren sichtbar ein und aus
+        const u = m.userData, step = (k, want, rate) => (k === undefined || R.snapAnim ? want : k + M.clamp(want - k, -rate * dt, rate * dt));
+        u.gearK = step(u.gearK, ac.gear ? 1 : 0, 1 / 2.2); u.flapK = step(u.flapK, ac.flaps ? 1 : 0, 1 / 1.2);
+        const e = u.gearK * u.gearK * (3 - 2 * u.gearK); // weich anfahren und abbremsen
+        u.legs.forEach((L, i) => { L.rotation.x = (1 - e) * (i === 0 ? 1.5 : 1.42); });
+        u.flaps.forEach((F) => { F.rotation.x = u.flapK * 0.75; });
+      }
       m.userData.stores.forEach((s, i) => {
         const t = p.stations[i], has = p.left[i] > 0;
         const nk = TF.World.STORES[t].nuke;
@@ -767,8 +788,8 @@
           R.sky.position.copy(camera.position); renderer.render(scene, camera); return;
         }
         const fl = ac.crashed ? { x: -Math.sin(orbit), y: 0, z: -Math.cos(orbit) } : f;
-        const far = ac.crashed ? 48 : 30;
-        const want = { x: ac.pos.x - fl.x * far, y: ac.pos.y - fl.y * far + (ac.crashed ? 16 : 8.5), z: ac.pos.z - fl.z * far };
+        const far = ac.crashed ? 48 : 44; // Verfolgersicht weiter hinten und hoeher: mehr Boden und Lasten im Bild
+        const want = { x: ac.pos.x - fl.x * far, y: ac.pos.y - fl.y * far + (ac.crashed ? 16 : 13), z: ac.pos.z - fl.z * far };
         const k = camPos ? Math.min(1, 7 * dt) : 1;
         camPos = camPos || want;
         camPos = { x: camPos.x + (want.x - camPos.x) * k, y: camPos.y + (want.y - camPos.y) * k, z: camPos.z + (want.z - camPos.z) * k };
@@ -776,7 +797,7 @@
         camera.position.set(camPos.x, camPos.y, camPos.z);
         camera.up.set(0, 1, 0);
         if (ac.crashed) camera.lookAt(ac.pos.x + fl.x * 8, Te.heightAt(ac.pos.x, ac.pos.z) + 1, ac.pos.z + fl.z * 8);
-        else camera.lookAt(ac.pos.x + fl.x * 40, ac.pos.y + fl.y * 40 + 2, ac.pos.z + fl.z * 40);
+        else camera.lookAt(ac.pos.x + fl.x * 50, ac.pos.y + fl.y * 50 - 5, ac.pos.z + fl.z * 50);
       }
       R.sky.position.copy(camera.position);
       const gy = Te.surfaceAt(ac.pos.x, ac.pos.z), agl = ac.pos.y - gy;
