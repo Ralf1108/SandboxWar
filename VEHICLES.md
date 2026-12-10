@@ -63,7 +63,6 @@ drives. The logic lives in `W.CONTROLS` (`js/world.js`) and is covered by simula
 | `vTop` (flight model) | – | Aircraft: speed where wave drag rises steeply (`cd0 · 2 · (V / vTop)^24`); sets the top speed, the booster ignores it |
 | `x` | – | Lateral position of the 8 stations in metres (unused stations: 0) |
 | `allowed(i)` | – | Stores that may hang on station `i`; always starts with `'none'`; `['none']` = station does not exist |
-| `bay` | true | Has a bomb bay (carpet bombing) |
 | `ground` | false | Ground vehicle: obstacles stop it instead of crashing it; stands still without fuel |
 | `fuelRate` | 1 | Fuel consumption relative to the jet |
 | `muzzle` | [−0.6, 9] | Main weapon muzzle: metres up and forward from the vehicle origin |
