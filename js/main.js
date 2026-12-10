@@ -9,7 +9,7 @@
   let world = null, loadout = JSON.parse(JSON.stringify(W.DEFAULT_LOADOUT));
   loadout.gunType = loadout.gunType || 'minigun'; loadout.bay = loadout.bay === undefined ? 150 : loadout.bay;
   // Favoriten: gespeicherte Bewaffnungen (Stationen, Bordwaffe, Munition, Schacht, Treibstoff) im Browser
-  const favKeys = ['craft', 'stations', 'gunType', 'gunType2', 'gunFull', 'bay', 'fuel', 'shipGuns'];
+  const favKeys = ['craft', 'stations', 'gunType', 'gunType2', 'gunFull', 'bay', 'shipGuns'];
   // Zuletzt geflogene Bewaffnung merken und beim naechsten Start wieder laden
   const saveLast = () => { keepCraft(); try { const l = {}; for (const k of favKeys.concat('paid')) if (loadout[k] !== undefined) l[k] = loadout[k]; localStorage.setItem('sandboxwar.lastLoadout', JSON.stringify(l)); } catch (e) { /* privater Modus */ } };
   try {
@@ -20,7 +20,7 @@
     }
   } catch (e) { /* kaputter Eintrag: Standard behalten */ }
   // Bewaffnung je Fahrzeug: beim Wechsel des Fahrzeugs kommt dessen letzte Bewaffnung zurueck
-  const craftKeys = ['stations', 'gunType', 'gunType2', 'gunFull', 'bay', 'fuel', 'shipGuns', 'paid'];
+  const craftKeys = ['stations', 'gunType', 'gunType2', 'gunFull', 'bay', 'shipGuns', 'paid'];
   let perCraft = {}; try { const o = JSON.parse(localStorage.getItem('sandboxwar.loadouts') || '{}'); if (o && typeof o === 'object') perCraft = o; } catch (e) { /* kaputter Eintrag */ }
   const keepCraft = () => { const l = {}; for (const k of craftKeys) if (loadout[k] !== undefined) l[k] = JSON.parse(JSON.stringify(loadout[k])); perCraft[W.craftOf(loadout.craft)] = l; try { localStorage.setItem('sandboxwar.loadouts', JSON.stringify(perCraft)); } catch (e) { /* privater Modus */ } };
   const loadFavs = () => { try { const f = JSON.parse(localStorage.getItem('sandboxwar.favs') || '[]'); return Array.isArray(f) ? f : []; } catch (e) { return []; } };
@@ -62,7 +62,7 @@
       r.won++; if (r.best === null || world.time < r.best) r.best = Math.round(world.time); if (!r.diffs.includes(world.difficulty)) r.diffs.push(world.difficulty); if (!m.civil) r.clean = true; }
     saveProfile();
   }
-  if (![0.5, 0.75, 1].includes(loadout.fuel)) loadout.fuel = 1; // sonst gilt die gemerkte Tankfuellung
+  loadout.fuel = 1; // man startet immer vollgetankt (keine Auswahl mehr; nachtanken im Hangar)
   let camMode = 'chase', paused = false, acc = 0, last = 0, endShown = false, crashAt = 0;
 
   document.body.insertAdjacentHTML('beforeend', TF.Art.DEFS);
@@ -439,7 +439,6 @@
             ${loadout.craft === 'ship' ? '<h3 class="step">12 turrets (fire on their own)</h3>' + turretGrid() : ''}
             <div class="diff fuel"><span>Ammo</span><button id="gun" class="st sel" title="Click: full or half ammo">${(W.craftDef(loadout.craft).guns === 2 ? [loadout.gunType, loadout.gunType2 || loadout.gunType] : [loadout.gunType]).map((k) => W.GUNS[W.gunFor(loadout.craft, k)]).map((Gk) => Gk.short + ' ' + Math.round((loadout.gunFull ? 1 : 0.5) * Gk.full) + '×').join(' + ')} (${loadout.gunFull ? 'full' : 'half'} – click to change)</button></div>
             <div class="diff fuel" ${W.noBay(loadout.craft) ? 'style="display:none"' : ''}><span>Bomb bay</span>${W.bayOptions(loadout.craft).map((n) => `<button data-b="${n}" class="st ${W.bayOf(loadout) === n ? 'sel' : ''}">${n ? n + ' pcs' : 'empty'}${economy && n ? '<small>' + price(n * G.small) + '</small>' : ''}</button>`).join('')}</div>
-            <div class="diff fuel"><span>Fuel</span>${[0.5, 0.75, 1].map((f) => `<button data-f="${f}" class="st ${loadout.fuel === f ? 'sel' : ''}">${f * 100} %${economy ? '<small>' + price(W.fuelCap(loadout.stations) * f * G.fuel) + '</small>' : ''}</button>`).join('')}</div>
         </div>
         <p class="info slothint"><b>${slotName(sel)}:</b> ${S0[loadout.stations[sel]].info || 'empty'} <em>${coarse ? 'Tap' : 'Click'} a slot to choose its weapon.</em></p>
         <div class="foot ${kp ? 'kp' : ''}">
@@ -486,7 +485,6 @@
       };
       screen.querySelectorAll('#favsave').forEach((b) => b.addEventListener('click', doSave));
       screen.querySelectorAll('#favname').forEach((i) => i.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') doSave(); if (e.key === 'Escape') { favNew = false; render(); } }));
-      screen.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { loadout.fuel = +b.dataset.f; render(); }));
       const rs = screen.querySelector('#reset'); if (rs) rs.addEventListener('click', () => { account = G.start; saveProfile(); render(); });
       screen.querySelector('#menu').addEventListener('click', () => { saveLast(); showHangar(keep); }); // zurueck geht immer in den Hangar (auch im Einsatz)
       screen.querySelector('#go').addEventListener('click', () => kp ? resumeRearmed(keep) : startGame());

@@ -43,7 +43,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
 - **Loadout in two steps:** first "Choose your vehicle" (cards plus values: top speed, health, armour, class, take-off run, slots), then
   "Weapons": 1 · main weapon (Cannon, Beam laser, Twin laser, Railgun; tank: 120 mm),
   2 · rockets and bombs on the stations (Sidewinder, Maverick, HARM, Rocket pod, Bombs, Cluster bombs,
-  Atomic, Hydrogen and Fusion bomb, Drop tank, Booster), plus Bomb bay (Carpet bombing) and Fuel.
+  Atomic, Hydrogen and Fusion bomb, Drop tank, Booster), plus Bomb bay (Carpet bombing); the tank is always full at take-off.
   Favourites can be saved; the loadout is remembered per vehicle. Rearming on the ground can also switch the vehicle.
   Stations and main weapon: a click opens the list (stores sorted by price). The mission map lives in the
   mission screen. Back button and take-off run (speed, seconds, metres for aircraft) are shown.
