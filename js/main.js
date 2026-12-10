@@ -152,6 +152,7 @@
     TF.Render.reset(); TF.Input.reset(); TF.Input.active = true;
     screen.hidden = true; screen.innerHTML = '';
     paused = false; endShown = false; crashAt = 0; acc = 0;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // Tastatur gehoert dem Spiel, nicht dem Start-Knopf
     TF.Hud.say('Schub geben und nach Norden starten', 6);
     if (!params.get('debug')) toggleHint(true, 12); // Steuerung zu Beginn jedes Flugs kurz einblenden
   }
@@ -163,9 +164,14 @@
     if (p.money !== null) txt += ' Prämien +' + W.fmt(p.earned) + (p.fines ? ', Abzüge ' + W.fmt(-p.fines) : '') + ', Konto ' + W.fmt(p.money) + '.';
     showLoadout({ title, text: txt, good });
   }
+  // Tab oder Fenster verlassen: Spiel pausiert wie mit Esc (nur wenn es gerade laeuft)
+  const autoPause = () => { if (world && !paused && !endShown) togglePause(); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+  window.addEventListener('blur', autoPause);
   function togglePause() {
     if (!world || endShown) return;
     paused = !paused;
+    if (!paused && document.activeElement && document.activeElement.blur) document.activeElement.blur(); // nach Weiter: Fokus nicht auf dem Knopf lassen
     if (paused) {
       toggleHint(false);
       screen.innerHTML = '<div class="panel small wide"><h1>Pause</h1><h2>Steuerung</h2><div class="keys help">' + controlsHtml() + '</div><div class="pausebtns"><button id="tomenu" class="st">Hauptmenü</button><button id="cont" class="go">Weiter</button><button id="quit" class="st">Abbrechen</button></div></div>';

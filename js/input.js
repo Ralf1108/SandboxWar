@@ -14,7 +14,7 @@
     if (ONCE[e.code] && !e.repeat) cmds.push(ONCE[e.code]);
     if (USED.includes(e.code) || ONCE[e.code]) { keys[e.code] = true; if (I.active) e.preventDefault(); }
   });
-  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; if (I.active && (USED.includes(e.code) || ONCE[e.code])) e.preventDefault(); }); // Leertaste loest sonst einen fokussierten Knopf aus
   window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
   I.reset = function () { throttle = 0; stick = { pitch: 0, roll: 0 }; cmds.length = 0; if (I.setThrottleKnob) I.setThrottleKnob(0); };
@@ -57,7 +57,7 @@
     hold(root.querySelector('#bBrake'), 'brake'); hold(root.querySelector('#bBack'), 'back');
   };
   const holdBtn = (el, key) => {
-    el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); tstate[key] = true; el.classList.add('on'); });
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); tstate[key] = true; el.classList.add('on'); });
     const up = () => { tstate[key] = false; el.classList.remove('on'); };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   };
