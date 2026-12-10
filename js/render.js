@@ -246,9 +246,109 @@
     }
     return g;
   }
+  // ---------- Gegnerfahrzeuge: Fahrwerk, Wanne, Turm, Details ----------
+  const cyl = (rt, rb, h, seg, mat, x, y, z, parent, rx, rz) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat); m.position.set(x, y, z); if (rx) m.rotation.x = rx; if (rz) m.rotation.z = rz; parent.add(m); return m; };
+  const camo = (seed) => [0x56603a, 0x5e5a3c, 0x4f5a3e, 0x60603f][seed % 4];
+  function tracks(g, len, wid, dk, wheel) { // Kettenlaufwerk links und rechts mit Laufrollen
+    for (const sx of [-1, 1]) {
+      box(0.7, 1.0, len, dk, sx * (wid / 2 - 0.35), 0.55, 0, g);
+      const n = Math.round(len / 1.15);
+      for (let i = 0; i < n; i++) cyl(0.42, 0.42, 0.25, 10, wheel, sx * (wid / 2 + 0.02), 0.5, -len / 2 + 0.6 + i * ((len - 1.2) / (n - 1)), g, 0, Math.PI / 2);
+      box(0.12, 0.5, len * 0.92, lambert(0x3d4430), sx * (wid / 2 + 0.16), 1.15, 0, g); // Kettenschuerze
+    }
+  }
+  function unitModel(type, seed, g) {
+    const base = lambert(camo(seed)), dark = lambert(0x2a2e24), steel = lambert(0x3c3f3a), wheel = lambert(0x1c1d1a), glass = new THREE.MeshLambertMaterial({ color: 0x23323c, emissive: 0x0b1419 });
+    const spot = lambert(0x3e4630);
+    if (type === 'panzer') {
+      tracks(g, 7.2, 3.8, dark, wheel);
+      box(3.1, 0.9, 6.8, base, 0, 1.4, 0, g);
+      const glacis = box(3.1, 0.2, 1.6, base, 0, 1.6, -3.6, g); glacis.rotation.x = 0.45;
+      box(1.6, 0.25, 1.2, steel, 0, 1.92, 2.6, g); // Motorgitter
+      for (const sx of [-0.7, 0.7]) cyl(0.12, 0.12, 0.5, 6, steel, sx, 1.7, 3.5, g, Math.PI / 2); // Auspuff
+      const tur = new THREE.Group(); tur.position.set(0, 2.3, 0.2); g.add(tur);
+      const tb = cyl(1.35, 1.6, 0.9, 7, base, 0, 0, 0, tur); tb.scale.z = 1.25;
+      box(1.0, 0.6, 0.6, base, 0, 0.05, -1.95, tur); // Blende
+      cyl(0.13, 0.15, 4.6, 8, dark, 0, 0.05, -4.3, tur, Math.PI / 2);
+      cyl(0.2, 0.2, 0.5, 8, dark, 0, 0.05, -6.5, tur, Math.PI / 2); // Muendungsbremse
+      cyl(0.32, 0.32, 0.25, 8, steel, 0.5, 0.55, 0.5, tur); // Kommandantenluke
+      cyl(0.04, 0.04, 0.9, 5, dark, 0.5, 0.85, 0.1, tur, Math.PI / 2); // MG
+      box(0.8, 0.35, 0.5, spot, -0.8, 0.5, 1.3, tur); // Staukasten
+      const ant = cyl(0.015, 0.015, 2.2, 3, dark, -0.7, 1.5, 1.2, tur); ant.rotation.x = 0.15;
+    } else if (type === 'flak' || type === 'radarcar') {
+      tracks(g, 6.6, 3.6, dark, wheel);
+      box(2.9, 0.9, 6.2, base, 0, 1.4, 0, g);
+      const glacis = box(2.9, 0.2, 1.4, base, 0, 1.6, -3.25, g); glacis.rotation.x = 0.45;
+      if (type === 'flak') {
+        const tur = new THREE.Group(); tur.position.set(0, 2.35, 0.3); g.add(tur);
+        box(2.3, 1.1, 2.6, base, 0, 0, 0, tur);
+        for (const sx of [-1.35, 1.35]) { // Zwillingskanonen seitlich am Turm, steil nach oben
+          box(0.5, 0.6, 1.2, dark, sx, 0.1, -0.4, tur);
+          cyl(0.09, 0.1, 3.4, 6, dark, sx, 1.05, -1.85, tur, Math.PI / 2 - 0.55);
+        }
+        const d = new THREE.Group(); d.name = 'dish'; d.position.set(0, 0.9, 1.0); tur.add(d); // Suchradar dreht sich
+        cyl(0.08, 0.08, 0.6, 6, steel, 0, 0.3, 0, d);
+        const dish = new THREE.Mesh(new THREE.SphereGeometry(0.9, 12, 6, 0, Math.PI * 2, 0, 0.9), lambert(0xc9cdc8, { side: THREE.DoubleSide })); dish.rotation.x = Math.PI / 2 - 0.3; dish.position.y = 0.8; d.add(dish);
+        box(0.6, 0.6, 0.5, lambert(0xcfd3d0), 0, 0.15, -1.4, tur); // Feuerleitradar vorn
+      } else { // Radarfahrzeug: Kabine, Generator und grosse drehende Antenne auf Mast
+        box(2.6, 1.5, 2.6, base, 0, 2.6, 0.9, g); box(2.4, 1.1, 1.6, base, 0, 2.4, -2.0, g);
+        box(1.8, 0.5, 0.05, glass, 0, 2.6, -2.81, g);
+        box(1.0, 0.8, 1.2, steel, 0, 2.2, 2.7, g); // Generator
+        cyl(0.18, 0.25, 2.2, 8, steel, 0, 4.4, 0.9, g); // Mast
+        const d = new THREE.Group(); d.name = 'dish'; d.position.set(0, 5.5, 0.9); g.add(d);
+        const panel = box(4.6, 1.6, 0.25, lambert(0xc9cdc8), 0, 0.4, 0, d); panel.rotation.x = -0.25;
+        for (let i = -2; i <= 2; i++) box(0.08, 1.5, 0.05, lambert(0x8d918c), i * 0.9, 0.4, -0.17, d);
+        box(0.5, 0.5, 0.8, steel, 0, -0.2, 0.35, d);
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff3a2a })); lamp.position.set(0, 1.35, 0.1); d.add(lamp);
+      }
+    } else if (type === 'lkw') {
+      box(2.3, 0.4, 7, dark, 0, 1.0, 0, g);
+      for (const z of [-2.4, 1.0, 2.4]) for (const sx of [-1.15, 1.15]) cyl(0.55, 0.55, 0.45, 12, wheel, sx, 0.55, z, g, 0, Math.PI / 2);
+      box(2.4, 1.7, 1.9, base, 0, 2.05, -2.45, g); box(2.2, 0.55, 0.05, glass, 0, 2.5, -3.41, g); // Fahrerhaus mit Scheibe
+      box(2.3, 0.5, 0.8, base, 0, 1.45, -3.5, g); // Motorhaube
+      for (const sx of [-0.85, 0.85]) box(0.35, 0.2, 0.05, lambert(0xfff1b0, { emissive: 0x6a5a20 }), sx, 1.45, -3.92, g); // Scheinwerfer
+      const plane = lambert([0x6a6a4c, 0x5d6443, 0x6e6551][seed % 3]);
+      box(2.5, 1.9, 4.4, plane, 0, 2.3, 1.2, g); // Plane
+      for (let i = 0; i < 4; i++) box(2.55, 0.08, 0.08, dark, 0, 3.27, -0.8 + i * 1.35, g); // Spriegel
+    } else if (type === 'heli') {
+      const hb = lambert(0x4a5340), hd = lambert(0x343b2d);
+      const body = new THREE.Mesh(new THREE.SphereGeometry(1.6, 14, 10), hb); body.scale.set(1, 1, 2.1); g.add(body);
+      const gl = new THREE.Mesh(new THREE.SphereGeometry(1.15, 12, 8), glass); gl.scale.set(0.85, 0.75, 1.15); gl.position.set(0, 0.35, -2.3); g.add(gl);
+      const tail = cyl(0.3, 0.55, 6.5, 8, hb, 0, 0.55, 5.6, g, Math.PI / 2); tail.rotation.x = Math.PI / 2 - 0.06;
+      box(0.15, 1.9, 1.1, hd, 0, 1.35, 8.6, g); box(2.4, 0.1, 0.8, hd, 0, 0.6, 7.8, g); // Seitenflosse, Hoehenleitwerk
+      const tr = new THREE.Group(); tr.name = 'tailrotor'; tr.position.set(0.25, 1.4, 8.7); g.add(tr);
+      box(0.05, 2.2, 0.22, dark, 0, 0, 0, tr); box(0.05, 0.22, 2.2, dark, 0, 0, 0, tr);
+      cyl(0.35, 0.45, 0.9, 10, hd, 0, 1.9, 0, g); box(1.6, 0.5, 2.2, hb, 0, 1.55, 0.6, g); // Rotorkopf, Triebwerk
+      const rot = new THREE.Group(); rot.position.y = 2.5; rot.name = 'rotor'; g.add(rot);
+      for (let i = 0; i < 4; i++) { const bl = box(6.6, 0.06, 0.45, dark, 3.3, 0, 0, new THREE.Group()); const arm = new THREE.Group(); arm.rotation.y = i * Math.PI / 2; arm.add(bl); rot.add(arm); }
+      for (const sx of [-1, 1]) { // Stummelfluegel mit Raketenbehaeltern
+        box(1.6, 0.12, 0.8, hd, sx * 2.1, -0.2, 0.2, g);
+        cyl(0.28, 0.28, 1.4, 8, steel, sx * 2.6, -0.55, 0.1, g, Math.PI / 2);
+      }
+      box(0.1, 0.1, 3.6, dark, 1.3, -1.8, 0, g); box(0.1, 0.1, 3.6, dark, -1.3, -1.8, 0, g); // Kufen
+      for (const z of [-1, 1]) for (const sx of [-1, 1]) { const s = box(0.08, 0.9, 0.08, dark, sx * 1.05, -1.35, z, g); s.rotation.z = sx * 0.4; }
+    } else if (type === 'jet') { // Jagdflugzeug: schlanker Rumpf, Lufteinlaeufe, Deltafluegel, Doppelleitwerk, Nachbrenner
+      const gy = lambert(0x7b8794), dg = lambert(0x4d5660);
+      cyl(0.85, 0.7, 10.5, 10, gy, 0, 0, 0.3, g, Math.PI / 2);
+      const n = new THREE.Mesh(new THREE.ConeGeometry(0.85, 3.6, 10), dg); n.rotation.x = -Math.PI / 2; n.position.z = -6.8; g.add(n);
+      for (const sx of [-1, 1]) {
+        box(0.8, 0.9, 3.6, gy, sx * 1.1, -0.15, -1.6, g); // Lufteinlauf
+        box(0.7, 0.8, 0.1, dark, sx * 1.1, -0.15, -3.42, g);
+        const wing = new THREE.Shape(); wing.moveTo(0, -1.8); wing.lineTo(4.6, 2.2); wing.lineTo(4.6, 3.0); wing.lineTo(0, 3.4); wing.closePath();
+        const wm = new THREE.Mesh(new THREE.ExtrudeGeometry(wing, { depth: 0.12, bevelEnabled: false }).rotateX(Math.PI / 2), gy); wm.scale.x = sx; wm.position.set(sx * 0.7, 0.05, 0.4); g.add(wm);
+        const fin = box(0.12, 2.3, 1.7, dg, sx * 0.85, 1.3, 4.3, g); fin.rotation.z = sx * -0.25; fin.rotation.x = 0.3;
+        box(2.0, 0.1, 1.3, gy, sx * 1.6, 0, 5.0, g); // Hoehenleitwerk
+        cyl(0.45, 0.4, 0.8, 10, dark, sx * 0.5, 0, 5.6, g, Math.PI / 2); // Duese
+        const ab = new THREE.Mesh(new THREE.CircleGeometry(0.36, 12), new THREE.MeshBasicMaterial({ color: 0xff8a3a })); ab.position.set(sx * 0.5, 0, 6.02); g.add(ab);
+      }
+      const c = new THREE.Mesh(new THREE.SphereGeometry(0.7, 12, 8), glass); c.scale.set(0.75, 0.75, 2.2); c.position.set(0, 0.62, -3.3); g.add(c);
+    } else return false;
+    return true;
+  }
   function targetModel(type, seed) {
     const g = new THREE.Group(), olive = lambert(0x55603a), dk = lambert(0x2e3326), grey = lambert(0x8d8f86), rf = lambert(0x5f4f43);
-    if (type === 'panzer') {
+    if (unitModel(type, seed || 0, g)) { /* Fahrzeuge und Luftfahrzeuge: eigene Modelle oben */ }
+    else if (type === 'panzer') {
       box(3.6, 1.0, 7, dk, 0, 0.6, 0, g); box(3.2, 0.9, 6.4, olive, 0, 1.4, 0, g); box(2.4, 0.9, 2.8, olive, 0, 2.3, 0.3, g);
       const b = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 4.6, 6), dk); b.rotation.x = Math.PI / 2; b.position.set(0, 2.35, -3.2); g.add(b);
     } else if (type === 'lkw') {
@@ -914,13 +1014,13 @@
       let v = targetViews[t.id];
       if (!v) { v = targetViews[t.id] = { g: targetModel(t.type, t.id), alive: true }; scene.add(v.g); }
       v.g.position.set(t.x, t.y, t.z); v.g.rotation.y = t.heading;
-      if ((t.type === 'radar' || t.type === 'flak') && t.alive) { const d = v.g.getObjectByName('dish'); if (d) d.rotation.y = world.time * (t.type === 'flak' ? 4 : 1.5); }
-      if (t.type === 'heli') { const r = v.g.getObjectByName('rotor'); if (r && t.alive) r.rotation.y = world.time * 25; if (t.alive) v.g.rotation.z = 0.12; }
+      if ((t.type === 'radar' || t.type === 'flak' || t.type === 'radarcar') && t.alive) { const d = v.g.getObjectByName('dish'); if (d) d.rotation.y = world.time * (t.type === 'flak' ? 4 : t.type === 'radarcar' ? 2.2 : 1.5); }
+      if (t.type === 'heli') { const r = v.g.getObjectByName('rotor'), tr = v.g.getObjectByName('tailrotor'); if (tr && t.alive) tr.rotation.x = world.time * 40; if (r && t.alive) r.rotation.y = world.time * 25; if (t.alive) v.g.rotation.z = 0.12; }
       if (t.type === 'jet' && t.alive) v.g.rotation.z = 0.35;
       if (v.alive && !t.alive) { // Wrack: Fahrzeuge verkohlt und schief, Gebaeude als Truemmerhaufen
         v.alive = false;
         if (W_AIR(t)) { v.g.rotation.z = 0.7; v.g.traverse((o) => { if (o.material) o.material = lambert(0x1c1a18); }); }
-        else if (['panzer', 'lkw', 'flak'].includes(t.type)) { v.g.rotation.z = 0.12; v.g.rotation.x = -0.06; v.g.traverse((o) => { if (o.material) o.material = lambert(0x1c1a18); }); const tur = v.g.getObjectByName('dish'); if (tur) tur.rotation.z = 0.5; }
+        else if (['panzer', 'lkw', 'flak', 'radarcar'].includes(t.type)) { v.g.rotation.z = 0.12; v.g.rotation.x = -0.06; v.g.traverse((o) => { if (o.material) o.material = lambert(0x1c1a18); }); const tur = v.g.getObjectByName('dish'); if (tur) tur.rotation.z = 0.5; }
         else { scene.remove(v.g); v.g = rubbleModel(t.type, t.id); scene.add(v.g); v.g.position.set(t.x, t.y, t.z); v.g.rotation.y = t.heading; }
       }
       if (!t.alive && !W_AIR(t)) v.g.visible = !Te.inCrater(t.x, t.z, 0.9);

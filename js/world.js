@@ -141,7 +141,7 @@
     start: 70000,
     stores: { none: 0, bomb: 3000, cluster: 2500, rockets: 3000, agm: 12000, arm: 8000, aam: 8000, tank: 1500, boost: 4000, abomb: 60000, hbomb: 150000, fbomb: 400000 },
     round: 2, fuel: 1, hp: 150, small: 40, // je Schuss, je kg Treibstoff, je Prozent Reparatur, je Kleinbombe im Schacht
-    reward: { panzer: 6000, lkw: 2000, flak: 8000, halle: 5000, tanklager: 5000, baracke: 1500, radar: 7000, heli: 9000, jet: 15000,
+    reward: { panzer: 6000, lkw: 2000, flak: 8000, halle: 5000, tanklager: 5000, baracke: 1500, radar: 7000, radarcar: 10000, heli: 9000, jet: 15000,
               wohnhaus: 1000, kirche: 2000, hochhaus: 3000 }, // Soeldner: alles Zerstoerte bringt Geld, auch zivile Gebaeude
     civil: 0,                             // frueher Abzug je zivilem Gebaeude; Soeldner bekommen jetzt Geld dafuer
     won: 20000,                           // Praemie fuer den erfuellten Auftrag samt Landung
@@ -191,11 +191,12 @@
   W.TYPES = {
     panzer: { name: 'Panzer', hp: 100, r: 5, h: 1.6, primary: true },
     lkw:    { name: 'Lastwagen', hp: 40, r: 4.5, h: 1.6 },
-    flak:   { name: 'Flakpanzer', hp: 70, r: 5, h: 2, radar: true },
+    flak:   { name: 'Flakpanzer', hp: 70, r: 5, h: 2 },
+    radarcar: { name: 'Radarfahrzeug', hp: 60, r: 5, h: 2, radar: true }, // fuehrt alle Gegner; Ziel der HARM
     halle:  { name: 'Depothalle', hp: 220, r: 13, h: 5, primary: true, building: true },
     tanklager: { name: 'Treibstofftank', hp: 80, r: 7, h: 4, primary: true, building: true },
     baracke: { name: 'Baracke', hp: 120, r: 9, h: 3, building: true },
-    radar:  { name: 'Radarturm', hp: 90, r: 6, h: 8, radar: true, building: true },
+    radar:  { name: 'Radarturm', hp: 90, r: 6, h: 8, building: true },
     heli:   { name: 'Hubschrauber', hp: 45, r: 7, h: 0, air: true },
     wohnhaus: { name: 'Wohnhaus', hp: 60, r: 7, h: 3, civil: true },
     hochhaus: { name: 'Hochhaus', hp: 200, r: 10, h: 14, civil: true },
@@ -239,6 +240,7 @@
     for (let i = 0; i < 6; i++) add('baracke', post.x - 90 + (i % 3) * 70, post.z - 60 + Math.floor(i / 3) * 90, 0.15);
     add('radar', post.x + 150, post.z - 20);
     add('flak', depot.x + 120, depot.z - 60, 0.4); add('flak', post.x - 160, post.z + 60, 2.0);
+    add('radarcar', depot.x + 150, depot.z + 20, 1.1); add('radarcar', post.x - 200, post.z - 40, 2.4); // Radarfahrzeuge bei Depot und Stellung
     // Hubschrauber kreisen ueber Depot und Stellung
     add('heli', depot.x, depot.z, 0, { cx: depot.x, cz: depot.z, rad: 420, ang: 0, alt: depot.elev + 150 });
     add('heli', post.x, post.z, 0, { cx: post.x, cz: post.z, rad: 520, ang: 2.5, alt: post.elev + 190 });
@@ -409,7 +411,7 @@
         if (o.money !== null) { o.money += r; o.earned += r; world.events.push({ type: 'message', owner, text: W.TYPES[t.type].name + ' zerstört: +' + W.fmt(r) }); }
       }
       world.events.push({ type: 'destroyed', id: t.id, pos: targetCenter(t), big: W.TYPES[t.type].r > 6 });
-      if (t.type === 'radar' && !W.radarUp(world)) world.events.push({ type: 'message', text: 'Radar zerstört – Flak und Panzer sehen nur noch auf kurze Entfernung' });
+      if (t.type === 'radarcar' && !W.radarUp(world)) world.events.push({ type: 'message', text: 'Alle Radarfahrzeuge zerstört – Gegner sehen nur noch halb so weit' });
     }
   }
   function explode(world, pos, spec, owner) {
@@ -679,7 +681,7 @@
         continue;
       }
       // Verfolgt fliegende Spieler im Umkreis von 4,5 km, sonst Patrouille auf dem Kreis
-      const prey = world.difficulty === 'aus' ? null : nearestPlayer(world, t, 4500, true);
+      const prey = world.difficulty === 'aus' ? null : nearestPlayer(world, t, 4500 * W.sight(world), true); // Jaeger: Sicht 4,5 km, ohne Radar halb
       let tx, tz, ty = t.alt, rate = 0.22;
       if (prey) { tx = prey.p.ac.pos.x; tz = prey.p.ac.pos.z; ty = prey.p.ac.pos.y; rate = 0.38; }
       else { const th = Math.atan2(t.z - t.pz, t.x - t.px) + 0.35; tx = t.px + Math.cos(th) * t.rad; tz = t.pz + Math.sin(th) * t.rad; }
@@ -693,9 +695,11 @@
       t.heading = Math.atan2(-Math.cos(t.a), -Math.sin(t.a));
     }
   }
-  // Radarturm: weist Flak und Panzern die Ziele zu. Ohne Radar sehen sie nur auf kurze Entfernung und schiessen ungenauer.
-  W.RADAR_DOWN = { range: 0.55, spread: 1.8 };
-  W.radarUp = (world) => world.targets.some((t) => t.type === 'radar' && t.alive);
+  // Radarfahrzeuge fuehren alle Gegner. Solange eins faehrt, gelten die vollen Reichweiten; sind alle zerstoert, halbieren
+  // sich Sicht und Reichweite aller Einheiten (Boden und Luft).
+  W.RADAR_DOWN = { range: 0.5 };
+  W.radarUp = (world) => world.targets.some((t) => t.type === 'radarcar' && t.alive);
+  W.sight = (world) => (W.radarUp(world) ? 1 : W.RADAR_DOWN.range);
   function stepEnemyFire(world, dt) {
     const D = W.DIFFICULTY[world.difficulty];
     if (!D.rate) return;
@@ -703,8 +707,7 @@
     for (const t of world.targets) {
       const gun = W.ENEMY_GUNS[t.type];
       if (!gun || !t.alive) continue;
-      const blind = !radar && !W.TYPES[t.type].air; // Bodeneinheiten ohne Radarfuehrung
-      const range = gun.range * (blind ? W.RADAR_DOWN.range : 1);
+      const range = gun.range * (radar ? 1 : W.RADAR_DOWN.range); // ohne Radarfahrzeug halbe Reichweite
       const from = targetCenter(t), near = nearestPlayer(world, from, range, false);
       t.cool = (t.cool || 0) - dt; t.burst = (t.burst || 0) - dt;
       if (!near) continue;
@@ -718,7 +721,7 @@
       t.cool = 1 / (gun.rate * D.rate);
       // Vorhalt: wo ist das Flugzeug, wenn das Geschoss ankommt? Dazu Streuung je nach Schwierigkeit
       const lead = M.add(ac.pos, M.mul(ac.vel, near.d / gun.speed));
-      const dir = M.norm(M.sub(lead, from)), sp = gun.spread * D.spread * (blind ? W.RADAR_DOWN.spread : 1);
+      const dir = M.norm(M.sub(lead, from)), sp = gun.spread * D.spread;
       dir.x += (rnd(world) - 0.5) * 2 * sp; dir.y += (rnd(world) - 0.5) * 2 * sp; dir.z += (rnd(world) - 0.5) * 2 * sp;
       world.shots.push({ id: world.nextId++, kind: 'eround', owner: 0, dmg: gun.dmg * D.dmg * W.ARMOR, life: (gun.range * 1.4) / gun.speed,
         pos: M.add(from, M.mul(dir, 8)), vel: M.mul(M.norm(dir), gun.speed) });

@@ -49,13 +49,13 @@
         ['Linker Knüppel', 'nach unten ziehen = steigen, seitlich = rollen'], ['Schubregler', 'rechts: Schub'],
         ['Kanone', 'Hauptwaffe feuern'], ['Bombe', 'gewählte Bombe abwerfen'], ['Rakete', 'gewählte Rakete feuern'], ['Bombe (oben)', 'nächste Bombe'], ['Rakete (oben)', 'nächste Rakete'],
         ['Klappen', 'Landeklappen'], ['Bremse', 'Luftbremse (halten)'], ['Boost', 'Schubdüse zünden (halten)'],
-        ['Sicht', 'Außen- / Cockpitsicht'], ['Zurück', 'nach hinten schauen (halten)'], ['Kamera', 'Bombe/Rakete auslösen, Kamera folgt'], ['Aufrichten', 'nach Zusammenstoß (freies Spiel, Unverwundbar)'],
+        ['Sicht', 'außen / Cockpit / nach hinten'], ['Zurück', 'nach hinten schauen (halten)'], ['Kamera', 'Bombe/Rakete auslösen, Kamera folgt'], ['Aufrichten', 'nach Zusammenstoß (freies Spiel, Unverwundbar)'],
         ['Ton', 'an / aus'], ['Hilfe / Pause / Neu', 'oben rechts']]) +
       '<p class="kstart">Zum Start: Schub ganz hoch, bei etwa 230 km/h Knüppel nach unten ziehen.</p>'
     : keyRows([
         ['W / S', 'Schub mehr / weniger'], ['Pfeil runter / hoch', 'ziehen / drücken'], ['Pfeil links / rechts', 'rollen'], ['A / D', 'Seitenruder'],
         ['Leertaste', 'Hauptwaffe feuern'], ['B (oder Enter)', 'Bombe abwerfen'], ['N', 'nächste Bombe (auch Bombenteppich)'], ['M', 'Rakete feuern (Sidewinder, Maverick, HARM, Raketen)'], [',', 'nächste Rakete'],
-        ['F', 'Landeklappen'], ['X', 'Luftbremse (halten)'], ['Umschalt', 'Schubdüse / Booster (halten)'], ['C', 'Außen- / Cockpitsicht'], ['V', 'nach hinten schauen (halten)'], ['K', 'Bombe/Rakete auslösen, Kamera folgt (nochmal K: zurück)'],
+        ['F', 'Landeklappen'], ['X', 'Luftbremse (halten)'], ['Umschalt', 'Schubdüse / Booster (halten)'], ['C', 'Sicht: außen / Cockpit / nach hinten'], ['V', 'nach hinten schauen (halten)'], ['K', 'Bombe/Rakete auslösen, Kamera folgt (nochmal K: zurück)'],
         ['U', 'Aufrichten (freies Spiel, Unverwundbar)'], ['T', 'Ton an / aus'], ['H oder F1', 'diese Hilfe'], ['P / Esc', 'Pause'], ['R', 'Neustart']]) +
       '<p class="kstart">Zum Start: W halten bis 100 % Schub, bei etwa 230 km/h Pfeil runter.</p>');
 
@@ -241,7 +241,7 @@
       else if (world && !paused && ['flaps', 'weapon', 'missile'].includes(c)) { TF.Sound.play(c === 'missile' ? 'weapon' : c); W.command(world, ME, c); }
       else if (c === 'restart') { if (world) showLoadout(); }
       else if (c === 'help' && world && !paused) { toggleHint(); continue; }
-      else if (c === 'camera') { if (TF.Render.follow || shotCam) { TF.Render.follow = null; shotCam = null; } else camMode = camMode === 'chase' ? 'cockpit' : 'chase'; } // C beendet erst die Geschoss-Kamera
+      else if (c === 'camera') { if (TF.Render.follow || shotCam) { TF.Render.follow = null; shotCam = null; } else { camMode = camMode === 'chase' ? 'cockpit' : camMode === 'cockpit' ? 'back' : 'chase'; TF.Input.backView = camMode === 'back'; TF.Hud.say({ chase: 'Außensicht', cockpit: 'Cockpitsicht', back: 'Rückblick' }[camMode], 1.2); } } // C: Aussen -> Cockpit -> Rueckblick; beendet erst die Geschoss-Kamera
       else if (c === 'shotcam' && world && !paused) { // K: Waffe ausloesen und Geschoss mit der Kamera verfolgen; nochmal K: zurueck
         if (TF.Render.follow || shotCam) { TF.Render.follow = null; shotCam = null; }
         else shotCam = { from: world.nextId, fire: true, wait: 0.6 };
@@ -285,7 +285,7 @@
     }
     TF.Render.lookBack = TF.Input.lookBack();
     TF.Render.frame(world, ME, paused ? 0 : dt, camMode);
-    TF.Hud.draw(world, ME, camMode);
+    if (!params.get('nohud')) TF.Hud.draw(world, ME, camMode); // Testhilfe: &nohud=1
     const p = world.players[ME];
     { const inp = TF.Input.read(0), guided = W.MISSILES[p.misW] && W.count(p, p.misW) > 0 && !p.ac.onGround;
       TF.Sound.update(p, inp, guided && !!W.findLock(world, p, p.misW), paused || endShown);
@@ -334,6 +334,18 @@
     if (dbg === 'service') { const A = TF.Terrain.AIRFIELD; ac.pos.x = A.x - 200; ac.pos.z = A.z + 200; p.hp = 35; p.fuel = 300; run(0.5, { throttle: 0, brake: true }); }
     if (dbg === 'flak') { const fl = world.targets.find((t) => t.type === 'flak'); ac.pos = { x: fl.x + 100, y: fl.y + 300, z: fl.z + 2300 }; ac.q = M.fromEuler(0, 0, 0); ac.vel = { x: 0, y: 0, z: -130 }; ac.onGround = false; ac.gear = false; run(+params.get('t') || 9, {}); }
     if (dbg === 'strafe') { for (const t of world.targets) if (t.s !== undefined) t.speed = 0; place(950, 230, 130); run(+params.get('t') || 1.1, { fire: true }); }
+    if (dbg === 'units') { // Testbild: alle Gegnertypen nebeneinander vor dem Cockpit
+      ac.pos.y += 60; ac.onGround = false; ac.q = M.fromEuler(0, -0.05, 0); camMode = 'cockpit';
+      const fw = M.rot(ac.q, { x: 0, y: 0, z: -1 }), rt = M.rot(ac.q, { x: 1, y: 0, z: 0 });
+      const list = params.get('air') ? ['heli', 'jet'] : ['panzer', 'flak', 'radarcar', 'lkw'];
+      list.forEach((type, i) => {
+        const t = world.targets.find((q) => q.type === type); if (!t) return;
+        const d = 24, o = (i - (list.length - 1) / 2) * (params.get('air') ? 17 : 9.5);
+        t.x = ac.pos.x + fw.x * d + rt.x * o; t.z = ac.pos.z + fw.z * d + rt.z * o; t.y = ac.pos.y + fw.y * d - 2.5 + (type === 'heli' || type === 'jet' ? 3 : 0);
+        t.heading = 0.6; t.a = 2.2; t.orbit = null; t.patrol = null;
+      });
+      TF.Render.frame(world, ME, 1 / 30, camMode);
+    }
     if (dbg === 'boom') { // Testbild: Explosion 450 m vor dem Flugzeug im Tiefflug, nach &t Sekunden
       ac.pos.y += 120; ac.onGround = false; ac.q = M.fromEuler(0, -0.2, 0);
       const fw = M.rot(ac.q, { x: 0, y: 0, z: -1 }), bx = ac.pos.x + fw.x * 450, bz = ac.pos.z + fw.z * 450;

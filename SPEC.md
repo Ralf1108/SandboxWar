@@ -35,7 +35,7 @@ alle Modelle sind eigene Entwürfe; es werden keine Inhalte eines anderen Spiels
 | Aufrichten (freies Spiel, Unverwundbar) | U | „Aufrichten“ |
 | Klappen (Fahrwerk schaltet automatisch) | F | „Klappen“ |
 | Rad- und Luftbremse | X (halten) | „Bremse“ |
-| Sicht (Verfolger / Cockpit) | C | „Sicht“ |
+| Sicht (Verfolger / Cockpit) | C | Sicht: außen → Cockpit → nach hinten (Rückblick; Lenkwaffen erfassen dann Ziele hinter dir) |
 | Pause, Neustart | P oder Esc, R | „Pause“ |
 
 Tasten sind digital, deshalb läuft der Knüppel weich zum Ziel und federt zurück. Ohne Seitenruder
@@ -176,10 +176,11 @@ lassen die Garben deshalb vorbeigehen. Ein Geschoss trifft im Umkreis von 6 m um
 | Jagdflugzeug | 900 m, nur 14° vor der Nase | 10 | 4 | 0,015 rad |
 | Panzer | 900 m | 4 | 2 | 0,030 rad |
 
-**Radarturm:** Er führt Flak und Panzer. Steht er, gelten die Reichweiten oben. Ist er zerstört (HARM, Bomben, Kanone),
-sehen Bodeneinheiten nur noch 55 % der Reichweite (Flak 935 m, Panzer 495 m) und streuen 1,8-mal so stark;
-Hubschrauber und Jäger sind nicht betroffen. Die Anzeige meldet „Radar zerstört“. Ziele der HARM sind alle Ziele mit
-Radar: der Radarturm und die Flakpanzer.
+**Radarfahrzeuge:** Zwei Radarfahrzeuge (Kettenfahrgestell mit großer drehender Antenne, je eins bei Depot und Stellung)
+führen alle Gegner. Solange eins fährt, gelten die Reichweiten oben und die Jäger sehen 4,5 km weit. Sind beide zerstört,
+halbieren sich Sicht und Reichweite aller Einheiten, am Boden und in der Luft (Flak 850 m, Jäger sehen 2,25 km); die
+Anzeige meldet es. Die HARM erfasst nur Radarfahrzeuge. Prämie im Söldnermodus: 10.000. Der Radarturm ist ein normales
+Nebenziel ohne Wirkung.
 
 Das eigene Flugzeug hält doppelt so viel aus: Schaden durch Gegnerfeuer wird halbiert (`W.ARMOR = 0.5`), zusätzlich zur
 Schwierigkeit.
@@ -338,6 +339,14 @@ eine Rakete unterwegs; dazu „RAKETEN: n Ziele erfasst (bis 600 m)“.
 - **Knopfleiste:** „Boost“ erscheint nur mit geladenen Schubdüsen; dafür fällt „Neu“ weg (Neustart über Pause → Abbrechen
   oder Taste R).
 - Testbild: `?debug=fly&cam=show&yaw=0.35&dist=13&thr=1&boost=1&booster=1`.
+
+## Gegnermodelle
+Panzer: Kettenlaufwerk mit Laufrollen und Schürzen, schräge Bugplatte, Turm mit Blende, Rohr mit Mündungsbremse,
+Luke, MG, Antenne. Flakpanzer: Turm mit Zwillingskanonen und drehendem Suchradar. Radarfahrzeug: Kabine, Generator, Mast
+mit großer drehender Antenne und rotem Licht. Lastwagen: sechs Räder, Fahrerhaus mit Scheibe und Scheinwerfern, Plane
+mit Spriegeln. Hubschrauber: Glaskanzel, vierblättriger Rotor, drehender Heckrotor, Stummelflügel mit Raketen, Kufen.
+Jagdflugzeug: Lufteinläufe, Deltaflügel, schräges Doppelleitwerk, zwei glühende Düsen. Tarnfarben je Fahrzeug leicht
+verschieden. Testbild: `?debug=units&cam=cockpit&nohud=1` (Boden) bzw. `&air=1` (Luft).
 
 ## Explosionen
 Normale Explosionen (Bomben, Raketen, zerstörte Ziele): Feuerball und Rauch wie bisher, dazu ein Funkenregen in alle

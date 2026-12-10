@@ -23,7 +23,8 @@
     if (b) b.style.display = has ? '' : 'none'; if (r) r.style.display = has ? 'none' : '';
   };
   I.takeCommands = function () { return cmds.splice(0); };
-  I.lookBack = () => !!keys.KeyV || tstate.back; // Rueckblick, solange gehalten
+  I.backView = false; // mit C dauerhaft auf Rueckblick geschaltet
+  I.lookBack = () => !!keys.KeyV || tstate.back || I.backView; // Rueckblick, solange gehalten
 
   // Steuerzustand fuer diesen Zeitschritt
   I.read = function (dt) {
