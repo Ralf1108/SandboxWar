@@ -731,6 +731,40 @@ require('../js/world.js');
     const rounds = w.shots.filter((s) => s.kind === 'round' && Math.abs(s.pos.x) > 5), right = rounds.filter((s) => M.dot(M.norm(M.sub(s.vel, ac.vel)), W.aimVec(aim)) > 0.97);
     ok(quiet === 0 && p.turretsOnAim === 6 && right.length >= 6 && right.length === rounds.length, `Schlachtkreuzer: Blick nach rechts, Feuertaste: ${right.length} Schuesse der sechs Seitengeschuetze in die Blickrichtung, ohne Taste keiner`);
   }
+  { // Skills: Grundwerte in Stufen und Faehigkeiten
+    const mk = (skills, craft, extra) => { const w = W.create({ seed: 7, difficulty: 'mittel' }); return { w, p: W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft: craft || 'jet', skills }, extra)) }; };
+    const base = mk({}).p, up = mk({ ammo: 10, fuel: 4, booster: 5, speed: 10 }, 'jet', { stations: ['none', 'boost', 'none', 'none', 'none', 'none', 'none', 'none'] }).p;
+    ok(up.gun === base.gun * 1.5 && up.bay === Math.round(base.bay * 1.5) && Math.abs(up.fuelMax - F.P.fuelMax * 1.2) < 1e-6 && up.fuel === up.fuelMax && up.boostMax === W.BOOST.time * 1.5 && up.ac.spdK === 1.3,
+      `Skills: +50 % Munition (${base.gun} -> ${up.gun}), +20 % Treibstoff, +50 % Booster, Tempo x1,3`);
+    ok(W.skillCost('speed', 4) === 4 * W.SKILLS.speed.cost && W.skillSpent({ speed: 2, autoaim: 1 }) === 3 * W.SKILLS.speed.cost + W.SKILLS.autoaim.cost && W.skillLevel({ speed: 99 }, 'speed') === 10 && W.skillLevel({ autoaim: 5 }, 'autoaim') === 1,
+      'Skills: Preis steigt je Stufe, Stufen sind begrenzt');
+    const top = (sk) => { const { w, p } = mk(sk, 'bike'); for (let i = 0; i < 60 * 15; i++) W.step(w, { a: { pitch: -1, roll: 0, yaw: 0, throttle: 1 } }, DT); return p.ac.speed; };
+    const v0 = top({}), v1 = top({ speed: 10 });
+    ok(Math.abs(v1 / v0 - 1.3) < 0.01, `Skill Tempo: Motorrad ${Math.round(v0 * 3.6)} -> ${Math.round(v1 * 3.6)} km/h (+30 %)`);
+    const shoot = (sk) => { const { w, p } = mk(sk); p.ac.pos = { x: 0, y: 900, z: 0 }; p.ac.onGround = false; p.ac.vel = { x: 0, y: 0, z: -120 };
+      w.shots.push({ id: w.nextId++, kind: 'eround', owner: 0, dmg: 20, life: 1, pos: { x: 0, y: 900, z: -3 }, vel: { x: 0, y: 0, z: 0 } }); W.step(w, { a: idle }, DT); return p; };
+    const h0 = shoot({}).hp, h1 = shoot({ armor: 10 }).hp;
+    ok(h0 < 100 && Math.abs((100 - h0) / (100 - h1) - 1.5) < 0.01, `Skill Panzerung: derselbe Treffer kostet ${(100 - h0).toFixed(1)} statt mit Stufe 10 nur ${(100 - h1).toFixed(1)} Punkte`);
+    { const { w, p } = mk({ regen: 10 }); p.hp = 50; for (let i = 0; i < 600; i++) W.step(w, { a: idle }, DT); ok(Math.abs(p.hp - 60) < 0.2, `Skill Selbstreparatur Stufe 10: 10 % in 10 s (${p.hp.toFixed(1)} %)`); }
+    { const { w, p } = mk({ rescue: 1 }); p.ac.pos = { x: 0, y: 900, z: 0 }; p.ac.onGround = false; p.ac.vel = { x: 0, y: 0, z: -120 }; p.hp = 3;
+      const hit = () => { w.shots.push({ id: w.nextId++, kind: 'eround', owner: 0, dmg: 50, life: 1, pos: Object.assign({}, p.ac.pos), vel: { x: 0, y: 0, z: 0 } }); W.step(w, { a: idle }, DT); };
+      hit(); const first = p.hp; p.hp = 3; hit(); ok(first === 50 && p.hp === 0, 'Skill Notreparatur: faengt den Abschuss einmal je Einsatz ab (50 %), beim zweiten Mal nicht mehr'); }
+    { // Auto-Aim und Auto-Fire: Gegner knapp neben der Nase
+      const setup = (sk) => { const { w, p } = mk(sk), t2 = w.targets.find((q) => q.type === 'panzer'); t2.speed = 0; for (const t of w.targets) if (t !== t2) t.alive = false;
+        const d = 900, h = 220; p.ac.pos = { x: t2.x + 40, y: t2.y + h, z: t2.z + d }; p.ac.q = M.fromEuler(0, -Math.atan2(h - 2, d), 0); p.ac.vel = M.mul(M.rot(p.ac.q, { x: 0, y: 0, z: -1 }), 100); p.ac.onGround = false; p.ac.gear = false;
+        return { w, p, t2 }; };
+      const fireAt = (sk, fire) => { const { w, p, t2 } = setup(sk), g0 = p.gun; let near = 0;
+        for (let i = 0; i < 20; i++) W.step(w, { a: Object.assign({}, idle, { fire }) }, DT);
+        for (const s of w.shots) if (s.kind === 'round') { const to = M.norm(M.sub({ x: t2.x, y: t2.y + 2, z: t2.z }, s.pos)); if (M.dot(M.norm(s.vel), to) > 0.9995) near++; }
+        return { used: g0 - p.gun, near }; };
+      const plain = fireAt({}, true), aa = fireAt({ autoaim: 1 }, true), af = fireAt({ autofire: 1 }, false), both = fireAt({ autoaim: 1, autofire: 1 }, false), none = fireAt({ autoaim: 1 }, false);
+      ok(plain.used > 0 && plain.near === 0 && aa.near > 0, 'Skill Auto-Aim: ohne Skill geht der Schuss geradeaus vorbei, mit Skill aufs Ziel');
+      ok(none.used === 0 && af.used === 0 && both.used > 0 && both.near > 0, 'Skill Auto-Fire: schiesst von selbst, sobald ein Gegner unter dem Zielkreuz liegt (mit Auto-Aim genuegt der Zielkreis)');
+      const { w, p, t2 } = setup({ autofire: 1 }); p.ac.pos.x = t2.x; for (let i = 0; i < 10; i++) W.step(w, { a: idle }, DT);
+      ok(w.shots.some((s) => s.kind === 'round'), 'Skill Auto-Fire allein: feuert, wenn die Nase genau auf dem Gegner liegt'); }
+    { const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { skills: { bounty: 10 }, money: 100000 })), t2 = w.targets.find((q) => q.type === 'panzer'), m0 = p.money;
+      W.damageTarget(w, t2, 1e6, 'a'); ok(!t2.alive && p.money - m0 === Math.round(W.MONEY.reward.panzer * 1.5), `Skill Verhandler: +50 % Praemie (${p.money - m0} statt ${W.MONEY.reward.panzer})`); }
+  }
   process.exitCode = failCountNow() ? 1 : 0;
 }
 function failCountNow() { return fail; }

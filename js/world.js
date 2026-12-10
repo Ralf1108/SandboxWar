@@ -176,6 +176,7 @@
   W.gunReach = (G) => (G.range ? G.range : G.speed * G.life); // Kanone 2,2 km, Doppellaser 2,9 km, Beam-Laser 2,5 km, Railgun 4 km
   W.aimRange = (G) => Math.max(W.AUTOAIM.range, G.vis === 'rail' ? G.range : 0);
   W.autoAimTarget = function (world, p, from, f) { // nur auswaehlen (auch fuer die Anzeige)
+    if (p.sk && !p.sk.autoaim) return null; // Zielhilfe ist ein Skill
     const G = W.gunOf(p); let best = null, bestAng = W.AUTOAIM.cone;
     for (const t of world.targets) {
       if (!t.alive || W.TYPES[t.type].civil) continue;
@@ -185,6 +186,18 @@
       if (ang < bestAng) { bestAng = ang; best = { t, c, dist }; }
     }
     return best;
+  };
+  // Auto-Fire (Skill): liegt ein Gegner unter dem Zielkreuz und in Reichweite? Mit Auto-Aim genuegt der Zielkreis.
+  W.underAim = function (world, p, from, f) {
+    const reach = W.gunReach(W.gunOf(p));
+    for (const t of world.targets) {
+      if (!t.alive || W.TYPES[t.type].civil) continue;
+      const c = targetCenter(t), d = M.sub(c, from), dist = M.len(d);
+      if (dist > reach || dist < 40) continue;
+      const ang = Math.acos(M.clamp(M.dot(d, f) / dist, -1, 1));
+      if (ang < (p.sk.autoaim && dist < W.aimRange(W.gunOf(p)) ? W.AUTOAIM.cone : Math.max(0.012, Math.atan2(W.TYPES[t.type].r, dist)))) return true;
+    }
+    return false;
   };
   W.autoAim = function (world, p, from, f) {
     const G = W.gunOf(p), ac = p.ac, best = W.autoAimTarget(world, p, from, f);
@@ -257,6 +270,42 @@
   W.FUEL = { idle: 0.25, full: 4.0 };     // Verbrauch kg/s im Leerlauf und bei Vollschub
   W.SERVICE = { hp: 15, fuel: 150, gun: 60, store: 1.5 }; // Wartung: je Sekunde bzw. Sekunden je Aussenlast
   // Wartungsflaeche = Vorfeld vor den Hallen
+  // ---------- Skills: mit Geld gekaufte Verbesserungen (bleiben ueber alle Einsaetze) ----------
+  // Grundwerte: Stufe 0 bis max, jede Stufe bringt per Prozent und kostet cost x Stufe. Faehigkeiten (feature): einmal kaufen.
+  // Ein neuer Skill: Eintrag hier und die Stelle, an der sein Wert wirkt (p.sk.<id>: Faktor bzw. true/false).
+  W.SKILLS = {
+    speed:    { name: 'Engine tuning',    per: 3,  max: 10, cost: 3000, text: '% top speed' },
+    armor:    { name: 'Armour plating',   per: 5,  max: 10, cost: 3000, text: '% energy (takes less damage)' },
+    ammo:     { name: 'Ammunition belts', per: 5,  max: 10, cost: 2000, text: '% main weapon ammunition and bomb bay' },
+    fuel:     { name: 'Fuel tanks',       per: 5,  max: 10, cost: 1500, text: '% fuel' },
+    regen:    { name: 'Self-repair',      per: 1,  max: 10, cost: 4000, text: '% health every 10 seconds', add: true },
+    firerate: { name: 'Fast loader',      per: 3,  max: 10, cost: 3000, text: '% rate of fire of the main weapon' },
+    booster:  { name: 'Booster fuel',     per: 10, max: 10, cost: 1500, text: '% booster burn time' },
+    bounty:   { name: 'Negotiator',       per: 5,  max: 10, cost: 2500, text: '% bounty for everything destroyed' },
+    autoaim:  { name: 'Auto-aim',         feature: true, cost: 15000, text: 'The main weapon aims by itself at the enemy inside the aiming circle. You pull the trigger.' },
+    autofire: { name: 'Auto-fire',        feature: true, cost: 25000, text: 'The main weapon fires by itself as soon as an enemy is under the crosshair. With Auto-aim it aims and fires alone.' },
+    rescue:   { name: 'Emergency repair', feature: true, cost: 20000, text: 'Once per sortie: instead of being shot down you are patched up to 50 % health.' },
+  };
+  W.skillLevel = (skills, id) => { const S = W.SKILLS[id], n = Math.floor(+(skills && skills[id]) || 0); return S ? M.clamp(n, 0, S.feature ? 1 : S.max) : 0; };
+  W.skillCost = (id, level) => (W.SKILLS[id].feature ? W.SKILLS[id].cost : W.SKILLS[id].cost * level); // Preis der Stufe level
+  W.skillSpent = (skills) => Object.keys(W.SKILLS).reduce((sum, id) => { for (let l = 1; l <= W.skillLevel(skills, id); l++) sum += W.skillCost(id, l); return sum; }, 0);
+  // Wirkung der Skills als Faktoren. Ohne Angabe (Tests, alte Aufrufe): alles 1, Zielhilfe an wie frueher.
+  W.skillSet = function (skills) {
+    const k = {};
+    for (const id of Object.keys(W.SKILLS)) { const S = W.SKILLS[id], l = W.skillLevel(skills, id); k[id] = S.feature ? l > 0 : S.add ? l * S.per : 1 + (l * S.per) / 100; }
+    if (!skills) k.autoaim = true;
+    return k;
+  };
+  function skillScale(p) { // Munition, Schacht, Booster und Tempo nach den Skills (nach dem Beladen aufrufen)
+    const k = p.sk; p.gun = Math.round(p.gun * k.ammo); p.bay = Math.round(p.bay * k.ammo);
+    p.boostMax *= k.booster; p.boost = p.boostMax; p.ac.spdK = k.speed; p.rescued = false;
+  }
+  function hurt(world, p, amount) { // Schaden am Spieler: Panzerung (Skill) mindert, Notreparatur faengt einmal ab
+    if (p.ac.invulnerable) return;
+    p.hp = Math.max(0, p.hp - amount / p.sk.armor);
+    if (p.hp <= 0 && p.sk.rescue && !p.rescued) { p.rescued = true; p.hp = 50; world.events.push({ type: 'message', owner: p.id, text: 'Emergency repair: back to 50 % health' }); }
+  }
+
   // ---------- Geld (Credits). p.money === null bedeutet freies Spiel ohne Geld ----------
   W.MONEY = {
     start: 70000,
@@ -289,7 +338,9 @@
     p.shipGuns = W.shipGunsOf(loadout);
     p.gunType = W.gunFor(p.craft, loadout.gunType); p.gun = roundsOf(loadout); p.bay = W.noBay(p.craft) ? 0 : loadout.bay || 0;
     p.boostMax = W.boostCap(p.stations); p.boost = p.boostMax;
-    p.fuelMax = W.fuelCap(p.stations, p.craft); p.fuel = changed ? Math.min(1, fuelFrac) * p.fuelMax : Math.min(p.fuel, p.fuelMax); // Treibstoff bleibt; getankt wird mit "Tanken"
+    if (loadout.skills !== undefined) p.sk = W.skillSet(loadout.skills);
+    skillScale(p);
+    p.fuelMax = W.fuelCap(p.stations, p.craft) * p.sk.fuel; p.fuel = changed ? Math.min(1, fuelFrac) * p.fuelMax : Math.min(p.fuel, p.fuelMax); // Treibstoff bleibt; getankt wird mit "Tanken"
     p.full = { left: p.left.slice(), gun: p.gun, bay: p.bay };
     pay(p, W.loadoutCost(loadout) - fuelOf(loadout) * W.MONEY.fuel);
     p.bombW = p.misW = null; W.fixSel(p); p.weapon = p.bombW || p.misW || 'bomb'; p.selSeen = p.weapon;
@@ -405,6 +456,7 @@
       gunType: W.gunFor(craft, loadout.gunType), gun: roundsOf(loadout), weapon: 'bomb', bombW: 'bomb', misW: 'aam', gunTimer: 0, relTimer: 0, kills: 0,
       hp: 100, shipGuns: W.shipGunsOf(loadout), fuel: fuelOf(loadout), fuelMax: W.fuelCap(loadout.stations, craft), boost: W.boostCap(loadout.stations), boostMax: W.boostCap(loadout.stations), service: false, storeTimer: 0, money: null, earned: 0, spent: 0, infinite: !!loadout.infinite, bay: W.noBay(craft) ? 0 : loadout.bay || 0, bayOpen: 0 };
     if (typeof loadout.money === 'number') { p.money = loadout.money; pay(p, W.loadoutCost(loadout)); }
+    p.sk = W.skillSet(loadout.skills); skillScale(p); p.fuelMax *= p.sk.fuel; p.fuel *= p.sk.fuel;
     p.full = { left: p.left.slice(), gun: p.gun, bay: p.bay }; // Sollzustand fuer die Wartung
     if (W.DIFFICULTY[world.difficulty].god) ac.invulnerable = true; // Unverwundbar: kein Schaden, kein Absturz
     if (p.infinite) ac.noCrash = true; // freies Spiel: Aufprall wirft das Flugzeug herum, Taste T richtet es wieder auf
@@ -537,18 +589,19 @@
     return M.len(M.sub(M.add(a, M.mul(ab, t)), c));
   }
 
+  W.damageTarget = (world, t, amount, owner) => damage(world, t, amount, owner); // fuer Tests
   function damage(world, t, amount, owner) {
     if (!t.alive) return;
     t.hp -= amount;
     if (t.hp <= 0) {
       t.alive = false; t.hp = 0; let rew = 0; // Praemie (Soeldner), steht im Ereignis 'destroyed'
       if (W.TYPES[t.type].civil) {
-        const o = world.players[owner], r = W.MONEY.reward[t.type] || 0;
+        const o = world.players[owner], r = Math.round((W.MONEY.reward[t.type] || 0) * (o ? o.sk.bounty : 1));
         if (o && o.money !== null) { o.money += r; o.earned += r; rew = r; }
         else if (!world.mission.civil) world.events.push({ type: 'message', text: 'Civilian buildings hit!' });
         world.mission.civil++;
       } else if (world.players[owner]) {
-        const o = world.players[owner], r = W.MONEY.reward[t.type] || 0; o.kills++;
+        const o = world.players[owner], r = Math.round((W.MONEY.reward[t.type] || 0) * o.sk.bounty); o.kills++;
         if (o.money !== null) { o.money += r; o.earned += r; rew = r; }
       }
       world.events.push({ type: 'destroyed', id: t.id, owner, name: W.TYPES[t.type].name, civil: !!W.TYPES[t.type].civil, reward: rew, pos: targetCenter(t), big: W.TYPES[t.type].r > 6 });
@@ -582,7 +635,7 @@
     for (const id in world.players) { // die Druckwelle trifft auch das eigene Flugzeug
       const p = world.players[id], d = Math.hypot(p.ac.pos.x - pos.x, p.ac.pos.z - pos.z); // zaehlt nur der Abstand vom Mittelpunkt, nicht die Hoehe
       if (!p.ac.crashed && d < spec.radius) {
-        if (!p.ac.invulnerable) p.hp = Math.max(0, p.hp - spec.self * (1 - d / spec.radius));
+        hurt(world, p, spec.self * (1 - d / spec.radius));
         if (p.hp <= 0) p.shotDown = 'Torn apart by your own blast';
         world.events.push({ type: 'hit', owner: id, pos: Object.assign({}, p.ac.pos), hp: p.hp });
       }
@@ -661,7 +714,7 @@
         for (const id in world.players) {
           const p = world.players[id];
           if (!p.ac.crashed && segDist(s.pos, next, p.ac.pos) < (W.craftDef(p.craft).hitR || W.HIT_RADIUS)) { // Schlachtkreuzer: grosses Ziel
-            if (!p.ac.invulnerable) p.hp = Math.max(0, p.hp - s.dmg * (W.CRAFT[p.craft] || W.CRAFT.jet).armor); struck = true; // Panzerung je Fahrzeug
+            hurt(world, p, s.dmg * (W.CRAFT[p.craft] || W.CRAFT.jet).armor); struck = true; // Panzerung je Fahrzeug
             world.events.push({ type: 'hit', owner: id, pos: Object.assign({}, p.ac.pos), hp: p.hp });
             break;
           }
@@ -744,6 +797,7 @@
     const f = M.rot(ac.q, { x: 0, y: 0, z: -1 }), u = M.rot(ac.q, { x: 0, y: 1, z: 0 }), r = M.rot(ac.q, { x: 1, y: 0, z: 0 });
     const mzU = W.craftDef(p.craft).muzzle[0], mzF = W.craftDef(p.craft).muzzle[1]; // Muendung: Panzer am Rohr ueber der Wanne, Schiff am Bug
     const fg = W.aimDir(p); // dorthin zielen Hauptwaffe und Raketen (Blickrichtung, soweit die Waffe schwenkt)
+    if (p.sk.autofire && !inp.fire && p.gun > 0 && W.underAim(world, p, M.add(ac.pos, M.add(M.mul(f, mzF), M.mul(u, mzU))), fg)) inp = Object.assign({}, inp, { fire: true }); // Auto-Fire
     p.beamTo = null;
     if (inp.fire && p.gun > 0 && W.gunOf(p).continuous) { // Strahllaser: trifft sofort entlang der Nase, verbraucht Energie
       const G = W.gunOf(p), from = M.add(ac.pos, M.add(M.mul(f, mzF), M.mul(u, mzU)));
@@ -761,7 +815,7 @@
       p.beamTo = M.add(from, M.mul(bf, len)); p.beamHit = !!hitT || len < G.range;
     } else if (inp.fire && p.gun > 0 && p.gunTimer <= 0) {
       const G = W.gunOf(p);
-      p.gunTimer = 1 / G.rate; if (!p.infinite) p.gun = Math.max(0, p.gun - G.perShot);
+      p.gunTimer = 1 / (G.rate * p.sk.firerate); if (!p.infinite) p.gun = Math.max(0, p.gun - G.perShot);
       const CD = W.craftDef(p.craft), muzzles = CD.gunX || (G.twin ? [-CD.twinX, CD.twinX] : [0]); // Sternenjaeger: Kanonen an den Fluegelspitzen
       const aa = W.autoAim(world, p, M.add(ac.pos, M.add(M.mul(f, mzF), M.mul(u, mzU))), fg); // Zielhilfe: Gegner im Kreis
       const gf = M.add(ac.pos, M.add(M.mul(f, mzF), M.mul(u, mzU))); // Muendung fuer die Anzeige
@@ -925,6 +979,7 @@
   function stepPlayerState(world, p, inp, dt) {
     const ac = p.ac;
     if (ac.crashed) return inp;
+    if (p.hp > 0 && p.hp < 100 && p.sk.regen) p.hp = Math.min(100, p.hp + p.sk.regen * 0.1 * dt); // Selbstreparatur: je Stufe 1 % in 10 s
     if (p.hp <= 0) { // abgeschossen: steuerlos
       if (ac.onGround) { F.crash(ac, p.shotDown || 'Shot down', ac.pos.y - F.Pof(ac).gearHeight); return inp; }
       p.shotDown = p.shotDown || 'Shot down';

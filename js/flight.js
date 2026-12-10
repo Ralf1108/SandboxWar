@@ -155,7 +155,7 @@
     const cd = P.cd0 + P.k * cl * cl + ac.storeDrag + (ac.gear ? P.gearDrag : 0) + (ac.flaps ? P.flapDrag : 0) +
       (inp.airbrake ? P.brakeDrag : 0) + P.idleDrag * Math.pow(1 - ac.throttle, 3) + (aa > P.stall ? (aa - P.stall) * 1.5 : 0);
 
-    let force = M.mul(f, (ac.throttle * P.thrust + (ac.boost || 0) * P.boostThrust) * Math.pow(rho / 1.225, 0.7)); // boost: Zusatz-Schubduese
+    let force = M.mul(f, (ac.throttle * P.thrust * (ac.spdK ? ac.spdK * ac.spdK : 1) + (ac.boost || 0) * P.boostThrust) * Math.pow(rho / 1.225, 0.7)); // boost: Zusatz-Schubduese
     if (V > 0.5) {
       const vhat = M.mul(ac.vel, 1 / V);
       const liftDir = M.norm(M.cross(r, vhat));
@@ -249,7 +249,7 @@
     // die Nase neigt sich selbst so weit, dass er beschleunigt bzw. abbremst. Links/rechts ohne Eingabe: seitliches Treiben wird abgefangen.
     const hf = { x: -Math.sin(e.yaw), z: -Math.cos(e.yaw) }, hr = { x: -hf.z, z: hf.x };
     const vF = ac.vel.x * hf.x + ac.vel.z * hf.z, vS = ac.vel.x * hr.x + ac.vel.z * hr.z;
-    const st = -M.clamp(inp.pitch, -1, 1), vCmd = st >= 0 ? st * P.speedMax : st * P.backMax;
+    const st = -M.clamp(inp.pitch, -1, 1), vCmd = st >= 0 ? st * P.speedMax * (ac.spdK || 1) : st * P.backMax;
     const pitchT = M.clamp(-(vCmd - vF) * 0.035, -P.tiltMax, P.tiltMax);
     const rollIn = M.clamp(inp.roll, -1, 1), rollT = Math.abs(rollIn) > 0.05 ? -rollIn * P.bankMax : M.clamp(vS * 0.04, -0.3, 0.3);
     let pitch = e.pitch + (pitchT - e.pitch) * k;
@@ -294,7 +294,7 @@
     const P = F.C;
     if (ac.shipYaw === undefined) { ac.shipYaw = M.toEuler(ac.q).yaw; ac.spd = 0; }
     ac.throttle = M.clamp(inp.throttle, 0, 1);
-    const st = -M.clamp(inp.pitch, -1, 1), vCmd = st >= 0 ? st * P.speedMax : st * P.backMax;
+    const st = -M.clamp(inp.pitch, -1, 1), vCmd = st >= 0 ? st * P.speedMax * (ac.spdK || 1) : st * P.backMax;
     ac.spd += M.clamp(vCmd - ac.spd, -P.accel * dt * (inp.brake ? 2.5 : 1), P.accel * dt);
     const turn = (-M.clamp(inp.roll, -1, 1) - (inp.rudder || 0)) * P.turnRate;
     ac.turnK = (ac.turnK || 0) + (turn - (ac.turnK || 0)) * Math.min(1, dt);
@@ -317,7 +317,7 @@
     const P = F.T;
     if (ac.hullYaw === undefined) { ac.hullYaw = M.toEuler(ac.q).yaw; ac.turret = 0; ac.spd = 0; }
     const bk = ac.boost ? 1 + 0.6 * ac.boost : 1; // Booster am Panzer: schneller und kraeftiger
-    const st = M.clamp(-inp.pitch + (inp.drive || 0), -1, 1), vCmd = st >= 0 ? st * P.speedMax * bk : st * P.backMax; // Pfeil hoch oder W
+    const st = M.clamp(-inp.pitch + (inp.drive || 0), -1, 1), vCmd = st >= 0 ? st * P.speedMax * (ac.spdK || 1) * bk : st * P.backMax; // Pfeil hoch oder W
     const rate = inp.brake || Math.sign(vCmd) !== Math.sign(ac.spd) && Math.abs(ac.spd) > 0.3 ? P.brake : P.accel * bk;
     ac.spd += M.clamp((inp.brake ? 0 : vCmd) - ac.spd, -rate * dt, rate * dt);
     const turn = -M.clamp(inp.roll + (inp.steer || 0), -1, 1) * P.turnRate * (Math.abs(ac.spd) > 0.5 ? 1 : 0.8);
@@ -348,7 +348,7 @@
   F.stepBike = function (ac, inp, dt, Terrain) {
     const P = F.B;
     if (ac.hullYaw === undefined) { ac.hullYaw = M.toEuler(ac.q).yaw; ac.spd = 0; ac.lean = 0; }
-    const bk = ac.boost ? 1 + 0.6 * ac.boost : 1, top = P.speedMax * bk; // Booster: schneller und kraeftiger
+    const bk = ac.boost ? 1 + 0.6 * ac.boost : 1, top = P.speedMax * (ac.spdK || 1) * bk; // Booster: schneller und kraeftiger
     const st = M.clamp(-inp.pitch + (inp.drive || 0), -1, 1), vCmd = st >= 0 ? st * top : st * P.backMax;
     const braking = inp.brake || (st < 0 && ac.spd > 0.3) || (st > 0 && ac.spd < -0.3);
     const rate = braking ? P.brake : st === 0 ? P.coast : P.accel * bk * (1 - 0.65 * Math.min(1, Math.abs(ac.spd) / top)); // oben heraus laesst der Zug nach

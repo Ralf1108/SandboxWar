@@ -34,6 +34,7 @@
   if (!W.MODES[mode]) mode = 'karriere';
   economy = !!W.MODES[mode].money;
   if (!isFinite(account)) account = W.MONEY.start;
+  let skills = {}; try { skills = JSON.parse(store.get('sandboxwar.skills', '{}')) || {}; } catch (e) { skills = {}; } // gekaufte Skills: { id: Stufe }
   if (![0.5, 0.75, 1].includes(loadout.fuel)) loadout.fuel = 1; // sonst gilt die gemerkte Tankfuellung
   let camMode = 'chase', paused = false, acc = 0, last = 0, endShown = false, crashAt = 0;
 
@@ -84,7 +85,7 @@
           <div><h2>Climb with</h2><div class="diff two"><button data-inv="0" class="st ${invert ? '' : 'sel'}">${TF.Input.touch ? 'Stick down' : 'Arrow down'}</button><button data-inv="1" class="st ${invert ? 'sel' : ''}">${TF.Input.touch ? 'Stick up' : 'Arrow up'}</button></div></div>
         </div>
         ${TF.Input.touch ? '' : `<small class="modeinfo">The mouse looks and aims, W A S D drive, E / Q climb and descend. H shows all controls in the game.</small>`}
-        <div class="menubtns"><button id="go" class="st">Choose vehicle and weapons</button><button id="quick" class="go">Quick start</button></div>
+        <div class="menubtns"><button id="go" class="st">Choose vehicle and weapons</button><button id="quick" class="go">Quick start</button><button id="skills" class="st wide">Skills · upgrades for your vehicles</button></div>
         <small class="modeinfo">Quick start takes off right away with the ${W.CRAFT[W.craftOf(loadout.craft)].name.toLowerCase()} and your last loadout.</small>
       </div>`;
       screen.querySelectorAll('[data-inv]').forEach((b) => b.addEventListener('click', () => { invert = b.dataset.inv === '1'; store.set('sandboxwar.invert', invert ? '1' : '0'); render(); }));
@@ -93,6 +94,34 @@
       screen.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => { loadout.difficulty = b.dataset.d; store.set('sandboxwar.diff', loadout.difficulty); render(); }));
       screen.querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => { TF.Sound.start(); TF.Sound.set(b.dataset.s === '1'); TF.Sound.play('click'); render(); }));
       screen.querySelector('#go').addEventListener('click', () => { TF.Sound.start(); showLoadout(); });
+      screen.querySelector('#skills').addEventListener('click', () => { TF.Sound.start(); showSkills(showMenu); });
+    };
+    screen.hidden = false; render();
+  }
+
+  // ---------- Skills: Grundwerte in Stufen und Faehigkeiten, bezahlt vom Konto (W.SKILLS) ----------
+  function showSkills(back) {
+    TF.Input.active = false; world = null; coach.hidden = true; coachSt = null;
+    const ids = Object.keys(W.SKILLS), stats = ids.filter((id) => !W.SKILLS[id].feature), feats = ids.filter((id) => W.SKILLS[id].feature);
+    const render = () => {
+      const row = (id) => { const S = W.SKILLS[id], l = W.skillLevel(skills, id), max = l >= S.max, c = max ? 0 : W.skillCost(id, l + 1);
+        return `<div class="skill"><div class="sname"><b>${S.name}</b><small>${l ? '+' + l * S.per + ' ' + S.text : 'per level +' + S.per + ' ' + S.text}</small></div>
+          <div class="pips" title="Level ${l} of ${S.max}">${Array.from({ length: S.max }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}<span>${l} / ${S.max}</span></div>
+          <button data-buy="${id}" class="st" ${max || c > account ? 'disabled' : ''}>${max ? 'Maximum' : 'Level ' + (l + 1) + ' · ' + W.fmt(c)}</button></div>`; };
+      const card = (id) => { const S = W.SKILLS[id], own = W.skillLevel(skills, id) > 0;
+        return `<div class="feat ${own ? 'own' : ''}"><b>${S.name}</b><small>${S.text}</small><button data-buy="${id}" class="st" ${own || S.cost > account ? 'disabled' : ''}>${own ? 'Owned' : 'Buy · ' + W.fmt(S.cost)}</button></div>`; };
+      screen.innerHTML = `<div class="panel skills">
+        <div class="head"><h1>Skills</h1><span class="tag">Account <b>${W.fmt(account)}</b></span><button id="sback" class="st">Back</button></div>
+        <small class="modeinfo">Skills stay for good and work on every vehicle and in every game mode. You earn credits in Mercenary mode.</small>
+        <h3 class="step">Base values · level 1 to 10</h3><div class="skillrows">${stats.map(row).join('')}</div>
+        <h3 class="step">Abilities</h3><div class="feats">${feats.map(card).join('')}</div>
+        <div class="skillfoot"><button id="srefund" class="st" ${W.skillSpent(skills) ? '' : 'disabled'}>Sell all skills · +${W.fmt(W.skillSpent(skills))}</button></div>
+      </div>`;
+      screen.querySelectorAll('[data-buy]').forEach((b) => b.addEventListener('click', () => { const id = b.dataset.buy, l = W.skillLevel(skills, id), S = W.SKILLS[id], c = W.skillCost(id, l + 1);
+        if (l >= (S.feature ? 1 : S.max) || c > account) return;
+        skills[id] = l + 1; account -= c; store.set('sandboxwar.skills', JSON.stringify(skills)); store.set('sandboxwar.money', account); TF.Sound.play('click'); render(); }));
+      screen.querySelector('#srefund').addEventListener('click', () => { account += W.skillSpent(skills); skills = {}; store.set('sandboxwar.skills', '{}'); store.set('sandboxwar.money', account); render(); });
+      screen.querySelector('#sback').addEventListener('click', back);
     };
     screen.hidden = false; render();
   }
@@ -147,7 +176,7 @@
       const mass = W.loadoutMass(loadout), cost = W.loadoutCost(loadout) - (kp ? W.fuelCap(loadout.stations) * (loadout.fuel === undefined ? 1 : loadout.fuel) * W.MONEY.fuel : 0) /* Neubewaffnen: Tanken extra */, rest = account - cost, G = W.MONEY, price = (n) => (economy ? W.fmt(n) : '');
       const S0 = W.STORES;
       screen.innerHTML = `<div class="panel loadout">
-        <div class="head"><h1>Loadout</h1><span class="tag">${W.MODES[mode].name} · ${W.DIFFICULTY[loadout.difficulty].name}</span><span class="headfav">${favMenu(favOpen, favNew)}</span><button id="menu" class="st">Settings</button></div>
+        <div class="head"><h1>Loadout</h1><span class="tag">${W.MODES[mode].name} · ${W.DIFFICULTY[loadout.difficulty].name}</span><span class="headfav">${favMenu(favOpen, favNew)}</span>${kp ? '' : '<button id="skillsBtn" class="st">Skills</button>'}<button id="menu" class="st">Settings</button></div>
         ${result ? `<div class="result ${result.good ? 'good' : 'bad'}"><b>${result.title}</b> ${result.text}</div>` : ''}
         ${kp ? `<div class="result good"><b>At the airfield:</b> the new loadout is fully loaded. Health ${Math.round(kp.hp)} % <button id="repair" class="st" ${kp.hp >= 100 ? 'disabled' : ''}>Repair${economy && kp.hp < 100 ? ' · ' + W.fmt(W.repairCost(kp)) : ''}</button> Fuel ${Math.round(100 * kp.fuel / kp.fuelMax)} % <button id="refuel" class="st" ${kp.fuel >= kp.fuelMax - 1 ? 'disabled' : ''}>Refuel${economy && kp.fuel < kp.fuelMax - 1 ? ' · ' + W.fmt(W.refuelCost(kp)) : ''}</button></div>` : ''}
         <div class="cols">
@@ -204,6 +233,7 @@
       const rs = screen.querySelector('#reset'); if (rs) rs.addEventListener('click', () => { account = G.start; store.set('sandboxwar.money', account); render(); });
       screen.querySelector('#menu').addEventListener('click', showMenu);
       screen.querySelector('#go').addEventListener('click', () => kp ? resumeRearmed(keep) : startGame());
+      { const sb = screen.querySelector('#skillsBtn'); if (sb) sb.addEventListener('click', () => showSkills(() => showLoadout())); }
       const rf = screen.querySelector('#refuel'); if (rf) rf.addEventListener('click', () => { W.refuel(kp); if (kp.money !== null) account = kp.money; TF.Sound.play('click'); render(); });
       const rp = screen.querySelector('#repair'); if (rp) rp.addEventListener('click', () => { W.repair(kp); if (kp.money !== null) account = kp.money; TF.Sound.play('click'); render(); });
     };
@@ -279,7 +309,7 @@
   }
   function resumeRearmed(keep) { // neue Bewaffnung uebernehmen und im selben Flug weitermachen
     saveLast();
-    W.rearm(keep, ME, loadout); world = keep; if (world.players[ME].money !== null) account = world.players[ME].money;
+    W.rearm(keep, ME, Object.assign({}, loadout, { skills })); world = keep; if (world.players[ME].money !== null) account = world.players[ME].money;
     TF.Input.reset(); TF.Input.active = true; screen.hidden = true; screen.innerHTML = ''; TF.Input.setBoost(keep.players[ME].boostMax > 0);
     paused = false; acc = 0; if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     TF.Sound.play('service'); TF.Hud.say('Rearmed', 3);
@@ -288,7 +318,7 @@
     if (!params.get('debug')) saveLast();
     TF.Render.follow = null; shotCam = null; aim.of = null; world = W.create({ seed: 7, difficulty: loadout.difficulty });
     TF.Sound.start(); TF.Sound.play('click');
-    W.addPlayer(world, ME, Object.assign({}, loadout, { infinite: !!W.MODES[mode].infinite, money: !economy ? undefined : params.get('debug') ? W.MONEY.start : account }));
+    W.addPlayer(world, ME, Object.assign({}, loadout, { skills, infinite: !!W.MODES[mode].infinite, money: !economy ? undefined : params.get('debug') ? W.MONEY.start : account }));
     savedMoney = null;
     TF.Render.reset(); TF.Input.reset(); TF.Input.active = true; TF.Input.setBoost(world.players[ME].boostMax > 0); { const a = world.players[ME].ac; TF.Input.setUpright(!!(a.noCrash || a.invulnerable)); }
     screen.hidden = true; screen.innerHTML = '';
@@ -523,6 +553,7 @@
     if (dbg === 'bomb') { place(1500, 380, 130); ac.q = M.fromEuler(0, 0, 0); ac.vel = { x: 0, y: 0, z: -130 }; run(+params.get('pre') || 4.6, {}); run(0.9, { release: !params.get('norel') }); run(+params.get('t') || 4.2, {}); }
     paused = dbg !== 'ground' && params.get('run') !== '1';
     window.TFDebug = { world };
+  } else if (params.get('screen') === 'skills') { skills = { speed: 3, armor: 5, regen: 1, autoaim: 1 }; showSkills(showMenu); // Testhilfe: ?screen=skills
   } else if (params.get('screen') === 'loadout') { const dc = params.get('craft'); if (W.CRAFT[dc]) { loadout.craft = dc; loadout.gunType = W.gunFor(dc, loadout.gunType); loadout.stations = W.CRAFT[dc].demo.slice(); } showLoadout(); } else showMenu(); // Testhilfe: ?screen=loadout
   TF.Main = { get world() { return world; }, get paused() { return paused; }, ME }; // Testhilfe: Zugriff auf die laufende Welt
   requestAnimationFrame(frame);

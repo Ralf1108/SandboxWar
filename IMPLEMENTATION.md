@@ -641,6 +641,7 @@ horizon ladder in the cockpit view.
 - Open: behaviour behind strict corporate firewalls (would need a relay service).
 
 ## Test helpers
+`?screen=skills` opens the Skills page with a few sample skills. Skills: see [SKILLS.md](SKILLS.md).
 `&craft=heli|star|tank|ship|bike` (vehicle with its demo loadout from `W.CRAFT`, also with `?screen=loadout`). Vehicles in general: see [VEHICLES.md](VEHICLES.md).
 `?screen=loadout` (opens the loadout screen directly, for screenshots), `?debug=ground` (immediately on the runway), `?debug=service&run=1` (damaged on the apron),
 `?debug=flak&t=11` (pass over a flak tank), `?debug=town` (approach to the town),

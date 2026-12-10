@@ -322,3 +322,19 @@ body:has(#screen:not([hidden])) #coach { display: none; }
 .stats span { font-size: 11.5px; opacity: .75; }
 .stats .ok b { color: #8fe07a; } .stats .warn b { color: #ffb04a; }
 @media (max-height: 430px) { .debrief h1 { font-size: 20px; } .stats { grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 4px 0; } .stats div { padding: 3px; } .stats b { font-size: 16px; } .debrief .lead { margin-bottom: 4px; } }
+
+/* Skills */
+.menubtns .wide { grid-column: 1 / -1; min-height: 40px; font-size: 14px; }
+.panel.skills { width: min(860px, 100%); }
+.panel.skills .head { display: flex; align-items: center; gap: 12px; } .panel.skills .head h1 { margin: 0; } .panel.skills .head .st { margin-left: auto; }
+.skillrows { display: grid; gap: 6px; }
+.skill { display: grid; grid-template-columns: minmax(0, 1.5fr) auto minmax(150px, .8fr); gap: 12px; align-items: center; padding: 7px 10px; border-radius: 8px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
+.sname b { display: block; font-size: 15px; } .sname small { opacity: .8; font-size: 12px; }
+.pips { display: flex; align-items: center; gap: 3px; } .pips i { width: 13px; height: 16px; border-radius: 3px; background: rgba(255,255,255,.12); } .pips i.on { background: #ffcf5a; } .pips span { margin-left: 8px; font-size: 12px; opacity: .85; min-width: 44px; }
+.skill .st, .feat .st { min-height: 36px; font-size: 13px; }
+.feats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+.feat { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 8px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
+.feat small { opacity: .85; font-size: 12.5px; line-height: 1.35; flex: 1; } .feat.own { border-color: #ffcf5a; } .feat b { font-size: 15px; }
+.skillfoot { margin-top: 10px; display: flex; justify-content: flex-end; } .skillfoot .st { min-height: 34px; font-size: 12.5px; }
+@media (max-width: 620px) { .skill { grid-template-columns: 1fr auto; } .skill .st { grid-column: 1 / -1; } .pips i { width: 9px; } }
+@media (max-height: 430px) { .menubtns { grid-template-columns: 1.2fr 1fr 1fr; } .menubtns .wide { grid-column: auto; min-height: 38px; font-size: 12px; } }
