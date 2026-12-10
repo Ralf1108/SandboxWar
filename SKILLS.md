@@ -25,6 +25,7 @@ Enter buys, Esc leaves. A new skill needs an `ICONS` entry with its id (otherwis
 | Fast loader (`firerate`) | +3 % rate of fire | 3,000 | `gunTimer` |
 | Booster fuel (`booster`) | +10 % burn time | 1,500 | `boostMax` |
 | Negotiator (`bounty`) | +5 % bounty | 2,500 | reward on destruction |
+| Long barrels (`range`) | +4 % range of the main weapon | 2,500 | `W.gunOf(p)`: longer flight time or beam length |
 
 All ten levels of one base value cost 55 × its base price (speed: 165,000 Cr).
 
@@ -34,6 +35,7 @@ All ten levels of one base value cost 55 × its base price (speed: 165,000 Cr).
 |---|---|---|
 | Auto-aim (`autoaim`) | 15,000 | The main weapon aims by itself at the enemy inside the aiming circle (`W.autoAim`); you fire. |
 | Auto-fire (`autofire`) | 25,000 | Fires by itself while an enemy is under the crosshair (`W.underAim`); with Auto-aim the aiming circle is enough. |
+| Binoculars (`sniper`) | 12,000 | Hold Z: four-times zoom (`TF.Render.zoom`), the mouse turns four times slower. |
 | Emergency repair (`rescue`) | 20,000 | Once per sortie, being shot down is turned into 50 % health. |
 
 The battlecruiser's turrets aim and fire by themselves regardless of skills.

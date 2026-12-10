@@ -13,7 +13,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
 
 ## Running and testing
 - Play: open `index.html` in the browser (works directly from disk, no server needed).
-- Test: `node test/sim.test.js` (151 simulation tests: flight, vehicles, weapons, mission, money; no browser).
+- Test: `node test/sim.test.js` (165 simulation tests: flight, vehicles, weapons, mission, money; no browser).
 - Screenshots: Edge headless on the GPU, **one at a time** (parallel software-rendered runs froze the PC):
   `msedge --headless=new --enable-gpu --use-angle=d3d11 --window-size=900,500 --virtual-time-budget=7000 --screenshot=out.png "file:///.../index.html?debug=..."`.
   Phone sizes via a helper page with an `<iframe>` (`&touch=1`); `?screen=loadout` opens the loadout screen. Debug parameters: see IMPLEMENTATION.md, section "Test helpers".
@@ -25,8 +25,12 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   including repair and refuelling. Leaving the tab or window pauses.
 - **Game modes:** Career (mission, limited supplies), Mercenary (everything costs, everything destroyed pays),
   Free play (unlimited ammunition and fuel). Difficulty: Easy, Medium, Hard, Invulnerable.
-- **Mission:** destroy the tank column, depot halls and fuel tanks in the north, then land. Radar tower: while it
-  stands, enemies see and shoot twice as far. Town and harbour village are civilian.
+- **Missions** (chosen under "Mission, game mode and difficulty", `W.MISSIONS`): "Strike in the north" (tank column, depot halls,
+  fuel tanks), "Iron road" (both trains and the hangars of the air base), and in Free play a "Random island" (level generator:
+  new terrain seed and random defences). Then land at or around the airfield (grass counts). Radar tower: while it
+  stands, enemies see and shoot twice as far. Four towns are civilian.
+- **World:** a railway ring with two trains (locomotive, rail gun, flak cars, wagons) runs from station to station; the air base in
+  the north sends two or three fighters and two hunter tanks every minute while a hangar stands.
 - **Vehicles** (energy in points): Ground-attack jet (200), Attack helicopter (160), Star fighter (200),
   Main battle tank (500), Battlecruiser (1667, 280 m, hovers, 12 self-firing selectable gun turrets),
   Combat motorbike (125, 260 km/h, missiles left and right, booster at the rear, main weapon in front),
@@ -40,17 +44,19 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   The screen shows vehicle cards, a mission map, a Back button and the take-off run (speed, seconds, metres for aircraft).
   A second look in the style of the skills shop exists as a draft (button "Retro look (draft)", `&look=retro`).
 - **Controls (PC):** the mouse always looks around and aims (crosshair = where the weapons fire), W A S D drive, E/Q
-  climb and descend; one command set per control class (aircraft: throttle stays, flies to the view; hover: stops and
-  holds height when released; ground: slows down when released), see VEHICLES.md. Left/right/middle button or
-  Space/M/B fire, N/Comma switch, C view, V rear view, K projectile camera, arrow keys fly aircraft by hand.
+  climb and descend; one command set per control class (aircraft: throttle stays and the speed is held, flies to the view; hover: stops and
+  holds height when released; ground: slows down when released), see VEHICLES.md. Left button or Space fires the main weapon,
+  right button the selected missile or bomb, middle button switches missiles/bombs, the wheel picks the type (M/B/N/Comma also work),
+  Z binoculars (skill), C view, V rear view, K projectile camera, arrow keys fly aircraft by hand.
   Touch: stick, throttle slider, buttons, tap on the weapon panel. In-game help with H.
 - **Players:** profiles in the browser (`sandboxwar.players`): account, skills, record (sorties, missions won, targets) and completed
   missions belong to the player. Loadouts and favourites are shared.
 - **Skills:** permanent upgrades bought with credits: eight base values in levels 1 to 10 (speed, armour, ammunition,
-  fuel, self-repair, rate of fire, booster, bounty) and abilities (Auto-aim, Auto-fire, Emergency repair). Aim assist
+  fuel, self-repair, rate of fire, booster, bounty, range) and abilities (Auto-aim, Auto-fire, Binoculars, Emergency repair).
+  The vehicle step shows base value plus the player's upgrades. Aim assist
   for the main weapon is now the Auto-aim skill.
 - **Displays:** crosshair with aim assist, bomb circle (red = target inside), target markers, radar, map, analogue
-  instruments, weapon panels with lists, release hint for nuclear weapons, hit marker, texts rising from destroyed targets.
+  instruments, weapon panels with lists, release hint for nuclear weapons, name and distance of the target at the crosshair, hit marker, texts rising from destroyed targets.
   Instruments depend on the control class (`W.HUD`, see VEHICLES.md): ground vehicles show no altimeter, climb gauge or throttle lever.
   Map and radar sit top left, the centre stays free; desktop has only Help and Pause buttons. Sound fully generated in the browser.
 
@@ -83,9 +89,9 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 - All user-facing text (game UI, README, docs) is in English.
 
 ## Status
-- Playable with eight vehicles, all weapons, three modes, money, sound, mouse and touch control; 151 tests green.
+- Playable with eight vehicles, all weapons, three modes, two missions plus random islands, money, sound, mouse and touch control; 165 tests green.
 - Desktop renders real shadows; sea with waves and shallows; reworked helicopter and battlecruiser models.
 - Checked by screenshot (desktop, phone landscape/portrait) and by simulation; mouse control via browser test helper.
-- Not checked: longer manual flying, a real touch device, frame rate on weak phones.
+- Not checked: the random island by hand (only one screenshot and tests), the mission picker by screenshot, longer manual flying, a real touch device, frame rate on weak phones.
 - Open: stores on the tank and ship models are not visible; damage effects on flight behaviour; enemy
   guided missiles; further missions; multiplayer (prepared, see IMPLEMENTATION.md).

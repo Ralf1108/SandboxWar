@@ -697,3 +697,37 @@ current vehicle (control class, `W.hudOf` for bombs and missiles, `DRIVE` table 
 - **Models:** helicopter with olive camouflage, orange markings, canopy frames, sensor ball and yellow blade tips; battlecruiser
   with canted tail fins, cyan light bands, bow gun, two bridges, radar dome, keel fin and engine glow. Fin code is readable
   on both sides of each fin. Mushroom clouds use fire colours and darker smoke.
+
+## Railway, towns and military base (`Te.RAIL`, `stepTrains`, `stepBase`)
+- `Te.RAIL`: closed ring of 17 waypoints (18.8 km) with stops at Town, Westport, Depot, Base, Eastfield, Harbour; `Te.railPoint(s)`,
+  `Te.railLength()`, `Te.railStops()`. `Te.init` blends the terrain to a smoothed profile (max slope 0.174); trees keep 30 m away.
+- Two trains (`world.trains`), cars are targets with `rs` (position on the ring) and `train`. `W.TRAIN = { speed 24, accel 1.2,
+  brake 2.5, gap 15, wait 12 }`. A destroyed car uncouples everything behind it; without a locomotive the train stands.
+- Car types: `lok`, `waggon`, `flakwagen` (like flak), `kanonenwagen` (range 4.2 km, 0.3 shots/s, damage 26). Stations (`bahnhof`) are civilian.
+- Base (`world.base`, site `basis`): 3 hangars, 2 flak. `W.BASE = { every 60, jets 4, tanks 4, tankSpeed 11, standoff 500 }`: every
+  minute while a hangar stands 2–3 fighters (cap `round(4 × rate)`) and 2 hunter tanks (`jagdpanzer`, cap 4) with `wave: true`.
+- Test views: `?debug=train` (`&car=n`), `?debug=base`.
+
+## Missions and level generator (`W.MISSIONS`)
+- `W.create({ seed, difficulty, mission })`; `world.mission = { id, primary: [types], left, state }`; `W.isPrimary(world, t)` replaces
+  the old `TYPES.primary` flag everywhere (HUD, map, debrief).
+- `strike`: panzer, halle, tanklager. `rails`: lok, kanonenwagen, flakwagen, hangar (9 main targets each).
+- `random` (Free play only): `main.js` draws `levelSeed` (100–9099), so `Te.init` builds another island; `W.create` adds random
+  flak, helicopters, jets, column vehicles and depot buildings and picks one of the two primary sets. Same seed = same level.
+  `R.reset` rebuilds terrain, airfield and trees when `Te.seed` changed (`buildWorld`); the HUD map follows the seed.
+  Menus return to the fixed island (seed 7). Test: `?debug=fly&mission=random&seed=4711`.
+- The player record keeps each mission separately (`me.missions[id]`); random islands count as sorties only.
+- Winning: all main targets destroyed, then standing still within `Te.nearAirfield` (flat area plus 450 m of grass).
+
+## Controls and rules added later
+- Mouse: left `fire`, right `secondary` (main.js maps it to `launch` or `release` by `W.groupOf(p.weapon)`), middle → command
+  `swapgroup`, wheel → `wnext` / `wprev` (`W.nextWeapon(p, group, dir)`). `pointermove` keeps the view moving while a button is held.
+- A fresh click releases a missile or bomb at once (`p.trigWas`); holding still uses `relTimer`.
+- Speed hold (`W.CONTROLS.plane`): without W/S the aircraft remembers the highest speed reached (`aim.vHold`) and adds throttle when it
+  gets slower; it never reduces below the set throttle.
+- Landing: `F.LAND_SINK = 20` m/s crashes; HUD warns "SINK RATE" from 15 m/s below 120 m. Grass beside the runway is as good as the runway.
+- Fuel gauge: caption "Fuel" instead of the mass.
+- Battlecruiser: `p.pool[gunType]` holds turret ammunition per weapon type (`W.TURRET_STOCK = 0.25` of the gun's stock per turret);
+  `W.ammoByGun(p)` feeds the list under the main weapon panel; rearming refills the pool.
+- Target label: the marked target nearest to the crosshair shows type name, ★ for main targets, and distance.
+- Sea: wave tiles 150 m, anisotropic filtering, slow drift (less shimmer from altitude).
