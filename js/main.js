@@ -602,7 +602,7 @@
     else if (e.type === 'destroyed') { S.explosion(dist, e.big ? 40 : 22); if (mine && e.reward) S.play('reward'); }
     else if (e.type === 'nuke') S.nuke(dist);
     else if (e.type === 'boost' && e.id === ME) S.play('boost');
-    else if (e.type === 'burst') S.play('flak', dist);
+    else if (e.type === 'burst' || e.type === 'flakburst') S.play('flak', dist);
     else if (e.type === 'spark' || e.type === 'puff') S.play(e.type, dist);
     else if (e.type === 'hit' && mine) S.play('hit');
     else if (e.type === 'crash' && mine) S.play('crash');

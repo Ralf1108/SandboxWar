@@ -176,7 +176,7 @@ require('../js/world.js');
     };
     const off = pass('aus'), easy = pass('leicht'), hard = pass('schwer');
     ok(off.hp === 100, 'Uebung: kein Gegnerfeuer');
-    ok(easy.hp < 100 && hard.hp < easy.hp, `Gegnerfeuer trifft: leicht ${easy.hp.toFixed(0)} %, schwer ${hard.hp.toFixed(0)} %`);
+    ok(hard.hp < 100 && hard.hp < easy.hp, `Gegnerfeuer trifft (Flakgranaten platzen in der Naehe, auf leicht oft daneben): leicht ${easy.hp.toFixed(0)} %, schwer ${hard.hp.toFixed(0)} %`);
   }
   { // Zustand 0 -> steuerlos -> "Abgeschossen"
     const { w, p } = fresh(); airborne(p, 0, 400, 0, 130); p.hp = 0;
@@ -746,7 +746,7 @@ require('../js/world.js');
       w.shots.push({ id: w.nextId++, kind: 'eround', owner: 0, dmg: 20, life: 1, pos: { x: 0, y: 900, z: -3 }, vel: { x: 0, y: 0, z: 0 } }); W.step(w, { a: idle }, DT); return p; };
     const h0 = shoot({}).hp, h1 = shoot({ armor: 10 }).hp;
     ok(h0 < 100 && Math.abs((100 - h0) / (100 - h1) - 1.5) < 0.01, `Skill Panzerung: derselbe Treffer kostet ${(100 - h0).toFixed(1)} statt mit Stufe 10 nur ${(100 - h1).toFixed(1)} Punkte`);
-    { const { w, p } = mk({ regen: 10 }); p.hp = 50; for (let i = 0; i < 600; i++) W.step(w, { a: idle }, DT); ok(Math.abs(p.hp - 60) < 0.2, `Skill Selbstreparatur Stufe 10: 10 % in 10 s (${p.hp.toFixed(1)} %)`); }
+    { const { w, p } = mk({ regen: 10 }); for (const t of w.targets) t.alive = false; p.hp = 50; for (let i = 0; i < 600; i++) W.step(w, { a: idle }, DT); ok(Math.abs(p.hp - 60) < 0.2, `Skill Selbstreparatur Stufe 10: 10 % in 10 s (${p.hp.toFixed(1)} %)`); }
     { const { w, p } = mk({ rescue: 1 }); p.ac.pos = { x: 0, y: 900, z: 0 }; p.ac.onGround = false; p.ac.vel = { x: 0, y: 0, z: -120 }; p.hp = 3;
       const hit = () => { w.shots.push({ id: w.nextId++, kind: 'eround', owner: 0, dmg: 50, life: 1, pos: Object.assign({}, p.ac.pos), vel: { x: 0, y: 0, z: 0 } }); W.step(w, { a: idle }, DT); };
       hit(); const first = p.hp; p.hp = 3; hit(); ok(first === 50 && p.hp === 0, 'Skill Notreparatur: faengt den Abschuss einmal je Einsatz ab (50 %), beim zweiten Mal nicht mehr'); }
@@ -844,6 +844,14 @@ require('../js/world.js');
       for (let i = 0; i < 60 * 6; i++) { const inp = W.control(p, { pitch: 0, roll: 0, yaw: 0, rudder: 0, throttle: 0, raw: { ws, ad: 0, qe: 0, pg: 0 } }, aim); ab = !!inp.airbrake; W.step(w, { a: inp }, DT); } return { v: ac.speed, ab }; };
     const off = dec(0), on = dec(-1);
     ok(on.ab && !off.ab && on.v < off.v - 8, `S bremst Flugzeuge mit der Luftbremse: nach 6 s ohne Schub ${Math.round(off.v * 3.6)} km/h, mit S ${Math.round(on.v * 3.6)} km/h`);
+  }
+  { // Flak: Granaten mit Zeitzuender platzen in der Naehe, statt jedes Mal zu treffen
+    let lost = 0, bursts = 0, shots = 0; const N = 6;
+    for (let k = 0; k < N; k++) { const w = W.create({ seed: 20 + k, difficulty: 'mittel' }), p = W.addPlayer(w, 'a'), t = w.targets.find((q) => q.type === 'flak'); for (const o of w.targets) if (o !== t) o.alive = false;
+      const ac = p.ac; ac.q = M.fromEuler(-Math.PI / 2, 0, 0); ac.onGround = false; ac.gear = false; ac.pos = { x: t.x - 2500, y: t.y + 200, z: t.z + 40 };
+      for (let i = 0; i < 60 * 34; i++) { const n = w.nextId; ac.pos.y = t.y + 200; ac.vel = { x: 150, y: 0, z: 0 }; W.step(w, { a: idle }, DT); shots += w.shots.filter((s) => s.kind === 'eround' && s.id >= n).length; bursts += w.events.filter((e) => e.type === 'flakburst').length; w.events.length = 0; }
+      lost += 100 - p.hp; }
+    ok(bursts > 0 && bursts >= shots - N * 2 && lost / N > 2 && lost / N < 20, `Flak: ${Math.round(shots / N)} Granaten je Ueberflug platzen in der Luft, im Schnitt ${(lost / N).toFixed(1)} % Schaden (vorher rund 24 %)`);
   }
   process.exitCode = failCountNow() ? 1 : 0;
 }

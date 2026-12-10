@@ -272,12 +272,13 @@
   // ---------- Gegnerfeuer, Schwierigkeit, Eigenes Flugzeug ----------
   // gun: Reichweite m, Schuss/s, Schaden je Treffer, Geschossgeschwindigkeit, Streuung rad; cone = nur nach vorn (Jagdflugzeug)
   W.ENEMY_GUNS = {
-    flak:   { range: 1700, rate: 8,  dmg: 4, speed: 900, spread: 0.018 },
+    // Flak schiesst Granaten mit Zeitzuender: sie platzen in der Naehe (burst = Sprengradius m, fuse = Zuenderfehler), kein Volltreffer noetig
+    flak:   { range: 1700, rate: 5,  dmg: 12, speed: 900, spread: 0.045, burst: 24, fuse: 0.16 },
     panzer: { range: 900,  rate: 4,  dmg: 2, speed: 800, spread: 0.030 },
     heli:   { range: 1200, rate: 6,  dmg: 3, speed: 850, spread: 0.022 },
     jet:    { range: 900,  rate: 10, dmg: 4, speed: 950, spread: 0.015, cone: 0.25 },
-    flakwagen: { range: 1700, rate: 8, dmg: 4, speed: 900, spread: 0.018 },
-    kanonenwagen: { range: 4200, rate: 0.3, dmg: 26, speed: 750, spread: 0.007 }, // Schienengeschuetz: weit, selten, schwer
+    flakwagen: { range: 1700, rate: 5, dmg: 12, speed: 900, spread: 0.045, burst: 24, fuse: 0.16 },
+    kanonenwagen: { range: 4200, rate: 0.3, dmg: 40, speed: 750, spread: 0.012, burst: 32, fuse: 0.05 }, // Schienengeschuetz: weit, selten, schwer
     jagdpanzer: { range: 900, rate: 4, dmg: 2, speed: 800, spread: 0.030 },
   };
   // Feuerstoesse: so lange schiessen, so lange Pause
@@ -821,6 +822,14 @@
       }
       if (s.kind === 'eround') {
         let struck = false;
+        if (s.blast) { // Flakgranate: platzt nach Ablauf des Zuenders, Splitter treffen alles im Sprengradius (zur Mitte hin staerker)
+          if (s.life > 0 && next.y > ground) { s.pos = next; keep.push(s); continue; }
+          world.events.push({ type: 'flakburst', pos: next, big: s.blast > 40 });
+          for (const id in world.players) { const p = world.players[id], R = s.blast + (W.craftDef(p.craft).hitR || W.HIT_RADIUS), d = M.len(M.sub(p.ac.pos, next));
+            if (p.ac.crashed || d >= R) continue;
+            hurt(world, p, s.dmg * (1 - d / R) * (W.CRAFT[p.craft] || W.CRAFT.jet).armor); world.events.push({ type: 'hit', owner: id, pos: Object.assign({}, p.ac.pos), hp: p.hp }); }
+          continue;
+        }
         for (const id in world.players) {
           const p = world.players[id];
           if (!p.ac.crashed && segDist(s.pos, next, p.ac.pos) < (W.craftDef(p.craft).hitR || W.HIT_RADIUS)) { // Schlachtkreuzer: grosses Ziel
@@ -1132,7 +1141,8 @@
       const lead = M.add(ac.pos, M.mul(ac.vel, near.d / gun.speed));
       const dir = M.norm(M.sub(lead, from)), sp = gun.spread * D.spread;
       dir.x += (rnd(world) - 0.5) * 2 * sp; dir.y += (rnd(world) - 0.5) * 2 * sp; dir.z += (rnd(world) - 0.5) * 2 * sp;
-      world.shots.push({ id: world.nextId++, kind: 'eround', owner: 0, dmg: gun.dmg * D.dmg * W.ARMOR, life: (gun.range * 1.4) / gun.speed,
+      const fuse = gun.burst ? (near.d / gun.speed) * (1 + (rnd(world) - 0.5) * 2 * gun.fuse) : 0; // Zeitzuender: platzt etwas zu frueh oder zu spaet
+      world.shots.push({ id: world.nextId++, kind: 'eround', owner: 0, dmg: gun.dmg * D.dmg * W.ARMOR, life: gun.burst ? fuse : (gun.range * 1.4) / gun.speed, blast: gun.burst || 0,
         pos: M.add(from, M.mul(dir, 8)), vel: M.mul(M.norm(dir), gun.speed) });
     }
   }

@@ -1326,6 +1326,7 @@
     for (const e of events) {
       if (e.type === 'explosion') explosionFx(e.pos, e.size);
       else if (e.type === 'gun' && e.gun === 'railgun' && e.from) railTrail(e.from, e.dir, e.len);
+      else if (e.type === 'flakburst') { const k = e.big ? 2.2 : 1; fx.emit(e.pos, { x: 0, y: 0, z: 0 }, 0.25 * k, 3, 30 * k, 0xffb040, 0.18, false); fx.emit(e.pos, { x: 0, y: 2, z: 0 }, 0.9 * k, 7, 9 * k, 0x2b2b2b, 1.6, false); } // Flak: kurzer Blitz, dunkle Sprengwolke
       else if (e.type === 'burst') fx.emit(e.pos, { x: 0, y: 0, z: 0 }, 0.5, 6, 26, 0xd8d8d8, 0.6, false);
       else if (e.type === 'hit') fx.emit({ x: e.pos.x + (rr() - 0.5) * 4, y: e.pos.y + rr() * 2, z: e.pos.z + (rr() - 0.5) * 4 }, { x: 0, y: 3, z: 0 }, 0.25, 2, 6, 0xffd070, 1, true);
       else if (e.type === 'nuke') nukeFx(e.pos, e.radius, e.sub);
