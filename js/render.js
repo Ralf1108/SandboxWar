@@ -477,6 +477,7 @@
       box(0.09, 2.3, 0.5, wingMat, 0, 0, 0.25, Rd); box(0.02, 2.3, 0.04, dark, 0.05, 0, 0.02, Rd);
     }
     const stores = (g.userData.stores = []);               // Aussenlasten an 6 Stationen
+    const armedCore = new THREE.MeshBasicMaterial({ color: 0xff2a1a, fog: false }), armedGlow = new THREE.MeshBasicMaterial({ color: 0xff3020, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
     TF.World.STATION_X.forEach((x) => {
       const wb = WING_BEND(x); // Fluegel ist hier etwas angehoben
       box(0.14, 0.35, 1.2, dark, x, -0.55 + wb, -0.6, g); // Pylon
@@ -488,6 +489,10 @@
       const mis = new THREE.Group(); const mb = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 2.8, 8), lambert(0xe4e6e2)); mb.rotation.x = Math.PI / 2; mis.add(mb);
       const mn = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.5, 8), lambert(0x30363a)); mn.rotation.x = -Math.PI / 2; mn.position.z = -1.65; mis.add(mn);
       box(0.9, 0.04, 0.5, lambert(0xcfd3cf), 0, 0, 1.1, mis); box(0.04, 0.9, 0.5, lambert(0xcfd3cf), 0, 0, 1.1, mis);
+      // Scharf-Licht: roter Punkt hinten an der gewaehlten Last (Bombe, Raketenbehaelter, Lenkwaffe)
+      const armed = (grp, z) => { const a = new THREE.Group(); a.name = 'armed'; a.position.z = z; a.visible = false;
+        a.add(new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), armedCore)); a.add(new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), armedGlow)); grp.add(a); };
+      armed(bomb, 1.18); armed(pod, 1.2); armed(mis, 1.45);
       const bomb2 = bomb.clone(), mis2 = mis.clone(); // zweite Last am Doppeltraeger
       const tank = new THREE.Mesh(new THREE.LatheGeometry([[0.001, -2.6], [0.25, -2.3], [0.42, -1.4], [0.46, 0], [0.42, 1.4], [0.22, 2.4], [0.001, 2.7]].map(([r, y]) => new THREE.Vector2(r, y)), 16).rotateX(Math.PI / 2), lambert(0x8c948e));
       box(0.03, 0.5, 0.5, lambert(0x6c746e), 0, 0.15, 2.1, tank); // Leitflosse
@@ -888,6 +893,8 @@
         s.mis2.visible = s.mis.visible && pair; s.mis2.scale.copy(s.mis.scale);
         s.mis.position.x = s.x - off; s.mis2.position.x = s.x + off;
         s.tank.visible = has && t === 'tank';
+        const on = has && t === p.weapon && !ac.crashed, pulse = 0.8 + 0.35 * Math.sin(performance.now() / 140); // gewaehlte Waffe: rotes Licht hinten
+        for (const o of [s.bomb, s.bomb2, s.pod, s.mis, s.mis2]) { const a = o.getObjectByName('armed'); if (a) { a.visible = on; if (on) a.children[1].scale.setScalar(pulse); } }
       });
       m.visible = !ac.crashed && !(id === localId && camMode === 'cockpit');
       if (p.beamTo) beamFx(id, M.add(ac.pos, M.rot(ac.q, { x: 0, y: -0.6, z: -9 })), p.beamTo, p.beamHit); else if (beams[id]) beamFx(id, null);

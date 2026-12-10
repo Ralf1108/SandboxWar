@@ -238,6 +238,8 @@ kreist langsam um die Absturzstelle, bis der Endbildschirm kommt. Debug: `?debug
   hinter dem Flugzeug (Suchkegel zeigt nach hinten). Die Rakete startet nach vorn, kehrt waagerecht im Bogen um und
   fliegt das Ziel von vorn an. Die Lenkung dreht dafür echt um eine Achse (vorher lineares Mischen, das bei Zielen
   genau hinten kaum drehte). Raketenbehälter bleiben ungelenkt.
+- **Scharf-Licht:** Die Lasten der gewählten Waffe (Bomben, Raketenbehälter, Lenkwaffen) leuchten hinten mit einem
+  pulsierenden roten Punkt.
 - **Fahrwerk im Stand:** G fährt es auch am Boden ein. Normal sackt das Flugzeug dann auf den Bauch (Absturz
   „Fahrwerk am Boden eingefahren“); im freien Spiel und bei Unverwundbar fährt es sofort wieder aus.
 - **Modell:** geschwungene Vorder- und Hinterkante, elliptische Flügelspitzen, Flügel steigt nach außen sanft an.
