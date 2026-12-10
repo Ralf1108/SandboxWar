@@ -1,69 +1,70 @@
 # Sandbox War
 
-Eigenständiger 3D-Kampfsimulator für den Browser (Three.js, ohne Build, ohne Server). Eigener Name, erfundene Insel,
-eigene Mission, alle Modelle und Bilder sind eigene Entwürfe im Code. **Kein Nachbau eines bestehenden Spiels und keine
-geschützten Designs** (der Ordnername `A10-Cuba` ist nur der Projektordner; Wünsche nach Fahrzeugen aus Filmen oder
-Serien werden als eigene Entwürfe umgesetzt).
+Standalone 3D combat simulator for the browser (Three.js, no build, no server). Its own name, a fictional island,
+its own mission; all models and images are original designs in code. **Not a remake of an existing game and no
+protected designs** (the folder name `A10-Cuba` is only the project folder; requests for vehicles from films or
+series are implemented as original designs).
 
-Alle technischen Details (Werte, Formeln, Funktionsnamen, Testhilfen): **[IMPLEMENTATION.md](IMPLEMENTATION.md)**.
-Für Besucher: [README.md](README.md) mit Screenshots in `docs/`. GitHub: https://github.com/Ralf1108/SandboxWar,
-online spielbar über GitHub Pages: https://ralf1108.github.io/SandboxWar/ (Workflow `.github/workflows/pages.yml`: bei jedem
-Push auf `main` erst `node test/sim.test.js`, dann werden `index.html`, `css`, `js`, `vendor` veröffentlicht).
+All technical details (values, formulas, function names, test helpers): **[IMPLEMENTATION.md](IMPLEMENTATION.md)**.
+For visitors: [README.md](README.md) with screenshots in `docs/`. GitHub: https://github.com/Ralf1108/SandboxWar,
+playable online via GitHub Pages: https://ralf1108.github.io/SandboxWar/ (workflow `.github/workflows/pages.yml`: on every
+push to `main` it first runs `node test/sim.test.js`, then publishes `index.html`, `css`, `js`, `vendor`).
 
-## Starten und Testen
-- Spielen: `index.html` im Browser öffnen (geht direkt von der Festplatte, kein Server nötig).
-- Test: `node test/sim.test.js` (113 Simulationstests: Flug, Fahrzeuge, Waffen, Mission, Geld; ohne Browser).
-- Screenshots: Edge headless mit kleinen Fenstern und kurzen Läufen (Software-Grafik ist langsam):
+## Running and testing
+- Play: open `index.html` in the browser (works directly from disk, no server needed).
+- Test: `node test/sim.test.js` (113 simulation tests: flight, vehicles, weapons, mission, money; no browser).
+- Screenshots: Edge headless with small windows and short runs (software rendering is slow):
   `msedge --headless --use-angle=swiftshader --enable-unsafe-swiftshader --window-size=900,500 --virtual-time-budget=5000 --screenshot=out.png "file:///.../index.html?debug=..."`.
-  Handy-Größen über eine Hilfsseite mit `<iframe>`. Debug-Parameter: siehe IMPLEMENTATION.md, Abschnitt „Testhilfen“.
+  Phone sizes via a helper page with an `<iframe>`. Debug parameters: see IMPLEMENTATION.md, section "Test helpers".
 
-## Das Spiel in Kürze
-- **Ablauf:** Startmenü (Spielmodus, Schwierigkeit, Ton) → Bewaffnung → Einsatz vom Flugplatz → nach Absturz oder
-  Sieg zurück zur Bewaffnung. Esc: Pause mit Hauptmenü (mit Rückfrage), Abbrechen und am Boden „Bewaffnung ändern“
-  samt Reparieren und Tanken. Verlassen von Tab oder Fenster pausiert.
-- **Spielmodi:** Karriere (Auftrag, begrenzte Vorräte), Söldner (alles kostet, alles Zerstörte bringt Geld),
-  Freies Spiel (unendlich Munition und Treibstoff). Schwierigkeit: Leicht, Mittel, Schwer, Unverwundbar.
-- **Auftrag:** Panzerkolonne, Depothallen und Tanks im Norden zerstören, dann landen. Radarturm: steht er, sehen und
-  schießen die Gegner doppelt so weit. Stadt und Hafenort sind zivil.
-- **Fahrzeuge** (Energie in Punkten): Erdkampfflugzeug (200), Kampfhubschrauber (160), Sternenjäger (200),
-  Kampfpanzer (500), Schlachtkreuzer (1667, 280 m, schwebt, 12 selbst feuernde wählbare Waffentürme).
-- **Bewaffnung:** 1 · Fahrzeug, 2 · Hauptwaffe (Kanone, Beam-Laser, Doppellaser, Railgun; Panzer: 120 mm),
-  3 · Raketen und Bomben an den Stationen (Sidewinder, Maverick, HARM, Raketenbehälter, Bomben, Streubomben,
-  Atom-, Wasserstoff- und Fusionsbombe, Zusatztank, Booster), dazu Bombenschacht (Bombenteppich) und Treibstoff.
-  Favoriten speicherbar, letzte Bewaffnung wird gemerkt.
-- **Steuerung:** Tastatur (Pfeile, W/S Schub, A/D Seitenruder, Leertaste Hauptwaffe, M Rakete, B Bombe, N/Komma
-  wechseln, C Sicht, V Rückblick, K Geschoss-Kamera), Maus (Zeiger steuert, links/rechts/Mitte feuern, O schaltet),
-  Touch (Knüppel, Schubregler, Knöpfe, Tipp aufs Waffenfeld). Hilfe im Spiel mit H.
-- **Anzeigen:** Zielkreuz mit Zielhilfe, Bombenkreis (rot = Ziel drin), Zielmarken, Radar, Karte, analoge
-  Instrumente, Waffenfelder mit Listen, Abwurfhinweis für Kernwaffen. Ton komplett im Browser erzeugt.
+## The game in brief
+- **Flow:** Start menu (game mode, difficulty, sound) → Loadout → sortie from the airfield → after a crash or
+  victory back to the Loadout. Esc: pause with Main menu (with confirmation), Abort and, on the ground, "Change loadout"
+  including repair and refuelling. Leaving the tab or window pauses.
+- **Game modes:** Career (mission, limited supplies), Mercenary (everything costs, everything destroyed pays),
+  Free play (unlimited ammunition and fuel). Difficulty: Easy, Medium, Hard, Invulnerable.
+- **Mission:** destroy the tank column, depot halls and fuel tanks in the north, then land. Radar tower: while it
+  stands, enemies see and shoot twice as far. Town and harbour village are civilian.
+- **Vehicles** (energy in points): Ground-attack jet (200), Attack helicopter (160), Star fighter (200),
+  Main battle tank (500), Battlecruiser (1667, 280 m, hovers, 12 self-firing selectable gun turrets).
+- **Loadout:** 1 · vehicle, 2 · main weapon (Cannon, Beam laser, Twin laser, Railgun; tank: 120 mm),
+  3 · rockets and bombs on the stations (Sidewinder, Maverick, HARM, Rocket pod, Bombs, Cluster bombs,
+  Atomic, Hydrogen and Fusion bomb, Drop tank, Booster), plus Bomb bay (Carpet bombing) and Fuel.
+  Favourites can be saved, the last loadout is remembered.
+- **Controls:** keyboard (arrow keys, W/S throttle, A/D rudder, Space main weapon, M rocket, B bomb, N/Comma
+  switch, C view, V rear view, K projectile camera), mouse (pointer steers, left/right/middle fire, O toggles),
+  touch (stick, throttle slider, buttons, tap on the weapon panel). In-game help with H.
+- **Displays:** crosshair with aim assist, bomb circle (red = target inside), target markers, radar, map, analogue
+  instruments, weapon panels with lists, release hint for nuclear weapons. Sound fully generated in the browser.
 
-## Aufbau
-Alle Skripte hängen sich an `globalThis.TF` (klassische Skripte statt Module, damit `file://` funktioniert).
+## Structure
+All scripts attach themselves to `globalThis.TF` (classic scripts instead of modules, so `file://` works).
 
-| Datei | Inhalt | läuft in Node |
+| File | Content | runs in Node |
 |---|---|---|
-| `vendor/three.min.js` | Three.js r159 (MIT, letzte Version mit klassischem Skript-Build) | – |
-| `js/terrain.js` | Höhenkarte der Insel, Flugplatz, Straße, Orte, Bäume | ja |
-| `js/flight.js` | Fahrzeugmodelle: Flugzeug, Sternenjäger, Hubschrauber, Panzer, Schlachtkreuzer | ja |
-| `js/world.js` | Weltzustand: Spieler, Ziele, Waffen, Geschosse, Mission, Geld, Ereignisse, Snapshot | ja |
-| `js/render.js` | Three.js-Szene: Gelände, Himmel, Modelle, Effekte, Kameras | – |
-| `js/hud.js` | Anzeigen auf 2D-Canvas, Trefferflächen der Waffenfelder | – |
-| `js/input.js` | Tastatur, Maus, Touch | – |
-| `js/art.js` | SVG-Bilder für Bewaffnung und Anzeige | – |
-| `js/sound.js` | Ton (Web Audio, keine Tondateien) | – |
-| `js/main.js` | Menüs, Bewaffnungsbildschirm, Maussteuerung, Spielschleife | – |
-| `IMPLEMENTATION.md` | technische Details zu allem | – |
+| `vendor/three.min.js` | Three.js r159 (MIT, last version with a classic script build) | – |
+| `js/terrain.js` | Island height map, airfield, road, towns, trees | yes |
+| `js/flight.js` | Vehicle models: jet, star fighter, helicopter, tank, battlecruiser | yes |
+| `js/world.js` | World state: players, targets, weapons, projectiles, mission, money, events, snapshot | yes |
+| `js/render.js` | Three.js scene: terrain, sky, models, effects, cameras | – |
+| `js/hud.js` | Displays on a 2D canvas, hit areas of the weapon panels | – |
+| `js/input.js` | Keyboard, mouse, touch | – |
+| `js/art.js` | SVG images for loadout and HUD | – |
+| `js/sound.js` | Sound (Web Audio, no sound files) | – |
+| `js/main.js` | Menus, loadout screen, mouse control, game loop | – |
+| `IMPLEMENTATION.md` | technical details of everything | – |
 
-## Arbeitsregeln
-- Nach jedem thematischen Schritt committen; CLAUDE.md (Überblick) und IMPLEMENTATION.md (Details) aktuell halten.
-- Simulation (`terrain`, `flight`, `world`) bleibt frei von Three.js und DOM (Tests, späterer Mehrspielermodus).
-- Neue Funktionen bekommen einen Simulationstest; Werte per Node-Skript messen, nicht raten.
-- Jede Layout-Änderung auch im Handy-Querformat (740 × 360) und Hochformat prüfen.
-- Koordinaten: Meter, y oben, x Osten, −z Norden. Fahrzeug: vorn −Z, oben +Y, rechts +X.
+## Working rules
+- Commit after every thematic step; keep CLAUDE.md (overview) and IMPLEMENTATION.md (details) up to date.
+- The simulation (`terrain`, `flight`, `world`) stays free of Three.js and DOM (tests, future multiplayer mode).
+- New features get a simulation test; measure values with a Node script, don't guess.
+- Check every layout change also in phone landscape (740 × 360) and portrait.
+- Coordinates: metres, y up, x east, −z north. Vehicle: front −Z, up +Y, right +X.
+- All user-facing text (game UI, README, docs) is in English.
 
-## Stand
-- Spielbar mit fünf Fahrzeugen, allen Waffen, drei Modi, Geld, Ton, Maus- und Touch-Steuerung; 113 Tests grün.
-- Geprüft per Screenshot (Desktop, Handy quer/hoch) und per Simulation; Maussteuerung per Browser-Testhilfe.
-- Nicht geprüft: längeres Fliegen von Hand, echtes Touch-Gerät, Bildrate auf schwachen Handys.
-- Offen: Lasten am Panzer- und Schiffsmodell sind nicht sichtbar; Schadensfolgen am Flugverhalten; gegnerische
-  Lenkwaffen; weitere Missionen; Mehrspieler (vorbereitet, siehe IMPLEMENTATION.md).
+## Status
+- Playable with five vehicles, all weapons, three modes, money, sound, mouse and touch control; 113 tests green.
+- Checked by screenshot (desktop, phone landscape/portrait) and by simulation; mouse control via browser test helper.
+- Not checked: longer manual flying, a real touch device, frame rate on weak phones.
+- Open: stores on the tank and ship models are not visible; damage effects on flight behaviour; enemy
+  guided missiles; further missions; multiplayer (prepared, see IMPLEMENTATION.md).
