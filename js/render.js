@@ -1408,7 +1408,7 @@
       else if (e.type === 'nuke') nukeFx(e.pos, e.radius, e.sub);
       else if (e.type === 'puff') fx.emit(e.pos, { x: 0, y: 5, z: 0 }, 0.7, 2, 9, e.water ? 0xdfeef5 : 0x9a8a68, 0.7, false);
       else if (e.type === 'spark') fx.emit({ x: e.pos.x + (rr() - 0.5) * 3, y: e.pos.y + rr() * 2, z: e.pos.z + (rr() - 0.5) * 3 }, { x: 0, y: 4, z: 0 }, 0.2, 2, 5, 0xffe9a0, 1, true);
-      else if (e.type === 'destroyed') { explosionFx(e.pos, e.big ? 34 : 20); emitters.push({ pos: e.pos, until: 40, fireEnd: 28, t: 0, size: e.big ? 16 : 9 }); } // Rauch 40 s, letzte 15 s duenner
+      else if (e.type === 'destroyed') { explosionFx(e.pos, e.big ? 34 : 20); if (e.pos.y - Te.surfaceAt(e.pos.x, e.pos.z) < 20) emitters.push({ pos: e.pos, until: 40, fireEnd: 28, t: 0, size: e.big ? 16 : 9 }); } // in der Luft abgeschossen: nur die Explosion, kein stehendes Feuer und kein Rauch // Rauch 40 s, letzte 15 s duenner
       else if (e.type === 'crash') { // Feuerball, dann brennt das Wrack lange und raucht
         explosionFx(e.pos, 30);
         if (!Te.isWater(e.pos.x, e.pos.z)) emitters.push({ pos: { x: e.pos.x, y: Te.heightAt(e.pos.x, e.pos.z), z: e.pos.z }, until: 90, fireEnd: 50, t: 0, size: 10 });
@@ -1440,7 +1440,7 @@
       if (t.type === 'jet' && t.alive) v.g.rotation.z = 0.35;
       if (v.alive && !t.alive) { // Wrack: Fahrzeuge verkohlt und schief, Gebaeude als Truemmerhaufen
         v.alive = false;
-        if (W_AIR(t)) { v.g.rotation.z = 0.7; v.g.traverse((o) => { if (o.material) o.material = lambert(0x1c1a18); }); }
+        if (W_AIR(t)) { v.g.rotation.z = 0.7; v.g.traverse((o) => { if (o.material) o.material = lambert(0x1c1a18); }); if (t.y - Te.surfaceAt(t.x, t.z) > 20) v.g.visible = false; } // in der Luft zerplatzt: kein Wrack, das schwebt
         else if (['panzer', 'lkw', 'flak', 'radarcar', 'jagdpanzer', 'lok', 'waggon', 'flakwagen', 'kanonenwagen'].includes(t.type)) { v.g.rotation.z = 0.12; v.g.rotation.x = -0.06; v.g.traverse((o) => { if (o.material) o.material = lambert(0x1c1a18); }); const tur = v.g.getObjectByName('dish'); if (tur) tur.rotation.z = 0.5; }
         else { scene.remove(v.g); v.g = cast(rubbleModel(t.type, t.id)); scene.add(v.g); v.g.position.set(t.x, t.y, t.z); v.g.rotation.y = t.heading; }
       }

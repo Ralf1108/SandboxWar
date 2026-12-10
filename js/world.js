@@ -720,6 +720,7 @@
       push(t.x, t.z, R);
     }
     for (const t of world.targets) { const T = W.TYPES[t.type]; if (T.air || !t.alive || t.type === 'bruecke') continue; push(t.x, t.z, W.footOf(T) + body); }
+    for (const t of world.allies || []) push(t.x, t.z, W.footOf(W.TYPES[t.type]) + body); // eigene Flak am Platz ist ebenfalls ein Hindernis
     if (slow < 1) { if (ac.spd !== undefined) ac.spd *= slow; ac.vel.x *= slow; ac.vel.z *= slow; }
   }
   function obstacles(world, p, dt) {
@@ -733,11 +734,11 @@
       if (world.craters.some((c) => Math.hypot(t.x - c.x, t.z - c.z) < (c.blast || c.r * 4))) continue; // im Kernwaffenradius umgeknickt
       if (Math.hypot(x - t.x, z - t.z) < Math.max(1.2, 4.6 * (1 - (y - t.y) / (15 * t.s))) * t.s + 2) { hit = t; what = 'a tree'; break; } // Tanne: unten breit, oben spitz
     }
-    if (!hit) for (const t of world.targets) {
+    if (!hit) for (const t of world.targets.concat(world.allies || [])) { // eigene Flak zaehlt auch (wird dabei nicht beschaedigt)
       const T = W.TYPES[t.type]; if (T.air) continue;
       const top = t.y + (t.alive ? T.h * 2 + 1 : T.h * 0.6);
       if (y - 1.5 > top || Math.hypot(x - t.x, z - t.z) > W.footOf(T) + 3) continue;
-      hit = t; what = T.name; if (t.alive) damage(world, t, 9999, p.id); break;
+      hit = t; what = T.name; if (t.alive && !String(t.id).startsWith('ally')) damage(world, t, 9999, p.id); break;
     }
     if (!hit) return;
     world.events.push({ type: 'explosion', pos: Object.assign({}, ac.pos), size: 8 });

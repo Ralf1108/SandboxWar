@@ -789,6 +789,12 @@ require('../js/world.js');
     const across = tilt(Math.atan2(b.gz, -b.gx)), along = tilt(Math.atan2(b.gx, b.gz));
     ok(across.side > 0.5 && along.len > 0.5, 'Panzer am Hang: die Wanne neigt sich mit dem Gelaende (quer zur Talseite, laengs hangab)');
   }
+  { // Eigene Flak ist ein Hindernis: der Panzer faehrt nicht hindurch
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'tank', stations: W.DEFAULT_LOADOUT.stations.map(() => 'none'), bay: 0 }));
+    const f = w.allies[0], ac = p.ac; ac.pos.x = f.x; ac.pos.z = f.z + 25; ac.pos.y = Te.surfaceAt(ac.pos.x, ac.pos.z) + 1; ac.hullYaw = 0; ac.turret = 0; ac.spd = 0; let close = 1e9;
+    for (let i = 0; i < 8 * 60; i++) { W.step(w, { a: { pitch: -1, roll: 0, yaw: 0, throttle: 0 } }, DT); close = Math.min(close, Math.hypot(ac.pos.x - f.x, ac.pos.z - f.z)); }
+    ok(close > W.footOf(W.TYPES.flak) && f.alive, `Eigene Flak haelt den Panzer auf (naechster Abstand ${close.toFixed(1)} m)`);
+  }
   { // Panzer zielt bergab: Rohr folgt dem Blick bis deutlich unter die Waagerechte
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'tank', stations: W.DEFAULT_LOADOUT.stations.map(() => 'none'), bay: 0 }));
     const yaw = M.toEuler(p.ac.q).yaw, aim = { yaw, pitch: -0.3 };
