@@ -789,6 +789,12 @@ require('../js/world.js');
     const across = tilt(Math.atan2(b.gz, -b.gx)), along = tilt(Math.atan2(b.gx, b.gz));
     ok(across.side > 0.5 && along.len > 0.5, 'Panzer am Hang: die Wanne neigt sich mit dem Gelaende (quer zur Talseite, laengs hangab)');
   }
+  { // Leere Rakete bleibt auch nach Mitteltaste hin und zurueck gewaehlt (kein Sprung zur Maverick)
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT));
+    p.weapon = p.misW = 'aam'; p.stations.forEach((t, i) => { if (t === 'aam') p.left[i] = 0; });
+    W.command(w, 'a', 'swapgroup'); const bomb = p.weapon; W.command(w, 'a', 'swapgroup');
+    ok(W.groupOf(bomb) === 'bomb' && p.weapon === 'aam' && W.count(p, 'aam') === 0 && W.count(p, 'agm') > 0, `Leere Sidewinder bleibt nach Mitteltaste gewaehlt (${p.weapon})`);
+  }
   { // Eigene Flak ist ein Hindernis: der Panzer faehrt nicht hindurch
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'tank', stations: W.DEFAULT_LOADOUT.stations.map(() => 'none'), bay: 0 }));
     const f = w.allies[0], ac = p.ac; ac.pos.x = f.x; ac.pos.z = f.z + 25; ac.pos.y = Te.surfaceAt(ac.pos.x, ac.pos.z) + 1; ac.hullYaw = 0; ac.turret = 0; ac.spd = 0; let close = 1e9;

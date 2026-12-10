@@ -688,7 +688,7 @@
     else if (cmd === 'missile') W.nextWeapon(p, 'mis'); // Komma: naechste Rakete
     else if (cmd === 'wnext' || cmd === 'wprev') W.nextWeapon(p, null, cmd === 'wnext' ? 1 : -1); // Mausrad: Typ in der aktiven Gruppe
     else if (cmd === 'swapgroup') { const g = W.groupOf(p.weapon) === 'mis' ? 'bomb' : 'mis', o = g === 'mis' ? p.misW : p.bombW; // Mitteltaste: Raketen <-> Bomben
-      if (o && W.count(p, o) > 0) p.weapon = o; else W.nextWeapon(p, g); } // der gemerkte Typ fehlt oder ist leer: den naechsten vorhandenen der anderen Gruppe nehmen
+      if (o && W.carries(p, o)) p.weapon = o; else W.nextWeapon(p, g); } // der gemerkte Typ bleibt, auch leer (Anzeige EMPTY); nur wenn er gar nicht geladen ist, der naechste der Gruppe
     else if (cmd === 'upright' && (p.ac.noCrash || p.ac.invulnerable)) W.upright(p.ac);
   };
   // Aufrichten (freies Spiel, Unverwundbar): waagerecht, Kurs behalten, genug Hoehe und Fahrt
