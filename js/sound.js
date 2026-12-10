@@ -62,7 +62,7 @@
     set(eng.jet.f.frequency, 700 + thr * 1500, 0.3); set(eng.jet.g.gain, 0.02 + thr * 0.11, 0.3);
     set(eng.wind.f.frequency, 250 + v * 5, 0.3); set(eng.wind.g.gain, Math.min(0.16, v * v / 250000), 0.3);
     // Kanone: tiefes Schnarren, solange gefeuert wird
-    const firing = !!(inp && inp.fire) && p.gun > 0;
+    const firing = !!(inp && inp.fire) && p.gun > 0 && (!p.gunType || p.gunType === 'minigun'); // Laser und Railgun haben eigene Einzeltoene
     set(eng.gun.g.gain, firing ? 0.5 : 0, 0.02); set(eng.gunOsc.g.gain, firing ? 0.22 : 0, 0.02);
     // Warntoene: Ueberziehen (schnelles Piepen), Zielerfassung (hoher Dauerton), wenig Treibstoff (langsames Piepen)
     const now = performance.now(), stall = !ac.onGround && Math.abs(ac.alpha || 0) > TF.Flight.P.stall * 0.92;
@@ -110,6 +110,9 @@
   S.play = function (name, dist) {
     if (!ctx) return;
     const a = far(dist || 0);
+    if (name === 'laser') { tone({ wave: 'sawtooth', f0: 1900, f1: 240, a: 0.002, d: 0.16, vol: 0.22 }); tone({ wave: 'square', f0: 950, f1: 160, a: 0.002, d: 0.12, vol: 0.1 }); }
+    if (name === 'rail') { tone({ wave: 'sine', f0: 180, f1: 2600, a: 0.01, d: 0.12, vol: 0.25 }); noise({ type: 'bandpass', f0: 3000, f1: 400, q: 0.8, a: 0.004, d: 0.5, vol: 0.6, delay: 0.1 }); tone({ wave: 'sine', f0: 70, f1: 30, a: 0.005, d: 0.6, vol: 0.5, delay: 0.1 }); }
+    if (name === 'bay') { noise({ type: 'lowpass', f0: 500, a: 0.02, d: 0.25, vol: 0.25 }); }
     if (name === 'release') { tone({ wave: 'square', f0: 170, f1: 90, a: 0.002, d: 0.08, vol: 0.25 }); noise({ type: 'highpass', f0: 1800, a: 0.002, d: 0.06, vol: 0.2 }); }
     else if (name === 'rocket') { if (every('rk', 0.06)) noise({ type: 'bandpass', f0: 2600, f1: 500, q: 0.8, a: 0.02, d: 0.7, vol: 0.5 }); }
     else if (name === 'missile') { noise({ type: 'bandpass', f0: 900, f1: 3200, q: 0.7, a: 0.05, d: 1.4, vol: 0.6 }); tone({ f0: 90, f1: 50, a: 0.01, d: 0.3, vol: 0.35 }); }

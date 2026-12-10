@@ -455,6 +455,12 @@
       const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.32, 10), metal); hub.rotation.z = Math.PI / 2; hub.position.copy(w.position); L.add(hub);
     };
     leg(0, -5.5, -0.85, 0.9); leg(5.2, -0.4, -0.85, 0.9); leg(-5.2, -0.4, -0.85, 0.9);
+    // Bombenschacht: zwei Klappen unter dem Rumpf, schwenken nach unten auf
+    const bayDoors = (g.userData.bayDoors = []);
+    for (const sx of [-1, 1]) {
+      const D = new THREE.Group(); D.position.set(sx * 0.62, -0.98, -1.4); g.add(D); bayDoors.push(D);
+      box(0.6, 0.06, 3.4, dark, -sx * 0.3, 0, 0, D);
+    }
     // Landeklappen: innere Hinterkante, um die Vorderkante der Klappe nach unten schwenkbar
     const flaps = (g.userData.flaps = []);
     for (const sx of [-1, 1]) {
@@ -627,7 +633,10 @@
     const ms = new THREE.CylinderGeometry(0.2, 0.2, 3, 6); ms.rotateX(Math.PI / 2);
     return { round: mk(tr, new THREE.MeshBasicMaterial({ color: 0xffe08a, fog: false }), 90), bomb: mk(cyl, lambert(0x3f4a30), 12), rocket: mk(rk, lambert(0xd8d8d0), 70), missile: mk(ms, lambert(0xeceeea), 8),
       eround: mk(tr, new THREE.MeshBasicMaterial({ color: 0xff5a3a, fog: false }), 120),
-      nuke: mk(new THREE.CylinderGeometry(0.7, 0.7, 5, 8).rotateX(Math.PI / 2), lambert(0x2b2f33), 3) };
+      nuke: mk(new THREE.CylinderGeometry(0.7, 0.7, 5, 8).rotateX(Math.PI / 2), lambert(0x2b2f33), 3),
+      laser: mk(new THREE.BoxGeometry(0.7, 0.7, 30), new THREE.MeshBasicMaterial({ color: 0xff3020, fog: false }), 60),   // Laserbolzen
+      rail: mk(new THREE.BoxGeometry(0.5, 0.5, 90), new THREE.MeshBasicMaterial({ color: 0x8ff0ff, fog: false }), 6),     // Railgun-Geschoss mit langer Spur
+      small: mk(new THREE.CylinderGeometry(0.13, 0.13, 0.9, 6).rotateX(Math.PI / 2), lambert(0x46512f), 220) };            // Kleinbomben aus dem Schacht
   }
 
   // ---------- oeffentliche Schnittstelle ----------
@@ -715,6 +724,8 @@
         const e = u.gearK * u.gearK * (3 - 2 * u.gearK); // weich anfahren und abbremsen
         u.legs.forEach((L, i) => { L.rotation.x = (1 - e) * (i === 0 ? 1.5 : 1.42); });
         u.flaps.forEach((F) => { F.rotation.x = u.flapK * 0.75; });
+        u.bayK = step(u.bayK, p.bayOpen > 0 ? 1 : 0, 1 / 0.45); // Schachtklappen
+        u.bayDoors.forEach((D, i) => { D.rotation.z = (i ? 1 : -1) * u.bayK * 1.45; });
       }
       m.userData.stores.forEach((s, i) => {
         const t = p.stations[i], has = p.left[i] > 0;
@@ -744,9 +755,9 @@
       }
     }
     // Geschosse
-    const used = { round: 0, bomb: 0, rocket: 0, missile: 0, eround: 0, nuke: 0 }, POOL = { cluster: 'bomb', bomblet: 'rocket' };
+    const used = { round: 0, bomb: 0, rocket: 0, missile: 0, eround: 0, nuke: 0, laser: 0, rail: 0, small: 0 }, POOL = { cluster: 'bomb', bomblet: 'rocket' };
     for (const s of world.shots) {
-      const pk = POOL[s.kind] || s.kind, m = shotPools[pk][used[pk]];
+      const pk = s.kind === 'round' && s.vis && s.vis !== 'round' ? s.vis : POOL[s.kind] || s.kind, m = shotPools[pk][used[pk]];
       if (!m) continue;
       used[pk]++;
       m.visible = true; m.position.set(s.pos.x, s.pos.y, s.pos.z);

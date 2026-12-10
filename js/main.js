@@ -7,6 +7,11 @@
   const screen = document.getElementById('screen');
   const params = new URLSearchParams(location.search);
   let world = null, loadout = JSON.parse(JSON.stringify(W.DEFAULT_LOADOUT));
+  loadout.gunType = loadout.gunType || 'minigun'; loadout.bay = loadout.bay || 0;
+  // Favoriten: gespeicherte Bewaffnungen (Stationen, Bordwaffe, Munition, Schacht, Treibstoff) im Browser
+  const favKeys = ['stations', 'gunType', 'gunFull', 'bay', 'fuel'];
+  const loadFavs = () => { try { const f = JSON.parse(localStorage.getItem('tiefflug.favs') || '[]'); return Array.isArray(f) ? f : []; } catch (e) { return []; } };
+  const saveFavs = (f) => { try { localStorage.setItem('tiefflug.favs', JSON.stringify(f)); } catch (e) { /* privater Modus */ } };
   // Konto und Geldoption bleiben im Browser gespeichert
   const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* privates Fenster */ } } };
   { const d0 = store.get('tiefflug.diff', 'mittel'); loadout.difficulty = d0 === 'aus' ? 'gott' : W.DIFFICULTY[d0] ? d0 : 'mittel'; }
@@ -75,13 +80,16 @@
           <div class="left">
             <div class="hangar">${TF.Art.plane(loadout.stations, sel)}</div>
             <div class="stations">${loadout.stations.map((st, i) => `<button data-i="${i}" class="st ${st} ${i === sel ? 'active' : ''}">${TF.Art.store(st)}<small>${W.TIPS.includes(i) ? 'Spitze' : 'Station ' + i}</small><b>${S0[st].short || 'leer'}</b></button>`).join('')}</div>
-            <button id="gun" class="st gun">${TF.Art.gun(loadout.gunFull)}<span>Kanone: ${loadout.gunFull ? 'volle Munition (' + W.GUN.full + ')' : 'halbe Munition (' + W.GUN.full / 2 + ')'} ${price((loadout.gunFull ? 1 : 0.5) * W.GUN.full * G.round)}</span></button>
-            <div class="diff fuel"><span>Treibstoff</span>${[0.5, 0.75, 1].map((f) => `<button data-f="${f}" class="st ${loadout.fuel === f ? 'sel' : ''}">${f * 100} %${economy ? '<small>' + price(TF.Flight.P.fuelMax * f * G.fuel) + '</small>' : ''}</button>`).join('')}</div>
+            <div class="gunrow"><button id="gun" class="st gun" title="volle oder halbe Munition">${TF.Art.gun(loadout.gunFull, loadout.gunType)}<span>${W.gunOf(loadout).name}: ${loadout.gunFull ? 'voll' : 'halb'} (${(loadout.gunFull ? 1 : 0.5) * W.gunOf(loadout).full}) ${price((loadout.gunFull ? 1 : 0.5) * W.gunOf(loadout).full * W.gunOf(loadout).price)}</span></button>
+              <div class="guntypes">${Object.keys(W.GUNS).map((k) => `<button data-g="${k}" class="st ${loadout.gunType === k ? 'sel' : ''}">${W.GUNS[k].short}</button>`).join('')}</div></div>
+            <div class="diff fuel"><span>Bombenschacht</span>${W.BAY.options.map((n) => `<button data-b="${n}" class="st ${loadout.bay === n ? 'sel' : ''}">${n ? n + ' Stück' : 'leer'}${economy && n ? '<small>' + price(n * G.small) + '</small>' : ''}</button>`).join('')}</div>
+            <div class="diff fuel"><span>Treibstoff</span>${[0.5, 0.75, 1].map((f) => `<button data-f="${f}" class="st ${loadout.fuel === f ? 'sel' : ''}">${f * 100} %${economy ? '<small>' + price(W.fuelCap(loadout.stations) * f * G.fuel) + '</small>' : ''}</button>`).join('')}</div>
           </div>
           <div class="right">
             <h2>${W.TIPS.includes(sel) ? 'Flügelspitze ' + (sel ? 'rechts' : 'links') : 'Station ' + sel} bestücken</h2>
             <div class="palette">${W.allowed(sel).map((t) => { const S = S0[t]; return `<button data-t="${t}" title="${S.info}" class="st ${t} ${loadout.stations[sel] === t ? 'sel' : ''}">${TF.Art.store(t)}<b>${t === 'none' ? 'leer' : S.short}</b><small>${t === 'none' ? '–' : (S.rack + S.unit * S.n) + ' kg' + (economy ? ' · ' + price(G.stores[t]) : '')}</small></button>`; }).join('')}</div>
             <p class="info">${S0[loadout.stations[sel]].info}</p>
+            <div class="favs"><span>Favoriten</span>${loadFavs().map((f, i) => `<span class="fav"><button data-fav="${i}" class="st">${f.name.replace(/[<>&"]/g, '')}</button><button data-del="${i}" class="st del" title="löschen">×</button></span>`).join('')}<button id="favsave" class="st">+ Speichern</button></div>
           </div>
         </div>
         <div class="foot">
@@ -93,6 +101,15 @@
       screen.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => { sel = +b.dataset.i; render(); }));
       screen.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => { loadout.stations[sel] = b.dataset.t; render(); }));
       screen.querySelector('#gun').addEventListener('click', () => { loadout.gunFull = !loadout.gunFull; render(); });
+      screen.querySelectorAll('[data-g]').forEach((b) => b.addEventListener('click', () => { loadout.gunType = b.dataset.g; render(); }));
+      screen.querySelectorAll('[data-b]').forEach((b) => b.addEventListener('click', () => { loadout.bay = +b.dataset.b; render(); }));
+      screen.querySelectorAll('[data-fav]').forEach((b) => b.addEventListener('click', () => { const f = loadFavs()[+b.dataset.fav]; if (f) { for (const k of favKeys) if (f.l[k] !== undefined) loadout[k] = JSON.parse(JSON.stringify(f.l[k])); } render(); }));
+      screen.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { const f = loadFavs(); f.splice(+b.dataset.del, 1); saveFavs(f); render(); }));
+      screen.querySelector('#favsave').addEventListener('click', () => {
+        const f = loadFavs(); let name = 'Setup ' + (f.length + 1);
+        try { const n = window.prompt('Name für diese Bewaffnung:', name); if (n === null) return; if (n.trim()) name = n.trim().slice(0, 18); } catch (e) { /* ohne Dialog: Standardname */ }
+        const l = {}; for (const k of favKeys) l[k] = JSON.parse(JSON.stringify(loadout[k])); f.push({ name, l }); saveFavs(f.slice(-8)); render();
+      });
       screen.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { loadout.fuel = +b.dataset.f; render(); }));
       const rs = screen.querySelector('#reset'); if (rs) rs.addEventListener('click', () => { account = G.start; store.set('tiefflug.money', account); render(); });
       screen.querySelector('#menu').addEventListener('click', showMenu);
@@ -152,6 +169,8 @@
     else if (e.type === 'spark' || e.type === 'puff') S.play(e.type, dist);
     else if (e.type === 'hit' && mine) S.play('hit');
     else if (e.type === 'crash' && mine) S.play('crash');
+    else if (e.type === 'gun' && mine && e.gun && e.gun !== 'minigun') S.play(e.gun === 'railgun' ? 'rail' : 'laser');
+    else if (e.type === 'release' && mine && e.store === 'carpet') { if (e.n % 3 === 1) S.play('bay'); if (e.n % 8 === 1) { const hit = W.predictBomb(me.ac, 'bomb'); if (hit) S.bombFall(hit.time, false); } } // Bombenteppich: nicht jede Bombe pfeift
     else if (e.type === 'release' && mine) {
       S.play('release');
       const hit = W.predictBomb(me.ac, e.store); // Fallzeit fuer das Pfeifen
@@ -223,7 +242,10 @@
   if (params.get('flaps')) setTimeout(() => { if (!world) return; const a0 = world.players[ME].ac; a0.flaps = params.get('flaps') === '1'; if (params.get('gear')) a0.gear = params.get('gear') === '1'; TF.Render.snapAnim = true; }, 0); // Testhilfe: &flaps=1&gear=0
   if (params.get('cam') === 'show') { TF.Render.show = +(params.get('yaw') || 0.8); TF.Render.showDist = +(params.get('dist') || 19); TF.Render.showUp = +(params.get('up') || 3.5); }
   if (dbg) {
+    if (params.get('gun')) loadout.gunType = params.get('gun'); // Testhilfen: &gun=laser|dlaser|railgun, &bay=300, &w=carpet
+    if (params.get('bay')) loadout.bay = +params.get('bay');
     startGame();
+    if (dbg === 'bomb' && params.get('w')) world.players[ME].weapon = params.get('w');
     const p = world.players[ME], ac = p.ac, T = world.targets.find((t) => t.type === (dbg === 'bomb' ? 'halle' : 'panzer'));
     const place = (d, h, v) => {
       ac.pos = { x: T.x, y: T.y + h, z: T.z + d }; ac.q = M.fromEuler(0, dbg === 'fly' ? 0 : -Math.atan2(h - 4, d), 0);

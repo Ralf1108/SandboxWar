@@ -213,6 +213,28 @@ schiefes Leitwerk, ein Rad und rund 20 Trümmerteile entlang der Flugrichtung, d
 Es brennt 2 Minuten und raucht 4 Minuten. Im Wasser treiben nur einige Teile in einem Ölfleck. Die Kamera
 kreist langsam um die Absturzstelle, bis der Endbildschirm kommt. Debug: `?debug=crash&t=4`.
 
+## Bombenschacht und Bordwaffen
+- **Bombenschacht** im Rumpf (`World.BAY`): wählbar leer, 150 oder 300 Kleinbomben (je 8 kg, 40 Cr).
+  Als Waffe „Bombenteppich“ (mit V wählbar): Abwurf gedrückt halten, die Klappen unter dem Rumpf öffnen sich
+  (0,45 s), dann fallen 12 Bomben je Sekunde abwechselnd aus zwei Reihen mit leichter Streuung.
+  Kleinbombe: Sprengradius 14 m, Schaden 120. Die Anzeige zeigt den Einschlagpunkt mit Ring („TEPPICH“).
+  Die Klappen schließen 1,2 s nach der letzten Bombe. Die Wartung füllt den Schacht wieder auf.
+- **Bordwaffe** (`World.GUNS`, Beladung `gunType`), jeweils volle oder halbe Füllung:
+
+| Waffe | Vorrat | Feuerrate | Geschoss | Schaden | Besonderheit |
+|---|---|---|---|---|---|
+| Kanone | 1100 Schuss | 30/s (2 Schuss je Takt) | 1000 m/s, fällt | 7 | Standard, 0,7 kg je Schuss |
+| Laser | 300 | 8/s | 2200 m/s, gerade | 24 | rote Bolzen, kein Gewicht |
+| Doppellaser | 400 (2 je Schuss) | 6/s | 2200 m/s, gerade | 24 je Strahl | feuert aus beiden Flügelspitzen, Strahlen treffen sich in 600 m |
+| Railgun | 24 | 0,7/s | 7000 m/s, gerade | 450 | ein Treffer zerstört einen Panzer, 6 kg je Geschoss |
+
+  Der Vorhaltepunkt rechnet mit der Geschossgeschwindigkeit der gewählten Waffe (ohne Fall bei Laser und Railgun).
+
+## Favoriten
+Auf der Bewaffnungsseite speichert „+ Speichern“ die aktuelle Bewaffnung (Stationen, Bordwaffe, Munition,
+Schacht, Treibstoff) unter einem Namen im Browser (`localStorage` `tiefflug.favs`, höchstens 8). Ein Klick auf
+einen Favoriten lädt ihn, „×“ löscht ihn.
+
 ## Cockpitleiste
 Eine Reihe gleich hoher Instrumente (`js/hud.js`), jeweils mit Wert und Beschriftung darunter. Desktop und
 Handy quer: unten mittig (quer zwischen Knüppel und Feuerknöpfen); Handy hoch: oben unter der Knopfleiste.

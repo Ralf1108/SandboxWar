@@ -140,7 +140,7 @@
     if (img && img.complete && img.naturalWidth) { g.globalAlpha = has ? 1 : 0.35; const iw = bw - 8, ih = iw / 2; g.drawImage(img, x - iw / 2, y - ih / 2 - R * 0.12, iw, ih); g.globalAlpha = 1; }
     text(p.infinite ? '∞' : n + ' Stk', x + bw / 2 - 6, top + 2 * R - 6, has ? AMBER : '#fff', Math.max(10, R * 0.32), 'right');
     if (!has) text('LEER', x, y + R * 0.15, '#fff', Math.max(12, R * 0.42), 'center');
-    caption(x, y, R, W.STORES[p.weapon] ? W.STORES[p.weapon].short : '–', 'Kanone ' + (p.infinite ? '∞' : p.gun), has ? AMBER : RED, small);
+    caption(x, y, R, W.STORES[p.weapon] ? W.STORES[p.weapon].short : '–', W.gunOf(p).short + ' ' + (p.infinite ? '∞' : p.gun), has ? AMBER : RED, small);
   }
 
   H.draw = function (world, id, camMode) {
@@ -167,11 +167,11 @@
         if (fp.front) { g.beginPath(); g.arc(fp.x, fp.y, 5, 0, 7); g.moveTo(fp.x - 14, fp.y); g.lineTo(fp.x - 5, fp.y); g.moveTo(fp.x + 5, fp.y); g.lineTo(fp.x + 14, fp.y); g.moveTo(fp.x, fp.y - 5); g.lineTo(fp.x, fp.y - 10); stroke(GREEN, 1.2); }
       }
       // Bomben-Zielpunkt
-      if ((p.weapon === 'bomb' || p.weapon === 'cluster' || W.NUKES[p.weapon]) && W.count(p, p.weapon) > 0 && !ac.onGround) {
+      if ((p.weapon === 'bomb' || p.weapon === 'cluster' || p.weapon === 'carpet' || W.NUKES[p.weapon]) && W.count(p, p.weapon) > 0 && !ac.onGround) {
         const hit = W.predictBomb(ac, p.weapon);
         if (hit) {
           // Wirkradius am Boden (nicht bei Kernwaffen: dort nur der Punkt), Ziele darin hervorheben
-          const blast = p.weapon === 'bomb' ? W.BOMB.radius : p.weapon === 'cluster' ? W.BOMBLET.spread : 0;
+          const blast = p.weapon === 'bomb' ? W.BOMB.radius : p.weapon === 'cluster' ? W.BOMBLET.spread : p.weapon === 'carpet' ? W.BAY.radius + 12 : 0;
           if (blast) {
             g.beginPath(); let started = false, ok3 = true;
             for (let k = 0; k <= 40; k++) {
@@ -189,7 +189,7 @@
           }
           const s = TF.Render.project(hit);
           if (s.front) { g.beginPath(); g.arc(s.x, s.y, 14, 0, 7); g.moveTo(s.x - 4, s.y); g.lineTo(s.x + 4, s.y); g.moveTo(s.x, s.y - 4); g.lineTo(s.x, s.y + 4); stroke(AMBER, 2);
-            text(W.NUKES[p.weapon] ? W.STORES[p.weapon].short.toUpperCase() + ' · ' + hit.time.toFixed(0) + ' s' : 'BOMBE', s.x, s.y + 30, AMBER, 11, 'center'); }
+            text(W.NUKES[p.weapon] ? W.STORES[p.weapon].short.toUpperCase() + ' · ' + hit.time.toFixed(0) + ' s' : p.weapon === 'carpet' ? 'TEPPICH' : 'BOMBE', s.x, s.y + 30, AMBER, 11, 'center'); }
         }
       }
       // Kernwaffe gewaehlt: Abwurfrechnung zum Ueberleben
@@ -219,8 +219,8 @@
           if (ang < bestAng) { bestAng = ang; best = { c, vel, dist, d }; }
         }
         if (best) {
-          const closing = W.GUN.speed + M.dot(ac.vel, M.mul(best.d, 1 / best.dist)), tof = best.dist / Math.max(300, closing);
-          const lead = { x: best.c.x + best.vel.x * tof, y: best.c.y + best.vel.y * tof + 0.5 * 9.81 * tof * tof, z: best.c.z + best.vel.z * tof };
+          const closing = W.gunOf(p).speed + M.dot(ac.vel, M.mul(best.d, 1 / best.dist)), tof = best.dist / Math.max(300, closing);
+          const lead = { x: best.c.x + best.vel.x * tof, y: best.c.y + best.vel.y * tof + (W.gunOf(p).beam ? 0 : 0.5 * 9.81 * tof * tof), z: best.c.z + best.vel.z * tof };
           const sp = TF.Render.project(lead), st = TF.Render.project(best.c);
           if (sp.front && st.front) {
             g.setLineDash([3, 4]); g.beginPath(); g.moveTo(st.x, st.y); g.lineTo(sp.x, sp.y); stroke('rgba(255,207,90,.7)', 1); g.setLineDash([]);
@@ -351,9 +351,9 @@
     // Waffenliste rechts neben dem Waffenfeld (nur Desktop; auf dem Handy zeigt das Waffenfeld Waffe und Kanone)
     if (!touch && !ac.crashed) {
       const ws = small ? 11 : 12, lh = small ? 14 : 16;
-      const types = W.ORDER.filter((t) => p.stations.includes(t));
+      const types = W.ORDER.filter((t) => p.stations.includes(t) || (t === 'carpet' && p.full && p.full.bay > 0));
       const lines = types.map((t) => ({ s: (t === p.weapon ? '▶ ' : '') + W.STORES[t].short + ' ' + (p.infinite ? '∞' : W.count(p, t)), c: t === p.weapon ? AMBER : W.count(p, t) ? GREEN : 'rgba(125,255,154,.45)' }));
-      lines.push({ s: 'Kanone ' + (p.infinite ? '∞' : p.gun), c: p.gun ? GREEN : RED });
+      lines.push({ s: W.gunOf(p).short + ' ' + (p.infinite ? '∞' : p.gun), c: p.gun ? GREEN : RED });
       const lx = cockpit.weapon + 1.25 * R + 10, ly0 = gy + R + (small ? 25 : 32) - (lines.length - 1) * lh;
       lines.forEach((l, i) => text(l.s, lx, ly0 + i * lh, l.c, ws, 'left'));
     }

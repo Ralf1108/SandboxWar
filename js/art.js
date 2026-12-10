@@ -115,6 +115,14 @@
 
   const storeBase = A.store;
   A.store = function (type) {
+    if (type === 'carpet') { // offener Schacht mit vielen Kleinbomben, darunter fallende
+      let b = '';
+      for (let r = 0; r < 2; r++) for (let i = 0; i < 7; i++) b += `<ellipse cx="${30 + i * 13}" cy="${17 + r * 8}" rx="5.5" ry="3" fill="url(#gOlive)" stroke="#161a0d" stroke-width=".6"/>`;
+      for (let i = 0; i < 6; i++) b += `<g transform="translate(${34 + i * 14} ${38 + (i % 3) * 8}) rotate(${70 + i * 4})"><ellipse rx="6" ry="2.6" fill="url(#gOlive)" stroke="#161a0d" stroke-width=".6"/><path d="M5 0l4 -3v6z" fill="#3a4226"/></g>`;
+      return svg(140, 70, shadow(70, 58) + `<path d="M14 6h112l-6 22H20z" fill="#0f1416" stroke="#566067" stroke-width="1.5"/>` +
+        `<path d="M14 6l-10 18M126 6l10 18" stroke="url(#gDark)" stroke-width="4" stroke-linecap="round"/>` + b +
+        `<rect x="98" y="52" width="38" height="14" rx="3" fill="#ffcf5a"/><text x="117" y="62.5" text-anchor="middle" font-size="9" font-family="system-ui,sans-serif" font-weight="800" fill="#1a1e20">12/s</text>`);
+    }
     if (type === 'tank') return svg(140, 70,
       shadow(70, 54) + pylon +
       `<path d="M8 36c10-13 30-18 56-18h20c22 0 34 6 44 18-10 12-22 18-44 18H64c-26 0-46-5-56-18z" fill="url(#gSteel)" stroke="#1a1e20" stroke-width="1.2"/>` +
@@ -127,7 +135,26 @@
   };
 
   // Bordkanone: siebenlaeufige Drehkanone mit Muendungsfeuer und Munitionsgurt
-  A.gun = function (full) {
+  // Bordwaffen: Laser, Doppellaser, Railgun (eigene Entwuerfe); sonst die Drehkanone
+  const gunBase = (full) => A.gunCannon(full);
+  A.gun = function (full, type) {
+    if (!type || type === 'minigun') return gunBase(full);
+    const bolt = (y) => `<rect x="4" y="${y - 2}" width="70" height="4" rx="2" fill="#ff3020" filter="url(#fGlow)"/><rect x="10" y="${y - 1}" width="60" height="2" rx="1" fill="#ffd0c0"/>`;
+    const emitter = (y) => `<rect x="78" y="${y - 5}" width="110" height="10" rx="3" fill="url(#gSteel)" stroke="#15191b"/><rect x="80" y="${y - 7}" width="14" height="14" rx="2" fill="url(#gDark)" stroke="#15191b"/>` +
+      [110, 130, 150, 170].map((x) => `<rect x="${x}" y="${y - 7}" width="4" height="14" fill="#2c3337"/>`).join('');
+    const cell = (x) => `<rect x="${x}" y="16" width="70" height="40" rx="6" fill="url(#gDark)" stroke="#0e1113"/>` +
+      Array.from({ length: full ? 5 : 3 }, (_, i) => `<rect x="${x + 8 + i * 12}" y="24" width="8" height="24" rx="2" fill="${full ? '#ff5a3a' : '#ffb04a'}" opacity=".9"/>`).join('');
+    if (type === 'laser') return svg(330, 72, bolt(36) + emitter(36) + `<rect x="188" y="26" width="30" height="20" fill="url(#gSteel)" stroke="#15191b"/>` + cell(222) + `<text x="296" y="66" text-anchor="end" font-size="11" font-family="monospace" font-weight="700" fill="#ffcf5a">LASER</text>`);
+    if (type === 'dlaser') return svg(330, 72, bolt(20) + bolt(52) + emitter(20) + emitter(52) + `<rect x="188" y="16" width="30" height="40" fill="url(#gSteel)" stroke="#15191b"/>` + cell(222) + `<text x="296" y="68" text-anchor="end" font-size="11" font-family="monospace" font-weight="700" fill="#ffcf5a">2× LASER</text>`);
+    // Railgun: zwei Schienen mit Spulen, blauer Schuss
+    return svg(330, 72, `<rect x="2" y="33" width="60" height="6" rx="3" fill="#8ff0ff" filter="url(#fGlow)"/><rect x="2" y="35" width="60" height="2" fill="#fff"/>` +
+      `<rect x="60" y="20" width="170" height="6" fill="url(#gSteel)" stroke="#15191b"/><rect x="60" y="46" width="170" height="6" fill="url(#gSteel)" stroke="#15191b"/>` +
+      [80, 105, 130, 155, 180, 205].map((x) => `<rect x="${x}" y="16" width="12" height="40" rx="3" fill="#b87333" stroke="#4d2a10"/>`).join('') +
+      `<rect x="230" y="14" width="80" height="44" rx="6" fill="url(#gDark)" stroke="#0e1113"/>` +
+      Array.from({ length: full ? 6 : 3 }, (_, i) => `<rect x="${238 + i * 11}" y="22" width="7" height="28" rx="2" fill="#8ff0ff" opacity=".85"/>`).join('') +
+      `<text x="310" y="68" text-anchor="end" font-size="11" font-family="monospace" font-weight="700" fill="#ffcf5a">RAILGUN</text>`);
+  };
+  A.gunCannon = function (full) {
     let barrels = '';
     for (let i = 0; i < 4; i++) barrels += `<rect x="34" y="${17 + i * 6.2}" width="118" height="4.4" rx="1.6" fill="url(#gSteel)" stroke="#15191b" stroke-width=".6"/>`;
     let belt = '';

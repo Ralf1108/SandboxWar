@@ -171,7 +171,8 @@ body:has(#screen:not([hidden])) #touch.desk #smallBtns { display: none; }
   .panel.loadout { padding: 6px 10px; gap: 4px; }
   .loadout .brief, .loadout .hangar, .loadout .info { display: none; }
   .loadout .head h1 { font-size: 17px; }
-  .loadout .palette { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .loadout .palette { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .loadout .palette .st b { font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .loadout .palette .st .art { max-height: 24px; }
   .loadout .palette .st small { display: none; }
   .loadout .stations .st .art { max-height: 22px; }
@@ -193,3 +194,16 @@ body:has(#screen:not([hidden])) #touch.desk #smallBtns { display: none; }
 /* Flugbedienung nur im Flug, nicht hinter Menue und Bewaffnung */
 body:has(#screen:not([hidden])) #touch { display: none; }
 @media (max-width: 1150px) and (min-height: 431px) { #hint { top: 150px; } }
+
+/* Bordwaffe, Bombenschacht und Favoriten auf der Bewaffnungsseite */
+.loadout .gunrow { display: flex; gap: 6px; align-items: stretch; }
+.loadout .gunrow .st.gun { flex: 1 1 auto; width: auto; }
+.loadout .guntypes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; flex: 0 0 200px; }
+.loadout .guntypes .st { min-height: 0; padding: 2px 4px; font-size: 12px; }
+.loadout .favs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 6px; }
+.loadout .favs > span:first-child { font-size: 13px; opacity: .8; margin-right: 4px; }
+.loadout .favs .fav { display: inline-flex; }
+.loadout .favs .st { min-height: 28px; padding: 2px 8px; font-size: 12px; }
+.loadout .favs .st.del { padding: 2px 6px; margin-left: -2px; opacity: .7; }
+@media (max-width: 700px) { .loadout .guntypes { flex-basis: 140px; } .loadout .guntypes .st { font-size: 11px; } }
+@media (max-height: 430px) { .loadout .guntypes { flex-basis: 160px; } .loadout .gunrow .st.gun .art { width: 90px; } .loadout .favs { margin-top: 3px; } }

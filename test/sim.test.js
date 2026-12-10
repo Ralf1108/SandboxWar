@@ -304,6 +304,31 @@ require('../js/world.js');
     for (let i = 0; i < 30; i++) W.step(w, { a: idle }, DT);
     ok(hits > 0 && p.hp === 100 && !p.ac.crashed, `unverwundbar: ${hits} Treffer, Sturz ins Gelaende und eigene Bombe ohne Schaden`);
   }
+  { // Bombenschacht: Bombenteppich, 12 je Sekunde, Klappen gehen erst auf
+    const L = Object.assign({}, W.DEFAULT_LOADOUT, { bay: 300 });
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', L);
+    ok(p.bay === 300 && W.loadoutMass(L) === W.loadoutMass(W.DEFAULT_LOADOUT) + 300 * W.BAY.unit && W.loadoutCost(L) === W.loadoutCost(W.DEFAULT_LOADOUT) + 300 * W.MONEY.small, 'Schacht: 300 Kleinbomben mit Masse und Preis');
+    const hall = w.targets.find((q) => q.type === 'halle');
+    airborne(p, hall.x, hall.y + 250, hall.z + 1500, 140, 0); p.weapon = 'carpet';
+    for (let i = 0; i < 60 * 3; i++) W.step(w, { a: Object.assign({}, idle, { release: true }) }, DT);
+    const dropped = 300 - p.bay;
+    ok(dropped >= 28 && dropped <= 36 && p.bayOpen > 0, `Bombenteppich: ${dropped} Bomben in 3 s, Klappen offen`);
+    let booms = 0; for (let i = 0; i < 60 * 12; i++) { W.step(w, { a: idle }, DT); booms += w.events.filter((e) => e.type === 'explosion').length; w.events.length = 0; }
+    ok(booms >= dropped - 2 && p.bayOpen === 0, `${booms} Einschlaege, Klappen wieder zu`);
+  }
+  { // Bordwaffen: Railgun zerstoert einen Panzer mit einem Schuss, Laser fliegt ohne Fall
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { gunType: 'railgun' }));
+    const t2 = w.targets.find((q) => q.type === 'panzer'); t2.speed = 0;
+    const d = 900, h = 220; p.ac.pos = { x: t2.x, y: t2.y + h, z: t2.z + d }; p.ac.q = M.fromEuler(0, -Math.atan2(h - 6, d), 0);
+    p.ac.vel = M.mul(M.rot(p.ac.q, { x: 0, y: 0, z: -1 }), 130); p.ac.onGround = false; p.ac.gear = false;
+    const g0 = p.gun; W.step(w, { a: Object.assign({}, idle, { fire: true }) }, DT);
+    for (let i = 0; i < 30; i++) W.step(w, { a: idle }, DT);
+    ok(p.gun === g0 - 1 && g0 === 24 && !t2.alive, 'Railgun: ein Schuss, Panzer zerstoert');
+    const w2 = W.create({ seed: 7, difficulty: 'aus' }), p2 = W.addPlayer(w2, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { gunType: 'dlaser' }));
+    airborne(p2, 0, 800, 0, 130, 0); W.step(w2, { a: Object.assign({}, idle, { fire: true }) }, DT);
+    const beams = w2.shots.filter((s) => s.kind === 'round' && s.beam);
+    ok(beams.length === 2 && beams.every((s) => Math.abs(s.vel.y) < 3) && p2.ac.mass < W.addPlayer(W.create({ seed: 7 }), 'b').ac.mass - 700, 'Doppellaser: zwei Strahlen ohne Fall, leichter als Kanone');
+  }
   process.exitCode = failCountNow() ? 1 : 0;
 }
 function failCountNow() { return fail; }
