@@ -63,7 +63,7 @@
       `<circle cx="40" cy="28" r="2.6" fill="#ffcf6a"/><circle cx="40" cy="35" r="2.6" fill="#05070a"/><circle cx="40" cy="42" r="2.6" fill="#05070a"/>` +
       `<path d="M50 21h70" stroke="#fff" stroke-width="1.6" opacity=".6" stroke-linecap="round"/>` +
       `<rect x="60" y="17" width="4" height="36" fill="#2c3337" opacity=".7"/><rect x="104" y="17" width="4" height="36" fill="#2c3337" opacity=".7"/>` +
-      `<rect x="70" y="30" width="28" height="10" rx="1.5" fill="#f2c230"/><text x="84" y="38" text-anchor="middle" font-size="8" font-family="monospace" font-weight="700" fill="#1a1e20">7×</text>`);
+      `<rect x="70" y="30" width="28" height="10" rx="1.5" fill="#f2c230"/><text x="84" y="38" text-anchor="middle" font-size="8" font-family="monospace" font-weight="700" fill="#1a1e20">11×</text>`);
     // Lenkwaffen: gemeinsamer Aufbau (Laenge, Dicke, Nasenform, Fluegel)
     const missile = (o) => {
       const y = 36, t = o.t, x0 = o.x0, x1 = 128;
@@ -113,6 +113,19 @@
       `<text x="70" y="39" text-anchor="middle" font-size="10" font-family="system-ui,sans-serif" fill="#8fa0ad" opacity=".8">frei</text>`);
   };
 
+  const storeBase = A.store;
+  A.store = function (type) {
+    if (type === 'tank') return svg(140, 70,
+      shadow(70, 54) + pylon +
+      `<path d="M8 36c10-13 30-18 56-18h20c22 0 34 6 44 18-10 12-22 18-44 18H64c-26 0-46-5-56-18z" fill="url(#gSteel)" stroke="#1a1e20" stroke-width="1.2"/>` +
+      `<path d="M16 31c12-7 28-9 48-9h22" fill="none" stroke="#fff" stroke-width="1.6" opacity=".55" stroke-linecap="round"/>` +
+      `<path d="M112 30l16-12v8l-8 10z" fill="url(#gDark)" stroke="#1a1e20"/>` +
+      `<rect x="56" y="30" width="34" height="11" rx="2" fill="#1f2a30" opacity=".85"/><text x="73" y="38.5" text-anchor="middle" font-size="7.5" font-family="monospace" font-weight="700" fill="#ffcf5a">+1100 kg</text>`);
+    const out = storeBase(type), S = TF.World.STORES[type];
+    if (!S || S.n < 2 || type === 'rockets') return out;
+    return out.replace(/<\/svg>$/, `<g><rect x="4" y="4" width="26" height="15" rx="4" fill="#ffcf5a" stroke="#1a1e20"/><text x="17" y="15.5" text-anchor="middle" font-size="10" font-family="system-ui,sans-serif" font-weight="800" fill="#1a1e20">${S.n}×</text></g></svg>`);
+  };
+
   // Bordkanone: siebenlaeufige Drehkanone mit Muendungsfeuer und Munitionsgurt
   A.gun = function (full) {
     let barrels = '';
@@ -146,6 +159,7 @@
       const x = X[i], y = 104 - Math.abs(x - 350) * 0.03;
       stores += `<g class="hot" data-i="${i}"><rect x="${x - 20}" y="${y - 12}" width="40" height="64" rx="5" fill="${i === sel ? 'rgba(255,207,90,.16)' : 'transparent'}" stroke="${i === sel ? '#ffcf5a' : 'none'}" stroke-width="1.5"/>` +
         `<rect x="${x - 2.5}" y="${y - 4}" width="5" height="9" fill="#2d3438"/>`;
+      const mark = stores.length;
       const fins = (r, c) => `<path d="M${x - r} ${y + 16 - r}l${2 * r} ${2 * r}M${x + r} ${y + 16 - r}l${-2 * r} ${2 * r}" stroke="${c}" stroke-width="2.2"/>`;
       if (s === 'bomb') stores += fins(13, '#3a4226') + `<circle cx="${x}" cy="${y + 16}" r="10.5" fill="url(#gBall)" stroke="#161a0d"/><circle cx="${x}" cy="${y + 16}" r="3" fill="url(#gSteel)"/>`;
       else if (s === 'cluster') stores += fins(13, '#4a4328') + `<circle cx="${x}" cy="${y + 16}" r="10.5" fill="url(#gSand)" stroke="#1f1c10"/><path d="M${x - 10.5} ${y + 16}h21" stroke="#2a2615" stroke-width="1.2"/>`;
@@ -158,7 +172,9 @@
       } else if (TF.World.STORES[s].nuke) {
         const r = s === 'fbomb' ? 15 : s === 'hbomb' ? 13 : 12;
         stores += fins(r + 3, '#2d3438') + `<circle cx="${x}" cy="${y + 18}" r="${r}" fill="url(#${s === 'hbomb' ? 'gSteel' : 'gDark'})" stroke="#0e1113"/><circle cx="${x}" cy="${y + 18}" r="${r * 0.5}" fill="#f2c230" stroke="#15191b"/><circle cx="${x}" cy="${y + 18}" r="${r * 0.18}" fill="#15191b"/>`;
-      } else stores += `<circle cx="${x}" cy="${y + 16}" r="9" fill="none" stroke="#8fa0ad" stroke-dasharray="3 3" opacity=".5"/>`;
+      } else if (s === 'tank') stores += `<path d="M${x - 3} ${y + 30}l-8 8M${x + 3} ${y + 30}l8 8" stroke="#6c746e" stroke-width="2"/><circle cx="${x}" cy="${y + 18}" r="12" fill="url(#gSteel)" stroke="#1a1e20"/><circle cx="${x - 3}" cy="${y + 14}" r="3" fill="#fff" opacity=".4"/>`;
+      else stores += `<circle cx="${x}" cy="${y + 16}" r="9" fill="none" stroke="#8fa0ad" stroke-dasharray="3 3" opacity=".5"/>`;
+      if (TF.World.STORES[s].n === 2) { const part = stores.slice(mark), tr = (dx) => `<g transform="translate(${x + dx} ${y + 16}) scale(.72) translate(${-x} ${-(y + 16)})">${part}</g>`; stores = stores.slice(0, mark) + tr(-8) + tr(8); }
       stores += `<text x="${x}" y="${y + 46}" text-anchor="middle" font-size="11" font-family="monospace" fill="#b9c7d2">${TF.World.TIPS.includes(i) ? 'S' : i}</text></g>`;
     });
     const GX = [350 - 5.2 * 36, 350 + 5.2 * 36];

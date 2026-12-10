@@ -86,6 +86,63 @@
     caption(x, y, R, (vs >= 0 ? '+' : '') + vs.toFixed(0) + ' m/s', 'Steigen', vs < -15 ? AMBER : GREEN, small);
   }
 
+  // Schubhebel: Griff faehrt nach oben (vorn) mit dem Schub
+  function gaugeLever(x, y, R, thr, small) {
+    const tw = R * 0.22, top = y - R, bot = y + R;
+    g.fillStyle = 'rgba(10,14,16,.72)'; g.strokeStyle = 'rgba(160,170,165,.85)'; g.lineWidth = 1.5;
+    g.beginPath(); g.roundRect(x - R * 0.3, top, R * 0.6, 2 * R, 5); g.fill(); g.stroke();
+    g.fillStyle = '#05080a'; g.fillRect(x - tw / 2, top + 6, tw, 2 * R - 12); // Schlitz
+    for (let k = 0; k <= 4; k++) { const yy = bot - 6 - (k / 4) * (2 * R - 12); g.fillStyle = '#e8ece8'; g.fillRect(x + R * 0.16, yy - 0.5, R * 0.1, 1); }
+    const ky = bot - 6 - thr * (2 * R - 12);
+    g.fillStyle = '#5a6066'; g.fillRect(x - 1.5, ky, 3, bot - 6 - ky); // Hebelstange
+    const kg = g.createLinearGradient(x - R * 0.28, 0, x + R * 0.28, 0); kg.addColorStop(0, '#2a2f33'); kg.addColorStop(0.5, thr > 0.98 ? '#ffb04a' : '#c8d0d4'); kg.addColorStop(1, '#2a2f33');
+    g.fillStyle = kg; g.beginPath(); g.roundRect(x - R * 0.27, ky - R * 0.13, R * 0.54, R * 0.26, 4); g.fill();
+    g.strokeStyle = '#111'; g.lineWidth = 1; g.stroke();
+    caption(x, y, R, (thr * 100).toFixed(0) + ' %', 'Schub', thr > 0.98 ? AMBER : GREEN, small);
+  }
+  // Zustand: eigenes Flugzeug von oben, Farbe von gruen ueber gelb nach rot
+  function hpColor(hp) {
+    const t = M.clamp(hp / 100, 0, 1), lerp = (a, b, k) => Math.round(a + (b - a) * k);
+    const c = t > 0.5 ? [lerp(240, 90, (t - 0.5) * 2), lerp(200, 215, (t - 0.5) * 2), lerp(50, 95, (t - 0.5) * 2)] : [lerp(225, 240, t * 2), lerp(45, 200, t * 2), lerp(40, 50, t * 2)];
+    return 'rgb(' + c.join(',') + ')';
+  }
+  function gaugePlane(x, y, R, hp, small) {
+    dial(x, y, R);
+    const k = R * 0.098; // Meter -> Pixel (17,5 m Spannweite = 1,7 R)
+    const col = hp <= 0 ? '#3a3a3a' : hp < 25 && Math.floor(performance.now() / 300) % 2 ? '#ff3a2a' : hpColor(hp);
+    g.save(); g.translate(x, y + R * 0.05); g.fillStyle = col; g.strokeStyle = 'rgba(0,0,0,.65)'; g.lineWidth = 1;
+    const P = (pts) => { g.beginPath(); pts.forEach(([px, py], i) => (i ? g.lineTo(px * k, -py * k) : g.moveTo(px * k, -py * k))); g.closePath(); g.fill(); g.stroke(); };
+    P([[-8.75, 1.3], [8.75, 1.3], [8.75, -1.3], [-8.75, -1.3]]);                   // Tragflaeche
+    P([[-3.1, -5.6], [3.1, -5.6], [3.1, -7.0], [-3.1, -7.0]]);                     // Hoehenleitwerk
+    for (const sx of [-1, 1]) { P([[sx * 0.75, -1.4], [sx * 2.35, -1.4], [sx * 2.35, -5.1], [sx * 0.75, -5.1]]); P([[sx * 2.75, -5.2], [sx * 3.05, -5.2], [sx * 3.05, -7.3], [sx * 2.75, -7.3]]); } // Triebwerke, Seitenleitwerke
+    P([[0, 8.7], [0.75, 7.6], [1.0, 5.5], [1.0, -4.5], [0.55, -7.0], [-0.55, -7.0], [-1.0, -4.5], [-1.0, 5.5], [-0.75, 7.6]]); // Rumpf
+    g.fillStyle = 'rgba(20,40,55,.85)'; g.beginPath(); g.ellipse(0, -5.6 * k, 0.55 * k, 1.3 * k, 0, 0, 7); g.fill(); // Kanzel
+    g.restore();
+    caption(x, y, R, Math.ceil(hp) + ' %', 'Zustand', hp < 25 ? RED : hp < 50 ? AMBER : GREEN, small);
+  }
+  // Treibstoff: senkrechter Fuellstand; mit Zusatztanks markiert ein Strich den Haupttank
+  function gaugeFuel(x, y, R, pct, kg, mainFrac, small) {
+    const bw = R * 0.56, top = y - R, hgt = 2 * R;
+    g.fillStyle = 'rgba(10,14,16,.72)'; g.strokeStyle = 'rgba(160,170,165,.85)'; g.lineWidth = 1.5;
+    g.beginPath(); g.roundRect(x - bw / 2, top, bw, hgt, 5); g.fill(); g.stroke();
+    const col = pct < 0.15 ? RED : pct < 0.3 ? AMBER : GREEN, fh = (hgt - 6) * M.clamp(pct, 0, 1);
+    g.fillStyle = col; g.fillRect(x - bw / 2 + 3, top + 3 + (hgt - 6) - fh, bw - 6, fh);
+    for (let q = 1; q < 4; q++) { const yy = top + 3 + (hgt - 6) * (1 - q / 4); g.fillStyle = 'rgba(232,236,232,.75)'; g.fillRect(x - bw / 2, yy - 0.5, bw * 0.3, 1); }
+    if (mainFrac) { const yy = top + 3 + (hgt - 6) * (1 - mainFrac); g.fillStyle = '#ffcf5a'; g.fillRect(x - bw / 2, yy - 1, bw, 2); }
+    text('V', x, top + 11, 'rgba(232,236,232,.65)', Math.max(8, R * 0.2), 'center'); text('L', x, top + hgt - 4, 'rgba(232,236,232,.65)', Math.max(8, R * 0.2), 'center');
+    caption(x, y, R, Math.ceil(pct * 100) + ' %', (kg / 1000).toFixed(1).replace('.', ',') + ' t', pct < 0.15 ? RED : GREEN, small);
+  }
+  // Waffenfeld: Bild der gewaehlten Waffe, gleich hoch wie die Rundinstrumente
+  function gaugeWeapon(x, y, R, img, p, small) {
+    const bw = 2.5 * R, top = y - R, n = W.count(p, p.weapon), has = n > 0 || p.infinite;
+    g.fillStyle = has ? 'rgba(10,14,16,.72)' : 'rgba(150,22,18,.78)'; g.strokeStyle = has ? 'rgba(160,170,165,.85)' : '#ff6a5a'; g.lineWidth = 1.5; // leer: rot hinterlegt
+    g.beginPath(); g.roundRect(x - bw / 2, top, bw, 2 * R, 8); g.fill(); g.stroke();
+    if (img && img.complete && img.naturalWidth) { g.globalAlpha = has ? 1 : 0.35; const iw = bw - 8, ih = iw / 2; g.drawImage(img, x - iw / 2, y - ih / 2 - R * 0.12, iw, ih); g.globalAlpha = 1; }
+    text(p.infinite ? '∞' : n + ' Stk', x + bw / 2 - 6, top + 2 * R - 6, has ? AMBER : '#fff', Math.max(10, R * 0.32), 'right');
+    if (!has) text('LEER', x, y + R * 0.15, '#fff', Math.max(12, R * 0.42), 'center');
+    caption(x, y, R, W.STORES[p.weapon] ? W.STORES[p.weapon].short : '–', 'Kanone ' + (p.infinite ? '∞' : p.gun), has ? AMBER : RED, small);
+  }
+
   H.draw = function (world, id, camMode) {
     let nukeLine = null; // Abwurfhinweis fuer Kernwaffen
     const w = window.innerWidth, h = window.innerHeight, p = world.players[id];
@@ -128,15 +185,48 @@
           : need > 0 ? 'Noch ' + need + ' m steigen für sicheren Abwurf' : 'Zu nah am Einschlag – schneller fliegen';
         nukeLine = { msg, col: ac.onGround ? AMBER : ok2 ? GREEN : RED }; // wird ueber dem Zustandsbalken gezeichnet
       }
-      if (W.MISSILES[p.weapon] && W.count(p, p.weapon) > 0 && !ac.onGround && !W.findLock(world, p, p.weapon)) text('KEIN ZIEL – Suchkopf sucht nach dem Start selbst', w / 2, h * (small ? 0.66 : 0.7), AMBER, small ? 11 : 13, 'center');
+      // Kanone: Vorhaltepunkt fuer das naechste Ziel vor der Nase (Zielbewegung und Geschossfall eingerechnet)
+      if (!ac.onGround && p.gun > 0) {
+        const fwd = M.rot(ac.q, { x: 0, y: 0, z: -1 }), now = world.time;
+        H.tracks = H.tracks || {};
+        let best = null, bestAng = 0.45;
+        for (const t of world.targets) {
+          if (!t.alive || W.TYPES[t.type].civil) continue;
+          const c = { x: t.x, y: t.y + W.TYPES[t.type].h + (W.TYPES[t.type].air ? 0 : 1.5), z: t.z };
+          const prev = H.tracks[t.id]; let vel = { x: 0, y: 0, z: 0 };
+          if (prev && now > prev.t) vel = M.mul(M.sub(c, prev.c), 1 / (now - prev.t));
+          if (!prev || now - prev.t > 0.08) H.tracks[t.id] = { c, t: now, vel }; else vel = prev.vel || vel;
+          const d = M.sub(c, ac.pos), dist = M.len(d);
+          if (dist > 1800 || dist < 60) continue;
+          const ang = Math.acos(M.clamp(M.dot(d, fwd) / dist, -1, 1));
+          if (ang < bestAng) { bestAng = ang; best = { c, vel, dist, d }; }
+        }
+        if (best) {
+          const closing = W.GUN.speed + M.dot(ac.vel, M.mul(best.d, 1 / best.dist)), tof = best.dist / Math.max(300, closing);
+          const lead = { x: best.c.x + best.vel.x * tof, y: best.c.y + best.vel.y * tof + 0.5 * 9.81 * tof * tof, z: best.c.z + best.vel.z * tof };
+          const sp = TF.Render.project(lead), st = TF.Render.project(best.c);
+          if (sp.front && st.front) {
+            g.setLineDash([3, 4]); g.beginPath(); g.moveTo(st.x, st.y); g.lineTo(sp.x, sp.y); stroke('rgba(255,207,90,.7)', 1); g.setLineDash([]);
+            g.beginPath(); g.arc(sp.x, sp.y, 9, 0, 7); stroke(AMBER, 2);
+            g.beginPath(); g.moveTo(sp.x - 14, sp.y); g.lineTo(sp.x - 5, sp.y); g.moveTo(sp.x + 5, sp.y); g.lineTo(sp.x + 14, sp.y); g.moveTo(sp.x, sp.y + 5); g.lineTo(sp.x, sp.y + 14); stroke(AMBER, 2);
+            text(Math.round(best.dist) + ' m', sp.x + 17, sp.y - 8, AMBER, 11);
+          }
+        }
+      }
       // Lenkwaffe: erfasstes Ziel einrahmen
       if (W.MISSILES[p.weapon] && W.count(p, p.weapon) > 0) {
-        const lock = W.findLock(world, p, p.weapon);
-        if (lock) {
-          const s = TF.Render.project({ x: lock.x, y: lock.y + W.TYPES[lock.type].h, z: lock.z });
-          if (s.front) { const r = 20 + 3 * Math.sin(performance.now() / 90); g.beginPath(); g.rect(s.x - r, s.y - r, r * 2, r * 2); stroke(RED, 2);
-            text('ERFASST · ' + W.TYPES[lock.type].name, s.x, s.y - r - 8, RED, 12, 'center'); }
-        } else text('KEIN ZIEL · ' + W.STORES[p.weapon].short, w / 2, h * 0.62, AMBER, 12, 'center');
+        const MS = W.MISSILES[p.weapon], cand = W.findLock(world, p, p.weapon, null, MS.range * 3); // auch Ziele ausserhalb der Reichweite zeigen
+        if (cand) {
+          const s = TF.Render.project({ x: cand.x, y: cand.y + W.TYPES[cand.type].h, z: cand.z });
+          const dist = M.len(M.sub({ x: cand.x, y: cand.y + W.TYPES[cand.type].h, z: cand.z }, ac.pos)), inR = dist <= MS.range;
+          if (s.front) {
+            const r = 20 + (inR ? 3 * Math.sin(performance.now() / 90) : 0), col = inR ? RED : AMBER;
+            g.beginPath(); g.rect(s.x - r, s.y - r, r * 2, r * 2); stroke(col, 2);
+            if (!inR) g.setLineDash && (g.setLineDash([5, 4]), g.beginPath(), g.rect(s.x - r - 5, s.y - r - 5, r * 2 + 10, r * 2 + 10), stroke(col, 1), g.setLineDash([]));
+            text((inR ? 'ERFASST · ' : '') + W.TYPES[cand.type].name, s.x, s.y - r - 8, col, 12, 'center');
+            text((dist / 1000).toFixed(1) + ' km · ' + (inR ? 'IN REICHWEITE' : 'ZU WEIT (max ' + (MS.range / 1000).toFixed(0) + ' km)'), s.x, s.y + r + 15, col, 12, 'center');
+          }
+        } else text('KEIN ZIEL vor der Nase – Suchkopf sucht nach dem Start selbst', w / 2, h * (small ? 0.62 : 0.66), AMBER, small ? 11 : 13, 'center');
       }
       // Horizontlinie in der Cockpitsicht
       if (camMode === 'cockpit') {
@@ -197,29 +287,31 @@
     }
 
     const touch = TF.Input && TF.Input.touch;
-    // Zustand und Treibstoff (Balken unten mittig, bei Touch oben mittig unter dem Kursband)
-    const fuelPct = p.fuel / TF.Flight.P.fuelMax, bw2 = small ? 84 : 130, gap = 10;
-    const portrait = touch && h > w * 1.2; // Hochformat: Knopfleiste oben rechts reicht bis ~120 px
-    const barY = portrait ? 136 : touch ? pad + (small ? 100 : 108) : h - pad - 12, barX = w / 2 - bw2 - gap / 2;
-    const bar = (x, label, v, low) => {
-      g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x, barY, bw2, 9);
-      g.fillStyle = v < low ? RED : v < low * 2 ? AMBER : GREEN; g.fillRect(x, barY, bw2 * M.clamp(v, 0, 1), 9);
-      g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1; g.strokeRect(x + 0.5, barY + 0.5, bw2 - 1, 8);
-      text(label + ' ' + Math.ceil(v * 100) + ' %', x + bw2 / 2, barY - 4, v < low ? RED : GREEN, small ? 10 : 12, 'center');
-    };
-    if (nukeLine) text(nukeLine.msg, w / 2, barY - (small ? 17 : 22), nukeLine.col, small ? 12 : 15, 'center');
-    bar(barX, 'Zustand', p.hp / 100, 0.25); bar(barX + bw2 + gap, 'Treibstoff', fuelPct, 0.15);
-    // Rundinstrumente: links neben den Balken die Fahrt, rechts Hoehe und Steigen (bei Touch unten mittig)
+    // ---------- Cockpitleiste: Schubhebel, Fahrt, Zustand, Treibstoff, Hoehe, Steigen, Waffe ----------
+    // Desktop und Handy quer: unten mittig. Handy hoch: oben unter der Knopfleiste.
+    const fuelPct = p.fuel / (p.fuelMax || TF.Flight.P.fuelMax);
+    const portrait = touch && h > w * 1.2;
+    const R = Math.round(M.clamp(Math.min(w * 0.032, h * 0.062), 24, 44)), gp = small ? 6 : 10;
+    const gy = portrait ? 128 + R : h - pad - R - (small ? 26 : 32);
+    const wImg = TF.Art && W.STORES[p.weapon] && p.weapon !== 'none' ? TF.Art.storeImage(p.weapon) : null;
+    const items = []; // Breiten in Pixeln, von links nach rechts
+    if (!touch) items.push({ k: 'lever', w: R * 0.6 });
+    items.push({ k: 'speed', w: 2 * R }, { k: 'hp', w: 2 * R }, { k: 'fuel', w: R * 1.2 }, { k: 'alt', w: 2 * R }, { k: 'vario', w: 2 * R }, { k: 'weapon', w: 2.5 * R });
+    const total = items.reduce((n, it) => n + it.w, 0) + gp * (items.length - 1);
+    let cx = w / 2 - total / 2;
+    if (touch && !portrait) cx = M.clamp(cx, (small ? 150 : 190), w - (small ? 160 : 200) - total); // zwischen Knueppel und Feuerknoepfen
+    const cockpit = {};
+    for (const it of items) { cockpit[it.k] = cx + it.w / 2; cx += it.w + gp; }
+    if (nukeLine) text(nukeLine.msg, w / 2, portrait ? gy + R + (small ? 40 : 48) : gy - R - 12, nukeLine.col, small ? 12 : 15, 'center');
     if (!ac.crashed) {
-      const R = Math.round(M.clamp(Math.min(w * 0.034, h * 0.065), 24, 46)), gp = small ? 8 : 14;
-      const gy = portrait ? barY + 22 + R : h - pad - R - (small ? 16 : 22); // Hochformat: unter den Balken, frei von Knueppel und Knoepfen
       const agl = ac.pos.y - Te.surfaceAt(ac.pos.x, ac.pos.z);
-      let xs, xa, xv;
-      if (touch) { xa = w / 2; xs = xa - 2 * R - gp; xv = xa + 2 * R + gp; }
-      else { xs = barX - gp - R; xa = barX + 2 * bw2 + gap + gp + R; xv = xa + 2 * R + gp; }
-      gaugeSpeed(xs, gy, R, ac.speed * 3.6, small);
-      gaugeAlt(xa, gy, R, Math.max(0, ac.pos.y), agl, ac.onGround, small);
-      gaugeVario(xv, gy, R, ac.vel.y, small);
+      if (cockpit.lever) gaugeLever(cockpit.lever, gy, R, ac.throttle, small);
+      gaugeSpeed(cockpit.speed, gy, R, ac.speed * 3.6, small);
+      gaugePlane(cockpit.hp, gy, R, p.hp, small);
+      gaugeFuel(cockpit.fuel, gy, R, fuelPct, p.fuel, (p.fuelMax || 0) > TF.Flight.P.fuelMax ? TF.Flight.P.fuelMax / p.fuelMax : 0, small);
+      gaugeAlt(cockpit.alt, gy, R, Math.max(0, ac.pos.y), agl, ac.onGround, small);
+      gaugeVario(cockpit.vario, gy, R, ac.vel.y, small);
+      gaugeWeapon(cockpit.weapon, gy, R, wImg, p, small);
     }
     if (p.service) text('WARTUNG LÄUFT', w / 2, h * 0.5, AMBER, small ? 14 : 18, 'center');
     if (!ac.crashed && fuelPct < 0.15 && Math.floor(performance.now() / 400) % 2) text(fuelPct > 0 ? 'TREIBSTOFF KNAPP' : 'TANK LEER', w / 2, h * 0.36, RED, small ? 13 : 16, 'center');
@@ -234,35 +326,20 @@
     // Status unten links: Schub, Fahrwerk, Klappen
     const by2 = h - pad - (touch ? (small ? 150 : 170) : 0);
     if (!touch) {
-      g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(pad, by2 - 104, 12, 100);
-      g.fillStyle = GREEN; g.fillRect(pad, by2 - 4 - ac.throttle * 100, 12, ac.throttle * 100);
-      text('Schub ' + (ac.throttle * 100).toFixed(0) + ' %', pad + 20, by2 - 6, GREEN, 12);
-      text('Fahrwerk ' + (ac.gear ? 'AUS' : 'EIN'), pad + 20, by2 - 24, ac.gear ? AMBER : GREEN, 12);
-      text('Klappen ' + (ac.flaps ? 'AUS' : 'EIN'), pad + 20, by2 - 42, ac.flaps ? AMBER : GREEN, 12);
+      text('Fahrwerk ' + (ac.gear ? 'AUS' : 'EIN'), pad, by2 - 6, ac.gear ? AMBER : GREEN, 12);
+      text('Klappen ' + (ac.flaps ? 'AUS' : 'EIN'), pad, by2 - 24, ac.flaps ? AMBER : GREEN, 12);
     } else {
       text((ac.gear ? 'FW ' : '') + (ac.flaps ? 'KL' : ''), pad + 64, h * (small ? 0.36 : 0.42) + 38, AMBER, 12, 'right');
     }
-    // Waffen unten rechts (bei Touch oben neben der Karte, damit die Daumen nichts verdecken)
-    const ws = small ? 11 : 13, mapSize = small ? 64 : 104;
-    const wx = touch ? pad + mapSize + 10 : w - pad, wy = touch ? pad + 30 : h - pad - 42, al = touch ? 'left' : 'right';
-    const lh = small ? 14 : 18;
-    const types = W.ORDER.filter((t) => p.stations.includes(t) && (!touch || t === p.weapon || W.count(p, t) > 0)).filter((t) => !touch || t === p.weapon);
-    const lines = types.map((t) => ({ s: (t === p.weapon ? '▶ ' : '') + W.STORES[t].short + ' ' + (p.infinite ? '∞' : W.count(p, t)), c: t === p.weapon ? AMBER : W.count(p, t) ? GREEN : 'rgba(125,255,154,.45)' }));
-    lines.push({ s: 'Kanone ' + (p.infinite ? '∞' : p.gun), c: p.gun ? GREEN : RED });
-    // Bild der gewaehlten Waffe links neben der Liste (bei Touch links vor der Zeile)
-    const img = TF.Art && W.STORES[p.weapon] && p.weapon !== 'none' ? TF.Art.storeImage(p.weapon) : null, iw = small ? 56 : 92, ih = iw / 2;
-    let tx = wx;
-    if (img && img.complete && img.naturalWidth) {
-      g.font = `600 ${ws}px ui-monospace, Consolas, monospace`;
-      const widest = Math.max(...lines.map((l) => g.measureText(l.s).width));
-      const sel = types.indexOf(p.weapon), ly = touch ? wy : wy + 36 - (lines.length - 1 - Math.max(0, sel)) * lh;
-      const ix = touch ? wx : wx - widest - iw - 8, iy = ly - ws * 0.4 - ih / 2;
-      g.globalAlpha = W.count(p, p.weapon) || p.infinite ? 1 : 0.4;
-      g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(ix - 3, iy - 2, iw + 6, ih + 4);
-      g.drawImage(img, ix, iy, iw, ih); g.globalAlpha = 1;
-      if (touch) tx = wx + iw + 8;
+    // Waffenliste rechts neben dem Waffenfeld (nur Desktop; auf dem Handy zeigt das Waffenfeld Waffe und Kanone)
+    if (!touch && !ac.crashed) {
+      const ws = small ? 11 : 12, lh = small ? 14 : 16;
+      const types = W.ORDER.filter((t) => p.stations.includes(t));
+      const lines = types.map((t) => ({ s: (t === p.weapon ? '▶ ' : '') + W.STORES[t].short + ' ' + (p.infinite ? '∞' : W.count(p, t)), c: t === p.weapon ? AMBER : W.count(p, t) ? GREEN : 'rgba(125,255,154,.45)' }));
+      lines.push({ s: 'Kanone ' + (p.infinite ? '∞' : p.gun), c: p.gun ? GREEN : RED });
+      const lx = cockpit.weapon + 1.25 * R + 10, ly0 = gy + R + (small ? 25 : 32) - (lines.length - 1) * lh;
+      lines.forEach((l, i) => text(l.s, lx, ly0 + i * lh, l.c, ws, 'left'));
     }
-    lines.forEach((l, i) => text(l.s, tx, touch ? wy + i * lh : wy + 36 - (lines.length - 1 - i) * lh, l.c, ws, al));
 
     // Karte oben links
     if (!map) buildMap();

@@ -88,12 +88,13 @@ Die Liste ist nicht aus einem anderen Spiel übernommen.
 | Waffe | Stück je Station | Masse | Daten |
 |---|---|---|---|
 | Kanone 30 mm | – | 0,7 kg je Schuss | 1100 Schuss (halb: 550), 30 Geschosse/s zu je 2 Schuss, 1000 m/s, Schaden 7, Streuung ±0,004 rad |
-| Bombe 250 kg | 1 | 250 kg | frei fallend, Sprengradius 45 m, Schaden 400 im Zentrum, linear abnehmend |
+| Bomben 250 kg (Doppelträger) | 2 | 30 kg + 250 kg je Bombe | frei fallend, Sprengradius 45 m, Schaden 400 im Zentrum, linear abnehmend |
 | Streubombe | 1 | 240 kg | öffnet sich 140 m über Grund in 24 Kleinbomben (Radius 18 m, Schaden 130), Streukreis rund 40 m |
-| Raketenbehälter | 7 | 80 kg + 20 kg je Rakete | ungelenkt, 1,2 s Brenndauer mit 420 m/s², Sprengradius 14 m, Schaden 170 |
-| Maverick (Luft-Boden) | 1 | 220 kg | erfasst Bodenziele, 8 km, Erfassungskegel 20°, 320 m/s, Schaden 330 |
+| Raketenbehälter | 11 | 100 kg + 20 kg je Rakete | ungelenkt, 1,2 s Brenndauer mit 420 m/s², Sprengradius 14 m, Schaden 170 |
+| Maverick (Luft-Boden) | 2 | 45 kg + 220 kg je Stück | erfasst Bodenziele, 8 km, Erfassungskegel 20°, 320 m/s, Schaden 330 |
 | HARM (Anti-Radar) | 1 | 360 kg | erfasst nur Radarziele (Radarturm, Flakpanzer), 9 km, Kegel 26°, 600 m/s, Schaden 260 |
-| Sidewinder (Luft-Luft) | 1 | 85 kg | erfasst nur Luftziele (Hubschrauber, Jagdflugzeuge), 7 km, Kegel 23°, 700 m/s, Schaden 140 |
+| Sidewinder (Luft-Luft) | 2 | 30 kg + 85 kg je Stück | erfasst nur Luftziele (Hubschrauber, Jagdflugzeuge), 4 km, Kegel 23°, 750 m/s, wendig (2,6 rad/s), 9 s Flugzeit, Annäherungszünder 18 m, Schaden 140 |
+| Zusatztank | 1 | 140 kg + Treibstoff | +1100 kg Treibstoff je Tank, keine Waffe; Füllstand gilt für den Gesamttank |
 
 ### Kernwaffen (zum Spaß)
 | Waffe | Masse | Wirkradius | Sinken am Bremsschirm |
@@ -176,7 +177,7 @@ lassen die Garben deshalb vorbeigehen. Ein Geschoss trifft im Umkreis von 6 m um
 | Leicht | × 1,9 | × 0,6 | × 0,7 |
 | Mittel | × 1 | × 1 | × 1 |
 | Schwer | × 0,6 | × 1,4 | × 1,3 |
-| Übung | Gegner schießen nicht, Jagdflugzeuge verfolgen nicht | | |
+| Unverwundbar | Gegner schießen wie auf Mittel, aber kein Schaden: weder Treffer noch eigene Druckwelle. Statt Absturz prallt das Flugzeug waagerecht vom Boden (oder Wasser) ab | | |
 
 Richtwert aus dem Test (30 s Geradeausflug in 350 m Höhe über einen Flakpanzer): leicht etwa 89 %
 Zustand übrig, schwer abgeschossen.
@@ -207,17 +208,27 @@ schiefes Leitwerk, ein Rad und rund 20 Trümmerteile entlang der Flugrichtung, d
 Es brennt 2 Minuten und raucht 4 Minuten. Im Wasser treiben nur einige Teile in einem Ölfleck. Die Kamera
 kreist langsam um die Absturzstelle, bis der Endbildschirm kommt. Debug: `?debug=crash&t=4`.
 
-## Rundinstrumente
-Drei analoge Instrumente auf dem 2D-HUD (`js/hud.js`), jeweils mit Zahlenwert und Beschriftung darunter:
-- **Fahrtmesser** (links neben „Zustand“): 0–900 km/h über 300°, Ziffern ×100, Bögen grün 250–700,
-  gelb 700–800, rot ab 800. Wert gelb unter 230 km/h (Abhebe- bzw. Überziehbereich).
-- **Höhenmesser** (rechts neben „Treibstoff“): langer Zeiger 1000 m je Umdrehung, kurzer 10 000 m,
-  Ziffern = Hunderter. Darunter Höhe über Meer und über Grund (gelb unter 60 m).
-- **Variometer** (rechts daneben): Steigen und Sinken bis ±30 m/s, Null links, Steigen nach oben,
-  Zeiger gelb ab 15 m/s Sinken.
-Am Desktop sitzen sie unten neben den Balken, im Handy-Querformat unten mittig, im Hochformat unter den
-Balken (Balken dort unter der Knopfleiste). Die frühere Textanzeige von Fahrt und Höhe am Rand entfällt,
-nur die Last in g steht noch links.
+## Cockpitleiste
+Eine Reihe gleich hoher Instrumente (`js/hud.js`), jeweils mit Wert und Beschriftung darunter. Desktop und
+Handy quer: unten mittig (quer zwischen Knüppel und Feuerknöpfen); Handy hoch: oben unter der Knopfleiste.
+Von links:
+- **Schubhebel** (nur Desktop, auf dem Handy gibt es den Schubregler): Griff fährt mit dem Schub nach oben.
+- **Fahrtmesser:** 0–900 km/h über 300°, Ziffern ×100, Bögen grün 250–700, gelb 700–800, rot ab 800.
+- **Zustand:** eigenes Flugzeug von oben, Farbe von grün über gelb nach rot, unter 25 % blinkend rot.
+- **Treibstoff:** senkrechter Füllstand (V oben, L unten); mit Zusatztanks markiert ein gelber Strich den Haupttank.
+- **Höhenmesser:** langer Zeiger 1000 m je Umdrehung, kurzer 10 000 m; darunter Höhe über Grund.
+- **Variometer:** ±30 m/s, Null links, Steigen nach oben.
+- **Waffenfeld:** Bild der gewählten Waffe, Stückzahl, darunter Name und Kanonenmunition. Leer: rot hinterlegt mit „LEER“.
+  Am Desktop steht rechts daneben die Liste aller Waffen.
+
+## Zielhilfen
+- **Lenkwaffen:** Der Kasten zeigt das Ziel vor der Nase, auch bis zur dreifachen Reichweite. Darunter
+  stehen Entfernung und „IN REICHWEITE“ (roter, pulsierender Kasten) oder „ZU WEIT (max x km)“ (gelb, gestrichelt).
+  Gefeuert werden kann trotzdem; der Suchkopf schaltet auf, sobald das Ziel in seiner Reichweite liegt.
+  Im Flug rechnen Lenkwaffen den Vorhalt aus der Zielbewegung und treffen Luftziele per Annäherungszünder.
+- **Kanone – Vorhaltepunkt:** Für das nächste Ziel bis 1800 m im Kegel von 26° vor der Nase zeigt ein gelber
+  Kreis mit Kreuz, wohin man zielen muss: Zielbewegung über die Geschossflugzeit und Geschossfall eingerechnet,
+  gestrichelte Linie vom Ziel zum Punkt, Entfernung daneben.
 
 ## Hilfe zur Steuerung
 Zu Beginn jedes Flugs blendet das Spiel die Steuerung 12 s lang oben ein, ohne anzuhalten. **H**, **F1**
@@ -266,12 +277,13 @@ Gilt nur im Modus **Söldner**. Währung: Credits (Cr). Alle Werte stehen in `Wo
 
 | Kauf | Preis |
 |---|---|
-| Bombe 250 kg | 1.500 |
+| Bomben (2 Stück) | 3.000 |
 | Streubombe | 2.500 |
-| Raketenbehälter (7 Raketen) | 2.000 |
-| Maverick | 6.000 |
+| Raketenbehälter (11 Raketen) | 3.000 |
+| Maverick (2 Stück) | 12.000 |
 | HARM | 8.000 |
-| Sidewinder | 4.000 |
+| Sidewinder (2 Stück) | 8.000 |
+| Zusatztank (Träger, Treibstoff extra) | 1.500 |
 | Atombombe / Wasserstoffbombe / Fusionsbombe | 60.000 / 150.000 / 400.000 |
 | Kanonenmunition | 2 je Schuss (voll 2.200) |
 | Treibstoff | 1 je kg (voller Tank 2.800); wählbar 50, 75 oder 100 % |
@@ -284,7 +296,7 @@ Gilt nur im Modus **Söldner**. Währung: Credits (Cr). Alle Werte stehen in `Wo
 | Auftrag erfüllt und gelandet | 20.000 |
 | Zerstörtes ziviles Gebäude | −5.000 |
 
-- **Startkonto 40.000.** Die Standardbeladung kostet 34.000. Der Einkauf (`World.loadoutCost`) wird beim
+- **Startkonto 70.000.** Die Standardbeladung kostet 53.000. Der Einkauf (`World.loadoutCost`) wird beim
   Start abgezogen; reicht das Konto nicht, ist „Start“ gesperrt. Gekauftes wird nicht erstattet,
   auch nicht nach Absturz oder Neustart.
 - **Wartung auf dem Vorfeld** kostet dieselben Preise und kauft nur, was das Konto hergibt (Reihenfolge:

@@ -155,6 +155,12 @@
   };
 
   F.crash = function (ac, reason, ground) {
+    if (ac.invulnerable) { // Unverwundbar: statt Absturz vom Boden abprallen, waagerecht ausgerichtet
+      const e = M.toEuler(ac.q);
+      ac.q = M.fromEuler(e.yaw, 0.12, 0); ac.w = { x: 0, y: 0, z: 0 };
+      ac.pos.y = ground + F.P.gearHeight + 1.5; ac.vel.y = Math.max(6, Math.abs(ac.vel.y) * 0.3); ac.onGround = false;
+      return;
+    }
     ac.crashed = reason; ac.pos.y = ground + 1; ac.vel = { x: 0, y: 0, z: 0 }; ac.throttle = 0;
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

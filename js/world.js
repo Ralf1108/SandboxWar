@@ -12,22 +12,25 @@
   // kind = Waffenart beim Ausloesen, n = Stueck je Station, unit = Masse je Stueck, rack = Masse des Traegers
   W.STORES = {
     none:    { name: 'leer',                    short: '–',          n: 0, unit: 0,   rack: 0,  drag: 0 },
-    bomb:    { name: 'Bombe 250 kg',            short: 'Bomben',     n: 1, unit: 250, rack: 0,  drag: 0.003 },
+    bomb:    { name: '2 Bomben je 250 kg',      short: 'Bomben',     n: 2, unit: 250, rack: 30, drag: 0.005 },
     cluster: { name: 'Streubombe',              short: 'Streubomben', n: 1, unit: 240, rack: 0,  drag: 0.003 },
-    rockets: { name: 'Raketenbehälter (7×)',    short: 'Raketen',    n: 7, unit: 20,  rack: 80, drag: 0.004 },
-    agm:     { name: 'Maverick (Luft-Boden)',   short: 'Maverick',   n: 1, unit: 220, rack: 20, drag: 0.003, guided: true },
+    rockets: { name: 'Raketenbehälter (11×)',   short: 'Raketen',    n: 11, unit: 20, rack: 100, drag: 0.005 },
+    agm:     { name: '2 Maverick (Luft-Boden)', short: 'Maverick',   n: 2, unit: 220, rack: 45, drag: 0.005, guided: true },
     arm:     { name: 'HARM (Anti-Radar)',       short: 'HARM',       n: 1, unit: 360, rack: 20, drag: 0.004, guided: true },
-    aam:     { name: 'Sidewinder (Luft-Luft)',  short: 'Sidewinder', n: 1, unit: 85,  rack: 15, drag: 0.002, guided: true },
+    aam:     { name: '2 Sidewinder (Luft-Luft)', short: 'Sidewinder', n: 2, unit: 85, rack: 30, drag: 0.003, guided: true },
+    tank:    { name: 'Zusatztank 1100 kg',      short: 'Zusatztank', n: 1, unit: 0,   rack: 140, drag: 0.005, tank: true },
     abomb:   { name: 'Atombombe',               short: 'Atombombe',  n: 1, unit: 500,  rack: 0, drag: 0.005, nuke: true },
     hbomb:   { name: 'Wasserstoffbombe',        short: 'H-Bombe',    n: 1, unit: 1000, rack: 0, drag: 0.007, nuke: true },
     fbomb:   { name: 'Fusionsbombe (Riese)',    short: 'Fusionsbombe', n: 1, unit: 1800, rack: 0, drag: 0.010, nuke: true },
   };
   // Kurzbeschreibung fuer die Waffenauswahl
-  const INFO = { none: 'Station bleibt frei: weniger Gewicht und Widerstand', bomb: 'Frei fallend, großer Sprengradius', cluster: 'Öffnet sich in 24 Kleinbomben, gegen Kolonnen',
-    rockets: 'Sieben ungelenkte Raketen, in Reihe abfeuerbar', agm: 'Gelenkt gegen Bodenziele, bis 8 km', arm: 'Gelenkt, nur gegen Radarziele, bis 9 km', aam: 'Gelenkt, nur gegen Luftziele, bis 7 km',
+  const INFO = { none: 'Station bleibt frei: weniger Gewicht und Widerstand', bomb: 'Zwei frei fallende Bomben, großer Sprengradius', cluster: 'Öffnet sich in 24 Kleinbomben, gegen Kolonnen',
+    rockets: 'Elf ungelenkte Raketen, in Reihe abfeuerbar', agm: 'Zwei Lenkwaffen gegen Bodenziele, bis 8 km', arm: 'Gelenkt, nur gegen Radarziele, bis 9 km', aam: 'Zwei Lenkwaffen, nur gegen Luftziele, bis 4 km', tank: 'Mehr Treibstoff (+1100 kg) für weite Einsätze, keine Waffe',
     abomb: 'Kernspaltung. Zerstört alles im Umkreis von 700 m', hbomb: 'Kernfusion. Zerstört alles im Umkreis von 2 km', fbomb: 'Größte Fusionsbombe. Umkreis 4,8 km – fast die ganze Insel' };
   for (const k in INFO) W.STORES[k].info = INFO[k];
   W.ORDER = ['bomb', 'cluster', 'rockets', 'agm', 'arm', 'aam', 'abomb', 'hbomb', 'fbomb'];
+  W.TANK = { fuel: 1100 }; // kg je Zusatztank
+  W.fuelCap = (stations) => TF.Flight.P.fuelMax + stations.filter((t) => t === 'tank').length * W.TANK.fuel;
   W.HEAVY = [3, 4]; // nur die inneren Stationen tragen Kernwaffen // Reihenfolge beim Waffenwechsel
   W.GUN = { full: 1100, roundMass: 0.7, rate: 30, perShot: 2, speed: 1000, life: 2.2, damage: 7, spread: 0.004 };
   W.BOMB = { radius: 45, damage: 400 };
@@ -44,11 +47,11 @@
   W.MISSILES = {
     agm: { seek: 'ground', range: 8000, cone: 0.35, speed: 320, accel: 180, turn: 0.9, radius: 12, damage: 330, life: 40 },
     arm: { seek: 'radar',  range: 9000, cone: 0.45, speed: 600, accel: 320, turn: 0.8, radius: 15, damage: 260, life: 30 },
-    aam: { seek: 'air',    range: 7000, cone: 0.40, speed: 700, accel: 420, turn: 1.7, radius: 12, damage: 140, life: 20 },
+    aam: { seek: 'air',    range: 4000, cone: 0.40, speed: 750, accel: 450, turn: 2.6, radius: 12, damage: 140, life: 9, prox: 18 }, // Reichweite begrenzt: 9 s Flug, Annaeherungszuender 18 m
   };
   W.DEFAULT_LOADOUT = { stations: ['aam', 'agm', 'rockets', 'bomb', 'bomb', 'rockets', 'arm', 'aam'], gunFull: true, difficulty: 'mittel' };
   // Was an einer Station haengen darf
-  W.allowed = (i) => (W.TIPS.includes(i) ? ['none', 'aam'] : ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].nuke || W.HEAVY.includes(i))));
+  W.allowed = (i) => (W.TIPS.includes(i) ? ['none', 'aam'] : ['none'].concat(W.ORDER.filter((t) => !W.STORES[t].nuke || W.HEAVY.includes(i)), ['tank']));
 
   // ---------- Gegnerfeuer, Schwierigkeit, Eigenes Flugzeug ----------
   // gun: Reichweite m, Schuss/s, Schaden je Treffer, Geschossgeschwindigkeit, Streuung rad; cone = nur nach vorn (Jagdflugzeug)
@@ -61,7 +64,8 @@
   // Feuerstoesse: so lange schiessen, so lange Pause
   W.BURST = { on: 1.2, off: 2.4 };
   W.DIFFICULTY = {
-    aus:    { name: 'Übung (Gegner schießen nicht)', spread: 1, dmg: 0, rate: 0 },
+    aus:    { name: 'Übung (Gegner schießen nicht)', spread: 1, dmg: 0, rate: 0 }, // nur fuer Tests, nicht im Menue
+    gott:   { name: 'Unverwundbar', spread: 1.0, dmg: 1.0, rate: 1.0, god: true }, // Gegner schiessen, man nimmt keinen Schaden
     leicht: { name: 'Leicht', spread: 1.9, dmg: 0.6, rate: 0.7 },
     mittel: { name: 'Mittel', spread: 1.0, dmg: 1.0, rate: 1.0 },
     schwer: { name: 'Schwer', spread: 0.6, dmg: 1.4, rate: 1.3 },
@@ -72,15 +76,15 @@
   // Wartungsflaeche = Vorfeld vor den Hallen
   // ---------- Geld (Credits). p.money === null bedeutet freies Spiel ohne Geld ----------
   W.MONEY = {
-    start: 40000,
-    stores: { none: 0, bomb: 1500, cluster: 2500, rockets: 2000, agm: 6000, arm: 8000, aam: 4000, abomb: 60000, hbomb: 150000, fbomb: 400000 },
+    start: 70000,
+    stores: { none: 0, bomb: 3000, cluster: 2500, rockets: 3000, agm: 12000, arm: 8000, aam: 8000, tank: 1500, abomb: 60000, hbomb: 150000, fbomb: 400000 },
     round: 2, fuel: 1, hp: 150,          // je Schuss, je kg Treibstoff, je Prozent Reparatur
     reward: { panzer: 6000, lkw: 2000, flak: 8000, halle: 5000, tanklager: 5000, baracke: 1500, radar: 7000, heli: 9000, jet: 15000 },
     civil: 5000,                          // Abzug je zerstoertem zivilen Gebaeude
     won: 20000,                           // Praemie fuer den erfuellten Auftrag samt Landung
   };
   W.fmt = (n) => (n < 0 ? '−' : '') + String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+$)/g, '.') + ' Cr';
-  const fuelOf = (loadout) => TF.Flight.P.fuelMax * (loadout.fuel === undefined ? 1 : loadout.fuel);
+  const fuelOf = (loadout) => W.fuelCap(loadout.stations) * (loadout.fuel === undefined ? 1 : loadout.fuel);
   const roundsOf = (loadout) => (loadout.gunFull ? W.GUN.full : W.GUN.full / 2);
   W.loadoutCost = function (loadout) {
     let c = fuelOf(loadout) * W.MONEY.fuel + roundsOf(loadout) * W.MONEY.round;
@@ -190,9 +194,10 @@
     const ac = F.create(A.x + (slot % 2 ? 9 : -9) * (slot > 0), A.elev + F.P.gearHeight, A.z + A.halfLen - 80 + Math.floor(slot / 2) * 40, 0);
     const p = { id, ac, stations: loadout.stations.slice(), left: loadout.stations.map((t) => W.STORES[t].n),
       gun: loadout.gunFull ? W.GUN.full : W.GUN.full / 2, weapon: 'bomb', gunTimer: 0, relTimer: 0, kills: 0,
-      hp: 100, fuel: fuelOf(loadout), service: false, storeTimer: 0, money: null, earned: 0, spent: 0, fines: 0, infinite: !!loadout.infinite };
+      hp: 100, fuel: fuelOf(loadout), fuelMax: W.fuelCap(loadout.stations), service: false, storeTimer: 0, money: null, earned: 0, spent: 0, fines: 0, infinite: !!loadout.infinite };
     if (typeof loadout.money === 'number') { p.money = loadout.money; pay(p, W.loadoutCost(loadout)); }
     p.full = { left: p.left.slice(), gun: p.gun }; // Sollzustand fuer die Wartung
+    if (W.DIFFICULTY[world.difficulty].god) ac.invulnerable = true; // Unverwundbar: kein Schaden, kein Absturz
     if (!W.count(p, p.weapon)) W.nextWeapon(p);
     W.updateMass(p);
     world.players[id] = p;
@@ -235,7 +240,7 @@
 
   // Welches Ziel wuerde die gewaehlte Lenkwaffe jetzt erfassen? (kleinster Winkel zur Flugzeugnase)
   // Suchkopf: passendes Ziel mit dem kleinsten Winkel zur Blickrichtung f, gesehen von pos
-  W.findLock = function (world, p, type, from) {
+  W.findLock = function (world, p, type, from, maxRange) { // maxRange: groesser als die Reichweite, um Ziele ausserhalb anzuzeigen
     const spec = W.MISSILES[type]; if (!spec) return null;
     const f = from ? from.dir : M.rot(p.ac.q, { x: 0, y: 0, z: -1 }), pos = from ? from.pos : p.ac.pos, minD = from ? 30 : 150;
     let best = null, bestAng = spec.cone * (from ? 1.25 : 1);
@@ -244,7 +249,7 @@
       if (!t.alive || T.civil) continue;
       if (spec.seek === 'air' ? !T.air : spec.seek === 'radar' ? !T.radar : T.air) continue;
       const d = M.sub(targetCenter(t), pos), dist = M.len(d);
-      if (dist > spec.range || dist < minD) continue;
+      if (dist > (maxRange || spec.range) || dist < minD) continue;
       const ang = Math.acos(M.clamp(M.dot(d, f) / dist, -1, 1));
       if (ang < bestAng) { bestAng = ang; best = t; }
     }
@@ -303,7 +308,7 @@
     for (const id in world.players) { // die Druckwelle trifft auch das eigene Flugzeug
       const p = world.players[id], d = M.len(M.sub(p.ac.pos, pos));
       if (!p.ac.crashed && d < spec.radius) {
-        p.hp = Math.max(0, p.hp - spec.self * (1 - d / spec.radius));
+        if (!p.ac.invulnerable) p.hp = Math.max(0, p.hp - spec.self * (1 - d / spec.radius));
         if (p.hp <= 0) p.shotDown = 'Von der eigenen Druckwelle zerrissen';
         world.events.push({ type: 'hit', owner: id, pos: Object.assign({}, p.ac.pos), hp: p.hp });
       }
@@ -336,6 +341,10 @@
         if (t) { // Richtung mit begrenzter Drehrate auf das Ziel nachfuehren
           gravity = 0;
           const aim = targetCenter(t);
+          if (s.tp && s.tp.id === t.id) { // Vorhalt aus der Zielbewegung seit dem letzten Schritt
+            const tv = M.mul(M.sub(aim, s.tp.pos), 1 / dt), tgo = Math.min(4, M.len(M.sub(aim, s.pos)) / Math.max(200, v));
+            s.tp = { id: t.id, pos: Object.assign({}, aim) }; aim.x += tv.x * tgo; aim.y += tv.y * tgo; aim.z += tv.z * tgo;
+          } else s.tp = { id: t.id, pos: Object.assign({}, aim) };
           if (spec.seek !== 'air') { // Bodenziele von oben anfliegen, damit kein Huegel im Weg ist
             const flat = Math.hypot(aim.x - s.pos.x, aim.z - s.pos.z);
             aim.y += Math.min(260, Math.max(0, flat - 250) * 0.14);
@@ -365,7 +374,7 @@
         for (const id in world.players) {
           const p = world.players[id];
           if (!p.ac.crashed && segDist(s.pos, next, p.ac.pos) < W.HIT_RADIUS) {
-            p.hp = Math.max(0, p.hp - s.dmg); struck = true;
+            if (!p.ac.invulnerable) p.hp = Math.max(0, p.hp - s.dmg); struck = true;
             world.events.push({ type: 'hit', owner: id, pos: Object.assign({}, p.ac.pos), hp: p.hp });
             break;
           }
@@ -375,7 +384,8 @@
       }
       let hit = null;
       for (const t of world.targets) {
-        if (t.alive && segDist(s.pos, next, targetCenter(t)) < W.TYPES[t.type].r) { hit = t; break; }
+        const fuse = s.kind === 'missile' && W.TYPES[t.type].air ? Math.max(W.TYPES[t.type].r, specOf(s).prox || 0) : W.TYPES[t.type].r; // Annaeherungszuender gegen Luftziele
+        if (t.alive && segDist(s.pos, next, targetCenter(t)) < fuse) { hit = t; break; }
       }
       if (hit) {
         if (s.kind === 'round') { damage(world, hit, W.GUN.damage, s.owner); world.events.push({ type: 'spark', pos: targetCenter(hit) }); }
@@ -539,10 +549,10 @@
       const G = W.MONEY, free = p.money === null;
       const buy = (want, price) => { const n = free ? want : Math.max(0, Math.min(want, p.money / price)); pay(p, n * price); return n; };
       p.hp += buy(Math.min(100 - p.hp, S.hp * dt), G.hp);
-      p.fuel += buy(Math.min(F.P.fuelMax - p.fuel, S.fuel * dt), G.fuel);
+      p.fuel += buy(Math.min(p.fuelMax - p.fuel, S.fuel * dt), G.fuel);
       p.gun += buy(Math.min(p.full.gun - p.gun, S.gun * dt), G.round);
       p.storeTimer -= dt;
-      let broke = !free && p.money < 1 && (p.hp < 100 || p.fuel < F.P.fuelMax || p.gun < p.full.gun);
+      let broke = !free && p.money < 1 && (p.hp < 100 || p.fuel < p.fuelMax || p.gun < p.full.gun);
       if (p.storeTimer <= 0) {
         const cost = (k) => G.stores[p.stations[k]] * (p.full.left[k] - p.left[k]) / p.full.left[k];
         const open = p.left.map((n, k) => k).filter((k) => p.left[k] < p.full.left[k]);

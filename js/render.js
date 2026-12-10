@@ -458,8 +458,12 @@
       const mis = new THREE.Group(); const mb = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 2.8, 8), lambert(0xe4e6e2)); mb.rotation.x = Math.PI / 2; mis.add(mb);
       const mn = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.5, 8), lambert(0x30363a)); mn.rotation.x = -Math.PI / 2; mn.position.z = -1.65; mis.add(mn);
       box(0.9, 0.04, 0.5, lambert(0xcfd3cf), 0, 0, 1.1, mis); box(0.04, 0.9, 0.5, lambert(0xcfd3cf), 0, 0, 1.1, mis);
-      for (const o of [bomb, pod, mis]) { o.position.set(x, -1.05, -0.6); o.visible = false; g.add(o); }
-      stores.push({ bomb, pod, mis });
+      const bomb2 = bomb.clone(), mis2 = mis.clone(); // zweite Last am Doppeltraeger
+      const tank = new THREE.Mesh(new THREE.LatheGeometry([[0.001, -2.6], [0.25, -2.3], [0.42, -1.4], [0.46, 0], [0.42, 1.4], [0.22, 2.4], [0.001, 2.7]].map(([r, y]) => new THREE.Vector2(r, y)), 16).rotateX(Math.PI / 2), lambert(0x8c948e));
+      box(0.03, 0.5, 0.5, lambert(0x6c746e), 0, 0.15, 2.1, tank); // Leitflosse
+      for (const o of [bomb, pod, mis, bomb2, mis2, tank]) { o.position.set(x, -1.05, -0.6); o.visible = false; g.add(o); }
+      tank.position.y = -1.15;
+      stores.push({ bomb, pod, mis, bomb2, mis2, tank, x });
     });
     return g;
   }
@@ -692,11 +696,17 @@
       m.userData.stores.forEach((s, i) => {
         const t = p.stations[i], has = p.left[i] > 0;
         const nk = TF.World.STORES[t].nuke;
+        const pair = p.left[i] >= 2 && TF.World.STORES[t].n >= 2, off = pair ? (t === 'aam' ? 0.3 : 0.36) : 0; // zwei Stueck nebeneinander
         s.bomb.visible = has && (t === 'bomb' || t === 'cluster' || nk);
-        s.bomb.scale.setScalar(nk ? (t === 'fbomb' ? 2.1 : t === 'hbomb' ? 1.8 : 1.5) : 1);
+        s.bomb.scale.setScalar(nk ? (t === 'fbomb' ? 2.1 : t === 'hbomb' ? 1.8 : 1.5) : pair ? 0.85 : 1);
+        s.bomb2.visible = s.bomb.visible && pair; s.bomb2.scale.copy(s.bomb.scale);
+        s.bomb.position.x = s.x - off; s.bomb2.position.x = s.x + off;
         s.pod.visible = has && t === 'rockets';
         s.mis.visible = has && (t === 'agm' || t === 'arm' || t === 'aam');
         if (s.mis.visible) s.mis.scale.setScalar(t === 'arm' ? 1.35 : t === 'aam' ? 0.85 : 1.1);
+        s.mis2.visible = s.mis.visible && pair; s.mis2.scale.copy(s.mis.scale);
+        s.mis.position.x = s.x - off; s.mis2.position.x = s.x + off;
+        s.tank.visible = has && t === 'tank';
       });
       m.visible = !ac.crashed && !(id === localId && camMode === 'cockpit');
       if (ac.crashed && !wrecks[id]) { wrecks[id] = wreckModel(ac, Object.keys(wrecks).length + 7); scene.add(wrecks[id]); }

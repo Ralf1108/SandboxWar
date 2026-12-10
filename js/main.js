@@ -9,7 +9,7 @@
   let world = null, loadout = JSON.parse(JSON.stringify(W.DEFAULT_LOADOUT));
   // Konto und Geldoption bleiben im Browser gespeichert
   const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* privates Fenster */ } } };
-  loadout.difficulty = W.DIFFICULTY[store.get('tiefflug.diff', 'mittel')] ? store.get('tiefflug.diff', 'mittel') : 'mittel';
+  { const d0 = store.get('tiefflug.diff', 'mittel'); loadout.difficulty = d0 === 'aus' ? 'gott' : W.DIFFICULTY[d0] ? d0 : 'mittel'; }
   let account = +store.get('tiefflug.money', W.MONEY.start), mode = store.get('tiefflug.mode', 'karriere'), economy = false, savedMoney = null;
   if (!W.MODES[mode]) mode = 'karriere';
   economy = !!W.MODES[mode].money;
@@ -47,7 +47,7 @@
         <div class="diff">${Object.keys(W.MODES).map((k) => `<button data-e="${k}" class="st ${mode === k ? 'sel' : ''}">${W.MODES[k].name}</button>`).join('')}</div>
         <small class="modeinfo">${W.MODES[mode].info}</small>
         <h2>Schwierigkeit</h2>
-        <div class="diff">${['leicht', 'mittel', 'schwer', 'aus'].map((d) => `<button data-d="${d}" class="st ${loadout.difficulty === d ? 'sel' : ''}">${W.DIFFICULTY[d].name}</button>`).join('')}</div>
+        <div class="diff">${['leicht', 'mittel', 'schwer', 'gott'].map((d) => `<button data-d="${d}" class="st ${loadout.difficulty === d ? 'sel' : ''}">${W.DIFFICULTY[d].name}</button>`).join('')}</div>
         <h2>Ton</h2>
         <div class="diff two"><button data-s="1" class="st ${TF.Sound.on ? 'sel' : ''}">An</button><button data-s="0" class="st ${TF.Sound.on ? '' : 'sel'}">Aus</button></div>
         <button id="go" class="go">Weiter zur Bewaffnung</button>
