@@ -46,7 +46,7 @@
     fuelMax: 2800,      // kg Treibstoff
     wingArea: 47,       // m^2
     thrust: 82000,      // N, beide Triebwerke
-    boostThrust: 95000, // N, Zusatz-Schubduese(n) waehrend Boost
+    boostThrust: 50000, // N je brennender Zusatz-Schubduese (ac.boost = Anzahl)
     cl0: 0.30, clAlpha: 5.0, stall: 0.27, // Auftrieb; Abriss bei ~15,5 Grad
     cd0: 0.070, k: 0.055,                 // Widerstand
     gearDrag: 0.020, flapDrag: 0.035, flapLift: 0.35, brakeDrag: 0.22,
@@ -92,7 +92,7 @@
     const cd = P.cd0 + P.k * cl * cl + ac.storeDrag + (ac.gear ? P.gearDrag : 0) + (ac.flaps ? P.flapDrag : 0) +
       (inp.airbrake ? P.brakeDrag : 0) + P.idleDrag * Math.pow(1 - ac.throttle, 3) + (aa > P.stall ? (aa - P.stall) * 1.5 : 0);
 
-    let force = M.mul(f, (ac.throttle * P.thrust + (ac.boost ? P.boostThrust : 0)) * Math.pow(rho / 1.225, 0.7)); // boost: Zusatz-Schubduese
+    let force = M.mul(f, (ac.throttle * P.thrust + (ac.boost || 0) * P.boostThrust) * Math.pow(rho / 1.225, 0.7)); // boost: Zusatz-Schubduese
     if (V > 0.5) {
       const vhat = M.mul(ac.vel, 1 / V);
       const liftDir = M.norm(M.cross(r, vhat));

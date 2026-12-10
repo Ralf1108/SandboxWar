@@ -442,7 +442,7 @@ require('../js/world.js');
     ok(can && fuelKept && W.count(p, 'cluster') === 4 && p.bombW === 'bomb' && p.hp === 100 && Math.abs(p.fuel - p.fuelMax) < 1 && afterRearm < m0 && p.money < afterRearm,
       `Neubewaffnen am Boden: Streubomben geladen, Treibstoff bleibt bis "Tanken", Reparatur und Tanken kosten (${Math.round(m0 - p.money)})`);
   }
-  { // Schubduese: Umschalt halten beschleunigt deutlich, Ladung sinkt und ist nach 2 x 10 s leer
+  { // Schubduese: zwei Duesen je 50 kN, Umschalt halten beschleunigt deutlich, Ladung reicht 10 s
     const run = (boost) => {
       const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { stations: ['none', 'boost', 'none', 'none', 'none', 'none', 'boost', 'none'] }));
       airborne(p, 0, 800, -2000, 140, 0);
@@ -450,7 +450,7 @@ require('../js/world.js');
       return p;
     };
     const a = run(false), b = run(true), pct = Math.round(100 * b.boost / b.boostMax);
-    ok(b.boostMax === 20 && M.len(b.ac.vel) > M.len(a.ac.vel) + 25 && pct === 70 && a.boost === 20,
+    ok(b.boostMax === 10 && M.len(b.ac.vel) > M.len(a.ac.vel) + 25 && pct === 40 && a.boost === 10,
       `Schubduese: 6 s Boost ${Math.round(M.len(a.ac.vel) * 3.6)} -> ${Math.round(M.len(b.ac.vel) * 3.6)} km/h, Ladung noch ${pct} %`);
   }
   { // Strahllaser: Dauerstrahl mit 1000 Energie, trifft ohne Flugzeit

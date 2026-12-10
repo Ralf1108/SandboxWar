@@ -27,7 +27,7 @@
   };
   // Kurzbeschreibung fuer die Waffenauswahl
   const INFO = { none: 'Station bleibt frei: weniger Gewicht und Widerstand', bomb: 'Vier frei fallende Bomben, großer Sprengradius', cluster: 'Öffnet sich in 24 Kleinbomben, gegen Kolonnen',
-    rockets: 'Elf ungelenkte Raketen, in Reihe abfeuerbar', agm: 'Drei Lenkwaffen gegen Bodenziele, bis 8 km', arm: 'Zwei Lenkwaffen, nur gegen Radarziele, bis 9 km', aam: 'Vier Lenkwaffen, nur gegen Luftziele, bis 4 km', boost: 'Zusatz-Schubdüse: Umschalt halten = kurz viel mehr Schub, Ladung in Prozent (10 s je Düse)', tank: 'Mehr Treibstoff (+1100 kg) für weite Einsätze, keine Waffe',
+    rockets: 'Elf ungelenkte Raketen, in Reihe abfeuerbar', agm: 'Drei Lenkwaffen gegen Bodenziele, bis 8 km', arm: 'Zwei Lenkwaffen, nur gegen Radarziele, bis 9 km', aam: 'Vier Lenkwaffen, nur gegen Luftziele, bis 4 km', boost: 'Zusatz-Schubdüse: Umschalt halten = 50 kN mehr Schub je Düse, 10 s, Ladung in Prozent', tank: 'Mehr Treibstoff (+1100 kg) für weite Einsätze, keine Waffe',
     abomb: 'Kernspaltung. Zerstört alles im Umkreis von 700 m', hbomb: 'Kernfusion. Zerstört alles im Umkreis von 2 km', fbomb: 'Größte Fusionsbombe. Umkreis 4,8 km – fast die ganze Insel' };
   for (const k in INFO) W.STORES[k].info = INFO[k];
   // Zwei Waffengruppen: Raketen (M feuert, Komma schaltet) und Bomben (B wirft ab, N schaltet), je nach Staerke geordnet
@@ -38,8 +38,9 @@
   // Bombenschacht im Rumpf: Vorrat waehlbar, bei gehaltenem Abwurf rate Bomben je Sekunde abwechselnd aus zwei Reihen
   W.BAY = { options: [0, 150, 300], unit: 8, rate: 12, radius: 14, damage: 120, spread: 2.5 };
   W.TANK = { fuel: 1100 }; // kg je Zusatztank
-  W.BOOST = { time: 10, thrust: 95000 }; // je Schubduese: 10 s Brenndauer, Zusatzschub in N
-  W.boostCap = (stations) => stations.filter((t) => t === 'boost').length * W.BOOST.time;
+  W.BOOST = { time: 10, thrust: 50000 }; // je Schubduese 50 kN; alle Duesen brennen gleichzeitig 10 s
+  W.boostPods = (stations) => stations.filter((t) => t === 'boost').length;
+  W.boostCap = (stations) => (W.boostPods(stations) ? W.BOOST.time : 0);
   W.fuelCap = (stations) => TF.Flight.P.fuelMax + stations.filter((t) => t === 'tank').length * W.TANK.fuel;
   W.HEAVY = [1, 2, 3, 4, 5, 6]; // Kernwaffen an jeder Station unter dem Fluegel (nicht an den Spitzen)
   W.GUN = { name: 'Bordkanone', short: 'Kanone', full: 1500, roundMass: 0.7, rate: 30, perShot: 2, speed: 1000, life: 2.2, damage: 7, spread: 0.004, price: 2, vis: 'round' };
@@ -713,7 +714,7 @@
     const was = p.service;
     { // Schubduese: solange gehalten und Ladung da ist, viel Zusatzschub
       const want = !!inp.boost && p.boost > 0 && !ac.crashed && p.fuel > 0, was = ac.boost > 0;
-      ac.boost = want ? 1 : 0;
+      ac.boost = want ? W.boostPods(p.stations) : 0; // Anzahl brennender Duesen
       if (want && !p.infinite) p.boost = Math.max(0, p.boost - dt);
       if (want && !was) world.events.push({ type: 'boost', id: p.id });
       else if (!want && was && p.boost <= 0) world.events.push({ type: 'message', id: p.id, text: 'Schubdüsen leer' });

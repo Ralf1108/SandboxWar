@@ -311,9 +311,18 @@ Instrumentenleiste rückt so weit hoch, wie die längere Liste braucht, damit be
 - **Düsen glühen:** Die Triebwerksdüsen glühen mit dem Schub von dunkelrot über orange bis hellgelb, ab etwa 80 % Schub
   schaut eine kurze Flamme heraus.
 - **Booster:** Außenlast für jede Station unter dem Flügel (260 kg, 4.000 Credits). Umschalt halten (Handy: Knopf
-  „Boost“) gibt 95 kN Zusatzschub, mehr als die beiden Triebwerke zusammen. Je Düse 10 s Brenndauer; die Ladung steht in
-  Prozent als blauer Balken über dem Kanonenfeld. Beim Brennen: blaue Flamme mit Stoßknoten am Pod, Röhren im Ton.
-  Auf dem Vorfeld laden die Düsen nach, beim Neubewaffnen sind sie voll; im freien Spiel ist die Ladung unendlich.
+  „Boost“) gibt je Düse 50 kN Zusatzschub (die beiden Triebwerke: 82 kN), auch am Boden beim Startlauf. Alle Düsen
+  brennen gleichzeitig, zusammen 10 s; die Ladung steht in Prozent als blauer Balken über dem Kanonenfeld.
+
+  | Düsen | Zusatzschub | Beschleunigung (≈14 t) | Startlauf bei Vollschub |
+  |---|---|---|---|
+  | 0 | – | – | 11,8 s, 385 m |
+  | 1 | 50 kN | 3,6 m/s² (0,36 g) | 7,3 s, 242 m |
+  | 2 | 100 kN | 7,0 m/s² (0,72 g) | 5,4 s, 182 m |
+  | 4 | 200 kN | 13,5 m/s² (1,4 g) | 3,6 s, 125 m |
+
+  Im Flug mit zwei Düsen: 10 s ab 396 km/h ergeben 684 statt 520 km/h. Beim Brennen: blaue Flamme mit Stoßknoten am
+  Pod, Röhren im Ton. Auf dem Vorfeld laden die Düsen nach, beim Neubewaffnen sind sie voll; im freien Spiel unendlich.
 - **Knopfleiste:** „Boost“ erscheint nur mit geladenen Schubdüsen; dafür fällt „Neu“ weg (Neustart über Pause → Abbrechen
   oder Taste R).
 - Testbild: `?debug=fly&cam=show&yaw=0.35&dist=13&thr=1&boost=1&booster=1`.
