@@ -611,13 +611,13 @@
     const core = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, len, 8, 1, true), new THREE.MeshBasicMaterial(add({ color: 0xffffff, opacity: 1 })));
     const glow = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, len, 10, 1, true), new THREE.MeshBasicMaterial(add({ color: 0x3fa8ff, opacity: 0.55 })));
     for (const m of [core, glow]) { m.position.copy(mid); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dir.x, dir.y, dir.z)); g.add(m); }
-    const n = Math.min(400, Math.floor(len / 4)); // Ringe alle 4 m, entlang einer Schraube
+    const n = Math.min(400, Math.floor(len / 4)); // Ringe alle 4 m, alle genau auf der Strahlachse (gleicher Mittelpunkt)
     const rings = new THREE.InstancedMesh(new THREE.TorusGeometry(1.5, 0.16, 5, 14), new THREE.MeshBasicMaterial(add({ color: 0x6fd0ff, opacity: 0.85 })), n);
     const q0 = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(dir.x, dir.y, dir.z));
-    const side = new THREE.Vector3(1, 0, 0).applyQuaternion(q0), up = new THREE.Vector3(0, 1, 0).applyQuaternion(q0), mtx = new THREE.Matrix4(), pos = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+    const mtx = new THREE.Matrix4(), pos = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
     for (let i = 0; i < n; i++) {
-      const d = i * 4, a = d * 0.35;
-      pos.set(from.x + dir.x * d, from.y + dir.y * d, from.z + dir.z * d).addScaledVector(side, Math.cos(a) * 0.9).addScaledVector(up, Math.sin(a) * 0.9);
+      const d = i * 4;
+      pos.set(from.x + dir.x * d, from.y + dir.y * d, from.z + dir.z * d);
       mtx.compose(pos, q0, one); rings.setMatrixAt(i, mtx);
     }
     g.add(rings); scene.add(g);

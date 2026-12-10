@@ -295,7 +295,7 @@ meldet die Anzeige „Nichts ausgelöst“. Die Simulation läuft dabei normal w
 | Kanone | 1100 Schuss | 30/s (2 Schuss je Takt) | 1000 m/s, fällt | 7 | Standard, 0,7 kg je Schuss |
 | Beam-Laser (Dauerstrahl) | 1000 Energie (80 je Sekunde, reicht 12,5 s) | Dauerstrahl | sofort, bis 2,5 km | 110 je Sekunde | roter Dauerstrahl solange gedrückt, trifft das erste Ziel oder den Boden; Panzer in etwa 1 s |
 | Doppellaser | 500 (2 je Schuss) | 6/s | 2200 m/s, gerade | 24 je Strahl | feuert aus beiden Flügelspitzen, Strahlen treffen sich in 600 m |
-| Railgun | 24 | 0,7/s | 7000 m/s, gerade | 450 | ein Treffer zerstört einen Panzer, 6 kg je Geschoss; dicke blaue Spur mit Ringen in einer Schraube, bleibt 1,6 s stehen |
+| Railgun | 24 | 0,7/s | 7000 m/s, gerade | 450 | ein Treffer zerstört einen Panzer, 6 kg je Geschoss; dicke blaue Spur, Ringe alle 4 m genau mittig auf der Strahlachse, bleibt 1,6 s stehen |
 
   Der Vorhaltepunkt rechnet mit der Geschossgeschwindigkeit der gewählten Waffe (ohne Fall bei Laser und Railgun).
 
