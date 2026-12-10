@@ -395,9 +395,10 @@ Schwebt wie ein Luftschiff (`F.C`, `F.stepShip`).
 Allgemeiner moderner Kampfpanzer (flache Wanne, breiter kantiger Turm, langes Rohr mit Rauchabsauger, Ketten mit sieben
 Laufrollen). `F.T`, `F.stepTank`: `ac.hull` ist die Lage der Wanne (folgt dem Gelände), `ac.q` die Richtung von Turm
 und Rohr.
-- **Steuerung:** Pfeil hoch/runter fahren (bis 70 km/h vor, 29 km/h zurück), Pfeil links/rechts Wanne drehen, A/D Turm
-  drehen, W/S Rohr heben/senken (-6° bis +20°). X bremst. Kamera, Zielkreuz und Waffen folgen Turm und Rohr.
-  Maus: Turm dreht zum Zeiger, Zeiger oben/unten hebt/senkt das Rohr.
+- **Steuerung:** W/S oder Pfeil hoch/runter fahren (bis 70 km/h vor, 29 km/h zurück; Gas 9 m/s², Bremsen 16 m/s²),
+  A/D oder Pfeil links/rechts Wanne drehen, Q/E Turm drehen, Bild auf/ab Rohr heben/senken (-6° bis +20°). X bremst.
+  Maus: Turm dreht zum Zeiger, Zeiger oben/unten hebt/senkt das Rohr. Kamera, Zielkreuz und Waffen folgen Turm und Rohr.
+  Lasten sind am Modell sichtbar: Seiten an der Wanne, Turmdach dreht mit dem Turm.
 - **Waffe:** Panzerkanone 120 mm (40 Schuss, alle 3 s, 380 Schaden, reicht 4,3 km; Sprenggranate `W.SHELL`: Explosion
   mit 12 m Radius); wahlweise Beam-Laser, Doppellaser, Railgun. Kein Schacht.
 - **Vier Slots** (`W.TANK_X`, `W.TANK_NAMES`): Seite links (2), Turm links (3), Turm rechts (4), Seite rechts (5). Erlaubt:
@@ -418,7 +419,10 @@ Fahrzeugknöpfen: Flugzeug 200, Hubschrauber 160, Sternenjäger 200, Panzer 500,
 - **Zeiger:** Abstand von der Bildmitte (−1..1 bei 35 % der Fensterbreite/-höhe, Totzone 6 %):
   Flugzeug und Sternenjäger legen sich auf Schräglage `nx × 66°` und ziehen/drücken mit `−ny × 1,4` (am Boden lenkt das
   Bugrad); Hubschrauber dreht mit `nx`; Panzer dreht den Turm mit `nx` und das Rohr mit `ny`; Schlachtkreuzer: nur Kamera.
-- Tasten haben Vorrang (Knüppel oder Seitenruder gedrückt → Maus ruht). Nur aktiv, solange der Zeiger im Fenster ist und
+- **Mauslock:** Der erste Klick ins Spiel fängt den Zeiger (Pointer Lock); dann zählt nur die Bewegung als virtueller
+  Zeiger (Ring in der Anzeige). Esc gibt die Maus frei und pausiert; „Weiter“ fängt sie wieder.
+- Tasten haben nur auf der Achse Vorrang, die die Maus steuert (Flugzeug: Knüppel/Seitenruder; Hubschrauber: Seitenruder;
+  Panzer: Q/E und Bild auf/ab). Gas geben (W/S) stört die Maus nie. Nur aktiv, solange der Zeiger im Fenster ist und
   bewegt wurde. **O** schaltet die Maussteuerung (gespeichert in `tiefflug.mouse`); auf Touch-Geräten aus.
 - Testhilfe: `?debug=fly&run=1&mx=850&my=200&rc=350` setzt den Zeiger, klickt nach `rc` ms rechts und schreibt
   Lage und Sidewinder-Zahl in `#dbgout` (`--dump-dom`).

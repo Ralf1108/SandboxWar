@@ -162,6 +162,11 @@
     const w = window.innerWidth, h = window.innerHeight, p = world.players[id];
     g.clearRect(0, 0, w, h);
     if (!p) return;
+    { const mo = TF.Input.mouse; if (mo && mo.locked && mo.on) { // Mauslock: virtueller Zeiger als Ring
+      const mx = w / 2 + mo.nx * w * 0.35, my = h / 2 + mo.ny * h * 0.35;
+      g.strokeStyle = 'rgba(255,220,120,.9)'; g.lineWidth = 2; g.beginPath(); g.arc(mx, my, 9, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.arc(mx, my, 2, 0, Math.PI * 2); g.fillStyle = 'rgba(255,220,120,.9)'; g.fill();
+      g.strokeStyle = 'rgba(255,220,120,.25)'; g.setLineDash([4, 6]); g.beginPath(); g.moveTo(w / 2, h / 2); g.lineTo(mx, my); g.stroke(); g.setLineDash([]); } }
     const ac = p.ac, e = M.toEuler(ac.q), small = Math.min(w, h) < 480, fs = small ? 12 : 15, pad = small ? 8 : 16;
     const f = M.rot(ac.q, { x: 0, y: 0, z: -1 });
     const agl = ac.pos.y - TF.Flight.Pof(ac).gearHeight - Te.surfaceAt(ac.pos.x, ac.pos.z);

@@ -8,10 +8,10 @@
   const tstate = { x: 0, y: 0, fire: false, release: false, launch: false, brake: false, back: false, boost: false };
 
   const ONCE = { KeyO: 'mouse', KeyF: 'flaps', KeyN: 'weapon', Comma: 'missile', KeyC: 'camera', KeyP: 'pause', KeyT: 'sound', KeyH: 'help', F1: 'help', KeyR: 'restart', Escape: 'pause', KeyU: 'upright', KeyK: 'shotcam' };
-  const USED = ['ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyB', 'KeyM', 'KeyX', 'KeyV'];
+  const USED = ['ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyB', 'KeyM', 'KeyX', 'KeyV', 'PageUp', 'PageDown'];
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (ONCE[e.code] && !e.repeat) cmds.push(ONCE[e.code]);
+    if (ONCE[e.code] && !e.repeat && !(e.code === 'Escape' && document.pointerLockElement)) cmds.push(ONCE[e.code]);
     if (USED.includes(e.code) || ONCE[e.code]) { keys[e.code] = true; if (I.active) e.preventDefault(); }
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; if (I.active && (USED.includes(e.code) || ONCE[e.code])) e.preventDefault(); }); // Leertaste loest sonst einen fokussierten Knopf aus
@@ -24,12 +24,21 @@
   I.mouse = { on: !coarse && localStorage.getItem('tiefflug.mouse') !== 'aus', inside: false, moved: false, x: 0, y: 0, nx: 0, ny: 0 };
   const held = {}; // pointerId -> Aktion
   const act = () => { const a = { fire: false, launch: false, release: false }; for (const k in held) a[held[k]] = true; return a; };
-  window.addEventListener('mousemove', (e) => { const m = I.mouse; m.x = e.clientX; m.y = e.clientY; m.inside = true; m.moved = true;
+  // Mauslock: Klick ins Spiel fangt den Zeiger; dann zaehlt nur die Bewegung (virtueller Zeiger, in der Anzeige als Ring).
+  // Esc loest den Lock (der Browser macht das selbst) und pausiert das Spiel; "Weiter" fangt ihn wieder.
+  I.lock = () => { const c = document.getElementById('view'); if (I.mouse.on && !I.touch && c && c.requestPointerLock && !document.pointerLockElement) { try { const r = c.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* nicht erlaubt */ } } };
+  I.unlock = () => { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); };
+  document.addEventListener('pointerlockchange', () => { const m = I.mouse; m.locked = !!document.pointerLockElement;
+    if (m.locked) { m.nx = 0; m.ny = 0; m.inside = true; m.moved = true; } else if (I.active) cmds.push('lockpause'); });
+  window.addEventListener('mousemove', (e) => { const m = I.mouse; m.inside = true; m.moved = true;
+    if (m.locked) { m.nx = M.clamp(m.nx + e.movementX / (window.innerWidth * 0.35), -1, 1); m.ny = M.clamp(m.ny + e.movementY / (window.innerHeight * 0.35), -1, 1); return; }
+    m.x = e.clientX; m.y = e.clientY;
     m.nx = M.clamp((e.clientX - window.innerWidth / 2) / (window.innerWidth * 0.35), -1, 1); m.ny = M.clamp((e.clientY - window.innerHeight / 2) / (window.innerHeight * 0.35), -1, 1); });
   document.addEventListener('mouseleave', () => { I.mouse.inside = false; });
   window.addEventListener('pointerdown', (e) => {
     if (!I.active || (e.target.closest && e.target.closest('button, input, #screen, .stick, .slider'))) return;
-    const hit = TF.Hud && TF.Hud.hitTest ? TF.Hud.hitTest(e.clientX, e.clientY) : null;
+    if (e.pointerType === 'mouse' && I.mouse.on && !I.mouse.locked && !I.touch && !(TF.Hud && TF.Hud.hitTest && TF.Hud.hitTest(e.clientX, e.clientY))) { I.lock(); e.preventDefault(); return; } // erster Klick: Maus fangen
+    const hit = !I.mouse.locked && TF.Hud && TF.Hud.hitTest ? TF.Hud.hitTest(e.clientX, e.clientY) : null;
     const a = hit || (e.pointerType === 'mouse' ? ['fire', 'release', 'launch'][e.button] : null);
     if (a) { held[e.pointerId] = a; e.preventDefault(); }
   });
@@ -37,7 +46,7 @@
   window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); window.addEventListener('blur', () => { for (const k in held) delete held[k]; });
   window.addEventListener('contextmenu', (e) => { if (I.active) e.preventDefault(); });
   window.addEventListener('auxclick', (e) => { if (I.active) e.preventDefault(); });
-  I.toggleMouse = () => { I.mouse.on = !I.mouse.on; try { localStorage.setItem('tiefflug.mouse', I.mouse.on ? 'an' : 'aus'); } catch (e) { /* privat */ } return I.mouse.on; };
+  I.toggleMouse = () => { I.mouse.on = !I.mouse.on; if (!I.mouse.on) I.unlock(); try { localStorage.setItem('tiefflug.mouse', I.mouse.on ? 'an' : 'aus'); } catch (e) { /* privat */ } return I.mouse.on; };
   I.mouseSteer = () => I.mouse.on && I.mouse.inside && I.mouse.moved && !I.touch; // Zeiger im Fenster und Maussteuerung an
   I.nudgeThrottle = (d) => { throttle = M.clamp(throttle + d, 0, 1); };
 
@@ -67,7 +76,8 @@
       pitch: stick.pitch, roll: stick.roll,
       yaw: rudder || stick.roll * 0.5,           // ohne Seitenruder lenkt der Knueppel am Boden mit
       rudder,                                    // nur das echte Seitenruder (fuer die Schraeglage in der Luft)
-      lookBack: I.lookBack(),                    // Rueckblick: Lenkwaffen erfassen Ziele hinter dem Flugzeug
+      lookBack: I.lookBack(),
+      raw: { ws: ax('KeyS', 'KeyW'), ad: ax('KeyA', 'KeyD'), qe: ax('KeyQ', 'KeyE'), pg: ax('PageDown', 'PageUp') }, // Panzer: W/S fahren, A/D Wanne, Q/E Turm, Bild auf/ab Rohr                    // Rueckblick: Lenkwaffen erfassen Ziele hinter dem Flugzeug
       throttle, brake, airbrake: brake, boost: !!keys.ShiftLeft || !!keys.ShiftRight || tstate.boost,
       fire: !!keys.Space || tstate.fire || ma.fire, release: !!keys.Enter || !!keys.KeyB || tstate.release || ma.release, // B: Bombe
       launch: !!keys.KeyM || tstate.launch || ma.launch,                        // M: Rakete

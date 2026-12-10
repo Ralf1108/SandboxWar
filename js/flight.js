@@ -81,7 +81,7 @@
   // ac.hull die Lage der Wanne.
   F.T = {
     emptyMass: 54000, fuelMax: 1900, gearHeight: 1.5, stall: 9,
-    speedMax: 19.5, backMax: 8, accel: 3.2, brake: 7, turnRate: 0.75, turretRate: 0.9,
+    speedMax: 19.5, backMax: 8, accel: 9, brake: 16, turnRate: 0.75, turretRate: 0.9, // schnell Gas geben und bremsen
     elevMin: -0.1, elevMax: 0.35, slopeMax: 0.62,
   };
   // Schlachtkreuzer (eigener Entwurf, 280 m): schwebt wie ein Luftschiff. Knueppel vor/zurueck = Fahrt (los: halt),
@@ -289,13 +289,14 @@
     const P = F.T;
     if (ac.hullYaw === undefined) { ac.hullYaw = M.toEuler(ac.q).yaw; ac.turret = 0; ac.spd = 0; }
     const bk = ac.boost ? 1 + 0.6 * ac.boost : 1; // Booster am Panzer: schneller und kraeftiger
-    const st = -M.clamp(inp.pitch, -1, 1), vCmd = st >= 0 ? st * P.speedMax * bk : st * P.backMax;
+    const st = M.clamp(-inp.pitch + (inp.drive || 0), -1, 1), vCmd = st >= 0 ? st * P.speedMax * bk : st * P.backMax; // Pfeil hoch oder W
     const rate = inp.brake || Math.sign(vCmd) !== Math.sign(ac.spd) && Math.abs(ac.spd) > 0.3 ? P.brake : P.accel * bk;
     ac.spd += M.clamp((inp.brake ? 0 : vCmd) - ac.spd, -rate * dt, rate * dt);
-    const turn = -M.clamp(inp.roll, -1, 1) * P.turnRate * (Math.abs(ac.spd) > 0.5 ? 1 : 0.8);
+    const turn = -M.clamp(inp.roll + (inp.steer || 0), -1, 1) * P.turnRate * (Math.abs(ac.spd) > 0.5 ? 1 : 0.8);
     ac.hullYaw += turn * dt;
-    ac.turret += -(inp.rudder !== undefined ? inp.rudder : 0) * P.turretRate * dt;
-    const elev = P.elevMin + M.clamp(inp.throttle, 0, 1) * (P.elevMax - P.elevMin);
+    ac.turret += -(inp.turret !== undefined ? inp.turret : inp.rudder || 0) * P.turretRate * dt;
+    if (inp.elev !== undefined) ac.elevK = M.clamp((ac.elevK === undefined ? 0.25 : ac.elevK) + inp.elev * 0.7 * dt, 0, 1); // Rohr: Maus oder Bild auf/ab
+    const elev = P.elevMin + (inp.elev !== undefined ? ac.elevK : M.clamp(inp.throttle, 0, 1)) * (P.elevMax - P.elevMin);
     const hf = { x: -Math.sin(ac.hullYaw), z: -Math.cos(ac.hullYaw) }, hr = { x: -hf.z, z: hf.x };
     ac.prevPos = { x: ac.pos.x, y: ac.pos.y, z: ac.pos.z };
     const nx = ac.pos.x + hf.x * ac.spd * dt, nz = ac.pos.z + hf.z * ac.spd * dt;

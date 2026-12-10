@@ -621,9 +621,8 @@
     const metal = phong({ color: 0x9aa2a0, shininess: 60, specular: 0x666666 }), black = phong({ color: 0x15181a, shininess: 10 });
     const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); g.add(m); return m; };
     const lathe = (prof, seg) => new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg || 24).rotateX(Math.PI / 2); // Achse nach z
-    if (tank) { tankBody(g, phong); g.userData.stores = []; return g; }
-    if (ship) { shipBody(g, phong, add, lathe); return g; }
-    if (heli) heliBody(g, phong, add, lathe); else if (star) starBody(g, phong, add, lathe); else {
+    if (tank) tankBody(g, phong); else if (ship) shipBody(g, phong, add, lathe); // Panzer und Schiff: Lasten kommen unten dazu
+    else if (heli) heliBody(g, phong, add, lathe); else if (star) starBody(g, phong, add, lathe); else {
     // Rumpf: gerundete Nase, schlanker Heckkonus, leicht hochoval
     const fus = add(lathe([[0.001, -8.7], [0.22, -8.55], [0.5, -8.0], [0.78, -7.0], [0.93, -5.6], [1.0, -3.5], [1.0, -0.5], [0.95, 1.8], [0.82, 3.8], [0.6, 5.6], [0.34, 6.9], [0.001, 7.1]], 28), body);
     fus.scale.set(0.92, 1.06, 1);
@@ -721,9 +720,12 @@
     const stores = (g.userData.stores = []);               // Aussenlasten an den Stationen
     const armedCore = new THREE.MeshBasicMaterial({ color: 0xff2a1a, fog: false }), armedGlow = new THREE.MeshBasicMaterial({ color: 0xff3020, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
     const pyl = phong({ color: 0x2c3236, shininess: 30 });
-    (heli ? TF.World.HELI_X : star ? TF.World.STAR_X : TF.World.STATION_X).forEach((x, si) => {
-      const top = star && TF.World.STAR_TOP.includes(si), wb = heli ? -0.05 : star ? (top ? 1.75 : 0.15) : WING_BEND(x); // oben: Lasten stehen auf dem Fluegel // Fluegel ist hier etwas angehoben; Hubschrauber: Stummelfluegel
-      if ((!heli && !star) || TF.World.HELI_ST.includes(si)) box(0.14, 0.35, 1.2, pyl, x, -0.55 + wb, -0.6, g); // Pylon
+    const isTank = tank; // innen heisst eine Last 'tank' (Zusatztank)
+    (heli ? TF.World.HELI_X : star ? TF.World.STAR_X : isTank ? TF.World.TANK_X : ship ? TF.World.SHIP_X : TF.World.STATION_X).forEach((x, si) => {
+      const onTurret = isTank && (si === 3 || si === 4), parent = onTurret ? g.userData.turret : g; // Panzer: Turmdach dreht mit, Seiten an der Wanne
+      const top = star && TF.World.STAR_TOP.includes(si), wb = isTank ? (onTurret ? 2.2 : 1.45) : ship ? -6 : heli ? -0.05 : star ? (top ? 1.75 : 0.15) : WING_BEND(x); // oben: Lasten stehen auf dem Fluegel // Fluegel ist hier etwas angehoben; Hubschrauber: Stummelfluegel
+      if ((!heli && !star && !isTank && !ship) || ((heli || star) && TF.World.HELI_ST.includes(si))) box(0.14, 0.35, 1.2, pyl, x, -0.55 + wb, -0.6, g); // Pylon
+      if (isTank && si >= 2 && si <= 5) box(0.5, 0.12, 1.6, pyl, x * 0.92, -1.25 + wb, -0.6, parent); // Halterung am Panzer
       const bomb = new THREE.Group(); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 2.2, 8), lambert(0x4f5a3e)); b.rotation.x = Math.PI / 2; bomb.add(b);
       const n = new THREE.Mesh(new THREE.ConeGeometry(0.27, 0.6, 8), lambert(0x4f5a3e)); n.rotation.x = -Math.PI / 2; n.position.z = -1.4; bomb.add(n);
       const pod = new THREE.Group(); { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 2.3, 14), lambert(0xa9aca4)); c.rotation.x = Math.PI / 2; pod.add(c);
@@ -751,7 +753,7 @@
       bflame.add(new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.6, 12, 1, true).translate(0, -0.3, 0).rotateX(-Math.PI / 2), fm(0xe8f4ff, 0.9)));
       for (let k = 1; k <= 3; k++) { const d = new THREE.Mesh(new THREE.TorusGeometry(0.2 - k * 0.03, 0.05, 6, 16), fm(0xbfe0ff, 0.5)); d.position.z = k * 0.55; bflame.add(d); } // Stossknoten
       boost.add(bglow, bflame); boost.userData = { glow: bglow, flame: bflame };
-      for (const o of [bomb, pod, mis, bomb2, bomb3, bomb4, mis2, mis3, mis4, tank, boost]) { o.position.set(x, -1.05 + wb, -0.6); o.visible = false; g.add(o); }
+      for (const o of [bomb, pod, mis, bomb2, bomb3, bomb4, mis2, mis3, mis4, tank, boost]) { o.position.set(x, -1.05 + wb, -0.6); o.visible = false; parent.add(o); if (ship) o.scale.setScalar(3); }
       tank.position.y = -1.15 + wb;
       boost.position.y = -1.12 + wb;
       stores.push({ bomb, pod, mis, bomb2, bomb3, bomb4, mis2, mis3, mis4, tank, boost, x, y: -1.05 + wb });
