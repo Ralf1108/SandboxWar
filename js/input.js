@@ -10,7 +10,7 @@
   const tstate = { x: 0, y: 0, fire: false, release: false, launch: false, brake: false, back: false, boost: false };
 
   const ONCE = { KeyF: 'flaps', KeyN: 'weapon', Comma: 'missile', KeyC: 'camera', KeyP: 'pause', KeyT: 'sound', KeyH: 'help', F1: 'help', KeyR: 'restart', Escape: 'pause', KeyU: 'upright', KeyK: 'shotcam' };
-  const USED = ['ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyB', 'KeyM', 'KeyX', 'KeyV', 'PageUp', 'PageDown'];
+  const USED = ['ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyB', 'KeyM', 'KeyZ', 'KeyX', 'KeyV', 'PageUp', 'PageDown'];
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (ONCE[e.code] && !e.repeat && !(e.code === 'Escape' && document.pointerLockElement)) cmds.push(ONCE[e.code]);
@@ -44,11 +44,12 @@
     if (!I.active || (e.target.closest && e.target.closest('button, input, #screen, .stick, .slider'))) return;
     if (e.pointerType === 'mouse' && I.mouse.on && !I.mouse.locked && !I.touch && !(TF.Hud && TF.Hud.hitTest && TF.Hud.hitTest(e.clientX, e.clientY))) { I.lock(); e.preventDefault(); return; } // erster Klick: Maus fangen
     const hit = !I.mouse.locked && TF.Hud && TF.Hud.hitTest ? TF.Hud.hitTest(e.clientX, e.clientY) : null;
-    const a = hit || (e.pointerType === 'mouse' ? ['fire', 'release', 'launch'][e.button] : null);
-    if (a) { held[e.pointerId] = a; e.preventDefault(); }
+    const a = hit || (e.pointerType === 'mouse' ? ['fire', 'swap', 'secondary'][e.button] : null); // links Hauptwaffe, Mitte Rakete/Bombe wechseln, rechts Sekundaerwaffe
+    if (a === 'swap') { cmds.push('swapgroup'); e.preventDefault(); } else if (a) { held[e.pointerId] = a; e.preventDefault(); }
   });
   const up = (e) => { delete held[e.pointerId]; };
   window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); window.addEventListener('blur', () => { for (const k in held) delete held[k]; });
+  window.addEventListener('wheel', (e) => { if (I.active && e.deltaY) cmds.push(e.deltaY > 0 ? 'wnext' : 'wprev'); }, { passive: true }); // Mausrad: Typ der aktiven Sekundaerwaffe
   window.addEventListener('contextmenu', (e) => { if (I.active) e.preventDefault(); });
   window.addEventListener('auxclick', (e) => { if (I.active) e.preventDefault(); });
   I.nudgeThrottle = (d) => { throttle = M.clamp(throttle + d, 0, 1); };
@@ -81,7 +82,7 @@
       raw: { ws: ax('KeyS', 'KeyW'), ad: ax('KeyA', 'KeyD'), qe: ax('KeyQ', 'KeyE'), pg: ax('PageDown', 'PageUp') }, // Panzer: W/S fahren, A/D Wanne, Q/E Turm, Bild auf/ab Rohr                    // Rueckblick: Lenkwaffen erfassen Ziele hinter dem Flugzeug
       throttle, brake, airbrake: brake, boost: !!keys.ShiftLeft || !!keys.ShiftRight || tstate.boost,
       fire: !!keys.Space || tstate.fire || ma.fire, release: !!keys.Enter || !!keys.KeyB || tstate.release || ma.release, // B: Bombe
-      launch: !!keys.KeyM || tstate.launch || ma.launch,                        // M: Rakete
+      launch: !!keys.KeyM || tstate.launch || ma.launch, secondary: !!ma.secondary, zoom: !!keys.KeyZ,                        // M: Rakete
     };
   };
 

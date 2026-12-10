@@ -72,6 +72,9 @@
       const a = W.aimVec(aim), f = M.rot(ac.q, { x: 0, y: 0, z: -1 }), u = M.rot(ac.q, { x: 0, y: 1, z: 0 }), r = M.rot(ac.q, { x: 1, y: 0, z: 0 });
       const lx = M.dot(a, r), ly = M.dot(a, u), lz = M.dot(a, f), yawE = Math.atan2(lx, lz), pitchE = Math.atan2(ly, Math.hypot(lx, lz)); // Blick im Flugzeugsystem
       if (ac.onGround) { if (!inp.rudder) inp.yaw = M.clamp(yawE * 2, -1, 1); inp.pitch = M.clamp(pitchE * 3, -1, 1); return; } // am Boden: Bugrad lenkt, hochschauen hebt ab
+      // Fahrt halten: ohne W / S merkt sich das Flugzeug die erreichte Fahrt und gibt von selbst mehr Schub, wenn es langsamer wird
+      // (Steigflug, enge Kurve). Weniger Schub als eingestellt gibt es nie: langsamer wird man nur mit S.
+      if (inp.raw.ws) aim.vHold = null; else { aim.vHold = Math.max(aim.vHold || 0, ac.speed); inp.throttle = M.clamp(Math.max(inp.throttle, inp.throttle + (aim.vHold - ac.speed) * 0.06), 0, 1); }
       const bank = Math.atan2(r.y, u.y), he = wrapA(e.yaw - aim.yaw); // he > 0: Blick liegt rechts
       inp.roll = M.clamp((M.clamp(he * 4, -1.25, 1.25) + bank) * 2.5, -1, 1); if (!inp.rudder) inp.yaw = M.clamp(yawE * 2, -1, 1);           // in die Kurve legen
       inp.pitch = M.clamp(pitchE * 4 + Math.min(0.6, Math.abs(he)) * Math.abs(Math.sin(bank)) * 0.8, -1, 1); // ziehen, in der Kurve mitziehen
@@ -507,11 +510,11 @@
   // Vorrat einer Waffenart ueber alle Stationen
   W.count = (p, type) => type === 'carpet' ? (p.bay || 0) : p.stations.reduce((n, t, i) => n + (t === type ? p.left[i] : 0), 0);
   // naechste vorhandene Waffe der Gruppe (group: 'bomb' oder 'mis'; ohne Angabe die Gruppe der aktiven Waffe)
-  W.nextWeapon = function (p, group) {
+  W.nextWeapon = function (p, group, dir) { // dir -1: rueckwaerts (Mausrad)
     group = group || W.groupOf(p.weapon);
-    const list = group === 'mis' ? W.MIS_ORDER : W.BOMB_ORDER, key = group === 'mis' ? 'misW' : 'bombW';
+    const list = group === 'mis' ? W.MIS_ORDER : W.BOMB_ORDER, key = group === 'mis' ? 'misW' : 'bombW', n = list.length;
     const i = list.indexOf(p[key]);
-    for (let k = 1; k <= list.length; k++) { const t = list[(i + k) % list.length]; if (W.count(p, t)) { p[key] = t; p.weapon = t; return t; } }
+    for (let k = 1; k <= n; k++) { const t = list[(((i + k * (dir || 1)) % n) + n) % n]; if (W.count(p, t)) { p[key] = t; p.weapon = t; return t; } }
     return null;
   };
   // Auswahl gueltig halten: leere Gruppe zeigt auf die naechste vorhandene Waffe (oder null)
@@ -581,6 +584,8 @@
     else if (cmd === 'flaps') p.ac.flaps = !p.ac.flaps;
     else if (cmd === 'weapon') W.nextWeapon(p, 'bomb'); // N: naechste Bombe
     else if (cmd === 'missile') W.nextWeapon(p, 'mis'); // Komma: naechste Rakete
+    else if (cmd === 'wnext' || cmd === 'wprev') W.nextWeapon(p, null, cmd === 'wnext' ? 1 : -1); // Mausrad: Typ in der aktiven Gruppe
+    else if (cmd === 'swapgroup') { const o = W.groupOf(p.weapon) === 'mis' ? p.bombW : p.misW; if (o && W.count(p, o) > 0) p.weapon = o; } // Mitteltaste: Raketen <-> Bomben
     else if (cmd === 'upright' && (p.ac.noCrash || p.ac.invulnerable)) W.upright(p.ac);
   };
   // Aufrichten (freies Spiel, Unverwundbar): waagerecht, Kurs behalten, genug Hoehe und Fahrt

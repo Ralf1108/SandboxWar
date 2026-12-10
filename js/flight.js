@@ -114,6 +114,7 @@
   });
   // Fahrmodelle: je Fahrzeug die Kennwerte und (ausser beim Flugzeugmodell) eine eigene Schrittfunktion.
   // Neues Fahrzeug: F.KINDS.name = { P: Kennwerte, step: (ac, inp, dt, Terrain) => ... } (ohne step: Flugzeugmodell mit P)
+  F.LAND_SINK = 20; // m/s: schneller sinkend aufsetzen = Absturz (72 km/h senkrecht); die Anzeige warnt ab 15 m/s
   F.KINDS = { jet: { P: F.P }, star: { P: F.S }, heli: { P: F.H, step: (...a) => F.stepHeli(...a) }, tank: { P: F.T, step: (...a) => F.stepTank(...a) },
     ship: { P: F.C, step: (...a) => F.stepShip(...a) }, bike: { P: F.B, step: (...a) => F.stepBike(...a) }, bus: { P: F.V }, freighter: { P: F.G } };
   F.of = (kind) => (F.KINDS[kind] || F.KINDS.jet).P;
@@ -203,7 +204,7 @@
         // egal wie hart oder schief. Zum Absturz fuehren nur: zu schnell, Sturzflug, Rueckenlage, Bauchlandung, Gelaende ueber 270 km/h.
         if (V > P.landMax) return F.crash(ac, 'Landed too fast', ground);
         if (!ac.gear && ac.vel.y < -3) return F.crash(ac, 'Belly landing without landing gear', ground);
-        if (ac.vel.y < -30 || Math.abs(e.roll) > 1.4 || e.pitch < -0.7) return F.crash(ac, 'Hit the ground', ground);
+        if (ac.vel.y < -F.LAND_SINK || Math.abs(e.roll) > 1.4 || e.pitch < -0.7) return F.crash(ac, 'Hit the ground', ground);
         if (!Terrain.onAirfield(ac.pos.x, ac.pos.z) && V > 75) return F.crash(ac, 'Hit rough terrain', ground);
         ac.gear = true; ac.vel.y = 0; ac.w = { x: 0, y: 0, z: 0 }; ac.holdT = 2;
         ac.q = M.fromEuler(e.yaw, M.clamp(e.pitch, 0, 0.1), 0); e = M.toEuler(ac.q); // gerade hinstellen: kein Hochspringen, rollt sofort

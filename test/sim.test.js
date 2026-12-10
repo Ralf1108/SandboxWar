@@ -807,6 +807,18 @@ require('../js/world.js');
       for (let i = 0; i < 60 * 8; i++) { const n = w.nextId; W.step(w, { a: idle }, DT); shots += w.shots.filter((s) => s.kind === 'eround' && s.id >= n).length; w.events.length = 0; }
       ok(shots >= 1 && shots <= 4, `Schienengeschuetz: schiesst auf 2,5 km, aber selten (${shots} Schuss in 8 s)`); }
   }
+  { // Fahrt halten, Sekundaerwaffen mit der Maus, Sinkrate
+    const { w, p } = fresh(), ac = p.ac; ac.pos = { x: 0, y: 1500, z: 0 }; ac.q = M.fromEuler(0, 0, 0); ac.vel = { x: 0, y: 0, z: -140 }; ac.onGround = false; ac.gear = false;
+    const key = (ws, thr) => ({ pitch: 0, roll: 0, yaw: 0, rudder: 0, throttle: thr, raw: { ws, ad: 0, qe: 0, pg: 0 } }), aim = { yaw: 0, pitch: 0 }; let thrMax = 0;
+    for (let i = 0; i < 60 * 20; i++) W.step(w, { a: W.control(p, key(0, 0.55), aim) }, DT); const v0 = ac.speed; aim.pitch = 0.25;
+    for (let i = 0; i < 60 * 15; i++) { const inp = W.control(p, key(0, 0.55), aim); thrMax = Math.max(thrMax, inp.throttle); W.step(w, { a: inp }, DT); }
+    ok(thrMax > 0.9 && W.control(p, key(-1, 0.3), aim).throttle === 0.3, `Fahrt halten: im Steigflug gibt das Flugzeug von selbst mehr Schub (55 % -> ${Math.round(thrMax * 100)} %), mit S gilt wieder der eingestellte Schub`);
+    p.weapon = p.misW; const m0 = p.misW; W.command(w, 'a', 'wnext'); const m1 = p.misW; W.command(w, 'a', 'wprev'); const back = p.misW === m0; W.command(w, 'a', 'swapgroup'); const g1 = W.groupOf(p.weapon); W.command(w, 'a', 'wnext'); W.command(w, 'a', 'swapgroup');
+    ok(m1 !== m0 && back && g1 === 'bomb' && W.groupOf(p.weapon) === 'mis' && p.misW === m0, 'Sekundaerwaffen: Mausrad waehlt den Typ vor und zurueck, Mitteltaste wechselt zwischen Raketen und Bomben');
+    const land = (vy) => { const q = fresh(), a = q.p.ac, A = TF.Terrain.AIRFIELD; a.pos = { x: A.x, y: A.elev + F.P.gearHeight + 1.2, z: A.z }; a.q = M.fromEuler(0, 0.03, 0); a.vel = { x: 0, y: vy, z: -60 }; a.onGround = false; a.gear = true;
+      for (let i = 0; i < 30 && !a.crashed && !a.onGround; i++) W.step(q.w, { a: idle }, DT); return a.crashed; };
+    ok(!land(-17) && /ground/.test(land(-24) || ''), `Sinkrate: Aufsetzen mit 17 m/s geht gut, mit 24 m/s ist es ein Absturz (Grenze ${F.LAND_SINK} m/s)`);
+  }
   process.exitCode = failCountNow() ? 1 : 0;
 }
 function failCountNow() { return fail; }
