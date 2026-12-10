@@ -242,7 +242,8 @@ kreist langsam um die Absturzstelle, bis der Endbildschirm kommt. Debug: `?debug
 
 ## Kernexplosionen (Darstellung)
 Jede Kernwaffe hat einen eigenen Stil (`NUKE_STYLE` in render.js); gemeinsam: gleißender Kern, aufsteigender Feuerball,
-kurz aufblitzende Kondensationsglocke, Druckwellenring, Pilzwolke aus weichen Wolkenballen (Hut, Stiel, Bodenwalze),
+kurz aufblitzende Kondensationsglocke, schneller Druckwellenring (2,5 s bis zum Wirkradius), dahinter ein glühender
+Feuerring (Fusionsbombe: flackernder Blitzring), Pilzwolke aus weichen Wolkenballen (Hut, Stiel, Bodenwalze),
 deren Unterseite am längsten glüht, ein Punktlicht, das das Gelände anleuchtet, und ein gefärbter Bildschirmblitz.
 - **Atombombe:** gelb-orange, braune Pilzwolke.
 - **Wasserstoffbombe:** weißglühend, violetter Ionisationsschein, zwei Kondensringe am Stiel, roter Glutkern unter dem Hut.

@@ -632,9 +632,9 @@
   // Atombombe: klassisch gelb-orange, braune Pilzwolke. Wasserstoffbombe: weissglühend, violetter Ionisationsschein,
   // Kondensringe am Stiel, roter Glutkern unter dem Hut. Fusionsbombe: blaues Plasma, Energieringe, Blitze.
   const NUKE_STYLE = {
-    abomb: { fire: 0xffc860, fire2: 0xff6a18, smoke: 0x6e5e52, glow: 0xff9a40, halo: 0xff8a30, haloA: 0.25, light: 0xffb060, tint: '255,246,220', cool: 14 },
-    hbomb: { fire: 0xfff4e0, fire2: 0xff5a30, smoke: 0x7a6a66, glow: 0xff4060, halo: 0xb860ff, haloA: 0.3, light: 0xffd8f0, tint: '255,236,250', cool: 22, collars: true },
-    fbomb: { fire: 0xe8f8ff, fire2: 0x3aa8ff, smoke: 0x4e5a78, glow: 0x40c8ff, halo: 0x50e0ff, haloA: 0.4, light: 0x9ad8ff, tint: '200,230,255', cool: 30, energy: true },
+    abomb: { fireRing: 0xff7a20, fire: 0xffc860, fire2: 0xff6a18, smoke: 0x6e5e52, glow: 0xff9a40, halo: 0xff8a30, haloA: 0.25, light: 0xffb060, tint: '255,246,220', cool: 14 },
+    hbomb: { fireRing: 0xff4a50, fire: 0xfff4e0, fire2: 0xff5a30, smoke: 0x7a6a66, glow: 0xff4060, halo: 0xb860ff, haloA: 0.3, light: 0xffd8f0, tint: '255,236,250', cool: 22, collars: true },
+    fbomb: { fireRing: 0x5fd8ff, fire: 0xe8f8ff, fire2: 0x3aa8ff, smoke: 0x4e5a78, glow: 0x40c8ff, halo: 0x50e0ff, haloA: 0.4, light: 0x9ad8ff, tint: '200,230,255', cool: 30, energy: true },
   };
   let nukeTex = null, nukeLight = null;
   const cA = new THREE.Color(), cB = new THREE.Color();
@@ -650,6 +650,8 @@
     const wilson = mk(sph, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
     const ring = mk(new THREE.RingGeometry(0.9, 1, 96), new THREE.MeshBasicMaterial({ color: sub === 'fbomb' ? 0xaee8ff : 0xffffff, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, fog: false }));
     ring.rotation.x = -Math.PI / 2; ring.position.y += 8;
+    // Feuerring: glühendes Band, das der Druckwelle langsamer nach aussen folgt (Fusionsbombe: Blitzring)
+    const fireRing = mk(new THREE.CylinderGeometry(1, 1, 1, 128, 1, true), addMat(K.fireRing, 0, THREE.DoubleSide));
     const collars = K.collars ? [0.42, 0.68].map(() => mk(new THREE.TorusGeometry(1, 0.18, 10, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }))) : [];
     collars.forEach((c) => { c.rotation.x = Math.PI / 2; });
     const energy = K.energy ? [0, 1, 2].map(() => mk(new THREE.TorusGeometry(1, 0.004, 4, 128), addMat(0x8ff0ff, 0.9))) : [];
@@ -665,7 +667,7 @@
     for (let i = 0; i < 46; i++) puff('cap', R0() * Math.PI * 2, 0.3 + 0.7 * Math.sqrt(R0()), R0() * 2 - 1, 0.5 + R0() * 0.5);
     for (let i = 0; i < 16; i++) puff('stem', R0() * Math.PI * 2, R0() * 0.7, i / 16, 0.7 + R0() * 0.5);
     for (let i = 0; i < 26; i++) puff('base', (i / 26) * Math.PI * 2 + R0() * 0.2, 0.75 + R0() * 0.3, R0(), 0.6 + R0() * 0.5);
-    nukes.push({ pos, R, K, sub, t: 0, parts, puffs, core, ball, halo, wilson, ring, collars, energy, bolts });
+    nukes.push({ pos, R, K, sub, t: 0, parts, puffs, core, ball, halo, wilson, ring, fireRing, collars, energy, bolts });
     scorch(pos, R);
     TF.Render.nukeFlash = performance.now(); TF.Render.nukeTint = K.tint;
   }
@@ -687,7 +689,10 @@
       const wk = t < 3.5 ? Math.sin(Math.PI * t / 3.5) : 0;
       n.wilson.scale.set(R * (0.25 + 0.5 * t / 3.5), R * (0.15 + 0.3 * t / 3.5), R * (0.25 + 0.5 * t / 3.5)); n.wilson.material.opacity = 0.28 * wk;
       // Druckwelle am Boden
-      n.ring.scale.setScalar(Math.max(1, R * Math.min(1, t / 5))); n.ring.material.opacity = 0.65 * Math.max(0, 1 - t / 5.5);
+      n.ring.scale.setScalar(Math.max(1, R * Math.min(1, t / 2.5))); n.ring.material.opacity = 0.75 * Math.max(0, 1 - t / 3); // Druckwelle: schnell
+      { const ft = Math.max(0, t - 0.8), fr = R * 0.9 * (1 - Math.exp(-ft / 4)), fh = R * (0.035 + 0.02 * Math.exp(-ft / 3));
+        n.fireRing.scale.set(Math.max(1, fr), fh, Math.max(1, fr)); n.fireRing.position.y = P.y + fh / 2;
+        n.fireRing.material.opacity = ft > 0 ? Math.min(1, ft * 2) * Math.max(0, 1 - ft / 14) * (n.sub === 'fbomb' ? 0.6 + 0.4 * Math.sin(t * 23) : 0.85) : 0; }
       // Wasserstoffbombe: zwei Kondensringe um den Stiel
       n.collars.forEach((c, i) => { const hf = [0.42, 0.68][i], k = Math.max(0, Math.min(1, (t - 4 - i * 2) / 4)) * Math.max(0, 1 - (t - 14 - i * 3) / 14);
         c.position.y = P.y + (top - P.y) * hf; c.scale.set(R * (0.15 + 0.06 * i) * up, R * (0.15 + 0.06 * i) * up, R * 0.12); c.material.opacity = 0.75 * Math.max(0, k); });
