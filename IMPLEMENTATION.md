@@ -731,3 +731,4 @@ current vehicle (control class, `W.hudOf` for bombs and missiles, `DRIVE` table 
   `W.ammoByGun(p)` feeds the list under the main weapon panel; rearming refills the pool.
 - Target label: the marked target nearest to the crosshair shows type name, ★ for main targets, and distance.
 - Sea: wave tiles 150 m, anisotropic filtering, slow drift (less shimmer from altitude).
+- Air brake: in the plane class S reduces the throttle and sets `airbrake` and `brake` at once (no separate key; X remains for other classes, the touch button stays).

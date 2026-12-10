@@ -839,6 +839,12 @@ require('../js/world.js');
     ok(key(a) === key(a2) && key(a) !== key(b) && a.mission.left > 0 && b.mission.left > 0 && landB && flatB && b.seed === 815, `Zufallsinsel: gleicher Startwert = gleiche Insel, anderer = andere Besatzung (${a.targets.length} und ${b.targets.length} Ziele); alles steht an Land, der Flugplatz ist eben`);
     W.create({ seed: 7 }); // feste Insel fuer die folgenden Tests
   }
+  { // S nimmt Schub zurueck und setzt die Luftbremse
+    const dec = (ws) => { const { w, p } = fresh(), ac = p.ac; ac.pos = { x: 0, y: 1500, z: 0 }; ac.q = M.fromEuler(0, 0, 0); ac.vel = { x: 0, y: 0, z: -160 }; ac.onGround = false; ac.gear = false; const aim = { yaw: 0, pitch: 0 }; let ab = false;
+      for (let i = 0; i < 60 * 6; i++) { const inp = W.control(p, { pitch: 0, roll: 0, yaw: 0, rudder: 0, throttle: 0, raw: { ws, ad: 0, qe: 0, pg: 0 } }, aim); ab = !!inp.airbrake; W.step(w, { a: inp }, DT); } return { v: ac.speed, ab }; };
+    const off = dec(0), on = dec(-1);
+    ok(on.ab && !off.ab && on.v < off.v - 8, `S bremst Flugzeuge mit der Luftbremse: nach 6 s ohne Schub ${Math.round(off.v * 3.6)} km/h, mit S ${Math.round(on.v * 3.6)} km/h`);
+  }
   process.exitCode = failCountNow() ? 1 : 0;
 }
 function failCountNow() { return fail; }

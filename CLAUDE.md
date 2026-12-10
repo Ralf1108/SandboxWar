@@ -13,7 +13,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
 
 ## Running and testing
 - Play: open `index.html` in the browser (works directly from disk, no server needed).
-- Test: `node test/sim.test.js` (165 simulation tests: flight, vehicles, weapons, mission, money; no browser).
+- Test: `node test/sim.test.js` (166 simulation tests: flight, vehicles, weapons, mission, money; no browser).
 - Screenshots: Edge headless on the GPU, **one at a time** (parallel software-rendered runs froze the PC):
   `msedge --headless=new --enable-gpu --use-angle=d3d11 --window-size=900,500 --virtual-time-budget=7000 --screenshot=out.png "file:///.../index.html?debug=..."`.
   Phone sizes via a helper page with an `<iframe>` (`&touch=1`); `?screen=loadout` opens the loadout screen. Debug parameters: see IMPLEMENTATION.md, section "Test helpers".
@@ -44,7 +44,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   The screen shows vehicle cards, a mission map, a Back button and the take-off run (speed, seconds, metres for aircraft).
   A second look in the style of the skills shop exists as a draft (button "Retro look (draft)", `&look=retro`).
 - **Controls (PC):** the mouse always looks around and aims (crosshair = where the weapons fire), W A S D drive, E/Q
-  climb and descend; one command set per control class (aircraft: throttle stays and the speed is held, flies to the view; hover: stops and
+  climb and descend; one command set per control class (aircraft: throttle stays and the speed is held, S also sets the air brake, flies to the view; hover: stops and
   holds height when released; ground: slows down when released), see VEHICLES.md. Left button or Space fires the main weapon,
   right button the selected missile or bomb, middle button switches missiles/bombs, the wheel picks the type (M/B/N/Comma also work),
   Z binoculars (skill), C view, V rear view, K projectile camera, arrow keys fly aircraft by hand.
@@ -89,7 +89,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 - All user-facing text (game UI, README, docs) is in English.
 
 ## Status
-- Playable with eight vehicles, all weapons, three modes, two missions plus random islands, money, sound, mouse and touch control; 165 tests green.
+- Playable with eight vehicles, all weapons, three modes, two missions plus random islands, money, sound, mouse and touch control; 166 tests green.
 - Desktop renders real shadows; sea with waves and shallows; reworked helicopter and battlecruiser models.
 - Checked by screenshot (desktop, phone landscape/portrait) and by simulation; mouse control via browser test helper.
 - Not checked: the random island by hand (only one screenshot and tests), the mission picker by screenshot, longer manual flying, a real touch device, frame rate on weak phones.

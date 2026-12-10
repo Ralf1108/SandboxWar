@@ -67,6 +67,7 @@
   W.aimVec = (aim) => ({ x: -Math.sin(aim.yaw) * Math.cos(aim.pitch), y: Math.sin(aim.pitch), z: -Math.cos(aim.yaw) * Math.cos(aim.pitch) });
   W.CONTROLS = {
     plane(inp, ac, C, aim) {
+      if (inp.raw.ws < 0) inp.brake = inp.airbrake = true; // S: Schub zurueck und zugleich Luftbremse (am Boden die Radbremse), keine eigene Taste noetig
       const e = M.toEuler(ac.q);
       if (Math.abs(inp.pitch) > 0.05 || Math.abs(inp.roll) > 0.05) { aim.yaw = e.yaw; aim.pitch = M.clamp(e.pitch, -1.2, 1.2); return; } // Pfeiltasten: von Hand, der Blick folgt der Nase
       const a = W.aimVec(aim), f = M.rot(ac.q, { x: 0, y: 0, z: -1 }), u = M.rot(ac.q, { x: 0, y: 1, z: 0 }), r = M.rot(ac.q, { x: 1, y: 0, z: 0 });
