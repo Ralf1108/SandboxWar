@@ -7,7 +7,7 @@
   let stick = { pitch: 0, roll: 0 }, throttle = 0;
   const tstate = { x: 0, y: 0, fire: false, release: false, brake: false, back: false };
 
-  const ONCE = { KeyF: 'flaps', KeyN: 'weapon', KeyC: 'camera', KeyP: 'pause', KeyM: 'sound', KeyH: 'help', F1: 'help', KeyR: 'restart', Escape: 'pause', KeyT: 'upright' };
+  const ONCE = { KeyF: 'flaps', KeyN: 'weapon', KeyC: 'camera', KeyP: 'pause', KeyM: 'sound', KeyH: 'help', F1: 'help', KeyR: 'restart', Escape: 'pause', KeyT: 'upright', KeyK: 'shotcam' };
   const USED = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyB', 'KeyX', 'KeyV'];
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -48,7 +48,7 @@
   // Knopfleiste oben rechts: auf Touch und Desktop gleich, am Desktop mit der Taste dazu
   const smallBtns = (keysShown) => {
     const k = (key) => (keysShown ? ' <kbd>' + key + '</kbd>' : '');
-    return '<div id="smallBtns"><button data-c="weapon">Waffe' + k('N') + '</button><button data-c="flaps">Klappen' + k('F') + '</button><button data-c="upright" class="upr">Aufrichten' + k('T') + '</button>' +
+    return '<div id="smallBtns"><button data-c="weapon">Waffe' + k('N') + '</button><button data-c="flaps">Klappen' + k('F') + '</button><button data-c="shotcam">Kamera' + k('K') + '</button><button data-c="upright" class="upr">Aufrichten' + k('T') + '</button>' +
       '<button id="bBrake">Bremse' + k('X') + '</button><button data-c="camera">Sicht' + k('C') + '</button><button id="bBack">Zurück' + k('V') + '</button><button data-c="sound">Ton' + k('M') + '</button>' +
       '<button data-c="help">Hilfe' + k('H') + '</button><button data-c="pause">Pause' + k('P') + '</button><button data-c="restart">Neu' + k('R') + '</button></div>';
   };

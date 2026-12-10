@@ -943,7 +943,18 @@
     const me = world.players[localId];
     if (me) {
       const ac = me.ac, f = M.rot(ac.q, { x: 0, y: 0, z: -1 }), u = M.rot(ac.q, { x: 0, y: 1, z: 0 });
-      if (R.lookBack && !ac.crashed && R.show === undefined) { // Rueckblick: Kamera vor dem Flugzeug, Blick nach hinten
+      if (R.follow && R.show === undefined) { // Geschoss-Kamera (K): hinter Bombe oder Rakete her, nach dem Einschlag stehen bleiben
+        const fo = R.follow, v = M.len(fo.vel) || 1, d = M.mul(fo.vel, 1 / v);
+        if (!fo.hold || !fo.cam) {
+          const want = { x: fo.pos.x - d.x * 22, y: fo.pos.y - d.y * 22 + 5, z: fo.pos.z - d.z * 22 };
+          const k = fo.cam ? Math.min(1, 6 * dt) : 1;
+          fo.cam = fo.cam ? { x: fo.cam.x + (want.x - fo.cam.x) * k, y: fo.cam.y + (want.y - fo.cam.y) * k, z: fo.cam.z + (want.z - fo.cam.z) * k } : want;
+          fo.cam.y = Math.max(fo.cam.y, Te.surfaceAt(fo.cam.x, fo.cam.z) + 3);
+        }
+        camera.position.set(fo.cam.x, fo.cam.y, fo.cam.z); camera.up.set(0, 1, 0);
+        if (fo.hold) camera.lookAt(fo.pos.x, fo.pos.y, fo.pos.z); else camera.lookAt(fo.pos.x + d.x * 25, fo.pos.y + d.y * 25, fo.pos.z + d.z * 25);
+        camPos = null;
+      } else if (R.lookBack && !ac.crashed && R.show === undefined) { // Rueckblick: Kamera vor dem Flugzeug, Blick nach hinten
         const p = M.add(ac.pos, M.add(M.mul(f, 34), { x: 0, y: 9, z: 0 }));
         camera.position.set(p.x, Math.max(p.y, Te.surfaceAt(p.x, p.z) + 2.5), p.z); camera.up.set(0, 1, 0);
         camera.lookAt(ac.pos.x - f.x * 120, ac.pos.y - f.y * 120 - 12, ac.pos.z - f.z * 120); camPos = null;

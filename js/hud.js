@@ -399,7 +399,8 @@
     // nach oben = hoeher als ich, nach unten = tiefer. Rot Bodenziele, gelb Luftziele, blau Mitspieler.
     if (!ac.crashed) {
       const rw = small ? 118 : 156, rh = rw * 0.42, range = 6000;
-      const rcx = mx + rw / 2 + (small ? 0 : 2), rcy = portrait ? gy + R + (small ? 70 : 84) + rh / 2 : my + ms + 16 + rh / 2 + (small ? 4 : 10);
+      // unten in der Mitte: ueber der Instrumentenreihe (Hochformat: unten mittig ueber Knueppel und Feuerknoepfen)
+      const rcx = w / 2, rcy = portrait ? h - pad - rh / 2 - (small ? 168 : 185) : gy - R - rh / 2 - (small ? 16 : 20);
       const yawR = M.toEuler(ac.q).yaw, cs = Math.cos(yawR), sn = Math.sin(yawR);
       g.save();
       g.fillStyle = 'rgba(8,20,14,.62)'; g.strokeStyle = 'rgba(120,230,150,.75)'; g.lineWidth = 1.2;
@@ -425,8 +426,8 @@
       }
       g.globalAlpha = 1; g.fillStyle = '#fff';
       g.beginPath(); g.moveTo(rcx, rcy - 5); g.lineTo(rcx + 3.5, rcy + 3); g.lineTo(rcx - 3.5, rcy + 3); g.closePath(); g.fill();
-      text('RADAR 6 km', rcx - rw / 2 + 4, rcy + rh / 2 + 12, 'rgba(150,240,170,.85)', small ? 9 : 10, 'left');
-      text(ac.gload.toFixed(1) + ' g', rcx + rw / 2 - 2, rcy + rh / 2 + 13, Math.abs(ac.gload) > 5 ? AMBER : GREEN, small ? 11 : 12, 'right');
+      text('RADAR 6 km', rcx - rw / 2 - 4, rcy + rh / 2 - 2, 'rgba(150,240,170,.85)', small ? 9 : 10, 'right');
+      text(ac.gload.toFixed(1) + ' g', rcx + rw / 2 + 4, rcy + rh / 2 - 1, Math.abs(ac.gload) > 5 ? AMBER : GREEN, small ? 11 : 12, 'left');
       g.restore();
     }
     // Auftrag und Meldungen

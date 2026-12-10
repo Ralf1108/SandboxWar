@@ -266,11 +266,17 @@ Liegt irgendein Ziel im Wirkradius am Boden (Gegner, Gebäude, auch zivile), wir
 statt „BOMBE“ / „TEPPICH“ steht „ABWERFEN“. Sonst bleibt er gelb.
 
 ## Radar
-Unter der Karte oben links (Handy hoch: unter der Cockpitleiste) liegt ein Radar in Schrägsicht, Kurs nach oben,
+Unten in der Mitte über der Instrumentenreihe (Handy hoch: unten mittig über Knüppel und Feuerknöpfen) liegt ein Radar in Schrägsicht, Kurs nach oben,
 Reichweite 6 km mit Ringen bei 2 und 4 km und dem Blickfeld nach vorn. Jeder Kontakt steht auf einem Stiel über
 seinem Fußpunkt in der Ebene: Stiel nach oben = höher als ich, nach unten = tiefer (volle Länge bei 1,5 km Unterschied).
 Rot (Punkt) Bodenziele, gelb (Dreieck) Luftziele, blau Mitspieler; zivile Gebäude erscheinen nicht. Kontakte außerhalb
-der Reichweite sitzen blass am Rand. Darunter steht die Last in g.
+der Reichweite sitzen blass am Rand. Links daneben steht „RADAR 6 km“, rechts die Last in g.
+
+## Geschoss-Kamera (K)
+K löst die gewählte Bombe, Rakete oder Lenkwaffe aus (wie Enter/B) und die Kamera fliegt hinter dem Geschoss her bis
+zum Einschlag. Danach bleibt sie 3 s auf die Einschlagstelle gerichtet stehen und springt dann zur normalen Sicht
+zurück; ein zweites K springt sofort zurück. Knopf „Kamera“ in der Knopfleiste. Ist keine Außenlast gewählt oder leer,
+meldet die Anzeige „Nichts ausgelöst“. Die Simulation läuft dabei normal weiter, das Flugzeug fliegt allein geradeaus.
 
 ## Bombenschacht und Bordwaffen
 - **Bombenschacht** im Rumpf (`World.BAY`): wählbar leer, 150 oder 300 Kleinbomben (je 8 kg, 40 Cr).
