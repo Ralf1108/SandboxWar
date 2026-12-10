@@ -299,5 +299,5 @@ Horizontleiter in der Cockpitsicht.
   dazu Kernwaffen, Stadt und Hafenort; 57 Simulationstests grün.
 - Geprüft per Screenshot: Desktop 1280 × 720, Handy quer 740 × 360, Handy hoch 360 × 726.
 - Nicht geprüft: echtes Fliegen von Hand über längere Zeit, echtes Touch-Gerät, Bildrate auf schwachen Handys.
-- Offen: Ton, Schadensfolgen am Flugverhalten, gegnerische Lenkwaffen, weitere Missionen, Mehrspieler.
+- Offen: Schadensfolgen am Flugverhalten, gegnerische Lenkwaffen, weitere Missionen, Mehrspieler.
 - Die Schwierigkeitswerte sind nur per Simulation abgestimmt, nicht im Spiel erprobt.
