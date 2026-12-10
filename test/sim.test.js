@@ -780,6 +780,12 @@ require('../js/world.js');
     ok(full && light && light.time < full.time - 3 && light.speed < full.speed && full.time > 8 && full.time < 30, `Startlauf Jet: beladen ${full.time.toFixed(1)} s bis ${Math.round(full.speed * 3.6)} km/h (${Math.round(full.dist)} m), leer ${light.time.toFixed(1)} s`);
     ok(W.takeoff(L('heli')) === null && W.takeoff(L('tank')) === null && W.takeoff(L('bus')).time > 5, 'Startlauf: nur Flugzeuge haben einen (Hubschrauber und Panzer nicht)');
   }
+  { // Eigene Flak am Flugplatz holt feindliche Jaeger herunter, schadet dem Spieler nicht und ist kein Ziel
+    const w = W.create({ seed: 7, difficulty: 'mittel' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT)); p.ac.invulnerable = true;
+    for (let i = 0; i < 60 * 240; i++) W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0 } }, DT);
+    const dead = w.targets.filter((t) => t.type === 'jet' && !t.alive).length;
+    ok(w.allies.length === 2 && dead > 0 && !w.targets.some((t) => t.id === w.allies[0].id), `Eigene Flak: ${dead} feindliche Jaeger am Flugplatz abgeschossen`);
+  }
   { // Leer geschossene Waffe bleibt gewaehlt (kein heimlicher Wechsel auf die Maverick), das Mausrad zeigt auch leere
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT));
     p.misW = p.weapon = 'aam'; p.stations.forEach((t, i) => { if (t === 'aam') p.left[i] = 0; }); W.fixSel(p);
@@ -818,7 +824,7 @@ require('../js/world.js');
       W.damageTarget(w, cars[3], 1e6, 'a'); const tail = cars[5].rs; run(w, 20); const front = cars[1].rs, moved = cars[5].rs === tail && tr.cars.length === 3 && tr.speed > 5;
       W.damageTarget(w, cars[0], 1e6, 'a'); run(w, 10);
       ok(moved && tr.cars.length === 0 && cars[1].rs === front && tr.speed === 0, 'Zug: zerstoerter Wagen kuppelt die hinteren ab, ohne Lok steht der Rest'); }
-    { const { w, p } = mk('mittel'); p.ac.invulnerable = true; const j0 = w.targets.filter((t) => t.type === 'jet').length; let msg = 0;
+    { const { w, p } = mk('mittel'); p.ac.invulnerable = true; w.allies = []; const j0 = w.targets.filter((t) => t.type === 'jet').length; let msg = 0; // ohne eigene Flak (die holt die Jaeger sonst herunter)
       for (let i = 0; i < 60 * 200; i++) { W.step(w, { a: Object.assign({}, idle, { throttle: 0 }) }, DT); for (const e of w.events) if (e.type === 'message' && /Enemy base/.test(e.text)) msg++; w.events.length = 0; } // Spieler bleibt am Platz stehen
       const jets = w.targets.filter((t) => t.type === 'jet' && t.wave), hunters = w.targets.filter((t) => t.type === 'jagdpanzer'), d0 = Math.hypot(w.base.x - p.ac.pos.x, w.base.z - p.ac.pos.z);
       ok(msg === 2 && jets.length === W.BASE.jets && hunters.length === W.BASE.tanks && hunters.every((t) => Math.hypot(t.x - p.ac.pos.x, t.z - p.ac.pos.z) < d0 - 300) && w.mission.left === 9,

@@ -187,7 +187,7 @@
     if (img && img.complete && img.naturalWidth) { g.globalAlpha = has ? 1 : 0.35; const iw = bw - 8, ih = iw * img.naturalHeight / img.naturalWidth; g.drawImage(img, x - iw / 2, y - ih / 2 - R * 0.12, iw, ih); g.globalAlpha = 1; }
     text(p.infinite ? '∞' : Math.ceil(p.gun) + (G.continuous ? ' E' : ''), x + bw / 2 - 6, top + 2 * R - 6, has ? AMBER : '#fff', Math.max(10, R * 0.32), 'right');
     if (!has) text('EMPTY', x, y + R * 0.15, '#fff', Math.max(12, R * 0.42), 'center');
-    caption(x, y, R, G.short, touch() ? 'Fire' : 'Space', has ? AMBER : RED, small);
+    caption(x, y, R, G.short, touch() ? 'Fire' : 'Left button', has ? AMBER : RED, small);
   }
   H.hits = [];
   H.hitTest = (x, y) => { for (const r of H.hits) if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) return r.a; return null; };
@@ -564,7 +564,7 @@
     }
     // Auftrag und Meldungen
     const m = world.mission;
-    const line = (p.infinite ? 'Free play · ' : '') + (p.money === null ? '' : 'Account ' + W.fmt(p.money) + ' · ') + (m.civil ? 'Civilian buildings destroyed: ' + m.civil + ' · ' : '') + (m.state === 'fly' ? 'Main targets left: ' + m.left : m.state === 'rtb' ? 'Return to the airfield and land' : m.state === 'won' ? 'Mission over' : '');
+    const line = (p.infinite ? 'Free play · ' : '') + (m.civil ? 'Civilian buildings destroyed: ' + m.civil + ' · ' : '') + (m.state === 'fly' ? 'Main targets left: ' + m.left : m.state === 'rtb' ? 'Return to the airfield and land' : m.state === 'won' ? 'Mission over' : '');
     { const sz = small ? 12 : 15; g.font = `700 ${sz}px ${FONT}`; const fits = mx + ms + 14 + g.measureText(line).width < w / 2 - Math.min(360, w * 0.5) / 2 - 12; // passt die Zeile links neben das Kursband?
       if (fits) text(line, mx + ms + 14, my + sz + 3, m.state === 'fly' ? GREEN : AMBER, sz, 'left', true);
       else text(line, mx + 7, radarInBar ? top0 + ms + 24 : rcy + rh / 2 + 34, m.state === 'fly' ? GREEN : AMBER, sz, 'left', true); } // sonst links unter dem Radar

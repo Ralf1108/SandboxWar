@@ -216,7 +216,7 @@
   const gear = document.createElement('button'); gear.id = 'gear'; gear.title = 'Settings'; gear.textContent = '⚙'; gear.hidden = true; document.body.appendChild(gear);
   const setov = document.createElement('div'); setov.id = 'setov'; setov.hidden = true; document.body.appendChild(setov);
   const cash = document.createElement('div'); cash.id = 'cash'; cash.hidden = true; document.body.appendChild(cash); // Kontostand: in jedem Menue oben rechts neben dem Zahnrad
-  new MutationObserver(() => { gear.hidden = screen.hidden || !!world; if (gear.hidden) setov.hidden = true; cash.hidden = screen.hidden || !me; if (!cash.hidden) cash.textContent = me.name + ' · ' + W.fmt(world && world.players[ME] && typeof world.players[ME].money === 'number' ? world.players[ME].money : account); }).observe(screen, { attributes: true, childList: true });
+  new MutationObserver(() => { gear.hidden = screen.hidden || !!world; if (gear.hidden) setov.hidden = true; cash.hidden = !me || (screen.hidden && !world); if (!cash.hidden) cash.textContent = me.name + ' · ' + W.fmt(world && world.players[ME] && typeof world.players[ME].money === 'number' ? world.players[ME].money : account); }).observe(screen, { attributes: true, childList: true });
   function showSettings() {
     const render = () => {
       setov.innerHTML = `<div class="panel menu">
@@ -704,6 +704,8 @@
     if (!world) { TF.Sound.update(null); idleView(now); return; }
     if (paused) TF.Input.takeLook(); // Mausweg waehrend der Pause verwerfen
     hangarBtn.hidden = !(world && !paused && !endShown && screen.hidden && W.canRearm(world.players[ME])); // am Platz gelandet: Knopf Hangar
+    { const pm = world.players[ME]; cash.hidden = !me; cash.classList.toggle('ingame', screen.hidden); // Name und Konto auch im Flug oben rechts
+      if (me) cash.textContent = me.name + ' · ' + (pm && pm.money !== null ? W.fmt(Math.round(pm.money)) : W.fmt(account)); }
     if (!paused) {
       const ts = TF.Render.timeScale || 1; acc += dt; // Zeitlupe der Actionkamera (K): je Bild ein kleiner Schritt statt seltener grosser (ruckelfrei)
       while (acc >= DT) {

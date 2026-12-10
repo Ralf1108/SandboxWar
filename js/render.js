@@ -1377,7 +1377,7 @@
       const fov = (62 + R.wide) / (R.zoom || 1); R.fov = fov; if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); } }
     while (world.craters && craterViews < world.craters.length) showCrater(world.craters[craterViews++]);
     // Ziele
-    for (const t of world.targets) {
+    for (const t of (world.allies || []).concat(world.targets)) { // eigene Flak (world.allies) wie die Ziele zeichnen
       let v = targetViews[t.id];
       if (!v) { v = targetViews[t.id] = { g: cast(targetModel(t.type, t.id)), alive: true }; scene.add(v.g); }
       v.g.position.set(t.x, t.y, t.z); v.g.rotation.y = t.heading;

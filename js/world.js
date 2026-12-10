@@ -561,6 +561,10 @@
       for (let i = Math.floor(rnd(world) * 4); i > 0; i--) { const q = Te.SITES[0]; add(rnd(world) < 0.5 ? 'tanklager' : 'baracke', q.x + off(170), q.z + off(170), rnd(world) * 3); }
       world.mission.primary = (rnd(world) < 0.5 ? W.MISSIONS.strike : W.MISSIONS.rails).primary.slice();
     } else world.mission.primary = MI.primary.slice();
+    { // Eigene Flak am Flugplatz (oder auf dem Traeger): schiesst nur auf feindliche Jaeger, ist kein Ziel
+      const A = TF.Terrain.AIRFIELD, spots = A.carrier ? [[-20, -300], [20, 320]] : [[-110, -A.halfLen * 0.45], [110, A.halfLen * 0.45]];
+      world.allies = spots.map(([dx, dz], i) => { const x = A.x + dx, z = A.z + dz; return { id: 'ally' + i, type: 'flak', x, z, y: A.carrier ? A.elev : TF.Terrain.heightAt(x, z), heading: 0, timer: i * 0.3, alive: true, hp: 100 }; });
+    }
     world.mission.left = world.targets.filter((t) => W.isPrimary(world, t)).length;
     return world;
   };
@@ -1175,6 +1179,23 @@
     }
     return best ? { p: best, d: bd } : null;
   }
+  // Eigene Flak: Sprenggranaten auf feindliche Jaeger in Reichweite (Treffer im Sprengradius, Streuung waechst mit der Entfernung)
+  W.ALLY_FLAK = { range: 2400, every: 0.9, radius: 20, damage: 22 };
+  function stepAllies(world, dt) {
+    const G = W.ALLY_FLAK;
+    for (const a of world.allies || []) {
+      let best = null, bd = G.range;
+      for (const t of world.targets) if (t.type === 'jet' && t.alive) { const d = Math.hypot(t.x - a.x, t.y - a.y, t.z - a.z); if (d < bd) { bd = d; best = t; } }
+      if (!best) continue;
+      a.heading = Math.atan2(-(best.x - a.x), -(best.z - a.z));
+      if ((a.timer -= dt) > 0) continue;
+      a.timer = G.every;
+      const spread = 6 + bd * 0.012, pos = { x: best.x + (rnd(world) - 0.5) * 2 * spread, y: best.y + (rnd(world) - 0.5) * 2 * spread, z: best.z + (rnd(world) - 0.5) * 2 * spread };
+      world.events.push({ type: 'flakburst', pos, big: false });
+      const miss = Math.hypot(pos.x - best.x, pos.y - best.y, pos.z - best.z);
+      if (miss < G.radius) damage(world, best, G.damage * (1 - miss / G.radius) + 5, null);
+    }
+  }
   function stepJets(world, dt) {
     const Te = TF.Terrain;
     for (const t of world.targets) {
@@ -1325,7 +1346,7 @@
       stepWeapons(world, p, inp, dt);
     }
     stepShots(world, dt);
-    stepTargets(world, dt); stepTrains(world, dt); stepBase(world, dt);
+    stepTargets(world, dt); stepTrains(world, dt); stepBase(world, dt); stepAllies(world, dt);
     stepJets(world, dt);
     stepEnemyFire(world, dt);
     stepMission(world);
