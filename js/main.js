@@ -106,26 +106,30 @@
   // ---------- Startmenue: Spielmodus, Schwierigkeit, Ton (spaeter ueber "Einstellungen" erreichbar) ----------
   // ---------- Hauptmenue: Spieler, Schnellstart, neues Spiel, Skills, Spielerwahl, Einstellungen ----------
   const diffName = (d) => (W.DIFFICULTY[d] ? W.DIFFICULTY[d].name : d);
+  const missionRows = () => Object.keys(MISSIONS).map((id) => { const r = me.missions[id];
+      return `<div class="mrow ${r ? 'done' : ''}"><i>${r ? '✔' : '○'}</i><b>${MISSIONS[id].name}</b><span>${r ? 'completed ' + r.won + '× · best ' + clock(r.best) + ' · ' + r.diffs.map(diffName).join(', ') + (r.clean ? ' · no civilian damage' : '') : 'not completed yet'}</span></div>`; }).join('');
+  let forceMission = null; // Quick start: Zufallsinsel, egal welcher Auftrag gewaehlt ist
   function showMenu() {
     TF.Input.active = false; world = null; coach.hidden = true; coachSt = null;
     if (!me) return showNewPlayer();
     if (levelSeed !== 7) { levelSeed = 7; idle = null; briefWorld = null; } // Menues zeigen wieder die feste Insel
     const P = TF.Art.PORTRAITS[me.face] || TF.Art.PORTRAITS[0], st = me.stats, sl = Object.keys(W.SKILLS).reduce((n, id) => n + W.skillLevel(skills, id), 0);
-    const mis = Object.keys(MISSIONS).map((id) => { const r = me.missions[id];
-      return `<div class="mrow ${r ? 'done' : ''}"><i>${r ? '✔' : '○'}</i><b>${MISSIONS[id].name}</b><span>${r ? 'completed ' + r.won + '× · best ' + clock(r.best) + ' · ' + r.diffs.map(diffName).join(', ') + (r.clean ? ' · no civilian damage' : '') : 'not completed yet'}</span></div>`; }).join('');
+    forceMission = null;
     screen.innerHTML = `<div class="panel menu main">
       <div class="hero">${TF.Art.hero()}<div class="herotxt"><h1>Sandbox War</h1><p>One island, ${Object.keys(W.CRAFT).length} vehicles, far too many weapons.</p></div></div>
       <div class="pcard"><div class="pface">${TF.Art.portrait(me.face)}</div>
         <div class="pinfo"><b>${esc(me.name)}</b><span>${P.role} · ${W.fmt(account)}</span>
           <small>${st.sorties} sorties · ${st.won} missions won · ${st.kills} targets destroyed · ${sl} skill levels</small></div>
         <button id="mplayers" class="st">Change player</button></div>
-      <div class="mlist">${mis}</div>
-      <div class="mainbtns"><button id="quick" class="go">Quick start<small>${W.CRAFT[W.craftOf(loadout.craft)].name} with your last loadout</small></button>
+      <div class="mainbtns"><button id="quick" class="go">Quick start<small>${W.CRAFT[W.craftOf(loadout.craft)].name} with your last loadout on a random island</small></button>
         <button id="skills" class="st">Skill upgrades</button>
-        <button id="toload" class="st">Choose vehicle and weapons</button>
-        <div class="mainrow"><button id="newgame" class="st">${W.MISSIONS[missionOk()].name} · ${W.MODES[mode].name} · ${diffName(loadout.difficulty)}</button><button id="settings" class="st">Settings</button></div></div>
+        <button id="toload" class="st">Choose vehicle<small>${W.CRAFT[W.craftOf(loadout.craft)].name}</small></button>
+        <button id="toarms" class="st">Choose weapons</button>
+        <button id="newgame" class="st">Choose mission<small>${W.MISSIONS[missionOk()].name} · ${W.MODES[mode].name} · ${diffName(loadout.difficulty)}</small></button>
+        <button id="settings" class="st">Settings</button></div>
     </div>`;
-    screen.querySelector('#quick').addEventListener('click', () => { TF.Sound.start(); startGame(); });
+    screen.querySelector('#quick').addEventListener('click', () => { TF.Sound.start(); forceMission = 'random'; startGame(); });
+    screen.querySelector('#toarms').addEventListener('click', () => { TF.Sound.start(); showLoadout(null, null, 'arms'); });
     screen.querySelector('#newgame').addEventListener('click', () => { TF.Sound.start(); showSetup(); });
     screen.querySelector('#toload').addEventListener('click', () => { TF.Sound.start(); showLoadout(); });
     screen.querySelector('#skills').addEventListener('click', () => { TF.Sound.start(); showSkills(showMenu); });
@@ -137,20 +141,22 @@
   function showSetup() {
     const render = () => {
       screen.innerHTML = `<div class="panel menu">
-        <div class="head"><h1>Mission, game mode and difficulty</h1><span class="tag">${esc(me.name)} · ${W.fmt(account)}</span></div>
+        <div class="head"><h1>Choose mission</h1><span class="tag">${esc(me.name)} · ${W.fmt(account)}</span></div>
         <h2>Game mode</h2>
         <div class="diff">${Object.keys(W.MODES).map((k) => `<button data-e="${k}" class="st ${mode === k ? 'sel' : ''}">${W.MODES[k].name}</button>`).join('')}</div>
         <small class="modeinfo">${W.MODES[mode].info}</small>
         <h2>Mission</h2>
         <div class="diff">${Object.keys(W.MISSIONS).filter((k) => !W.MISSIONS[k].random || W.MODES[mode].infinite).map((k) => `<button data-m="${k}" class="st ${missionOk() === k ? 'sel' : ''}">${W.MISSIONS[k].name}${me.missions[k] ? ' ✔' : ''}</button>`).join('')}</div>
-        <small class="modeinfo">${W.MISSIONS[missionOk()].info}, then land at the airfield.${W.MODES[mode].infinite ? '' : ' The random island is available in Free play.'}</small>
+        <small class="modeinfo">${W.MISSIONS[missionOk()].info}, then land at the airfield.${W.MODES[mode].infinite ? '' : ' The random island is available in Free play and with Quick start.'}</small>
+        <div class="mlist">${missionRows()}</div>
         <h2>Difficulty</h2>
         <div class="diff">${['leicht', 'mittel', 'schwer', 'gott'].map((d) => `<button data-d="${d}" class="st ${loadout.difficulty === d ? 'sel' : ''}">${W.DIFFICULTY[d].name}</button>`).join('')}</div>
-        <div class="menubtns"><button id="back" class="st wide">Back</button></div>
+        <div class="menubtns"><button id="back" class="st">Back</button><button id="gomis" class="go">Start mission</button></div>
       </div>`;
       screen.querySelectorAll('[data-e]').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.e; economy = !!W.MODES[mode].money; store.set('sandboxwar.mode', mode); render(); }));
       screen.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => { loadout.difficulty = b.dataset.d; store.set('sandboxwar.diff', loadout.difficulty); render(); }));
       screen.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => { mission = b.dataset.m; store.set('sandboxwar.mission', mission); briefWorld = null; render(); }));
+      { const gm = screen.querySelector('#gomis'); if (gm) gm.addEventListener('click', () => { forceMission = null; startGame(); }); }
       screen.querySelector('#back').addEventListener('click', showMenu);
     };
     screen.hidden = false; render();
@@ -304,12 +310,12 @@
     { const [x, z] = P(A.x, A.z + A.halfLen); label('Airfield', x + 62, z + 4, '#fff'); }
     c.fillStyle = '#fff'; c.font = '700 15px "Segoe UI", system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('N', S - 20, 22); c.beginPath(); c.moveTo(S - 20, 26); c.lineTo(S - 25, 40); c.lineTo(S - 15, 40); c.closePath(); c.fill();
   }
-  function showLoadout(result, keep) { // keep: laufende Welt (Neubewaffnen am Boden), sonst neuer Flug
+  function showLoadout(result, keep, first) { // keep: laufende Welt (Neubewaffnen am Boden), sonst neuer Flug
     TF.Input.active = false; world = null; toggleHint(false); coach.hidden = true; coachSt = null;
     const kp = keep && keep.players[ME]; if (kp && kp.money !== null) account = kp.money;
     let sel = W.craftDef(loadout.craft).sel, favOpen = false, favNew = false; // gewaehlte Station, Favoritenmenue
     let retro = (params.get('look') || store.get('sandboxwar.look', 'classic')) === 'retro'; // Entwurf im Stil des Skill-Ladens
-    let step = kp || result || params.get('step') === 'arms' ? 'arms' : 'craft'; // zwei Schritte: erst das Fahrzeug, dann die Waffen (am Boden und nach einem Flug gleich die Waffen)
+    let step = kp || result || first === 'arms' || params.get('step') === 'arms' ? 'arms' : 'craft'; // zwei Schritte: erst das Fahrzeug, dann die Waffen (am Boden und nach einem Flug gleich die Waffen)
     const setCraft = (c) => { // Fluggeraet wechseln: Lasten, die es nicht tragen kann, fallen weg
       keepCraft(); // bisheriges Fahrzeug merken
       loadout.craft = W.craftOf(c);
@@ -528,8 +534,8 @@
   }
   function startGame() {
     if (!params.get('debug')) saveLast();
-    TF.Render.follow = null; shotCam = null; aim.of = null; levelSeed = W.MISSIONS[missionOk()].random ? 100 + Math.floor(Math.random() * 9000) : 7; if (+params.get('seed')) levelSeed = +params.get('seed');
-    world = W.create({ seed: levelSeed, difficulty: loadout.difficulty, mission: params.get('mission') || mission });
+    TF.Render.follow = null; shotCam = null; aim.of = null; const mid = forceMission || missionOk(); levelSeed = W.MISSIONS[mid].random ? 100 + Math.floor(Math.random() * 9000) : 7; if (+params.get('seed')) levelSeed = +params.get('seed');
+    world = W.create({ seed: levelSeed, difficulty: loadout.difficulty, mission: params.get('mission') || mid });
     TF.Sound.start(); TF.Sound.play('click');
     W.addPlayer(world, ME, Object.assign({}, loadout, { skills, infinite: !!W.MODES[mode].infinite, money: !economy ? undefined : params.get('debug') ? W.MONEY.start : account }));
     savedMoney = null;

@@ -176,7 +176,7 @@
     text(p.infinite ? '∞' : n + ' pcs', x + bw / 2 - 6, top + 2 * R - 6, has ? AMBER : '#fff', Math.max(10, R * 0.32), 'right');
     if (!has) text('EMPTY', x, y + R * 0.15, '#fff', Math.max(12, R * 0.42), 'center');
     if (active) { g.strokeStyle = AMBER; g.lineWidth = 2.5; g.beginPath(); g.roundRect(x - bw / 2 - 2, top - 2, bw + 4, 2 * R + 4, 9); g.stroke(); } // zuletzt benutzte Gruppe
-    caption(x, y, R, type ? W.STORES[type].short : (group === 'mis' ? 'no missile' : 'no bomb'), touch() ? (group === 'mis' ? 'Missile' : 'Bomb') : group === 'mis' ? 'M · ,' : 'B · N', has ? AMBER : RED, small);
+    caption(x, y, R, type ? W.STORES[type].short : (group === 'mis' ? 'no missile' : 'no bomb'), touch() ? (group === 'mis' ? 'Missile' : 'Bomb') : 'Right button', has ? AMBER : RED, small);
   }
 
   const touch = () => !!(TF.Input && TF.Input.touch);
@@ -421,6 +421,7 @@
     items.push({ k: 'gun', w: 2.5 * R });
     for (const k of HU.gauges) if (k !== 'lever' || !touch) items.push({ k, w: (GW[k] || 2) * R }); // welche Instrumente: W.HUD je Steuerklasse
     if (HU.missiles) items.push({ k: 'weapon', w: 2.5 * R }); if (HU.bombs) items.push({ k: 'weapon2', w: 2.5 * R }); // Raketen, daneben Bomben
+    if (!touch && (HU.missiles || HU.bombs)) items.push({ k: 'wimg', w: 2.5 * R }); // Desktop: rechts daneben das Bild der gewaehlten Waffe
     const total = items.reduce((n, it) => n + it.w, 0) + gp * (items.length - 1);
     let cx = w / 2 - total / 2;
     if (touch && !portrait) cx = M.clamp(cx, (small ? 150 : 190), w - (small ? 160 : 200) - total); // zwischen Knueppel und Feuerknoepfen
@@ -448,6 +449,7 @@
           if (!list.length) text('none', cx, top + ph / 2 + 6, RED, wl.ws + 1, 'center');
           list.forEach((l, i) => { const y = top + 15 + (i + 1) * lh; text(l.s, cx - bw / 2 + 6, y, l.c, wl.ws, 'left'); text(l.n, cx + bw / 2 - 6, y, l.c, wl.ws, 'right'); }); };
         panel(cockpit.weapon, wl.mis, 'mis', 'Missiles'); panel(cockpit.weapon2, wl.bomb, 'bomb', 'Bombs');
+        if (cockpit.wimg !== undefined) { const grp = W.groupOf(p.weapon), ty = grp === 'mis' ? p.misW : p.bombW; gaugeWeapon(cockpit.wimg, gy, R, W.count(p, ty) > 0 || p.infinite ? ty : (ty || null), grp, p, small); } // wechselt mit Mitteltaste und Mausrad
       }
       if (p.boostMax > 0) { // Ladebalken der Schubduesen ueber dem Kanonenfeld
         const bw = 2.5 * R, bx = cockpit.gun - bw / 2, bh = small ? 7 : 9, byy = portrait ? gy + R + 34 : gy - R - bh - (small ? 6 : 8);

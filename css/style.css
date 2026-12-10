@@ -414,3 +414,6 @@ body:has(#screen:not([hidden])) #coach { display: none; }
 .arm .sbar { border-radius: 0; background: #14160f; border: 1px solid #4a4f3c; }
 @media (max-height: 430px) { .sbar { width: 50px; height: 5px; } }
 .up { font-style: normal; font-weight: 400; color: #9fe39f; font-size: 11.5px; margin-left: 4px; }
+.mainbtns .st small { display: block; font-size: 11.5px; font-weight: 400; opacity: .8; }
+@media (max-height: 430px) { .mainbtns .st small { display: none; } }
+@media (max-height: 430px) { .mainbtns { align-items: stretch; } .mainbtns .go, .mainbtns .st { margin: 0; height: 100%; } }

@@ -733,3 +733,6 @@ current vehicle (control class, `W.hudOf` for bombs and missiles, `DRIVE` table 
 - Sea: wave tiles 150 m, anisotropic filtering, slow drift (less shimmer from altitude).
 - Air brake: in the plane class S reduces the throttle and sets `airbrake` and `brake` at once (no separate key; X remains for other classes, the touch button stays).
 - Weapon panels (desktop): the missile and bomb fields show the selection lists directly (selected type amber with ▶, active group with an amber frame); the store images remain only on touch, where the fields are tap targets. The bar sits at the bottom edge again.
+- Desktop weapon fields: right of the two lists one image tile (`wimg`) shows the selected store of the active group; it changes with the middle button and the wheel.
+- Main menu: Quick start sets `forceMission = 'random'` (random island in every mode, counts as a sortie only); "Choose weapons" opens
+  `showLoadout(null, null, 'arms')`; "Choose mission" (`showSetup`) holds the per-player mission record and a "Start mission" button.

@@ -20,7 +20,8 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
 
 ## The game in brief
 - **Flow:** first visit: create a player (name, one of six funny portraits: pilots, captains, racing drivers). Main menu (player card with
-  account and record, Quick start, Skill upgrades, Choose vehicle and weapons, Game mode and difficulty, Settings, Change player) → sortie
+  account and record, Quick start = last loadout on a random island, Skill upgrades, Choose vehicle, Choose weapons, Choose mission
+  (mission with record, game mode, difficulty, Start mission), Settings, Change player) → sortie
   from the airfield with step-by-step flight tips → debrief with numbers (fly again, change loadout, main menu). Esc: pause with Main menu (with confirmation), Abort and, on the ground, "Change loadout"
   including repair and refuelling. Leaving the tab or window pauses.
 - **Game modes:** Career (mission, limited supplies), Mercenary (everything costs, everything destroyed pays),
