@@ -289,7 +289,9 @@ Waffe wie bisher geradeaus.
 
 ## Waffengruppen
 Außenlasten bilden zwei Gruppen mit je eigener Auswahl: **Raketen** (Sidewinder, Maverick, HARM, Raketenbehälter; M feuert,
-Komma schaltet) und **Bomben** (Bombe, Streubombe, Atom-, H- und Fusionsbombe, Bombenteppich; B wirft, N schaltet). Die
+Komma schaltet) und **Bomben** (Bombe, Streubombe, Atom-, H- und Fusionsbombe, Bombenteppich; B wirft, N schaltet). In der Cockpitleiste stehen zwei Waffenfelder nebeneinander: links die gewählte Rakete (M · ,), rechts die gewählte
+Bombe (B · N), je mit Bild und Stückzahl; die zuletzt benutzte Gruppe ist gelb umrandet. Passt die Leiste nicht in die
+Breite, werden alle Anzeigen kleiner. Die
 Liste rechts unten zeigt oben die Raketen, nach einer Leerzeile die Bomben nach Stärke, je mit ▶ an der gewählten; die
 Hauptwaffe steht dort nicht (sie hat ihr eigenes Feld links). Beide gewählten Lasten leuchten am Flugzeug rot.
 Lenkwaffen überspringen Ziele, die schon eine eigene Rakete verfolgt: jeder Druck auf M nimmt das nächste Ziel.

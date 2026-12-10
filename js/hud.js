@@ -133,14 +133,16 @@
     caption(x, y, R, kg === Infinity ? '∞' : Math.ceil(pct * 100) + ' %', kg === Infinity ? 'Tank' : (kg / 1000).toFixed(1).replace('.', ',') + ' t', pct < 0.15 ? RED : GREEN, small);
   }
   // Waffenfeld: Bild der gewaehlten Waffe, gleich hoch wie die Rundinstrumente
-  function gaugeWeapon(x, y, R, img, p, small) {
-    const bw = 2.5 * R, top = y - R, n = W.count(p, p.weapon), has = n > 0 || p.infinite;
+  function gaugeWeapon(x, y, R, type, group, p, small) {
+    const img = type && TF.Art ? TF.Art.storeImage(type) : null, active = type && p.weapon === type;
+    const bw = 2.5 * R, top = y - R, n = type ? W.count(p, type) : 0, has = n > 0 || (p.infinite && !!type);
     g.fillStyle = has ? 'rgba(10,14,16,.72)' : 'rgba(150,22,18,.78)'; g.strokeStyle = has ? 'rgba(160,170,165,.85)' : '#ff6a5a'; g.lineWidth = 1.5; // leer: rot hinterlegt
     g.beginPath(); g.roundRect(x - bw / 2, top, bw, 2 * R, 8); g.fill(); g.stroke();
     if (img && img.complete && img.naturalWidth) { g.globalAlpha = has ? 1 : 0.35; const iw = bw - 8, ih = iw / 2; g.drawImage(img, x - iw / 2, y - ih / 2 - R * 0.12, iw, ih); g.globalAlpha = 1; }
     text(p.infinite ? '∞' : n + ' Stk', x + bw / 2 - 6, top + 2 * R - 6, has ? AMBER : '#fff', Math.max(10, R * 0.32), 'right');
     if (!has) text('LEER', x, y + R * 0.15, '#fff', Math.max(12, R * 0.42), 'center');
-    caption(x, y, R, W.STORES[p.weapon] ? W.STORES[p.weapon].short : '–', touch() ? (W.groupOf(p.weapon) === 'mis' ? 'Rakete' : 'Bombe') : W.groupOf(p.weapon) === 'mis' ? 'M · ,' : 'B · N', has ? AMBER : RED, small);
+    if (active) { g.strokeStyle = AMBER; g.lineWidth = 2.5; g.beginPath(); g.roundRect(x - bw / 2 - 2, top - 2, bw + 4, 2 * R + 4, 9); g.stroke(); } // zuletzt benutzte Gruppe
+    caption(x, y, R, type ? W.STORES[type].short : (group === 'mis' ? 'keine Rakete' : 'keine Bombe'), touch() ? (group === 'mis' ? 'Rakete' : 'Bombe') : group === 'mis' ? 'M · ,' : 'B · N', has ? AMBER : RED, small);
   }
 
   const touch = () => !!(TF.Input && TF.Input.touch);
@@ -339,14 +341,13 @@
     // Desktop und Handy quer: unten mittig. Handy hoch: oben unter der Knopfleiste.
     const fuelPct = p.fuel / (p.fuelMax || TF.Flight.P.fuelMax);
     const portrait = touch && h > w * 1.2;
-    const R = Math.round(M.clamp(Math.min(w * 0.032, h * 0.062), 24, 44)), gp = small ? 6 : 10;
+    const gp = small ? 6 : 10, R = Math.round(Math.min(M.clamp(Math.min(w * 0.032, h * 0.062), 24, 44), (w - (touch && !portrait ? 340 : 16) - gp * 8) / (touch ? 16.7 : 17.3))); // Leiste muss in die Breite passen
     const sbEl = portrait && document.getElementById('smallBtns'), sbBottom = sbEl ? sbEl.getBoundingClientRect().bottom : 116; // Hochformat: unter der Knopfleiste
     const gy = portrait ? Math.max(128, sbBottom + 12) + R : h - pad - R - (small ? 26 : 32);
-    const wImg = TF.Art && W.STORES[p.weapon] && p.weapon !== 'none' ? TF.Art.storeImage(p.weapon) : null;
     const items = []; // Breiten in Pixeln, von links nach rechts
     items.push({ k: 'gun', w: 2.5 * R });
     if (!touch) items.push({ k: 'lever', w: R * 0.6 });
-    items.push({ k: 'speed', w: 2 * R }, { k: 'hp', w: 2 * R }, { k: 'fuel', w: R * 1.2 }, { k: 'alt', w: 2 * R }, { k: 'vario', w: 2 * R }, { k: 'weapon', w: 2.5 * R });
+    items.push({ k: 'speed', w: 2 * R }, { k: 'hp', w: 2 * R }, { k: 'fuel', w: R * 1.2 }, { k: 'alt', w: 2 * R }, { k: 'vario', w: 2 * R }, { k: 'weapon', w: 2.5 * R }, { k: 'weapon2', w: 2.5 * R }); // Raketen, daneben Bomben
     const total = items.reduce((n, it) => n + it.w, 0) + gp * (items.length - 1);
     let cx = w / 2 - total / 2;
     if (touch && !portrait) cx = M.clamp(cx, (small ? 150 : 190), w - (small ? 160 : 200) - total); // zwischen Knueppel und Feuerknoepfen
@@ -362,7 +363,8 @@
       gaugeFuel(cockpit.fuel, gy, R, fuelPct, p.infinite ? Infinity : p.fuel, (p.fuelMax || 0) > TF.Flight.P.fuelMax ? TF.Flight.P.fuelMax / p.fuelMax : 0, small);
       gaugeAlt(cockpit.alt, gy, R, Math.max(0, ac.pos.y), agl, ac.onGround, small);
       gaugeVario(cockpit.vario, gy, R, ac.vel.y, small);
-      gaugeWeapon(cockpit.weapon, gy, R, wImg, p, small);
+      gaugeWeapon(cockpit.weapon, gy, R, p.misW, 'mis', p, small);
+      gaugeWeapon(cockpit.weapon2, gy, R, p.bombW, 'bomb', p, small);
     }
     if (p.service) text('WARTUNG LÄUFT', w / 2, h * 0.5, AMBER, small ? 14 : 18, 'center');
     if (!ac.crashed && fuelPct < 0.15 && Math.floor(performance.now() / 400) % 2) text(fuelPct > 0 ? 'TREIBSTOFF KNAPP' : 'TANK LEER', w / 2, h * 0.36, RED, small ? 13 : 16, 'center');
@@ -389,7 +391,7 @@
       const line = (t, sel) => ({ s: (t === sel ? '▶ ' : '  ') + W.STORES[t].short + ' ' + (p.infinite ? '∞' : W.count(p, t)), c: t === sel ? AMBER : W.count(p, t) ? GREEN : 'rgba(125,255,154,.45)' });
       const mis = W.MIS_ORDER.filter(has).map((t) => line(t, p.misW)), bombs = W.BOMB_ORDER.filter(has).map((t) => line(t, p.bombW));
       const lines = mis.concat(mis.length && bombs.length ? [{ s: '', c: GREEN }] : [], bombs); // Raketen (M / ,) oben, Bomben (B / N) unten
-      const lx = cockpit.weapon + 1.25 * R + 10, ly0 = gy + R + (small ? 25 : 32) - (lines.length - 1) * lh;
+      const lx = cockpit.weapon2 + 1.25 * R + 10, ly0 = gy + R + (small ? 25 : 32) - (lines.length - 1) * lh;
       lines.forEach((l, i) => text(l.s, lx, ly0 + i * lh, l.c, ws, 'left'));
     }
 
@@ -412,7 +414,7 @@
     if (!ac.crashed) {
       const rw = small ? 118 : 156, rh = rw * 0.42, range = 6000;
       // unten in der Mitte: ueber der Instrumentenreihe (Hochformat: unten mittig ueber Knueppel und Feuerknoepfen)
-      const rcx = w / 2, rcy = portrait ? h - pad - rh / 2 - (small ? 168 : 185) : gy - R - rh / 2 - (small ? 16 : 20);
+      const rcx = w / 2, rcy = portrait ? h - pad - rh / 2 - (small ? 232 : 250) : gy - R - rh / 2 - (small ? 16 : 20);
       const yawR = M.toEuler(ac.q).yaw, cs = Math.cos(yawR), sn = Math.sin(yawR);
       g.save();
       g.fillStyle = 'rgba(8,20,14,.62)'; g.strokeStyle = 'rgba(120,230,150,.75)'; g.lineWidth = 1.2;
