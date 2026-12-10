@@ -46,6 +46,10 @@
       x: [0, 0, 0, -0.62, 0.62, 0, 0, 0], slots: ['', 'Rear rack', '', 'Left side', 'Right side'], storesTitle: 'Missiles and booster',
       allowed: (i) => (i === 3 || i === 4 ? GUIDED : i === 1 ? ['none', 'boost'] : ['none']), view: { far: 10, up: 3.2, farCrash: 30, eye: [0.75, 0.1] },
       demo: ['none', 'boost', 'none', 'rockets', 'agm', 'none', 'none', 'none'] },
+    bus: { name: 'Rocket bus', info: 'Flying coach: sluggish, tough, big payload', armor: 0.8, muzzle: [-0.6, 6.5], sel: 3,
+      x: [0, -0.8, -4.0, -2.6, 2.6, 4.0, 0.8, 0], slots: ['', 'Roof left', 'Left wing, outer', 'Left wing, inner', 'Right wing, inner', 'Right wing, outer', 'Roof right'],
+      allowed: (i) => (i >= 2 && i <= 5 ? hung(true) : i === 1 || i === 6 ? GUIDED.concat('boost') : ['none']), // Dach: Lenkwaffen oder Booster
+      view: { far: 40, up: 12, farCrash: 48, eye: [0.7, 5.9] }, demo: ['none', 'aam', 'rockets', 'bomb', 'bomb', 'rockets', 'boost', 'none'] },
   };
   for (const k of Object.keys(W.CRAFT)) W.CRAFT[k] = Object.assign({}, W.CRAFT_BASE, W.CRAFT[k]);
   W.craftDef = (c) => W.CRAFT[c] || W.CRAFT.jet;

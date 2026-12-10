@@ -70,3 +70,16 @@ slopes steeper than 0.8 stop it; trees and targets block it like the tank. Energ
 - **Controls:** W/S (or stick) throttle and brake, A/D or arrows steer; in mouse mode the pointer steers.
 - **Model:** stores hang in scaled groups (0.42, booster 0.4) on the side and rear racks; rider in orange.
 - Test helper: `?debug=ground&craft=bike`, `?screen=loadout&craft=bike`.
+
+## Rocket bus (`bus`)
+
+Own design (a flying coach; not modelled on any film vehicle). Uses the aeroplane model with its own parameters
+(`F.V`, no step function): 150 kN thrust, high drag, slow in pitch and roll (1.6 and 2.0 rad/s), 5 g limit.
+Measured with the demo loadout: lifts off at about 255 km/h, reaches about 470 km/h. Energy 250 points.
+
+- **Stations:** four under the stub wings (everything including nuclear weapons, drop tanks, boosters), two on the roof
+  (guided missiles, rocket pod or booster). Bomb bay for carpet bombing.
+- **Model:** cream body with teal bands, window row, stub wings with end plates, three rocket nozzles, roof rack with
+  luggage and a dish; fixed wheels (no gear animation).
+- Flight tips: those of the jet with its own lift-off speed (`plane(250)` in `COACH`); controls: jet.
+- Test helper: `?debug=ground&craft=bus`, `?screen=loadout&craft=bus`.

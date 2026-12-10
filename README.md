@@ -1,6 +1,6 @@
 # Sandbox War
 
-One island, six vehicles, far too many weapons. **Sandbox War** is a small 3D action game that runs in your
+One island, seven vehicles, far too many weapons. **Sandbox War** is a small 3D action game that runs in your
 browser: pick a vehicle, load it up, take off from the airfield and blow things up. It runs straight from the file:
 no build step, no server, no install.
 
@@ -17,7 +17,7 @@ Works on desktop and on phones and tablets (touch controls).
 
 ## Features
 - **Vehicles:** ground-attack jet, attack helicopter, star fighter, main battle tank, a 280 m hovering
-  battlecruiser with 12 self-firing turrets, and a 260 km/h combat motorbike with missile racks and a booster.
+  battlecruiser with 12 self-firing turrets, a 260 km/h combat motorbike with missile racks and a booster, and a flying rocket bus.
 - **Weapons:** autocannon, beam laser, twin laser, railgun, 120 mm tank gun, Sidewinder, Maverick, HARM,
   rocket pods, bombs, cluster bombs, carpet bombing, atomic, hydrogen and fusion bombs, plus drop tanks and
   boosters.
@@ -42,6 +42,8 @@ Works on desktop and on phones and tablets (touch controls).
 ![Main battle tank with missiles on the turret and a booster on the side](docs/tank.png)
 
 ![Combat motorbike with Mavericks, a rocket pod and a booster on the rear rack](docs/bike.png)
+
+![Rocket bus with bombs and rocket pods under the stub wings and a booster on the roof](docs/bus.png)
 
 ## Controls (excerpt)
 | Key | Action |

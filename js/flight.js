@@ -97,10 +97,17 @@
     speedMax: 72, backMax: 6, accel: 17, brake: 28, coast: 4, // bis 260 km/h
     latMax: 13, turnMax: 1.6, slopeMax: 0.8,                  // Querbeschleunigung m/s2 begrenzt die Kurve, hoechste Drehrate rad/s
   };
+  // Raketenbus (eigener Entwurf): fliegender Reisebus mit Stummelfluegeln. Flugmodell des Flugzeugs: viel Schub,
+  // viel Widerstand, traege um alle Achsen; hebt bei rund 250 km/h ab und schafft etwa 470 km/h.
+  F.V = Object.assign({}, F.P, {
+    emptyMass: 11000, fuelMax: 3200, wingArea: 62, thrust: 150000,
+    cl0: 0.32, clAlpha: 4.6, stall: 0.3, cd0: 0.085, k: 0.06,
+    pitchRate: 1.6, rollRate: 2.0, gLimit: 5, gearHeight: 1.9,
+  });
   // Fahrmodelle: je Fahrzeug die Kennwerte und (ausser beim Flugzeugmodell) eine eigene Schrittfunktion.
   // Neues Fahrzeug: F.KINDS.name = { P: Kennwerte, step: (ac, inp, dt, Terrain) => ... } (ohne step: Flugzeugmodell mit P)
   F.KINDS = { jet: { P: F.P }, star: { P: F.S }, heli: { P: F.H, step: (...a) => F.stepHeli(...a) }, tank: { P: F.T, step: (...a) => F.stepTank(...a) },
-    ship: { P: F.C, step: (...a) => F.stepShip(...a) }, bike: { P: F.B, step: (...a) => F.stepBike(...a) } };
+    ship: { P: F.C, step: (...a) => F.stepShip(...a) }, bike: { P: F.B, step: (...a) => F.stepBike(...a) }, bus: { P: F.V } };
   F.of = (kind) => (F.KINDS[kind] || F.KINDS.jet).P;
   F.Pof = (ac) => F.of(ac && ac.kind);
   const GRAV = 9.81;

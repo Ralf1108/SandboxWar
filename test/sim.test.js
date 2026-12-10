@@ -648,6 +648,16 @@ require('../js/world.js');
     ok(Object.keys(W.CRAFT).every((k) => F.KINDS[k] && W.CRAFT[k].x.length === 8 && [0, 1, 2, 3, 4, 5, 6, 7].every((i) => W.allowed(i, k)[0] === 'none') && W.CRAFT[k].demo.every((t, i) => W.allowed(i, k).includes(t))),
       'Fahrzeugregister: jedes Fahrzeug hat Fahrmodell, 8 Stationen und eine zulaessige Probebeladung');
   }
+  { // Raketenbus: fliegt mit dem Flugzeugmodell, hebt beladen ab, traeger als der Jet
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'bus', stations: W.CRAFT.bus.demo.slice() }));
+    let off = 0;
+    for (let i = 0; i < 60 * 40 && !p.ac.crashed; i++) { const ac = p.ac;
+      W.step(w, { a: { pitch: ac.onGround ? (ac.speed > 69 ? 0.6 : 0) : ac.pos.y < 400 ? 0.15 : 0, roll: 0, yaw: 0, throttle: 1 } }, DT);
+      if (!off && !ac.onGround) off = ac.speed; }
+    ok(p.craft === 'bus' && !p.ac.crashed && off > 60 && off < 80 && p.ac.pos.y > 300 && p.ac.speed > 110 && F.V.rollRate < F.P.rollRate && W.energyOf('bus') === 250,
+      `Raketenbus: hebt bei ${Math.round(off * 3.6)} km/h ab, nach 40 s ${Math.round(p.ac.speed * 3.6)} km/h in ${Math.round(p.ac.pos.y)} m`);
+    ok(W.allowed(1, 'bus').includes('boost') && !W.allowed(1, 'bus').includes('bomb') && W.allowed(3, 'bus').includes('fbomb') && !W.noBay('bus'), 'Raketenbus: Dach traegt Lenkwaffen oder Booster, Fluegel alles, Bombenschacht vorhanden');
+  }
   process.exitCode = failCountNow() ? 1 : 0;
 }
 function failCountNow() { return fail; }

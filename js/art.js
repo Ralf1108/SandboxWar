@@ -235,6 +235,7 @@
     star: (i) => TF.World.STAR_ST.includes(i) && [350 + TF.World.STAR_X[i] * 42, TF.World.STAR_TOP.includes(i) ? 36 : i === 1 || i === 6 ? 80 : 96], // aeussere Stationen oben
     tank: (i) => i >= 2 && i <= 5 && [[0, 0, 150, 268, 432, 550][i], i === 2 || i === 5 ? 96 : 34],
     ship: (i) => (i === 3 || i === 4) && [350 + (i === 3 ? -90 : 90), 128],
+    bus: (i) => (i === 1 || i === 6 ? [350 + (i === 1 ? -30 : 30), 0] : i >= 2 && i <= 5 ? [350 + TF.World.CRAFT.bus.x[i] * 40, 106] : null), // Dach und Stummelfluegel
     bike: (i) => (i === 1 ? [350, 4] : i === 3 ? [258, 88] : i === 4 ? [442, 88] : null), // Booster hinten (oben im Bild), Raketen links und rechts
   };
   A.plane = function (stations, sel, craft) {
@@ -275,6 +276,18 @@
       `<path d="M336 38v-22M364 38v-16M350 38v-28" stroke="#2b3036" stroke-width="2"/>` +
       [[290, 76, 0], [410, 76, 0], [290, 124, 180], [410, 124, 180]].map(([x, y, a]) => `<g transform="rotate(${a} ${x} ${y})"><path d="M${x - 10} ${y}a10 10 0 0 1 20 0z" fill="#2b3036"/><rect x="${x - 5}" y="${y - 16}" width="3" height="10" fill="#8d979c"/><rect x="${x + 2}" y="${y - 16}" width="3" height="10" fill="#8d979c"/></g>`).join('') +
       [[250, 100], [450, 100]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#ffd27a" opacity=".8"/>`).join('') + stores);
+    if (craft === 'bus') return svg(700, 176, // Raketenbus von vorn (eigener Entwurf)
+      `<ellipse cx="350" cy="168" rx="230" ry="6" fill="#000" opacity=".4" filter="url(#fSoft)"/>` +
+      `<rect x="150" y="104" width="400" height="9" rx="3" fill="#e6dcc0" stroke="#3b3628" stroke-width="1.2"/><rect x="150" y="104" width="400" height="3" fill="#2f8f8a"/>` + // Stummelfluegel
+      `<rect x="140" y="90" width="8" height="36" rx="3" fill="#2f8f8a" stroke="#123"/><rect x="552" y="90" width="8" height="36" rx="3" fill="#2f8f8a" stroke="#123"/>` +   // Endscheiben
+      `<rect x="306" y="148" width="22" height="18" rx="5" fill="#15181a"/><rect x="372" y="148" width="22" height="18" rx="5" fill="#15181a"/>` +                          // Raeder
+      `<rect x="318" y="50" width="64" height="6" rx="2" fill="#8d979c"/>` +                                                                                               // Dachtraeger
+      `<rect x="298" y="56" width="104" height="96" rx="10" fill="#e6dcc0" stroke="#3b3628" stroke-width="1.4"/>` +                                                        // Aufbau
+      `<rect x="298" y="112" width="104" height="16" fill="#2f8f8a"/>` +
+      `<rect x="307" y="66" width="86" height="36" rx="5" fill="url(#gGlass)" stroke="#0c2233" stroke-width="1.2"/><path d="M350 66v36" stroke="#0c2233" stroke-width="1.5"/>` + // Frontscheibe
+      `<circle cx="314" cy="138" r="6" fill="#ffe9b0" stroke="#3b3628"/><circle cx="386" cy="138" r="6" fill="#ffe9b0" stroke="#3b3628"/>` +                                // Scheinwerfer
+      `<rect x="343" y="132" width="14" height="10" rx="2" fill="#3a4247"/><circle cx="350" cy="137" r="3" fill="#0a0d0f"/>` +                                              // Bordwaffe
+      `<rect x="304" y="146" width="92" height="6" rx="2" fill="#8d979c"/>` + stores);
     if (craft === 'bike') return svg(700, 176, // Motorrad von vorn (eigener Entwurf)
       `<ellipse cx="350" cy="168" rx="120" ry="6" fill="#000" opacity=".45" filter="url(#fSoft)"/>` +
       `<path d="M350 52v-10" stroke="#3a4247" stroke-width="5"/><rect x="330" y="40" width="40" height="5" rx="2" fill="#3a4247"/>` +  // Traeger fuer den Booster hinten
