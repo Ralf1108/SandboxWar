@@ -1,0 +1,159 @@
+// Tiefflug – Vektorrechnung und einfaches Flugmodell. Laeuft in Browser und Node.
+(function (G) {
+  'use strict';
+  const TF = (G.TF = G.TF || {});
+
+  // ---------- kleine Vektor-/Quaternion-Bibliothek ----------
+  const M = (TF.M = {
+    v: (x, y, z) => ({ x, y, z }),
+    add: (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z }),
+    sub: (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }),
+    mul: (a, s) => ({ x: a.x * s, y: a.y * s, z: a.z * s }),
+    dot: (a, b) => a.x * b.x + a.y * b.y + a.z * b.z,
+    cross: (a, b) => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x }),
+    len: (a) => Math.hypot(a.x, a.y, a.z),
+    norm: (a) => { const l = Math.hypot(a.x, a.y, a.z) || 1; return { x: a.x / l, y: a.y / l, z: a.z / l }; },
+    clamp: (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v),
+    qmul: (a, b) => ({
+      x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+      y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+      z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
+      w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
+    }),
+    qnorm: (q) => { const l = Math.hypot(q.x, q.y, q.z, q.w) || 1; return { x: q.x / l, y: q.y / l, z: q.z / l, w: q.w / l }; },
+    rot: (q, v) => { // v mit q drehen
+      const tx = 2 * (q.y * v.z - q.z * v.y), ty = 2 * (q.z * v.x - q.x * v.z), tz = 2 * (q.x * v.y - q.y * v.x);
+      return { x: v.x + q.w * tx + q.y * tz - q.z * ty, y: v.y + q.w * ty + q.z * tx - q.x * tz, z: v.z + q.w * tz + q.x * ty - q.y * tx };
+    },
+    // Euler YXZ: yaw (um Y, + = Nase nach links), pitch (um X, + = Nase hoch), roll (um Z, + = linke Schraeglage)
+    fromEuler: (yaw, pitch, roll) => {
+      const c1 = Math.cos(yaw / 2), s1 = Math.sin(yaw / 2), c2 = Math.cos(pitch / 2), s2 = Math.sin(pitch / 2), c3 = Math.cos(roll / 2), s3 = Math.sin(roll / 2);
+      return { x: c1 * s2 * c3 + s1 * c2 * s3, y: s1 * c2 * c3 - c1 * s2 * s3, z: c1 * c2 * s3 - s1 * s2 * c3, w: c1 * c2 * c3 + s1 * s2 * s3 };
+    },
+    toEuler: (q) => {
+      const f = M.rot(q, { x: 0, y: 0, z: -1 }), r = M.rot(q, { x: 1, y: 0, z: 0 }), u = M.rot(q, { x: 0, y: 1, z: 0 });
+      const pitch = Math.asin(M.clamp(f.y, -1, 1));
+      const yaw = Math.atan2(-f.x, -f.z);
+      const roll = Math.atan2(r.y, u.y);
+      return { yaw, pitch, roll };
+    },
+  });
+
+  // ---------- Flugzeugdaten (fiktives Erdkampfflugzeug) ----------
+  const F = (TF.Flight = {});
+  F.P = {
+    emptyMass: 11500,   // kg, mit Treibstoff
+    wingArea: 47,       // m^2
+    thrust: 82000,      // N, beide Triebwerke
+    cl0: 0.30, clAlpha: 5.0, stall: 0.27, // Auftrieb; Abriss bei ~15,5 Grad
+    cd0: 0.070, k: 0.055,                 // Widerstand
+    gearDrag: 0.020, flapDrag: 0.035, flapLift: 0.35, brakeDrag: 0.09,
+    pitchRate: 1.35, rollRate: 1.9, yawRate: 0.45, // rad/s bei voller Wirkung
+    pitchStab: 6.0, yawStab: 3.0,                   // Windfahnen-Stabilitaet
+    gLimit: 6.5,
+    gearHeight: 2.2,    // Schwerpunkt ueber Boden, wenn das Flugzeug steht
+  };
+  const GRAV = 9.81;
+
+  F.create = function (x, y, z, yaw) {
+    return {
+      pos: { x, y, z }, vel: { x: 0, y: 0, z: 0 }, q: M.fromEuler(yaw || 0, 0, 0), w: { x: 0, y: 0, z: 0 },
+      throttle: 0, gear: true, flaps: false, onGround: true, crashed: null,
+      mass: F.P.emptyMass, storeDrag: 0,
+      alpha: 0, speed: 0, gload: 1,
+    };
+  };
+
+  // inp: { pitch, roll, yaw: -1..1, throttle: 0..1, brake: bool, airbrake: bool }
+  F.step = function (ac, inp, dt, Terrain) {
+    if (ac.crashed) return;
+    const P = F.P;
+    ac.throttle = M.clamp(inp.throttle, 0, 1);
+    const f = M.rot(ac.q, { x: 0, y: 0, z: -1 }), u = M.rot(ac.q, { x: 0, y: 1, z: 0 }), r = M.rot(ac.q, { x: 1, y: 0, z: 0 });
+    const V = M.len(ac.vel);
+    const vf = M.dot(ac.vel, f), vu = M.dot(ac.vel, u), vr = M.dot(ac.vel, r);
+    const alpha = V > 2 ? Math.atan2(-vu, Math.max(vf, 0.5)) : 0;
+    const beta = V > 2 ? Math.atan2(vr, Math.max(vf, 0.5)) : 0;
+    const rho = 1.225 * Math.exp(-Math.max(0, ac.pos.y) / 9000);
+    const qd = 0.5 * rho * V * V;
+
+    // Auftriebsbeiwert mit weichem Stroemungsabriss
+    const cl0 = P.cl0 + (ac.flaps ? P.flapLift : 0);
+    let cl = cl0 + P.clAlpha * alpha;
+    const aa = Math.abs(alpha);
+    if (aa > P.stall) {
+      const peak = cl0 * Math.sign(alpha || 1) * (alpha > 0 ? 1 : -1) + P.clAlpha * P.stall * Math.sign(alpha);
+      cl = peak * Math.max(0.35, 1 - (aa - P.stall) * 2.2);
+    }
+    const cd = P.cd0 + P.k * cl * cl + ac.storeDrag + (ac.gear ? P.gearDrag : 0) + (ac.flaps ? P.flapDrag : 0) +
+      (inp.airbrake ? P.brakeDrag : 0) + (aa > P.stall ? (aa - P.stall) * 1.5 : 0);
+
+    let force = M.mul(f, ac.throttle * P.thrust * Math.pow(rho / 1.225, 0.7));
+    if (V > 0.5) {
+      const vhat = M.mul(ac.vel, 1 / V);
+      const liftDir = M.norm(M.cross(r, vhat));
+      const lift = qd * P.wingArea * cl;
+      force = M.add(force, M.mul(liftDir, lift));
+      force = M.add(force, M.mul(vhat, -qd * P.wingArea * cd));
+      force = M.add(force, M.mul(r, -qd * P.wingArea * 1.4 * beta));
+      ac.gload = lift / (ac.mass * GRAV);
+    } else ac.gload = ac.onGround ? 1 : 0;
+    const acc = M.mul(force, 1 / ac.mass);
+    acc.y -= GRAV;
+    ac.vel = M.add(ac.vel, M.mul(acc, dt));
+    ac.pos = M.add(ac.pos, M.mul(ac.vel, dt));
+
+    // Drehung: Ruder geben Drehraten vor, die Zelle richtet sich in den Fahrtwind aus
+    const auth = Math.min(1, (V / 75) * (V / 75));
+    // Der Knueppel gibt einen Anstellwinkel vor; begrenzt auf +6,5 g / -2,5 g (schont Pilot und Zelle)
+    const gCap = (n) => ((n * ac.mass * GRAV) / Math.max(1, qd * P.wingArea) - cl0) / P.clAlpha;
+    const alphaCmd = M.clamp((inp.pitch * P.pitchRate) / P.pitchStab, Math.min(0, gCap(-2.5)), Math.max(0, gCap(P.gLimit)));
+    const wt = {
+      x: (alphaCmd - alpha) * P.pitchStab * auth,
+      y: -inp.yaw * P.yawRate * auth - beta * P.yawStab * auth,
+      z: -inp.roll * P.rollRate * auth,
+    };
+    const k = Math.min(1, 6 * dt);
+    ac.w.x += (wt.x - ac.w.x) * k; ac.w.y += (wt.y - ac.w.y) * k; ac.w.z += (wt.z - ac.w.z) * k;
+
+    // Bodenkontakt
+    const ground = Terrain.surfaceAt(ac.pos.x, ac.pos.z);
+    if (ac.pos.y <= ground + P.gearHeight) {
+      const e = M.toEuler(ac.q);
+      if (Terrain.isWater(ac.pos.x, ac.pos.z)) return F.crash(ac, 'Ins Meer gestürzt', ground);
+      if (!ac.onGround) { // Aufsetzen pruefen
+        if (ac.vel.y < -5.5) return F.crash(ac, 'Zu hart aufgesetzt', ground);
+        if (!ac.gear) return F.crash(ac, 'Bauchlandung ohne Fahrwerk', ground);
+        if (Math.abs(e.roll) > 0.3 || e.pitch < -0.13 || e.pitch > 0.4) return F.crash(ac, 'Aufschlag', ground);
+        if (!Terrain.onAirfield(ac.pos.x, ac.pos.z) && V > 40) return F.crash(ac, 'Aufschlag im Gelände', ground);
+      } else if (!Terrain.onAirfield(ac.pos.x, ac.pos.z) && V > 55) {
+        return F.crash(ac, 'Im Gelände überschlagen', ground);
+      }
+      ac.onGround = true;
+      ac.pos.y = ground + P.gearHeight;
+      if (ac.vel.y < 0) ac.vel.y = 0;
+      // Reifen: kein seitliches Rutschen, Rollwiderstand und Bremse
+      const fh = M.norm({ x: f.x, y: 0, z: f.z }), rh = { x: -fh.z, y: 0, z: fh.x };
+      let along = ac.vel.x * fh.x + ac.vel.z * fh.z, side = ac.vel.x * rh.x + ac.vel.z * rh.z;
+      side *= Math.exp(-9 * dt);
+      const dec = (0.025 + (inp.brake ? 0.45 : 0)) * GRAV * dt;
+      along = Math.abs(along) <= dec ? 0 : along - Math.sign(along) * dec;
+      ac.vel.x = fh.x * along + rh.x * side; ac.vel.z = fh.z * along + rh.z * side;
+      // Bugradlenkung, Querlage 0, Nase nicht unter den Horizont
+      const steer = -inp.yaw * 0.45 * Math.min(1, Math.abs(along) / 8) / (1 + Math.abs(along) / 35);
+      const pitch = M.clamp(e.pitch + ac.w.x * dt, 0, 0.23);
+      if (pitch <= 0 && ac.w.x < 0) ac.w.x = 0;
+      ac.w.y = steer; ac.w.z = 0;
+      ac.q = M.fromEuler(e.yaw + steer * dt, pitch, e.roll * Math.exp(-6 * dt));
+    } else {
+      ac.onGround = false;
+      const h = dt / 2; // Lage mit Koerperdrehraten weiterdrehen
+      ac.q = M.qnorm(M.qmul(ac.q, { x: ac.w.x * h, y: ac.w.y * h, z: ac.w.z * h, w: 1 }));
+    }
+    ac.alpha = alpha; ac.speed = V;
+  };
+
+  F.crash = function (ac, reason, ground) {
+    ac.crashed = reason; ac.pos.y = ground + 1; ac.vel = { x: 0, y: 0, z: 0 }; ac.throttle = 0;
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);

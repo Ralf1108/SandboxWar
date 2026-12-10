@@ -1,0 +1,98 @@
+// Tiefflug – Gelaende: Hoehenkarte einer erfundenen Insel, aus einem Startwert berechnet.
+// Laeuft in Browser und Node. Gleicher Startwert = gleiche Welt (wichtig fuer Mehrspieler).
+(function (G) {
+  'use strict';
+  const TF = (G.TF = G.TF || {});
+  const Te = (TF.Terrain = {});
+
+  Te.SIZE = 12800;          // Kantenlaenge der Karte in m
+  Te.CELL = 50;             // Rasterweite
+  Te.N = Te.SIZE / Te.CELL + 1;
+  Te.SEA = 0;               // Meereshoehe
+
+  // Flugplatz: Bahn verlaeuft in Nord-Sued-Richtung (entlang z)
+  Te.AIRFIELD = { x: 0, z: 2600, halfLen: 1000, halfWid: 23, elev: 12, flatX: 320, flatZ: 1250 };
+  // Ortslagen (werden eingeebnet) und Strasse der Kolonne
+  Te.SITES = [
+    { name: 'depot', x: -900, z: -2700, r: 260 },
+    { name: 'dorf', x: 1500, z: -1300, r: 320 },
+  ];
+  Te.ROAD = [
+    { x: 3300, z: -3900 }, { x: 2500, z: -2900 }, { x: 1900, z: -1900 }, { x: 1500, z: -1300 },
+    { x: 700, z: -1500 }, { x: -100, z: -2200 }, { x: -900, z: -2700 },
+  ];
+
+  const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  Te.smooth = smooth;
+
+  function makeNoise(seed) {
+    const hash = (ix, iz) => {
+      let h = (ix * 374761393 + iz * 668265263 + seed * 1442695041) | 0;
+      h = Math.imul(h ^ (h >>> 13), 1274126177);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+    };
+    const value = (x, z) => {
+      const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+      const u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
+      const a = hash(ix, iz), b = hash(ix + 1, iz), c = hash(ix, iz + 1), d = hash(ix + 1, iz + 1);
+      return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+    };
+    return (x, z) => { // 5 Oktaven, Ergebnis etwa 0..1
+      let s = 0, amp = 0.5, f = 1;
+      for (let o = 0; o < 5; o++) { s += value(x * f, z * f) * amp; amp *= 0.5; f *= 2.03; }
+      return s / 0.96875;
+    };
+  }
+
+  // Abstand zu einem achsparallelen Rechteck (0 = innen)
+  const rectDist = (x, z, cx, cz, hx, hz) => Math.hypot(Math.max(0, Math.abs(x - cx) - hx), Math.max(0, Math.abs(z - cz) - hz));
+
+  Te.init = function (seed) {
+    Te.seed = seed;
+    const noise = makeNoise(seed), A = Te.AIRFIELD;
+    Te.noise = noise;
+    const raw = (x, z) => {
+      const r = Math.hypot(x, z) + (noise(x / 1700 + 9, z / 1700 + 4) - 0.5) * 1600;
+      const island = smooth(5900, 4500, r);                 // 1 = Land, 0 = Meer
+      const calm = smooth(300, 2600, rectDist(x, z, A.x, A.z, A.flatX, A.flatZ)); // flach um den Platz
+      const n = noise(x / 2600, z / 2600);
+      const hills = Math.pow(Math.max(0, n - 0.18) / 0.82, 2.1) * 520 * (0.12 + 0.88 * calm);
+      return island * (9 + hills) - (1 - island) * 26;
+    };
+    for (const s of Te.SITES) s.elev = Math.max(8, raw(s.x, s.z));
+    const N = Te.N, H = (Te.heights = new Float32Array(N * N)), half = Te.SIZE / 2;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const x = i * Te.CELL - half, z = j * Te.CELL - half;
+      let h = raw(x, z);
+      for (const s of Te.SITES) {                           // Ortslagen einebnen
+        const k = 1 - smooth(s.r * 0.6, s.r * 1.6, Math.hypot(x - s.x, z - s.z));
+        h += (s.elev - h) * k;
+      }
+      const k = 1 - smooth(0, 450, rectDist(x, z, A.x, A.z, A.flatX, A.flatZ));
+      h += (A.elev - h) * k;                                // Flugplatz einebnen
+      H[j * N + i] = h;
+    }
+    return Te;
+  };
+
+  // Gelaendehoehe (bilinear aus dem Raster); ausserhalb der Karte Meeresgrund
+  Te.heightAt = function (x, z) {
+    const half = Te.SIZE / 2, N = Te.N;
+    const gx = (x + half) / Te.CELL, gz = (z + half) / Te.CELL;
+    if (gx < 0 || gz < 0 || gx >= N - 1 || gz >= N - 1) return -26;
+    const i = Math.floor(gx), j = Math.floor(gz), fx = gx - i, fz = gz - j, H = Te.heights;
+    const a = H[j * N + i], b = H[j * N + i + 1], c = H[(j + 1) * N + i], d = H[(j + 1) * N + i + 1];
+    return a + (b - a) * fx + (c - a) * fz + (a - b - c + d) * fx * fz;
+  };
+  // Oberflaeche fuer Flugzeuge und Geschosse: Gelaende oder Wasser
+  Te.surfaceAt = (x, z) => Math.max(Te.SEA, Te.heightAt(x, z));
+  Te.isWater = (x, z) => Te.heightAt(x, z) < Te.SEA + 0.3;
+  Te.onAirfield = function (x, z) {
+    const A = Te.AIRFIELD;
+    return Math.abs(x - A.x) < A.flatX && Math.abs(z - A.z) < A.flatZ;
+  };
+  Te.onRunway = function (x, z) {
+    const A = Te.AIRFIELD;
+    return Math.abs(x - A.x) < A.halfWid && Math.abs(z - A.z) < A.halfLen;
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
