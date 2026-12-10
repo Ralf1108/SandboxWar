@@ -42,7 +42,8 @@
   // ---------- Flugzeugdaten (fiktives Erdkampfflugzeug) ----------
   const F = (TF.Flight = {});
   F.P = {
-    emptyMass: 11500,   // kg, mit Treibstoff
+    emptyMass: 8700,    // kg, ohne Treibstoff und Lasten
+    fuelMax: 2800,      // kg Treibstoff
     wingArea: 47,       // m^2
     thrust: 82000,      // N, beide Triebwerke
     cl0: 0.30, clAlpha: 5.0, stall: 0.27, // Auftrieb; Abriss bei ~15,5 Grad
@@ -59,7 +60,7 @@
     return {
       pos: { x, y, z }, vel: { x: 0, y: 0, z: 0 }, q: M.fromEuler(yaw || 0, 0, 0), w: { x: 0, y: 0, z: 0 },
       throttle: 0, gear: true, flaps: false, onGround: true, crashed: null,
-      mass: F.P.emptyMass, storeDrag: 0,
+      mass: F.P.emptyMass + F.P.fuelMax, storeDrag: 0,
       alpha: 0, speed: 0, gload: 1,
     };
   };

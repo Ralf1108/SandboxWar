@@ -69,14 +69,14 @@ require('../js/world.js');
 {
   const W = TF.World;
   const idle = { pitch: 0, roll: 0, yaw: 0, throttle: 0.45 };
-  const fresh = () => { const w = W.create({ seed: 7 }); const p = W.addPlayer(w, 'a'); return { w, p }; };
+  const fresh = (difficulty) => { const w = W.create({ seed: 7, difficulty: difficulty || 'aus' }); const p = W.addPlayer(w, 'a'); return { w, p }; };
   const airborne = (p, x, y, z, v, pitch) => { p.ac.pos = { x, y, z }; p.ac.q = M.fromEuler(0, pitch || 0, 0);
     p.ac.vel = M.mul(M.rot(p.ac.q, { x: 0, y: 0, z: -1 }), v); p.ac.onGround = false; p.ac.gear = false; };
 
   { const { w, p } = fresh();
     ok(w.targets.length === 26 && w.targets.filter((t) => W.TYPES[t.type].air).length === 4, `26 Ziele (davon 4 in der Luft)`);
-    ok(W.count(p, 'bomb') === 2 && W.count(p, 'rockets') === 14 && W.count(p, 'agm') === 2 && W.count(p, 'arm') === 1 && W.count(p, 'aam') === 2 && W.count(p, 'cluster') === 1 && p.ac.mass > F.P.emptyMass + 2000,
-      `Standardbeladung auf 10 Stationen, ${p.ac.mass.toFixed(0)} kg`); }
+    ok(W.count(p, 'bomb') === 2 && W.count(p, 'rockets') === 14 && W.count(p, 'agm') === 1 && W.count(p, 'arm') === 1 && W.count(p, 'aam') === 2 && p.ac.mass > F.P.emptyMass + F.P.fuelMax + 2000,
+      `Standardbeladung auf 8 Stationen, ${p.ac.mass.toFixed(0)} kg`); }
 
   { // Bombe trifft den vorhergesagten Punkt und zerstoert ein stehendes Ziel dort
     const { w, p } = fresh(); const t = w.targets.find((q) => q.type === 'tanklager');
@@ -115,7 +115,7 @@ require('../js/world.js');
     ok(W.findLock(w, p, 'agm') !== null && W.findLock(w, p, 'aam') === null, 'Maverick erfasst Bodenziel, Sidewinder nicht');
     const lock = W.findLock(w, p, 'agm');
     for (let i = 0; i < 60 * 25 && lock.alive; i++) W.step(w, { a: Object.assign({}, idle, { release: i === 0 }) }, DT);
-    ok(!lock.alive && W.count(p, 'agm') === 1, 'Maverick zerstoert das erfasste Ziel (' + W.TYPES[lock.type].name + ')');
+    ok(!lock.alive && W.count(p, 'agm') === 0, 'Maverick zerstoert das erfasste Ziel (' + W.TYPES[lock.type].name + ')');
   }
   { // HARM nimmt nur Radarziele
     const { w, p } = fresh(); const t = w.targets.find((q) => q.type === 'radar');
@@ -135,13 +135,13 @@ require('../js/world.js');
       airborne(p3, j.x, j.y, j.z + 3000, 150, 0); p3.weapon = 'aam';
       for (let i = 0; i < 60 * 20 && j.alive; i++) W.step(w3, { a: Object.assign({}, idle, { release: i % 120 === 0 }) }, DT);
       ok(!j.alive, 'Sidewinder holt ein Jagdflugzeug ein (' + (2 - W.count(p3, 'aam')) + ' verschossen)');
-      ok(W.allowed(0).join() === 'none,aam' && W.allowed(3).length === 7, 'Fluegelspitzen nehmen nur Sidewinder'); }
+      ok(W.allowed(0).join() === 'none,aam' && W.allowed(7).join() === 'none,aam' && W.allowed(3).length === 7, 'Fluegelspitzen nehmen nur Sidewinder'); }
     const { w: w2, p: p2 } = fresh(); airborne(p2, 5000, 900, 5000, 130, 0); p2.q; p2.ac.q = M.fromEuler(Math.PI, 0, 0); p2.weapon = 'agm';
     W.step(w2, { a: Object.assign({}, idle, { release: true }) }, DT);
-    ok(W.count(p2, 'agm') === 2 && w2.events.some((e) => e.type === 'nolock'), 'ohne Erfassung bleibt die Lenkwaffe am Flugzeug');
+    ok(W.count(p2, 'agm') === 1 && w2.events.some((e) => e.type === 'nolock'), 'ohne Erfassung bleibt die Lenkwaffe am Flugzeug');
   }
   { // Streubombe zerlegt sich und trifft die geparkten Lastwagen
-    const w = W.create({ seed: 7 }); const p = W.addPlayer(w, 'a', { stations: ['none', 'cluster', 'none', 'none', 'none', 'none', 'none', 'none', 'cluster', 'none'], gunFull: false });
+    const w = W.create({ seed: 7, difficulty: 'aus' }); const p = W.addPlayer(w, 'a', { stations: ['none', 'cluster', 'none', 'none', 'none', 'none', 'cluster', 'none'], gunFull: false });
     const t = w.targets.find((q) => q.type === 'lkw' && q.s === undefined);
     airborne(p, t.x, t.y + 400, t.z + 1500, 130); p.ac.mass;
     let dropped = false, sawBomblets = false;
@@ -152,6 +152,40 @@ require('../js/world.js');
       if (w.shots.some((q) => q.kind === 'bomblet')) sawBomblets = true;
     }
     ok(p.weapon === 'cluster' && sawBomblets && !t.alive, 'Streubombe oeffnet sich und zerstoert den Lastwagen');
+  }
+  { // Gegner schiessen zurueck: Ueberflug ueber den Flakpanzer kostet Zustand, je nach Schwierigkeit
+    const pass = (difficulty) => {
+      const { w, p } = fresh(difficulty); const t = w.targets.find((q) => q.type === 'flak');
+      for (const q of w.targets) if (q.type === 'jet') q.alive = false; // nur die Flak pruefen
+      airborne(p, t.x + 150, t.y + 350, t.z + 2500, 130);
+      for (let i = 0; i < 60 * 30 && !p.ac.crashed; i++) W.step(w, { a: idle }, DT);
+      return p;
+    };
+    const off = pass('aus'), easy = pass('leicht'), hard = pass('schwer');
+    ok(off.hp === 100, 'Uebung: kein Gegnerfeuer');
+    ok(easy.hp < 100 && hard.hp < easy.hp, `Gegnerfeuer trifft: leicht ${easy.hp.toFixed(0)} %, schwer ${hard.hp.toFixed(0)} %`);
+  }
+  { // Zustand 0 -> steuerlos -> "Abgeschossen"
+    const { w, p } = fresh(); airborne(p, 0, 400, 0, 130); p.hp = 0;
+    for (let i = 0; i < 60 * 30 && !p.ac.crashed; i++) W.step(w, { a: Object.assign({}, idle, { fire: true }) }, DT);
+    ok(p.ac.crashed === 'Abgeschossen' && p.gun === W.GUN.full, 'ohne Zustand stuerzt das Flugzeug ab (' + p.ac.crashed + ')');
+  }
+  { // Treibstoff: Verbrauch nach Schub, leer -> kein Schub
+    const { w, p } = fresh(); airborne(p, 0, 900, 0, 130);
+    const f0 = p.fuel; for (let i = 0; i < 600; i++) W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 1 } }, DT);
+    const used = f0 - p.fuel;
+    ok(Math.abs(used - 40) < 1, `Vollschub verbraucht 4 kg/s (${used.toFixed(1)} kg in 10 s)`);
+    p.fuel = 0.5; for (let i = 0; i < 120; i++) W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 1 } }, DT);
+    ok(p.fuel === 0 && p.ac.throttle === 0, 'leerer Tank: Triebwerke aus');
+  }
+  { // Wartung auf dem Vorfeld: Reparatur, Tanken, Aufmunitionieren
+    const { w, p } = fresh(); const A = Te.AIRFIELD;
+    p.ac.pos.x = A.x - 200; p.ac.pos.z = A.z + 150; p.hp = 30; p.fuel = 200; p.gun = 100; p.left = p.left.map(() => 0);
+    ok(W.inService(p.ac.pos.x, p.ac.pos.z) && !W.inService(A.x, A.z), 'Vorfeld ist Wartungsflaeche, die Bahn nicht');
+    for (let i = 0; i < 60 * 40; i++) W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true } }, DT);
+    ok(p.hp === 100 && p.fuel === F.P.fuelMax && p.gun === W.GUN.full && W.count(p, 'rockets') === 14 && W.count(p, 'aam') === 2, 'nach 40 s Wartung wieder voll');
+    const { w: w2, p: p2 } = fresh(); p2.hp = 50; for (let i = 0; i < 600; i++) W.step(w2, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true } }, DT);
+    ok(p2.hp === 50, 'auf der Bahn wird nicht repariert');
   }
   { // Kolonne faehrt, Mission: alle Hauptziele weg -> Rueckflug -> Landung
     const { w, p } = fresh(); const tank = w.targets.find((q) => q.type === 'panzer'); const s0 = tank.s;

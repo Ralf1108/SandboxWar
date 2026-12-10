@@ -7,8 +7,8 @@
   const W = (TF.World = {});
 
   // ---------- Aussenlasten ----------
-  W.STATIONS = 10;
-  W.TIPS = [0, 9]; // Fluegelspitzen: nur leer oder Sidewinder
+  W.STATIONS = 8;
+  W.TIPS = [0, 7]; // Fluegelspitzen: nur leer oder Sidewinder
   // kind = Waffenart beim Ausloesen, n = Stueck je Station, unit = Masse je Stueck, rack = Masse des Traegers
   W.STORES = {
     none:    { name: 'leer',                    short: '–',          n: 0, unit: 0,   rack: 0,  drag: 0 },
@@ -30,9 +30,34 @@
     arm: { seek: 'radar',  range: 9000, cone: 0.45, speed: 600, accel: 320, turn: 0.8, radius: 15, damage: 260, life: 30 },
     aam: { seek: 'air',    range: 7000, cone: 0.40, speed: 700, accel: 420, turn: 1.7, radius: 12, damage: 140, life: 20 },
   };
-  W.DEFAULT_LOADOUT = { stations: ['aam', 'agm', 'cluster', 'rockets', 'bomb', 'bomb', 'rockets', 'agm', 'arm', 'aam'], gunFull: true };
+  W.DEFAULT_LOADOUT = { stations: ['aam', 'agm', 'rockets', 'bomb', 'bomb', 'rockets', 'arm', 'aam'], gunFull: true, difficulty: 'mittel' };
   // Was an einer Station haengen darf
   W.allowed = (i) => (W.TIPS.includes(i) ? ['none', 'aam'] : ['none'].concat(W.ORDER));
+
+  // ---------- Gegnerfeuer, Schwierigkeit, Eigenes Flugzeug ----------
+  // gun: Reichweite m, Schuss/s, Schaden je Treffer, Geschossgeschwindigkeit, Streuung rad; cone = nur nach vorn (Jagdflugzeug)
+  W.ENEMY_GUNS = {
+    flak:   { range: 2600, rate: 8,  dmg: 4, speed: 900, spread: 0.018 },
+    panzer: { range: 900,  rate: 4,  dmg: 2, speed: 800, spread: 0.030 },
+    heli:   { range: 1600, rate: 6,  dmg: 3, speed: 850, spread: 0.022 },
+    jet:    { range: 1300, rate: 10, dmg: 4, speed: 950, spread: 0.015, cone: 0.25 },
+  };
+  // Feuerstoesse: so lange schiessen, so lange Pause
+  W.BURST = { on: 1.2, off: 2.4 };
+  W.DIFFICULTY = {
+    aus:    { name: 'Übung (Gegner schießen nicht)', spread: 1, dmg: 0, rate: 0 },
+    leicht: { name: 'Leicht', spread: 1.9, dmg: 0.6, rate: 0.7 },
+    mittel: { name: 'Mittel', spread: 1.0, dmg: 1.0, rate: 1.0 },
+    schwer: { name: 'Schwer', spread: 0.6, dmg: 1.4, rate: 1.3 },
+  };
+  W.HIT_RADIUS = 6;                       // Trefferkugel des eigenen Flugzeugs
+  W.FUEL = { idle: 0.25, full: 4.0 };     // Verbrauch kg/s im Leerlauf und bei Vollschub
+  W.SERVICE = { hp: 15, fuel: 150, gun: 60, store: 1.5 }; // Wartung: je Sekunde bzw. Sekunden je Aussenlast
+  // Wartungsflaeche = Vorfeld vor den Hallen
+  W.inService = function (x, z) {
+    const A = TF.Terrain.AIRFIELD;
+    return x > A.x - 275 && x < A.x - 125 && z > A.z - 60 && z < A.z + 360;
+  };
 
   // ---------- Zieltypen: r = Trefferkugel, h = Hoehe der Kugelmitte ----------
   W.TYPES = {
@@ -70,7 +95,7 @@
     opts = opts || {};
     const Te = TF.Terrain;
     if (Te.seed !== (opts.seed || 7)) Te.init(opts.seed || 7);
-    const world = { seed: Te.seed, time: 0, rng: Te.seed * 7919, nextId: 1, players: {}, targets: [], shots: [], events: [], mission: { state: 'fly', left: 0 } };
+    const world = { seed: Te.seed, difficulty: W.DIFFICULTY[opts.difficulty] ? opts.difficulty : 'mittel', time: 0, rng: Te.seed * 7919, nextId: 1, players: {}, targets: [], shots: [], events: [], mission: { state: 'fly', left: 0 } };
     const add = (type, x, z, heading, extra) => {
       const T = W.TYPES[type];
       world.targets.push(Object.assign({ id: world.nextId++, type, x, y: Te.heightAt(x, z), z, heading: heading || 0, hp: T.hp, alive: true }, extra));
@@ -86,8 +111,11 @@
     add('heli', depot.x, depot.z, 0, { cx: depot.x, cz: depot.z, rad: 420, ang: 0, alt: depot.elev + 150 });
     add('heli', post.x, post.z, 0, { cx: post.x, cz: post.z, rad: 520, ang: 2.5, alt: post.elev + 190 });
     // Zwei Jagdflugzeuge patrouillieren in weitem Kreis ueber der Inselmitte
-    add('jet', 0, 0, 0, { cx: 300, cz: -1800, rad: 2600, ang: 1.0, alt: 750, spd: 110 });
-    add('jet', 0, 0, 0, { cx: 300, cz: -1800, rad: 2600, ang: 1.0 + Math.PI, alt: 900, spd: 110 });
+    for (const [ang, alt] of [[1.0, 750], [1.0 + Math.PI, 900]]) {
+      const cx = 300, cz = -1800, rad = 2600;
+      add('jet', cx + Math.cos(ang) * rad, cz + Math.sin(ang) * rad, 0, { px: cx, pz: cz, rad, alt, a: ang + Math.PI / 2, spd: 110 });
+      world.targets[world.targets.length - 1].y = alt;
+    }
     // Kolonne: 4 Panzer und 2 Lastwagen fahren die Strasse entlang zum Depot
     ['panzer', 'panzer', 'lkw', 'panzer', 'lkw', 'panzer'].forEach((type, i) => {
       const s = 700 - i * 45, p = W.roadPoint(s);
@@ -103,7 +131,9 @@
     const slot = Object.keys(world.players).length; // mehrere Spieler stehen versetzt hintereinander
     const ac = F.create(A.x + (slot % 2 ? 9 : -9) * (slot > 0), A.elev + F.P.gearHeight, A.z + A.halfLen - 80 + Math.floor(slot / 2) * 40, 0);
     const p = { id, ac, stations: loadout.stations.slice(), left: loadout.stations.map((t) => W.STORES[t].n),
-      gun: loadout.gunFull ? W.GUN.full : W.GUN.full / 2, weapon: 'bomb', gunTimer: 0, relTimer: 0, kills: 0 };
+      gun: loadout.gunFull ? W.GUN.full : W.GUN.full / 2, weapon: 'bomb', gunTimer: 0, relTimer: 0, kills: 0,
+      hp: 100, fuel: TF.Flight.P.fuelMax, service: false, storeTimer: 0 };
+    p.full = { left: p.left.slice(), gun: p.gun }; // Sollzustand fuer die Wartung
     if (!W.count(p, p.weapon)) W.nextWeapon(p);
     W.updateMass(p);
     world.players[id] = p;
@@ -122,15 +152,15 @@
     const i = W.count(p, type) % 2 ? idx[idx.length - 1] : idx[0];
     p.left[i]--; return i;
   }
-  W.STATION_X = [-10.25, -8.3, -6.6, -3.9, -2.4, 2.4, 3.9, 6.6, 8.3, 10.25]; // Lage der Stationen unter dem Fluegel (m)
+  W.STATION_X = [-8.75, -6.6, -4.0, -2.2, 2.2, 4.0, 6.6, 8.75]; // Lage der Stationen unter dem Fluegel (m)
   // Masse und Zusatzwiderstand aus den noch vorhandenen Lasten
   W.updateMass = function (p) {
-    let m = TF.Flight.P.emptyMass + p.gun * W.GUN.roundMass, d = 0;
+    let m = TF.Flight.P.emptyMass + p.fuel + p.gun * W.GUN.roundMass, d = 0;
     p.stations.forEach((t, i) => { const S = W.STORES[t]; m += S.rack + S.unit * p.left[i]; if (p.left[i] > 0) d += S.drag; });
     p.ac.mass = m; p.ac.storeDrag = d;
   };
   W.loadoutMass = function (loadout) {
-    let m = (loadout.gunFull ? W.GUN.full : W.GUN.full / 2) * W.GUN.roundMass;
+    let m = TF.Flight.P.fuelMax + (loadout.gunFull ? W.GUN.full : W.GUN.full / 2) * W.GUN.roundMass;
     for (const t of loadout.stations) m += W.STORES[t].rack + W.STORES[t].unit * W.STORES[t].n;
     return m;
   };
@@ -213,6 +243,7 @@
         } else gravity = 3;
         s.vel = M.mul(dir, v);
       } else if (s.kind === 'bomb' || s.kind === 'cluster' || s.kind === 'bomblet') s.vel = M.mul(s.vel, 1 - 0.015 * dt);
+      if (s.kind === 'eround') gravity = 0;
       s.vel.y -= gravity * dt;
       const next = M.add(s.pos, M.mul(s.vel, dt));
       const ground = Te.surfaceAt(next.x, next.z);
@@ -223,6 +254,19 @@
           spawned.push({ id: world.nextId++, kind: 'bomblet', owner: s.owner, life: 20, pos: Object.assign({}, next),
             vel: { x: s.vel.x + Math.cos(a) * r, y: s.vel.y, z: s.vel.z + Math.sin(a) * r } });
         }
+        continue;
+      }
+      if (s.kind === 'eround') {
+        let struck = false;
+        for (const id in world.players) {
+          const p = world.players[id];
+          if (!p.ac.crashed && segDist(s.pos, next, p.ac.pos) < W.HIT_RADIUS) {
+            p.hp = Math.max(0, p.hp - s.dmg); struck = true;
+            world.events.push({ type: 'hit', owner: id, pos: Object.assign({}, p.ac.pos), hp: p.hp });
+            break;
+          }
+        }
+        if (!struck && next.y > ground && s.life > 0) { s.pos = next; keep.push(s); }
         continue;
       }
       let hit = null;
@@ -305,13 +349,107 @@
     }
   }
 
+  // Naechster fliegender, lebender Spieler in Reichweite
+  function nearestPlayer(world, pos, range, airborneOnly) {
+    let best = null, bd = range;
+    for (const id in world.players) {
+      const p = world.players[id];
+      if (p.ac.crashed || p.hp <= 0 || (airborneOnly && p.ac.onGround)) continue;
+      const d = M.len(M.sub(p.ac.pos, pos));
+      if (d < bd) { bd = d; best = p; }
+    }
+    return best ? { p: best, d: bd } : null;
+  }
+  function stepJets(world, dt) {
+    const Te = TF.Terrain;
+    for (const t of world.targets) {
+      if (t.type !== 'jet') continue;
+      if (!t.alive) { // abgeschossen: faellt zu Boden
+        const g = Te.surfaceAt(t.x, t.z);
+        if (t.y > g) { t.vy = (t.vy || 0) - 9.81 * dt; t.y = Math.max(g, t.y + t.vy * dt); t.x += Math.cos(t.a) * 60 * dt; t.z += Math.sin(t.a) * 60 * dt;
+          if (t.y <= g) world.events.push({ type: 'explosion', pos: { x: t.x, y: g, z: t.z }, size: 26 }); }
+        continue;
+      }
+      // Verfolgt fliegende Spieler im Umkreis von 4,5 km, sonst Patrouille auf dem Kreis
+      const prey = world.difficulty === 'aus' ? null : nearestPlayer(world, t, 4500, true);
+      let tx, tz, ty = t.alt, rate = 0.22;
+      if (prey) { tx = prey.p.ac.pos.x; tz = prey.p.ac.pos.z; ty = prey.p.ac.pos.y; rate = 0.38; }
+      else { const th = Math.atan2(t.z - t.pz, t.x - t.px) + 0.35; tx = t.px + Math.cos(th) * t.rad; tz = t.pz + Math.sin(th) * t.rad; }
+      let da = Math.atan2(tz - t.z, tx - t.x) - t.a;
+      da = ((da + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      const turn = M.clamp(da, -rate * dt, rate * dt);
+      t.a += turn; t.bank = (t.bank || 0) + (M.clamp(-da * 2, -1, 1) - (t.bank || 0)) * Math.min(1, 2 * dt);
+      t.x += Math.cos(t.a) * t.spd * dt; t.z += Math.sin(t.a) * t.spd * dt;
+      ty = Math.max(ty, Te.surfaceAt(t.x, t.z) + 150);
+      t.y += M.clamp(ty - t.y, -30 * dt, 30 * dt);
+      t.heading = Math.atan2(-Math.cos(t.a), -Math.sin(t.a));
+    }
+  }
+  function stepEnemyFire(world, dt) {
+    const D = W.DIFFICULTY[world.difficulty];
+    if (!D.rate) return;
+    for (const t of world.targets) {
+      const gun = W.ENEMY_GUNS[t.type];
+      if (!gun || !t.alive) continue;
+      const from = targetCenter(t), near = nearestPlayer(world, from, gun.range, false);
+      t.cool = (t.cool || 0) - dt; t.burst = (t.burst || 0) - dt;
+      if (!near) continue;
+      const ac = near.p.ac;
+      if (gun.cone) { // Jagdflugzeug schiesst nur, wenn der Spieler vor der Nase ist
+        const d = M.norm(M.sub(ac.pos, from)), f = { x: Math.cos(t.a), y: 0, z: Math.sin(t.a) };
+        if (Math.acos(M.clamp(M.dot(d, f), -1, 1)) > gun.cone) continue;
+      }
+      if (t.burst <= -W.BURST.off / D.rate) t.burst = W.BURST.on; // neuer Feuerstoss
+      if (t.burst <= 0 || t.cool > 0) continue;
+      t.cool = 1 / (gun.rate * D.rate);
+      // Vorhalt: wo ist das Flugzeug, wenn das Geschoss ankommt? Dazu Streuung je nach Schwierigkeit
+      const lead = M.add(ac.pos, M.mul(ac.vel, near.d / gun.speed));
+      const dir = M.norm(M.sub(lead, from)), sp = gun.spread * D.spread;
+      dir.x += (rnd(world) - 0.5) * 2 * sp; dir.y += (rnd(world) - 0.5) * 2 * sp; dir.z += (rnd(world) - 0.5) * 2 * sp;
+      world.shots.push({ id: world.nextId++, kind: 'eround', owner: 0, dmg: gun.dmg * D.dmg, life: (gun.range * 1.4) / gun.speed,
+        pos: M.add(from, M.mul(dir, 8)), vel: M.mul(M.norm(dir), gun.speed) });
+    }
+  }
+  // Treibstoff, Abschuss, Wartung auf dem Vorfeld
+  function stepPlayerState(world, p, inp, dt) {
+    const ac = p.ac;
+    if (ac.crashed) return inp;
+    if (p.hp <= 0) { // abgeschossen: steuerlos
+      if (ac.onGround) { F.crash(ac, 'Abgeschossen', ac.pos.y - F.P.gearHeight); return inp; }
+      p.shotDown = true;
+      return { pitch: -0.25, roll: 0.7, yaw: 0, throttle: 0 };
+    }
+    p.fuel = Math.max(0, p.fuel - (W.FUEL.idle + (W.FUEL.full - W.FUEL.idle) * ac.throttle) * dt);
+    if (p.fuel <= 0) {
+      if (!p.dry) { p.dry = true; world.events.push({ type: 'message', owner: p.id, text: 'Treibstoff leer – Triebwerke aus!' }); }
+      inp = Object.assign({}, inp, { throttle: 0 });
+    } else p.dry = false;
+    const was = p.service;
+    p.service = ac.onGround && ac.speed < 1 && W.inService(ac.pos.x, ac.pos.z);
+    if (p.service) {
+      const S = W.SERVICE, before = p.hp + p.fuel + p.gun + p.left.reduce((a, b) => a + b, 0);
+      p.hp = Math.min(100, p.hp + S.hp * dt);
+      p.fuel = Math.min(F.P.fuelMax, p.fuel + S.fuel * dt);
+      p.gun = Math.min(p.full.gun, p.gun + S.gun * dt);
+      p.storeTimer -= dt;
+      if (p.storeTimer <= 0) {
+        const i = p.left.findIndex((n, k) => n < p.full.left[k]);
+        if (i >= 0) { p.left[i] = p.full.left[i]; p.storeTimer = S.store; if (!W.count(p, p.weapon)) W.nextWeapon(p); }
+      }
+      const after = p.hp + p.fuel + p.gun + p.left.reduce((a, b) => a + b, 0);
+      if (!was) { p.serviceDone = after === before; if (!p.serviceDone) world.events.push({ type: 'message', owner: p.id, text: 'Wartung: Reparatur, Tanken, Aufmunitionieren …' }); }
+      else if (!p.serviceDone && after === before) { p.serviceDone = true; world.events.push({ type: 'message', owner: p.id, text: 'Wartung abgeschlossen – startklar' }); }
+    }
+    return inp;
+  }
+
   function stepMission(world) {
     const m = world.mission, players = Object.values(world.players);
     if (m.state === 'won') return;
     const left = world.targets.filter((t) => t.alive && W.TYPES[t.type].primary).length;
     m.left = left;
     if (m.state === 'fly' && left === 0) { m.state = 'rtb'; world.events.push({ type: 'message', text: 'Auftrag erfüllt – zurück zum Flugplatz und landen!' }); }
-    if (m.state === 'rtb' && players.some((p) => !p.ac.crashed && p.ac.onGround && p.ac.speed < 3 && TF.Terrain.onAirfield(p.ac.pos.x, p.ac.pos.z))) {
+    if (m.state === 'rtb' && players.some((p) => !p.ac.crashed && p.hp > 0 && p.ac.onGround && p.ac.speed < 3 && TF.Terrain.onAirfield(p.ac.pos.x, p.ac.pos.z))) {
       m.state = 'won'; world.events.push({ type: 'message', text: 'Gelandet. Einsatz erfolgreich!' });
     }
   }
@@ -320,15 +458,22 @@
   W.step = function (world, inputs, dt) {
     world.time += dt;
     for (const id in world.players) {
-      const p = world.players[id], inp = inputs[id] || p.lastInput || { pitch: 0, roll: 0, yaw: 0, throttle: p.ac.throttle };
+      const p = world.players[id];
+      let inp = inputs[id] || p.lastInput || { pitch: 0, roll: 0, yaw: 0, throttle: p.ac.throttle };
       p.lastInput = inp;
       const was = p.ac.crashed;
+      inp = stepPlayerState(world, p, inp, dt);
       F.step(p.ac, inp, dt, TF.Terrain);
-      if (!was && p.ac.crashed) world.events.push({ type: 'crash', owner: id, pos: Object.assign({}, p.ac.pos), reason: p.ac.crashed });
+      if (!was && p.ac.crashed) {
+        if (p.shotDown) p.ac.crashed = 'Abgeschossen';
+        world.events.push({ type: 'crash', owner: id, pos: Object.assign({}, p.ac.pos), reason: p.ac.crashed });
+      }
       stepWeapons(world, p, inp, dt);
     }
     stepShots(world, dt);
     stepTargets(world, dt);
+    stepJets(world, dt);
+    stepEnemyFire(world, dt);
     stepMission(world);
   };
 

@@ -142,7 +142,13 @@
     const tar = lambert(0x4a4c4d, off);
     flat(16, 1900, tar, -110, 0, 0.1);                           // Rollweg
     for (const z of [-930, 0, 930]) flat(110, 16, tar, -62, z, 0.1); // Verbindungen
-    flat(150, 420, lambert(0x56585a, off), -200, 150, 0.08);       // Vorfeld
+    const ap = document.createElement('canvas'); ap.width = 300; ap.height = 840; // Vorfeld = Wartungsflaeche, gelb umrandet
+    const ag = ap.getContext('2d'); ag.fillStyle = '#56585a'; ag.fillRect(0, 0, 300, 840);
+    ag.strokeStyle = '#f2c230'; ag.lineWidth = 8; ag.setLineDash([36, 22]); ag.strokeRect(10, 10, 280, 820);
+    ag.fillStyle = '#f2c230'; ag.font = 'bold 44px sans-serif'; ag.textAlign = 'center';
+    for (const y of [170, 470, 770]) { ag.font = 'bold 44px sans-serif'; ag.fillText('WARTUNG', 150, y); ag.font = 'bold 20px sans-serif'; ag.fillText('REPARATUR · TANKEN · MUNITION', 150, y + 30); }
+    const at = new THREE.CanvasTexture(ap); at.colorSpace = THREE.SRGBColorSpace; at.anisotropy = 8;
+    flat(150, 420, new THREE.MeshLambertMaterial(Object.assign({ map: at }, off)), -200, 150, 0.08);
     const wall = lambert(0x9aa0a3), dark = lambert(0x5d646b), red = lambert(0x9b4a3c);
     for (let i = 0; i < 3; i++) {                                 // Hallen mit Tonnendach
       const g = new THREE.Group(); g.position.set(A.x - 265, y, A.z + 20 + i * 95); scene.add(g);
@@ -237,8 +243,8 @@
     cyl(0.16, 0.16, 1.6, dark, 0, -0.5, -8.3, 6);         // Kanonenrohr
     const can = new THREE.Mesh(new THREE.SphereGeometry(0.85, 10, 8), new THREE.MeshLambertMaterial({ color: 0x1d2f3a, emissive: 0x0b151b }));
     can.scale.set(0.85, 0.8, 2.3); can.position.set(0, 0.75, -3.4); g.add(can);
-    box(20.5, 0.28, 3.0, body, 0, -0.35, -0.6, g);        // Tragflaeche, 20,5 m Spannweite
-    box(0.5, 0.5, 3.0, light, 10.2, -0.5, -0.6, g); box(0.5, 0.5, 3.0, light, -10.2, -0.5, -0.6, g); // abgesenkte Fluegelenden
+    box(17.5, 0.28, 2.9, body, 0, -0.35, -0.6, g);        // Tragflaeche, 17,5 m Spannweite
+    box(0.45, 0.5, 2.9, light, 8.75, -0.5, -0.6, g); box(0.45, 0.5, 2.9, light, -8.75, -0.5, -0.6, g); // abgesenkte Fluegelenden
     box(1.2, 0.6, 3.2, dark, 5.2, -0.6, -0.6, g); box(1.2, 0.6, 3.2, dark, -5.2, -0.6, -0.6, g); // Fahrwerksgondeln
     box(5.8, 0.18, 1.7, body, 0, 0.1, 6.2, g);            // Hoehenleitwerk
     box(0.18, 2.6, 1.9, light, 2.9, 1.2, 6.2, g); box(0.18, 2.6, 1.9, light, -2.9, 1.2, 6.2, g);
@@ -302,7 +308,8 @@
     const tr = new THREE.BoxGeometry(0.35, 0.35, 16), cyl = new THREE.CylinderGeometry(0.3, 0.3, 2.4, 6), rk = new THREE.CylinderGeometry(0.12, 0.12, 1.6, 5);
     cyl.rotateX(Math.PI / 2); rk.rotateX(Math.PI / 2);
     const ms = new THREE.CylinderGeometry(0.2, 0.2, 3, 6); ms.rotateX(Math.PI / 2);
-    return { round: mk(tr, new THREE.MeshBasicMaterial({ color: 0xffe08a, fog: false }), 90), bomb: mk(cyl, lambert(0x3f4a30), 12), rocket: mk(rk, lambert(0xd8d8d0), 70), missile: mk(ms, lambert(0xeceeea), 8) };
+    return { round: mk(tr, new THREE.MeshBasicMaterial({ color: 0xffe08a, fog: false }), 90), bomb: mk(cyl, lambert(0x3f4a30), 12), rocket: mk(rk, lambert(0xd8d8d0), 70), missile: mk(ms, lambert(0xeceeea), 8),
+      eround: mk(tr, new THREE.MeshBasicMaterial({ color: 0xff5a3a, fog: false }), 120) };
   }
 
   // ---------- oeffentliche Schnittstelle ----------
@@ -342,6 +349,7 @@
     for (const e of events) {
       if (e.type === 'explosion') explosionFx(e.pos, e.size);
       else if (e.type === 'burst') fx.emit(e.pos, { x: 0, y: 0, z: 0 }, 0.5, 6, 26, 0xd8d8d8, 0.6, false);
+      else if (e.type === 'hit') fx.emit({ x: e.pos.x + (rr() - 0.5) * 4, y: e.pos.y + rr() * 2, z: e.pos.z + (rr() - 0.5) * 4 }, { x: 0, y: 3, z: 0 }, 0.25, 2, 6, 0xffd070, 1, true);
       else if (e.type === 'puff') fx.emit(e.pos, { x: 0, y: 5, z: 0 }, 0.7, 2, 9, e.water ? 0xdfeef5 : 0x9a8a68, 0.7, false);
       else if (e.type === 'spark') fx.emit({ x: e.pos.x + (rr() - 0.5) * 3, y: e.pos.y + rr() * 2, z: e.pos.z + (rr() - 0.5) * 3 }, { x: 0, y: 4, z: 0 }, 0.2, 2, 5, 0xffe9a0, 1, true);
       else if (e.type === 'destroyed') { explosionFx(e.pos, e.big ? 34 : 20); emitters.push({ pos: e.pos, until: 90, t: 0, size: e.big ? 16 : 9 }); }
@@ -380,13 +388,18 @@
         if (s.mis.visible) s.mis.scale.setScalar(t === 'arm' ? 1.35 : t === 'aam' ? 0.85 : 1.1);
       });
       m.visible = !ac.crashed && !(id === localId && camMode === 'cockpit');
+      if (!ac.crashed && p.hp < 45 && rr() < 0.5) { // beschaedigt: Rauchfahne, bei schwerem Schaden mit Feuer
+        const b = M.add(ac.pos, M.rot(ac.q, { x: 1.5, y: 1.1, z: 5 }));
+        fx.emit(b, { x: 0, y: 2, z: 0 }, 2.2, 2, 10, 0x1f1d1b, 0.55, false);
+        if (p.hp < 20) fx.emit(b, { x: 0, y: 0, z: 0 }, 0.15, 2, 3, 0xff7a20, 0.9, true);
+      }
       if (!ac.crashed && ac.throttle > 0.6 && rr() < 0.25) { // Abgasschleier
         const b = M.add(ac.pos, M.rot(ac.q, { x: 0, y: 1.1, z: 6 }));
         fx.emit(b, { x: 0, y: 0, z: 0 }, 0.5, 1.5, 4, 0x555555, 0.12, false);
       }
     }
     // Geschosse
-    const used = { round: 0, bomb: 0, rocket: 0, missile: 0 }, POOL = { cluster: 'bomb', bomblet: 'rocket' };
+    const used = { round: 0, bomb: 0, rocket: 0, missile: 0, eround: 0 }, POOL = { cluster: 'bomb', bomblet: 'rocket' };
     for (const s of world.shots) {
       const pk = POOL[s.kind] || s.kind, m = shotPools[pk][used[pk]];
       if (!m) continue;

@@ -115,7 +115,7 @@
 
   // Frontansicht des Flugzeugs mit den gewaehlten Lasten an den sechs Stationen
   A.plane = function (stations) {
-    const X = TF.World.STATION_X.map((m) => 350 + m * 31);
+    const X = TF.World.STATION_X.map((m) => 350 + m * 36);
     let stores = '';
     stations.forEach((s, i) => {
       const x = X[i], y = 104 - Math.abs(x - 350) * 0.03;
@@ -133,7 +133,7 @@
       } else stores += `<circle cx="${x}" cy="${y + 16}" r="9" fill="none" stroke="#8fa0ad" stroke-dasharray="3 3" opacity=".5"/>`;
       stores += `<text x="${x}" y="${y + 46}" text-anchor="middle" font-size="11" font-family="monospace" fill="#b9c7d2">${TF.World.TIPS.includes(i) ? 'S' : i}</text></g>`;
     });
-    const GX = [350 - 5.2 * 31, 350 + 5.2 * 31];
+    const GX = [350 - 5.2 * 36, 350 + 5.2 * 36];
     return svg(700, 176,
       `<ellipse cx="350" cy="162" rx="320" ry="7" fill="#000" opacity=".4" filter="url(#fSoft)"/>` +
       `<rect x="250" y="60" width="200" height="6" rx="3" fill="#4b5750"/>` +                                   // Hoehenleitwerk

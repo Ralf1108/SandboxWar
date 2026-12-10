@@ -25,12 +25,15 @@
         <h1>Tiefflug</h1>
         <p class="brief"><b>Auftrag:</b> Eine Kolonne aus Panzern und Lastwagen rollt auf das Depot im Norden der Insel zu.
         Zerstöre alle Panzer, die drei Depothallen und die zwei Treibstofftanks. Kehre danach zum Flugplatz zurück und lande.
-        Über dem Gebiet kreisen Hubschrauber und zwei Jagdflugzeuge, am Boden stehen radargeführte Flakpanzer.</p>
+        Hubschrauber, zwei Jagdflugzeuge, Panzer und radargeführte Flakpanzer schießen zurück. Treibstoff und Zustand sind begrenzt:
+        Auf dem gelb markierten Vorfeld vor den Hallen wird repariert, getankt und aufmunitioniert, sobald das Flugzeug dort steht.</p>
         <h2>Bewaffnung <small>– Station antippen zum Wechseln</small></h2>
         <div class="hangar">${TF.Art.plane(loadout.stations)}</div>
         <div class="stations">${loadout.stations.map((s, i) => `<button data-i="${i}" class="st ${s}">${TF.Art.store(s)}<small>${W.TIPS.includes(i) ? 'Flügelspitze' : 'Station ' + i}</small>${W.STORES[s].name}</button>`).join('')}</div>
         <button id="gun" class="st gun">${TF.Art.gun(loadout.gunFull)}<span>${loadout.gunFull ? 'Kanone: volle Munition (' + W.GUN.full + ')' : 'Kanone: halbe Munition (' + W.GUN.full / 2 + ')'}</span></button>
-        <p class="mass">Zuladung ${mass.toFixed(0)} kg · Startmasse ${(TF.Flight.P.emptyMass + mass).toFixed(0)} kg</p>
+        <h2>Schwierigkeit</h2>
+        <div class="diff">${['leicht', 'mittel', 'schwer', 'aus'].map((d) => `<button data-d="${d}" class="st ${loadout.difficulty === d ? 'sel' : ''}">${W.DIFFICULTY[d].name}</button>`).join('')}</div>
+        <p class="mass">Zuladung mit Treibstoff ${mass.toFixed(0)} kg · Startmasse ${(TF.Flight.P.emptyMass + mass).toFixed(0)} kg</p>
         <button id="go" class="go">Start</button>
         <details ${TF.Input.touch ? '' : 'open'}><summary>Steuerung</summary>
         <p class="keys">${TF.Input.touch
@@ -43,6 +46,7 @@
       screen.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => {
         const i = +b.dataset.i, order = W.allowed(i); loadout.stations[i] = order[(order.indexOf(loadout.stations[i]) + 1) % order.length]; render();
       }));
+      screen.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => { loadout.difficulty = b.dataset.d; render(); }));
       screen.querySelector('#gun').addEventListener('click', () => { loadout.gunFull = !loadout.gunFull; render(); });
       screen.querySelector('#go').addEventListener('click', startGame);
     };
@@ -50,7 +54,7 @@
   }
 
   function startGame() {
-    world = W.create({ seed: 7 });
+    world = W.create({ seed: 7, difficulty: loadout.difficulty });
     W.addPlayer(world, ME, loadout);
     TF.Render.reset(); TF.Input.reset(); TF.Input.active = true;
     screen.hidden = true; screen.innerHTML = '';
@@ -94,7 +98,8 @@
         W.step(world, { [ME]: TF.Input.read(DT) }, DT);
         acc -= DT;
         for (const e of world.events) {
-          if (e.type === 'message') TF.Hud.say(e.text, 8);
+          if (e.type === 'message' && (!e.owner || e.owner === ME)) TF.Hud.say(e.text, 8);
+          if (e.type === 'hit' && e.owner === ME) TF.Hud.hitAt = performance.now();
           if (e.type === 'nolock' && e.owner === ME) TF.Hud.say('Kein Ziel erfasst', 1.5);
           if (e.type === 'crash' && e.owner === ME) crashAt = world.time;
         }
@@ -130,6 +135,8 @@
     };
     const run = (secs, inp) => { for (let i = 0; i < secs * 60; i++) { W.step(world, { [ME]: Object.assign({ pitch: 0, roll: 0, yaw: 0, throttle: 0.5 }, inp) }, DT); TF.Render.handleEvents(world.events); world.events.length = 0; } };
     if (dbg === 'fly') place(2600, 420, 130);
+    if (dbg === 'service') { const A = TF.Terrain.AIRFIELD; ac.pos.x = A.x - 200; ac.pos.z = A.z + 200; p.hp = 35; p.fuel = 300; run(0.5, { throttle: 0, brake: true }); }
+    if (dbg === 'flak') { const fl = world.targets.find((t) => t.type === 'flak'); ac.pos = { x: fl.x + 100, y: fl.y + 300, z: fl.z + 2300 }; ac.q = M.fromEuler(0, 0, 0); ac.vel = { x: 0, y: 0, z: -130 }; ac.onGround = false; ac.gear = false; run(+params.get('t') || 9, {}); }
     if (dbg === 'strafe') { for (const t of world.targets) if (t.s !== undefined) t.speed = 0; place(950, 230, 130); run(+params.get('t') || 1.1, { fire: true }); }
     if (dbg === 'bomb') { place(1500, 380, 130); ac.q = M.fromEuler(0, 0, 0); ac.vel = { x: 0, y: 0, z: -130 }; run(4.6, {}); run(0.9, { release: true }); run(+params.get('t') || 4.2, {}); }
     paused = dbg !== 'ground' && params.get('run') !== '1';

@@ -6,8 +6,8 @@ bekämpft Bodenziele mit Bordkanone, Bomben und Raketen und landet wieder. Name,
 alle Modelle sind eigene Entwürfe; es werden keine Inhalte eines anderen Spiels verwendet.
 
 ## Ablauf
-1. **Bewaffnungsbildschirm:** Auftrag lesen, zehn Stationen per Klick durchschalten
-   (leer → Bombe → Streubombe → Raketenbehälter → Maverick → HARM → Sidewinder), Kanonenmunition voll oder halb, dann „Start“.
+1. **Bewaffnungsbildschirm:** Auftrag lesen, acht Stationen per Klick durchschalten
+   (leer → Bombe → Streubombe → Raketenbehälter → Maverick → HARM → Sidewinder), Kanonenmunition voll oder halb, Schwierigkeit wählen, dann „Start“.
    Oben zeigt eine Frontansicht des Flugzeugs die gewählten Lasten an den Stationen (auch dort
    anklickbar), darunter hat jede Station ein Bild ihrer Last, die Kanone ein Bild mit Munitionsgurt
    (voll: 15 Patronen, halb: 8). Jede der sieben Lastarten hat ein eigenes Bild. Alle Bilder sind eigene SVG-Zeichnungen aus `js/art.js` mit
@@ -44,7 +44,7 @@ Einfach, aber aus Kräften gerechnet. Werte in `TF.Flight.P`.
 
 | Größe | Wert |
 |---|---|
-| Leermasse mit Treibstoff | 11 500 kg |
+| Leermasse | 8700 kg, dazu bis 2800 kg Treibstoff |
 | Flügelfläche | 47 m² |
 | Schub | 82 kN, nimmt mit der Luftdichte ab |
 | Auftrieb | CL = 0,30 + 5,0 · α; Klappen +0,35; Abriss ab 15,5° (weich auf 35 % abfallend) |
@@ -88,9 +88,9 @@ Die Liste ist nicht aus einem anderen Spiel übernommen.
 | HARM (Anti-Radar) | 1 | 360 kg | erfasst nur Radarziele (Radarturm, Flakpanzer), 9 km, Kegel 26°, 600 m/s, Schaden 260 |
 | Sidewinder (Luft-Luft) | 1 | 85 kg | erfasst nur Luftziele (Hubschrauber, Jagdflugzeuge), 7 km, Kegel 23°, 700 m/s, Schaden 140 |
 
-- **Zehn Stationen** (`World.STATION_X`): acht unter dem Flügel bei ±2,4 / ±3,9 / ±6,6 / ±8,3 m und zwei
-  an den Flügelspitzen bei ±10,25 m. Die Spitzen (`World.TIPS`) nehmen nur „leer“ oder Sidewinder
-  (`World.allowed(i)`). Spannweite des Modells 20,5 m (auf Wunsch größer als beim echten Vorbild mit 17,5 m).
+- **Acht Stationen** (`World.STATION_X`): sechs unter dem Flügel bei ±2,2 / ±4,0 / ±6,6 m und zwei an den
+  Flügelspitzen bei ±8,75 m. Die Spitzen (`World.TIPS`) nehmen nur „leer“ oder Sidewinder
+  (`World.allowed(i)`). Spannweite 17,5 m wie beim echten Vorbild.
   Vorrat je Station in `player.left`; verbraucht wird abwechselnd links und rechts.
 - Masse und Zusatzwiderstand der Lasten gehen in das Flugmodell ein und sinken beim Abwurf.
   Abwurf nur in der Luft. Ist eine Waffenart leer, schaltet die Auswahl zur nächsten vorhandenen.
@@ -98,33 +98,66 @@ Die Liste ist nicht aus einem anderen Spiel übernommen.
   (`World.findLock`). Ohne Erfassung bleibt die Waffe am Flugzeug („Kein Ziel erfasst“). Die Anzeige
   rahmt das erfasste Ziel rot ein. Im Flug drehen sie mit begrenzter Drehrate auf das Ziel; Bodenziele
   werden von oben angeflogen, damit kein Hügel im Weg ist. Ist das Ziel schon zerstört, fliegen sie geradeaus weiter.
-- Standard: Sidewinder an beiden Spitzen; innen Maverick, Streubombe, Raketen, 2 Bomben, Raketen, Maverick, HARM.
+- Standard: Sidewinder an beiden Spitzen; innen Maverick, Raketen, 2 Bomben, Raketen, HARM.
 
 ## Ziele
 | Typ | Trefferpunkte | Trefferkugel | Besonderheit |
 |---|---|---|---|
 | Panzer (4, fahren) | 100 | 5 m | Hauptziel |
 | Lastwagen (4) | 40 | 4,5 m | |
-| Flakpanzer (2) | 70 | 5 m | Radarziel; schießt noch nicht |
+| Flakpanzer (2) | 70 | 5 m | Radarziel; stärkste Flugabwehr |
 | Depothalle (3) | 220 | 13 m | Hauptziel |
 | Treibstofftank (2) | 80 | 7 m | Hauptziel |
 | Baracke (6) | 120 | 9 m | |
 | Radarturm (1) | 90 | 6 m | Radarziel |
 | Hubschrauber (2) | 45 | 7 m | Luftziel; kreist mit 38 m/s über Depot und Stellung, stürzt nach Abschuss ab |
-| Jagdflugzeug (2) | 60 | 8 m | Luftziel; patrouilliert mit 110 m/s in 750 und 900 m Höhe im Kreis über der Inselmitte; schießt noch nicht |
+| Jagdflugzeug (2) | 60 | 8 m | Luftziel; patrouilliert mit 110 m/s in 750 und 900 m Höhe im Kreis über der Inselmitte, verfolgt fliegende Spieler im Umkreis von 4,5 km |
 
 Die Kolonne fährt mit 6 m/s zum Depot und hält dort; ein Wrack blockiert die Nachfolger.
 Zerstörte Ziele sacken zusammen, werden schwarz und rauchen 90 s.
+
+## Gegnerfeuer und Schwierigkeit
+Gegner schießen in Feuerstößen (1,2 s Feuer, 2,4 s Pause) auf den nächsten Spieler in Reichweite.
+Sie halten vor (Flugzeit des Geschosses mal Geschwindigkeit des Flugzeugs); Kurven und Höhenwechsel
+lassen die Garben deshalb vorbeigehen. Ein Geschoss trifft im Umkreis von 6 m um das Flugzeug.
+
+| Gegner | Reichweite | Schuss/s | Schaden | Streuung |
+|---|---|---|---|---|
+| Flakpanzer | 2600 m | 8 | 4 | 0,018 rad |
+| Hubschrauber | 1600 m | 6 | 3 | 0,022 rad |
+| Jagdflugzeug | 1300 m, nur 14° vor der Nase | 10 | 4 | 0,015 rad |
+| Panzer | 900 m | 4 | 2 | 0,030 rad |
+
+| Schwierigkeit | Streuung | Schaden | Feuerrate |
+|---|---|---|---|
+| Leicht | × 1,9 | × 0,6 | × 0,7 |
+| Mittel | × 1 | × 1 | × 1 |
+| Schwer | × 0,6 | × 1,4 | × 1,3 |
+| Übung | Gegner schießen nicht, Jagdflugzeuge verfolgen nicht | | |
+
+Richtwert aus dem Test (30 s Geradeausflug in 350 m Höhe über einen Flakpanzer): leicht etwa 89 %
+Zustand übrig, schwer abgeschossen.
+
+## Zustand, Treibstoff, Wartung
+- **Zustand** 100 %. Unter 45 % zieht das Flugzeug eine Rauchfahne, unter 20 % brennt es. Bei 0 % ist
+  es steuerlos und stürzt ab („Abgeschossen“).
+- **Treibstoff** 2800 kg, Verbrauch 0,25 kg/s im Leerlauf bis 4 kg/s bei Vollschub (rund 12 Minuten
+  Vollschub). Die Treibstoffmasse zählt zum Fluggewicht. Leerer Tank: Triebwerke aus.
+- **Wartung:** Steht das Flugzeug auf dem gelb markierten Vorfeld vor den Hallen (`World.inService`,
+  langsamer als 1 m/s), wird repariert (15 %/s), getankt (150 kg/s), die Kanone nachgeladen (60 Schuss/s)
+  und alle 1,5 s eine Außenlast wieder aufgehängt, bis der Stand der Bewaffnungswahl erreicht ist.
+  Die Karte zeigt die Wartungsfläche als gelben Punkt.
 
 ## Mission
 `fly` → alle 9 Hauptziele zerstört → `rtb` → auf dem Flugplatz stehen (unter 3 m/s) → `won`.
 
 ## Anzeigen (`js/hud.js`)
 Fahrt, Lastvielfaches, Höhe über Meer und Grund, Steigrate, Kursband mit Peilung zum nächsten
-Hauptziel (nach Auftragserfüllung zum Platz), Zielkreuz der Kanone (Punkt 1200 m voraus),
+Hauptziel (nach Auftragserfüllung zum Platz), Balken für Zustand und Treibstoff, roter Rand bei
+Treffern, Hinweis „Wartung läuft“, Zielkreuz der Kanone (Punkt 1200 m voraus),
 Flugrichtungsmarke, Bombenzielpunkt (vorausberechneter Einschlag, auch für die Streubombe),
 Erfassungsrahmen der gewählten Lenkwaffe, Zielmarken (rot = Hauptziel,
-gelb = Nebenziel), Karte, Waffenvorrat, Warnungen ÜBERZIEHEN / HOCHZIEHEN / FAHRWERK,
+gelb = Nebenziel), Karte, Waffenvorrat, Warnungen ÜBERZIEHEN / HOCHZIEHEN / FAHRWERK / TREIBSTOFF KNAPP,
 Horizontleiter in der Cockpitsicht.
 
 ## Mehrspieler (vorbereitet, noch nicht gebaut)
@@ -151,12 +184,15 @@ Horizontleiter in der Cockpitsicht.
 - Offen: Verhalten hinter strengen Firmen-Firewalls (bräuchte einen Relay-Dienst).
 
 ## Testhilfen
-`?debug=ground` (sofort auf der Bahn), `?debug=fly` (im Anflug, pausiert), `?debug=strafe&t=2.6`
+`?debug=ground` (sofort auf der Bahn), `?debug=service&run=1` (beschädigt auf dem Vorfeld),
+`?debug=flak&t=11` (Überflug über einen Flakpanzer), `?debug=fly` (im Anflug, pausiert), `?debug=strafe&t=2.6`
 (Kanonenangriff vorgespult), `?debug=bomb&t=3` (Bombenwurf vorgespult), `&cam=cockpit`, `&run=1` (nicht pausieren).
 
 ## Stand
 - Fertig: Plan-Schritte 1 bis 9 in einer ersten Fassung, dazu Lenkwaffen, Streubombe, Hubschrauber,
-  Jagdflugzeuge und Flakpanzer; 31 Simulationstests grün.
+  Jagdflugzeuge und Flakpanzer, Gegnerfeuer mit Schwierigkeitsgraden, Zustand, Treibstoff und Wartung;
+  39 Simulationstests grün.
 - Geprüft per Screenshot: Desktop 1280 × 720, Handy quer 740 × 360, Handy hoch 360 × 726.
 - Nicht geprüft: echtes Fliegen von Hand über längere Zeit, echtes Touch-Gerät, Bildrate auf schwachen Handys.
-- Offen: Ton, schießende Gegner (Flakpanzer und Jagdflugzeuge sind bisher nur Ziele), Schäden am eigenen Flugzeug, Treibstoff, weitere Missionen, Mehrspieler.
+- Offen: Ton, Schadensfolgen am Flugverhalten, gegnerische Lenkwaffen, weitere Missionen, Mehrspieler.
+- Die Schwierigkeitswerte sind nur per Simulation abgestimmt, nicht im Spiel erprobt.
