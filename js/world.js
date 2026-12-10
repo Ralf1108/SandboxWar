@@ -51,7 +51,7 @@
     opts = opts || {};
     const Te = TF.Terrain;
     if (Te.seed !== (opts.seed || 7)) Te.init(opts.seed || 7);
-    const world = { seed: Te.seed, time: 0, rng: Te.seed * 7919, nextId: 1, players: {}, targets: [], shots: [], events: [], mission: { state: 'fly', message: '' } };
+    const world = { seed: Te.seed, time: 0, rng: Te.seed * 7919, nextId: 1, players: {}, targets: [], shots: [], events: [], mission: { state: 'fly', left: 0 } };
     const add = (type, x, z, heading, extra) => {
       const T = W.TYPES[type];
       world.targets.push(Object.assign({ id: world.nextId++, type, x, y: Te.heightAt(x, z), z, heading: heading || 0, hp: T.hp, alive: true }, extra));
@@ -67,6 +67,7 @@
       const s = 700 - i * 45, p = W.roadPoint(s);
       add(type, p.x, p.z, p.heading, { s, speed: 6 });
     });
+    world.mission.left = world.targets.filter((t) => W.TYPES[t.type].primary).length;
     return world;
   };
 

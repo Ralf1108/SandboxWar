@@ -1,0 +1,138 @@
+// Tiefflug – Ablauf: Bewaffnungsbildschirm, Spielschleife, Ende
+(function () {
+  'use strict';
+  const TF = window.TF, W = TF.World, M = TF.M;
+  const ME = 'local';                 // eigene Spielerkennung (im Mehrspielermodus die Peer-Kennung)
+  const DT = 1 / 60;
+  const screen = document.getElementById('screen');
+  const params = new URLSearchParams(location.search);
+  let world = null, loadout = JSON.parse(JSON.stringify(W.DEFAULT_LOADOUT));
+  let camMode = 'chase', paused = false, acc = 0, last = 0, endShown = false, crashAt = 0;
+
+  TF.Terrain.init(7);
+  TF.Render.init(document.getElementById('view'));
+  TF.Hud.init(document.getElementById('hud'));
+  if (params.get('touch') === '1' || (params.get('touch') !== '0' && window.matchMedia('(pointer: coarse)').matches)) TF.Input.setupTouch(document.getElementById('touch'));
+  window.addEventListener('resize', () => { TF.Render.resize(); TF.Hud.resize(); });
+
+  // ---------- Bewaffnungsbildschirm ----------
+  function showLoadout() {
+    TF.Input.active = false;
+    const order = ['none', 'bomb', 'rockets'];
+    const render = () => {
+      const mass = W.loadoutMass(loadout);
+      screen.innerHTML = `<div class="panel">
+        <h1>Tiefflug</h1>
+        <p class="brief"><b>Auftrag:</b> Eine Kolonne aus Panzern und Lastwagen rollt auf das Depot im Norden der Insel zu.
+        Zerstöre alle Panzer, die drei Depothallen und die zwei Treibstofftanks. Kehre danach zum Flugplatz zurück und lande.</p>
+        <h2>Bewaffnung</h2>
+        <div class="stations">${loadout.stations.map((s, i) => `<button data-i="${i}" class="st ${s}"><small>Station ${i + 1}</small>${W.STORES[s].name}</button>`).join('')}</div>
+        <button id="gun" class="st">${loadout.gunFull ? 'Kanone: volle Munition (' + W.GUN.full + ')' : 'Kanone: halbe Munition (' + W.GUN.full / 2 + ')'}</button>
+        <p class="mass">Zuladung ${mass.toFixed(0)} kg · Startmasse ${(TF.Flight.P.emptyMass + mass).toFixed(0)} kg</p>
+        <button id="go" class="go">Start</button>
+        <details ${TF.Input.touch ? '' : 'open'}><summary>Steuerung</summary>
+        <p class="keys">${TF.Input.touch
+          ? 'Linker Knüppel: nach unten ziehen = steigen, seitlich = rollen. Rechts der Schubregler. Zum Start: Schub ganz hoch, bei etwa 230 km/h Knüppel nach unten ziehen.'
+          : '<b>W / S</b> Schub · <b>Pfeil runter / hoch</b> ziehen / drücken · <b>Pfeil links / rechts</b> rollen · <b>A / D</b> Seitenruder<br>' +
+            '<b>Leertaste</b> Kanone · <b>Enter</b> oder <b>B</b> Bombe / Rakete · <b>V</b> Waffe wechseln<br>' +
+            '<b>G</b> Fahrwerk · <b>F</b> Klappen · <b>X</b> Bremse · <b>C</b> Sicht · <b>P</b> Pause · <b>R</b> Neustart<br>' +
+            'Zum Start: W halten bis 100 % Schub, bei etwa 230 km/h Pfeil runter.'}</p></details>
+      </div>`;
+      screen.querySelectorAll('.st[data-i]').forEach((b) => b.addEventListener('click', () => {
+        const i = +b.dataset.i; loadout.stations[i] = order[(order.indexOf(loadout.stations[i]) + 1) % order.length]; render();
+      }));
+      screen.querySelector('#gun').addEventListener('click', () => { loadout.gunFull = !loadout.gunFull; render(); });
+      screen.querySelector('#go').addEventListener('click', startGame);
+    };
+    screen.hidden = false; render();
+  }
+
+  function startGame() {
+    world = W.create({ seed: 7 });
+    W.addPlayer(world, ME, loadout);
+    TF.Render.reset(); TF.Input.reset(); TF.Input.active = true;
+    screen.hidden = true; screen.innerHTML = '';
+    paused = false; endShown = false; crashAt = 0; acc = 0;
+    TF.Hud.say('Schub geben und nach Norden starten', 6);
+  }
+
+  function showEnd(title, textLine) {
+    endShown = true; TF.Input.active = false;
+    const p = world.players[ME];
+    screen.innerHTML = `<div class="panel small"><h1>${title}</h1><p>${textLine}</p><p>Zerstörte Ziele: ${p.kills}</p>
+      <button id="again" class="go">Neuer Einsatz</button></div>`;
+    screen.hidden = false;
+    screen.querySelector('#again').addEventListener('click', showLoadout);
+  }
+  function togglePause() {
+    if (!world || endShown) return;
+    paused = !paused;
+    if (paused) {
+      screen.innerHTML = '<div class="panel small"><h1>Pause</h1><button id="cont" class="go">Weiter</button> <button id="quit" class="st">Abbrechen</button></div>';
+      screen.hidden = false;
+      screen.querySelector('#cont').addEventListener('click', togglePause);
+      screen.querySelector('#quit').addEventListener('click', () => { paused = false; world = null; showLoadout(); });
+    } else { screen.hidden = true; screen.innerHTML = ''; }
+  }
+
+  // ---------- Schleife ----------
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min((now - last) / 1000 || 0, 0.1); last = now;
+    for (const c of TF.Input.takeCommands()) {
+      if (c === 'pause') togglePause();
+      else if (c === 'restart') { if (world) showLoadout(); }
+      else if (c === 'camera') camMode = camMode === 'chase' ? 'cockpit' : 'chase';
+      else if (world && !paused) W.command(world, ME, c);
+    }
+    if (!world) { idleView(now); return; }
+    if (!paused) {
+      acc += dt;
+      while (acc >= DT) {
+        W.step(world, { [ME]: TF.Input.read(DT) }, DT);
+        acc -= DT;
+        for (const e of world.events) {
+          if (e.type === 'message') TF.Hud.say(e.text, 8);
+          if (e.type === 'crash' && e.owner === ME) crashAt = world.time;
+        }
+        TF.Render.handleEvents(world.events);
+        world.events.length = 0;
+      }
+    }
+    TF.Render.frame(world, ME, paused ? 0 : dt, camMode);
+    TF.Hud.draw(world, ME, camMode);
+    const p = world.players[ME];
+    if (!endShown && p.ac.crashed && world.time - crashAt > 2.2) showEnd('Abgestürzt', p.ac.crashed + '.');
+    if (!endShown && world.mission.state === 'won') showEnd('Einsatz erfolgreich', 'Alle Hauptziele zerstört und sicher gelandet.');
+  }
+  // Hinter dem Bewaffnungsbildschirm: das Flugzeug steht auf der Bahn
+  let idle = null;
+  function idleView() {
+    if (!idle) { idle = W.create({ seed: 7 }); W.addPlayer(idle, ME, loadout); TF.Render.reset(); }
+    idle.players[ME].stations = loadout.stations; let b = 0, r = 0;
+    for (const s of loadout.stations) { b += W.STORES[s].bombs || 0; r += W.STORES[s].rockets || 0; }
+    idle.players[ME].bombs = b; idle.players[ME].rockets = r;
+    TF.Render.frame(idle, ME, 0.016, 'chase');
+  }
+  const origStart = startGame;
+  startGame = function () { idle = null; origStart(); };
+
+  // ---------- Testhilfen: ?debug=ground|fly|strafe|bomb, &cam=cockpit ----------
+  const dbg = params.get('debug');
+  if (params.get('cam') === 'cockpit') camMode = 'cockpit';
+  if (dbg) {
+    startGame();
+    const p = world.players[ME], ac = p.ac, T = world.targets.find((t) => t.type === (dbg === 'bomb' ? 'halle' : 'panzer'));
+    const place = (d, h, v) => {
+      ac.pos = { x: T.x, y: T.y + h, z: T.z + d }; ac.q = M.fromEuler(0, dbg === 'fly' ? 0 : -Math.atan2(h - 4, d), 0);
+      ac.vel = M.mul(M.rot(ac.q, { x: 0, y: 0, z: -1 }), v); ac.onGround = false; ac.gear = false;
+    };
+    const run = (secs, inp) => { for (let i = 0; i < secs * 60; i++) { W.step(world, { [ME]: Object.assign({ pitch: 0, roll: 0, yaw: 0, throttle: 0.5 }, inp) }, DT); TF.Render.handleEvents(world.events); world.events.length = 0; } };
+    if (dbg === 'fly') place(2600, 420, 130);
+    if (dbg === 'strafe') { for (const t of world.targets) if (t.s !== undefined) t.speed = 0; place(950, 230, 130); run(+params.get('t') || 1.1, { fire: true }); }
+    if (dbg === 'bomb') { place(1500, 380, 130); ac.q = M.fromEuler(0, 0, 0); ac.vel = { x: 0, y: 0, z: -130 }; run(4.6, {}); run(0.9, { release: true }); run(+params.get('t') || 4.2, {}); }
+    paused = dbg !== 'ground' && params.get('run') !== '1';
+    window.TFDebug = { world };
+  } else showLoadout();
+  requestAnimationFrame(frame);
+})();

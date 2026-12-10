@@ -1,0 +1,82 @@
+// Tiefflug – Eingabe: Tastatur und Touch. Liefert pro Bild einen Steuerzustand und einmalige Befehle.
+(function () {
+  'use strict';
+  const TF = window.TF, M = TF.M;
+  const I = (TF.Input = { touch: false });
+  const keys = {}, cmds = [];
+  let stick = { pitch: 0, roll: 0 }, throttle = 0;
+  const tstate = { x: 0, y: 0, fire: false, release: false, brake: false };
+
+  const ONCE = { KeyG: 'gear', KeyF: 'flaps', KeyV: 'weapon', KeyC: 'camera', KeyP: 'pause', KeyR: 'restart', Escape: 'pause' };
+  const USED = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyB', 'KeyX'];
+  window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (ONCE[e.code] && !e.repeat) cmds.push(ONCE[e.code]);
+    if (USED.includes(e.code) || ONCE[e.code]) { keys[e.code] = true; if (I.active) e.preventDefault(); }
+  });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+  window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+  I.reset = function () { throttle = 0; stick = { pitch: 0, roll: 0 }; cmds.length = 0; if (I.setThrottleKnob) I.setThrottleKnob(0); };
+  I.takeCommands = function () { return cmds.splice(0); };
+
+  // Steuerzustand fuer diesen Zeitschritt
+  I.read = function (dt) {
+    const ax = (neg, pos) => (keys[pos] ? 1 : 0) - (keys[neg] ? 1 : 0);
+    if (I.touch) {
+      stick.pitch = tstate.y; stick.roll = tstate.x;
+    } else {
+      // Tasten sind digital: Knueppel laeuft weich zum Ziel und federt zurueck
+      const tp = ax('ArrowUp', 'ArrowDown'), tr = ax('ArrowLeft', 'ArrowRight'), k = Math.min(1, 5 * dt);
+      stick.pitch += (tp - stick.pitch) * k; stick.roll += (tr - stick.roll) * k;
+      throttle = M.clamp(throttle + ax('KeyS', 'KeyW') * 0.55 * dt, 0, 1);
+    }
+    const rudder = ax('KeyA', 'KeyD') || ax('KeyQ', 'KeyE');
+    const brake = !!keys.KeyX || tstate.brake;
+    return {
+      pitch: stick.pitch, roll: stick.roll,
+      yaw: rudder || stick.roll * 0.5,           // ohne Seitenruder lenkt der Knueppel am Boden mit
+      throttle, brake, airbrake: brake,
+      fire: !!keys.Space || tstate.fire, release: !!keys.Enter || !!keys.KeyB || tstate.release,
+    };
+  };
+
+  // ---------- Touch-Bedienung ----------
+  I.setupTouch = function (root) {
+    I.touch = true; root.hidden = false;
+    root.innerHTML =
+      '<div id="stick"><div id="knob"></div></div>' +
+      '<div id="thr"><div id="thrKnob"></div><span>Schub</span></div>' +
+      '<button id="bFire" class="big">Kanone</button><button id="bRel" class="big">Abwurf</button>' +
+      '<div id="smallBtns"><button data-c="weapon">Waffe</button><button data-c="gear">Fahrw.</button><button data-c="flaps">Klappen</button>' +
+      '<button id="bBrake">Bremse</button><button data-c="camera">Sicht</button><button data-c="pause">Pause</button></div>';
+    const $ = (id) => root.querySelector(id);
+    const st = $('#stick'), knob = $('#knob');
+    const moveStick = (e) => {
+      const r = st.getBoundingClientRect(), R = r.width / 2;
+      let x = (e.clientX - r.left - R) / (R * 0.8), y = (e.clientY - r.top - R) / (R * 0.8);
+      const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
+      tstate.x = x; tstate.y = y; // nach unten ziehen = Nase hoch
+      knob.style.transform = `translate(${x * R * 0.8}px, ${y * R * 0.8}px)`;
+    };
+    st.addEventListener('pointerdown', (e) => { st.setPointerCapture(e.pointerId); moveStick(e); });
+    st.addEventListener('pointermove', (e) => { if (st.hasPointerCapture(e.pointerId)) moveStick(e); });
+    const endStick = () => { tstate.x = tstate.y = 0; knob.style.transform = ''; };
+    st.addEventListener('pointerup', endStick); st.addEventListener('pointercancel', endStick);
+
+    const thr = $('#thr'), tk = $('#thrKnob');
+    I.setThrottleKnob = (v) => { tk.style.bottom = `calc(${v * 100}% - ${v * 26}px)`; };
+    const moveThr = (e) => { const r = thr.getBoundingClientRect(); throttle = M.clamp(1 - (e.clientY - r.top - 13) / (r.height - 26), 0, 1); I.setThrottleKnob(throttle); };
+    thr.addEventListener('pointerdown', (e) => { thr.setPointerCapture(e.pointerId); moveThr(e); });
+    thr.addEventListener('pointermove', (e) => { if (thr.hasPointerCapture(e.pointerId)) moveThr(e); });
+
+    const hold = (el, key) => {
+      el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); tstate[key] = true; el.classList.add('on'); });
+      const up = () => { tstate[key] = false; el.classList.remove('on'); };
+      el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    };
+    hold($('#bFire'), 'fire'); hold($('#bRel'), 'release'); hold($('#bBrake'), 'brake');
+    root.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); cmds.push(b.dataset.c); }));
+    root.addEventListener('contextmenu', (e) => e.preventDefault());
+  };
+})();
