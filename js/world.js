@@ -366,7 +366,7 @@
     return Math.round(c);
   };
   // Am Boden auf dem Flugplatz neu bewaffnen (Pause -> Bewaffnung aendern): neue Beladung voll, Kosten wie beim Start
-  W.canRearm = (p) => p.ac.onGround && !p.ac.crashed && p.ac.speed < 3 && TF.Terrain.onAirfield(p.ac.pos.x, p.ac.pos.z);
+  W.canRearm = (p) => p.ac.onGround && !p.ac.crashed && p.ac.speed < 3 && TF.Terrain.nearAirfield(p.ac.pos.x, p.ac.pos.z); // auch auf dem Gras rund um den Platz
   W.rearm = function (world, id, loadout) {
     const p = world.players[id], craft = W.craftOf(loadout.craft === undefined ? p.craft : loadout.craft), fuelFrac = p.fuelMax ? p.fuel / p.fuelMax : 1, changed = craft !== p.craft;
     if (changed) { // anderes Fahrzeug gewaehlt: steht an derselben Stelle, gleiche Richtung; Zustand und Tankfuellung (in Prozent) bleiben

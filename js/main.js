@@ -390,7 +390,7 @@
         return;
       }
       screen.innerHTML = `<div class="panel loadout">
-        <div class="head"><h1>Weapons</h1><span class="tag">Step 2 of 2 · ${W.craftDef(loadout.craft).name} · ${W.energyOf(loadout.craft || 'jet')} points · ${W.MODES[mode].name} · ${W.DIFFICULTY[loadout.difficulty].name}</span><span class="headfav">${favMenu(favOpen, favNew)}</span>${kp ? '' : '<button id="skillsBtn" class="st">Skills</button>'}</div>
+        <div class="head"><h1>Weapons</h1><span class="tag">Step 2 of 2 · ${W.craftDef(loadout.craft).name} · ${W.energyOf(loadout.craft || 'jet')} points · ${W.MODES[mode].name} · ${W.DIFFICULTY[loadout.difficulty].name}</span><span class="headfav">${favMenu(favOpen, favNew)}</span><button id="skillsBtn" class="st">Skills</button></div>
         ${result ? `<div class="result ${result.good ? 'good' : 'bad'}"><b>${result.title}</b> ${result.text}</div>` : ''}
         ${kp ? `<div class="result good"><b>At the airfield:</b> the new loadout is fully loaded. Health ${Math.round(kp.hp)} % <button id="repair" class="st" ${kp.hp >= 100 ? 'disabled' : ''}>Repair${economy && kp.hp < 100 ? ' · ' + W.fmt(W.repairCost(kp)) : ''}</button> Fuel ${Math.round(100 * kp.fuel / kp.fuelMax)} % <button id="refuel" class="st" ${kp.fuel >= kp.fuelMax - 1 ? 'disabled' : ''}>Refuel${economy && kp.fuel < kp.fuelMax - 1 ? ' · ' + W.fmt(W.refuelCost(kp)) : ''}</button></div>` : ''}
         <div class="armwrap">
@@ -450,7 +450,8 @@
       const rs = screen.querySelector('#reset'); if (rs) rs.addEventListener('click', () => { account = G.start; saveProfile(); render(); });
       screen.querySelector('#menu').addEventListener('click', () => { step = 'craft'; render(); });
       screen.querySelector('#go').addEventListener('click', () => kp ? resumeRearmed(keep) : startGame());
-      { const sb = screen.querySelector('#skillsBtn'); if (sb) sb.addEventListener('click', () => showSkills(() => showLoadout())); }
+      { const sb = screen.querySelector('#skillsBtn'); if (sb) sb.addEventListener('click', () => { if (kp && kp.money !== null) account = kp.money; // im Einsatz: Konto des Flugs
+        showSkills(() => { if (kp && kp.money !== null) kp.money = account; if (kp) showLoadout(null, keep); else showLoadout(null, null, 'arms'); }); }); }
       const rf = screen.querySelector('#refuel'); if (rf) rf.addEventListener('click', () => { W.refuel(kp); if (kp.money !== null) account = kp.money; TF.Sound.play('click'); render(); });
       const rp = screen.querySelector('#repair'); if (rp) rp.addEventListener('click', () => { W.repair(kp); if (kp.money !== null) account = kp.money; TF.Sound.play('click'); render(); });
     };
@@ -572,6 +573,14 @@
   const autoPause = () => { if (world && !paused && !endShown) togglePause(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
   window.addEventListener('blur', autoPause);
+  // Hangar im laufenden Einsatz: steht man am Flugplatz, erscheint der Knopf (Taste G). Dort tanken, reparieren, nachladen,
+  // Waffen, Fahrzeug und Skills aendern; der Einsatz geht danach weiter.
+  const hangarBtn = document.createElement('button'); hangarBtn.id = 'hangarBtn'; hangarBtn.hidden = true; hangarBtn.innerHTML = 'Hangar<small>refuel · repair · rearm · change vehicle</small>'; document.body.appendChild(hangarBtn);
+  function openHangar() {
+    if (!world || paused || endShown || !W.canRearm(world.players[ME])) return;
+    paused = true; TF.Input.unlock(); toggleHint(false); hangarBtn.hidden = true; TF.Sound.play('click'); showLoadout(null, world);
+  }
+  hangarBtn.addEventListener('click', openHangar);
   function togglePause() {
     if (!world || endShown) return;
     paused = !paused;
@@ -579,7 +588,7 @@
     if (!paused && document.activeElement && document.activeElement.blur) document.activeElement.blur(); // nach Weiter: Fokus nicht auf dem Knopf lassen
     if (paused) {
       toggleHint(false);
-      screen.innerHTML = '<div class="panel small wide"><h1>Pause</h1><h2>Controls</h2><div class="keys help">' + controlsHtml() + '</div><div class="pausebtns"><button id="tomenu" class="st">Main menu</button><button id="cont" class="go">Resume</button><button id="quit" class="st">Abort</button></div>' + (W.canRearm(world.players[ME]) ? '<div class="pausebtns"><button id="rearm" class="st">Change loadout · Repair</button></div>' : '') + '</div>';
+      screen.innerHTML = '<div class="panel small wide"><h1>Pause</h1><h2>Controls</h2><div class="keys help">' + controlsHtml() + '</div><div class="pausebtns"><button id="tomenu" class="st">Main menu</button><button id="cont" class="go">Resume</button><button id="quit" class="st">Abort</button></div>' + (W.canRearm(world.players[ME]) ? '<div class="pausebtns"><button id="rearm" class="st">Hangar: refuel · repair · rearm · change vehicle · skills</button></div>' : '') + '</div>';
       screen.hidden = false;
       screen.querySelector('#cont').addEventListener('click', togglePause);
       screen.querySelector('#quit').addEventListener('click', () => { paused = false; world = null; showLoadout(); }); // zur Bewaffnung
@@ -647,6 +656,7 @@
     const dt = Math.min((now - last) / 1000 || 0, 0.1); last = now;
     for (const c of TF.Input.takeCommands()) {
       if (c === 'pause') togglePause();
+      if (c === 'hangar') openHangar();
       else if (c === 'sound') TF.Hud.say(TF.Sound.toggle() ? 'Sound on' : 'Sound off', 1.5);
       else if (world && !paused && ['flaps', 'weapon', 'missile', 'wnext', 'wprev', 'swapgroup'].includes(c)) { TF.Sound.play(c === 'flaps' ? c : 'weapon'); W.command(world, ME, c); }
       else if (c === 'restart') { if (world && !paused) { if (performance.now() - restartAt < 2500) showLoadout(); else { restartAt = performance.now(); TF.Hud.say('Press R again to abort the flight', 2.5); } } } // R zweimal: kein Abbruch aus Versehen
@@ -661,6 +671,7 @@
     }
     if (!world) { TF.Sound.update(null); idleView(now); return; }
     if (paused) TF.Input.takeLook(); // Mausweg waehrend der Pause verwerfen
+    hangarBtn.hidden = !(world && !paused && !endShown && screen.hidden && W.canRearm(world.players[ME])); // am Platz gelandet: Knopf Hangar
     if (!paused) {
       acc += dt;
       while (acc >= DT) {

@@ -752,3 +752,6 @@ current vehicle (control class, `W.hudOf` for bombs and missiles, `DRIVE` table 
   radius, falling off to the edge. Measured at Medium, pass at 150 m: 9.8 % damage instead of 23.5 %. Other guns still need a direct hit.
 - Range lines under the target label: main weapon and selected store show "in range (x km)" or "y closer (range x km)"; missiles
   that cannot lock this target type say so ("air targets only" ...); bombs point to the bomb circle.
+- Hangar during a sortie: `#hangarBtn` (key G, command `hangar`) shows while `W.canRearm(p)` (standing, on or around the airfield:
+  `Te.nearAirfield`). `openHangar` pauses and opens `showLoadout(null, world)`: repair, refuel, reload, other weapons, other vehicle
+  (‹ Vehicle) and now also Skills (the account is synchronised with `p.money` before and after the shop). "Continue flight" resumes.

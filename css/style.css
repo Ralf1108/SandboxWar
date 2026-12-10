@@ -448,3 +448,10 @@ body:has(#screen:not([hidden])) #coach { display: none; }
   .stations.slots .st:first-child[data-tip]:hover::after { left: 0; transform: none; } .stations.slots .st:last-child[data-tip]:hover::after { left: auto; right: 0; transform: none; } }
 @media (max-width: 620px) { .loadout .stations.slots .st small { display: none; } .loadout .stations.slots .st b { font-size: 8.5px; } .loadout .stations.slots .st .art { max-height: 24px; } }
 @media (max-height: 430px) { .loadout .stations.slots .st .art { max-height: 26px; } }
+#hangarBtn { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); z-index: 20; padding: 10px 26px; border-radius: 10px; border: 2px solid #ffcf5a; background: rgba(27, 37, 46, .92); color: #ffcf5a; font-size: 20px; font-weight: 700; cursor: pointer; }
+#hangarBtn small { display: block; font-size: 12px; font-weight: 400; color: #e8ecf5; opacity: .85; } #hangarBtn[hidden] { display: none; }
+#hangarBtn::after { content: 'G'; position: absolute; right: -10px; top: -10px; width: 22px; height: 22px; border-radius: 5px; background: #ffcf5a; color: #1b252e; font-size: 13px; line-height: 22px; }
+@media (pointer: coarse) { #hangarBtn::after { display: none; } } @media (max-height: 430px) { #hangarBtn { top: 16%; padding: 6px 18px; font-size: 16px; } #hangarBtn small { display: none; } }
+#hangarBtn { left: 16px; top: 50%; transform: none; padding: 7px 16px; font-size: 16px; text-align: left; }
+#hangarBtn small { font-size: 11px; }
+@media (max-height: 430px) { #hangarBtn { left: 50%; top: 4px; transform: translateX(-50%); padding: 4px 14px; font-size: 14px; } }
