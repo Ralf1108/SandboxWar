@@ -774,12 +774,12 @@
     const tr = new THREE.BoxGeometry(0.35, 0.35, 16), cyl = new THREE.CylinderGeometry(0.3, 0.3, 2.4, 6), rk = new THREE.CylinderGeometry(0.12, 0.12, 1.6, 5);
     cyl.rotateX(Math.PI / 2); rk.rotateX(Math.PI / 2);
     const ms = new THREE.CylinderGeometry(0.2, 0.2, 3, 6); ms.rotateX(Math.PI / 2);
-    return { round: mk(tr, new THREE.MeshBasicMaterial({ color: 0xffe08a, fog: false }), 90), bomb: mk(cyl, lambert(0x3f4a30), 60), rocket: mk(rk, lambert(0xd8d8d0), 120), missile: mk(ms, lambert(0xeceeea), 32),
+    return { round: mk(tr, new THREE.MeshBasicMaterial({ color: 0xffe08a, fog: false }), 90), bomb: mk(cyl, lambert(0x3f4a30), 300), rocket: mk(rk, lambert(0xd8d8d0), 300), missile: mk(ms, lambert(0xeceeea), 64),
       eround: mk(tr, new THREE.MeshBasicMaterial({ color: 0xff5a3a, fog: false }), 120),
-      nuke: mk(new THREE.CylinderGeometry(0.7, 0.7, 5, 8).rotateX(Math.PI / 2), lambert(0x2b2f33), 40), // viele gleichzeitig: haengen lange am Schirm, im freien Spiel unbegrenzt
+      nuke: mk(new THREE.CylinderGeometry(0.7, 0.7, 5, 8).rotateX(Math.PI / 2), lambert(0x2b2f33), 100), // viele gleichzeitig: haengen lange am Schirm, im freien Spiel unbegrenzt
       laser: mk(new THREE.BoxGeometry(0.7, 0.7, 30), new THREE.MeshBasicMaterial({ color: 0xff3020, fog: false }), 60),   // Laserbolzen
       rail: mk(new THREE.BoxGeometry(0.5, 0.5, 90), new THREE.MeshBasicMaterial({ color: 0x8ff0ff, fog: false }), 6),     // Railgun-Geschoss mit langer Spur
-      small: mk(new THREE.CylinderGeometry(0.13, 0.13, 0.9, 6).rotateX(Math.PI / 2), lambert(0x46512f), 220) };            // Kleinbomben aus dem Schacht
+      small: mk(new THREE.CylinderGeometry(0.13, 0.13, 0.9, 6).rotateX(Math.PI / 2), lambert(0x46512f), 400) };            // Kleinbomben aus dem Schacht
   }
 
   // ---------- oeffentliche Schnittstelle ----------
