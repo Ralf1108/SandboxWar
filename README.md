@@ -7,7 +7,9 @@ ohne Server, ohne Installation.
 ![Im Einsatz: Anflug auf das Depot mit Bombenkreis, Radar und Cockpitleiste](docs/ingame.png)
 
 ## Spielen
-`index.html` im Browser öffnen (Chrome, Edge oder Firefox). Fertig.
+**Online:** https://ralf1108.github.io/SandboxWar/
+
+Oder lokal: `index.html` im Browser öffnen (Chrome, Edge oder Firefox). Fertig.
 
 ## Was drin ist
 - **Fahrzeuge:** Erdkampfflugzeug, Kampfhubschrauber, Sternenjäger, Kampfpanzer und ein 280 m langer

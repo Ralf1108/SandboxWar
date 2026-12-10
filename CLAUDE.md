@@ -6,7 +6,9 @@ geschützten Designs** (der Ordnername `A10-Cuba` ist nur der Projektordner; Wü
 Serien werden als eigene Entwürfe umgesetzt).
 
 Alle technischen Details (Werte, Formeln, Funktionsnamen, Testhilfen): **[IMPLEMENTATION.md](IMPLEMENTATION.md)**.
-Für Besucher: [README.md](README.md) mit Screenshots in `docs/`. GitHub: https://github.com/Ralf1108/SandboxWar
+Für Besucher: [README.md](README.md) mit Screenshots in `docs/`. GitHub: https://github.com/Ralf1108/SandboxWar,
+online spielbar über GitHub Pages: https://ralf1108.github.io/SandboxWar/ (Workflow `.github/workflows/pages.yml`: bei jedem
+Push auf `main` erst `node test/sim.test.js`, dann werden `index.html`, `css`, `js`, `vendor` veröffentlicht).
 
 ## Starten und Testen
 - Spielen: `index.html` im Browser öffnen (geht direkt von der Festplatte, kein Server nötig).
