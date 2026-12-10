@@ -207,6 +207,18 @@ schiefes Leitwerk, ein Rad und rund 20 Trümmerteile entlang der Flugrichtung, d
 Es brennt 2 Minuten und raucht 4 Minuten. Im Wasser treiben nur einige Teile in einem Ölfleck. Die Kamera
 kreist langsam um die Absturzstelle, bis der Endbildschirm kommt. Debug: `?debug=crash&t=4`.
 
+## Rundinstrumente
+Drei analoge Instrumente auf dem 2D-HUD (`js/hud.js`), jeweils mit Zahlenwert und Beschriftung darunter:
+- **Fahrtmesser** (links neben „Zustand“): 0–900 km/h über 300°, Ziffern ×100, Bögen grün 250–700,
+  gelb 700–800, rot ab 800. Wert gelb unter 230 km/h (Abhebe- bzw. Überziehbereich).
+- **Höhenmesser** (rechts neben „Treibstoff“): langer Zeiger 1000 m je Umdrehung, kurzer 10 000 m,
+  Ziffern = Hunderter. Darunter Höhe über Meer und über Grund (gelb unter 60 m).
+- **Variometer** (rechts daneben): Steigen und Sinken bis ±30 m/s, Null links, Steigen nach oben,
+  Zeiger gelb ab 15 m/s Sinken.
+Am Desktop sitzen sie unten neben den Balken, im Handy-Querformat unten mittig, im Hochformat unter den
+Balken (Balken dort unter der Knopfleiste). Die frühere Textanzeige von Fahrt und Höhe am Rand entfällt,
+nur die Last in g steht noch links.
+
 ## Hilfe zur Steuerung
 Zu Beginn jedes Flugs blendet das Spiel die Steuerung 12 s lang oben ein, ohne anzuhalten. **H**, **F1**
 oder der Knopf „Hilfe“ blenden sie jederzeit ein und aus. Der Pausenbildschirm (**P**, **Esc**, Knopf

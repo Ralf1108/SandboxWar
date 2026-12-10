@@ -32,6 +32,60 @@
   }
   function stroke(color, w) { g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = (w || 1.5) + 2; g.stroke(); g.strokeStyle = color; g.lineWidth = w || 1.5; g.stroke(); }
 
+  // ---------- Rundinstrumente ----------
+  function dial(x, y, R) { // Gehaeuse mit Rand
+    g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fillStyle = 'rgba(10,14,16,.72)'; g.fill();
+    g.lineWidth = Math.max(2, R * 0.07); g.strokeStyle = 'rgba(160,170,165,.85)'; g.stroke();
+  }
+  function ticks(x, y, R, a0, a1, n, every, labels, small) { // n Striche von Winkel a0 bis a1, jede every-te lang mit Beschriftung
+    for (let i = 0; i <= n; i++) {
+      const a = a0 + (a1 - a0) * (i / n), long = i % every === 0, r1 = R * (long ? 0.74 : 0.84);
+      g.beginPath(); g.moveTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); g.lineTo(x + Math.cos(a) * R * 0.94, y + Math.sin(a) * R * 0.94);
+      g.lineWidth = long ? 1.6 : 1; g.strokeStyle = '#e8ece8'; g.stroke();
+      if (long && labels) { const l = labels(i / every); if (l !== null) { g.font = `600 ${Math.max(8, R * 0.24)}px ui-monospace, Consolas, monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#e8ece8'; g.fillText(l, x + Math.cos(a) * R * 0.56, y + Math.sin(a) * R * 0.56); g.textBaseline = 'alphabetic'; } }
+    }
+  }
+  function needle(x, y, len, a, width, color) {
+    g.save(); g.translate(x, y); g.rotate(a);
+    g.beginPath(); g.moveTo(-len * 0.18, -width); g.lineTo(len, 0); g.lineTo(-len * 0.18, width); g.closePath(); g.fillStyle = color; g.fill();
+    g.restore();
+  }
+  function arcBand(x, y, R, a0, a1, color) { g.beginPath(); g.arc(x, y, R * 0.89, a0, a1); g.lineWidth = R * 0.1; g.strokeStyle = color; g.stroke(); }
+  function caption(x, y, R, big, small2, col, small) {
+    text(big, x, y + R + (small ? 13 : 17), col || GREEN, small ? 11 : 13, 'center');
+    if (small2) text(small2, x, y + R + (small ? 25 : 32), GREEN, small ? 9 : 11, 'center');
+  }
+  // Fahrtmesser: 0 bis 900 km/h ueber 300 Grad, gruener Bereich 250-700, rote Marke 800
+  function gaugeSpeed(x, y, R, kmh, small) {
+    dial(x, y, R);
+    const a0 = Math.PI * 0.667, span = Math.PI * 1.667, ang = (v) => a0 + span * M.clamp(v / 900, 0, 1);
+    arcBand(x, y, R, ang(250), ang(700), 'rgba(90,200,110,.85)'); arcBand(x, y, R, ang(700), ang(800), 'rgba(240,200,60,.85)'); arcBand(x, y, R, ang(800), ang(900), 'rgba(230,70,60,.9)');
+    ticks(x, y, R, a0, a0 + span, 18, 2, (k) => (R > 30 || k % 2 === 0 ? String(k) : null), small);
+    needle(x, y, R * 0.86, ang(kmh), Math.max(1.6, R * 0.05), '#fff');
+    g.beginPath(); g.arc(x, y, R * 0.08, 0, 7); g.fillStyle = '#888'; g.fill();
+    text('×100', x, y + R * 0.38, 'rgba(232,236,232,.7)', Math.max(7, R * 0.18), 'center');
+    caption(x, y, R, kmh.toFixed(0) + ' km/h', 'Fahrt', kmh < 230 ? AMBER : GREEN, small);
+  }
+  // Hoehenmesser: langer Zeiger 1000 m je Umdrehung, kurzer 10 000 m; Ziffern = Hunderter
+  function gaugeAlt(x, y, R, alt, agl, onGround, small) {
+    dial(x, y, R);
+    ticks(x, y, R, -Math.PI / 2, Math.PI * 1.5, 50, 5, (k) => (k < 10 ? String(k) : null), small);
+    needle(x, y, R * 0.55, -Math.PI / 2 + (alt / 10000) * Math.PI * 2, Math.max(2.2, R * 0.08), '#cfd6d2');
+    needle(x, y, R * 0.88, -Math.PI / 2 + ((alt % 1000) / 1000) * Math.PI * 2, Math.max(1.4, R * 0.045), '#fff');
+    g.beginPath(); g.arc(x, y, R * 0.08, 0, 7); g.fillStyle = '#888'; g.fill();
+    caption(x, y, R, alt.toFixed(0) + ' m', 'Grund ' + Math.max(0, agl).toFixed(0) + ' m', agl < 60 && !onGround ? AMBER : GREEN, small);
+  }
+  // Variometer: Steigen und Sinken bis 30 m/s; null links, Steigen nach oben, Sinken nach unten
+  function gaugeVario(x, y, R, vs, small) {
+    dial(x, y, R);
+    const ang = (v) => Math.PI + (M.clamp(v, -30, 30) / 30) * Math.PI * 0.94; // Canvas: Winkel im Uhrzeigersinn, Steigen also nach oben
+    ticks(x, y, R, ang(-30), ang(30), 12, 2, (k) => { const v = -30 + k * 10; return v === 0 ? '0' : String(Math.abs(v)); }, small);
+    text('▲', x + R * 0.28, y - R * 0.3, 'rgba(232,236,232,.6)', Math.max(7, R * 0.18), 'center'); text('▼', x + R * 0.28, y + R * 0.42, 'rgba(232,236,232,.6)', Math.max(7, R * 0.18), 'center');
+    needle(x, y, R * 0.86, ang(vs), Math.max(1.6, R * 0.05), vs < -15 ? '#ffb04a' : '#fff');
+    g.beginPath(); g.arc(x, y, R * 0.08, 0, 7); g.fillStyle = '#888'; g.fill();
+    caption(x, y, R, (vs >= 0 ? '+' : '') + vs.toFixed(0) + ' m/s', 'Steigen', vs < -15 ? AMBER : GREEN, small);
+  }
+
   H.draw = function (world, id, camMode) {
     let nukeLine = null; // Abwurfhinweis fuer Kernwaffen
     const w = window.innerWidth, h = window.innerHeight, p = world.players[id];
@@ -131,11 +185,8 @@
 
       // Fahrt und Hoehe
       const midY = h * (small ? 0.36 : 0.42);
-      text((ac.speed * 3.6).toFixed(0), pad + 64, midY, GREEN, fs + 8, 'right'); text('km/h', pad + 70, midY, GREEN, 11);
-      text((ac.gload).toFixed(1) + ' g', pad + 64, midY + 20, GREEN, 12, 'right');
-      text(Math.max(0, ac.pos.y).toFixed(0), w - pad - 30, midY, GREEN, fs + 8, 'right'); text('m', w - pad - 24, midY, GREEN, 11);
-      text('Grund ' + Math.max(0, agl).toFixed(0), w - pad, midY + 20, agl < 60 && !ac.onGround ? AMBER : GREEN, 12, 'right');
-      text('Steigen ' + (ac.vel.y >= 0 ? '+' : '') + ac.vel.y.toFixed(0) + ' m/s', w - pad, midY + 38, GREEN, 12, 'right');
+      // Fahrt, Hoehe und Steigen zeigen die Rundinstrumente unten; hier nur noch die Last
+      text((ac.gload).toFixed(1) + ' g', pad + 64, midY + 20, Math.abs(ac.gload) > 5 ? AMBER : GREEN, 12, 'right');
 
       // Warnungen
       let warn = '';
@@ -148,7 +199,8 @@
     const touch = TF.Input && TF.Input.touch;
     // Zustand und Treibstoff (Balken unten mittig, bei Touch oben mittig unter dem Kursband)
     const fuelPct = p.fuel / TF.Flight.P.fuelMax, bw2 = small ? 84 : 130, gap = 10;
-    const barY = touch ? pad + (small ? 100 : 108) : h - pad - 12, barX = w / 2 - bw2 - gap / 2;
+    const portrait = touch && h > w * 1.2; // Hochformat: Knopfleiste oben rechts reicht bis ~120 px
+    const barY = portrait ? 136 : touch ? pad + (small ? 100 : 108) : h - pad - 12, barX = w / 2 - bw2 - gap / 2;
     const bar = (x, label, v, low) => {
       g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x, barY, bw2, 9);
       g.fillStyle = v < low ? RED : v < low * 2 ? AMBER : GREEN; g.fillRect(x, barY, bw2 * M.clamp(v, 0, 1), 9);
@@ -157,6 +209,18 @@
     };
     if (nukeLine) text(nukeLine.msg, w / 2, barY - (small ? 17 : 22), nukeLine.col, small ? 12 : 15, 'center');
     bar(barX, 'Zustand', p.hp / 100, 0.25); bar(barX + bw2 + gap, 'Treibstoff', fuelPct, 0.15);
+    // Rundinstrumente: links neben den Balken die Fahrt, rechts Hoehe und Steigen (bei Touch unten mittig)
+    if (!ac.crashed) {
+      const R = Math.round(M.clamp(Math.min(w * 0.034, h * 0.065), 24, 46)), gp = small ? 8 : 14;
+      const gy = portrait ? barY + 22 + R : h - pad - R - (small ? 16 : 22); // Hochformat: unter den Balken, frei von Knueppel und Knoepfen
+      const agl = ac.pos.y - Te.surfaceAt(ac.pos.x, ac.pos.z);
+      let xs, xa, xv;
+      if (touch) { xa = w / 2; xs = xa - 2 * R - gp; xv = xa + 2 * R + gp; }
+      else { xs = barX - gp - R; xa = barX + 2 * bw2 + gap + gp + R; xv = xa + 2 * R + gp; }
+      gaugeSpeed(xs, gy, R, ac.speed * 3.6, small);
+      gaugeAlt(xa, gy, R, Math.max(0, ac.pos.y), agl, ac.onGround, small);
+      gaugeVario(xv, gy, R, ac.vel.y, small);
+    }
     if (p.service) text('WARTUNG LÄUFT', w / 2, h * 0.5, AMBER, small ? 14 : 18, 'center');
     if (!ac.crashed && fuelPct < 0.15 && Math.floor(performance.now() / 400) % 2) text(fuelPct > 0 ? 'TREIBSTOFF KNAPP' : 'TANK LEER', w / 2, h * 0.36, RED, small ? 13 : 16, 'center');
     const nf = TF.Render.nukeFlash ? (performance.now() - TF.Render.nukeFlash) / 1000 : 99; // Lichtblitz der Kernexplosion
