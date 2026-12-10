@@ -743,3 +743,7 @@ current vehicle (control class, `W.hudOf` for bombs and missiles, `DRIVE` table 
   `showSetup('mission')` sets Career; `'fly'` offers Mercenary and Free play plus the random island. The vehicle step's Back returns to the hangar.
   Settings are an overlay (`#setov`) opened by the gear (`#gear`), which shows whenever a menu is visible and no sortie runs.
   Test: `?screen=mission|fly|hangar|settings`.
+- Weapons step layout (`.armwrap`): picture, then `.stations.slots` (one tile per selectable station, the main weapon tile `data-gun`
+  inserted in the middle; click = next, right-click = list, `&drop=gun`), then ammo (full/half), bomb bay, fuel. `tip(t)` / `gunTip(k)`
+  build the explanation used by the hover tooltip (`data-tip`, CSS only) and by the lists. The retro draft of the loadout was removed
+  (the Quartermaster skill shop keeps its look).

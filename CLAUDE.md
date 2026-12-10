@@ -45,7 +45,8 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   Favourites can be saved; the loadout is remembered per vehicle. Rearming on the ground can also switch the vehicle.
   Stations: click switches to the next weapon, right-click (touch: tap) opens the list sorted by price. The mission map lives in the
   mission screen. Back button and take-off run (speed, seconds, metres for aircraft) are shown.
-  A second look in the style of the skills shop exists as a draft (button "Retro look (draft)", `&look=retro`).
+  Weapons step: vehicle picture in the middle, below it one tile per station with the main weapon as an equal tile in the centre
+  (hover shows a tooltip with effect, damage, blast and weight), then ammo, bomb bay and fuel.
 - **Controls (PC):** the mouse always looks around and aims (crosshair = where the weapons fire), W A S D drive, E/Q
   climb and descend; one command set per control class (aircraft: throttle stays and the speed is held, S also sets the air brake, flies to the view; hover: stops and
   holds height when released; ground: slows down when released), see VEHICLES.md. Left button or Space fires the main weapon,
