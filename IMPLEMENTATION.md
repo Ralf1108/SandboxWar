@@ -417,16 +417,49 @@ first click or key. Continuous sounds (engine, wind, cannon, laser, warning tone
 mission complete, nuclear rumble). A falling bomb whistles until impact. Distant explosions are quieter, duller and
 delayed by the travel time (at most 6 s). T switches sound on and off (`sandboxwar.sound`).
 
-## Multiplayer (prepared, not built)
-**Goal:** peer-to-peer over WebRTC data channels, joining at any time while someone is in the world.
+## Multiplayer
+One fixed room for everybody, free play on the first island ("Strike in the north"), co-operative: players cannot hit
+each other. Main menu → Multiplayer; back in the main menu the player has left. The world lives only in the browsers:
+when the last player leaves, it is gone.
 
-- **In place:** the simulation knows neither graphics nor DOM; the world state is plain JSON (`W.snapshot()` /
-  `W.restore()`, tested); players live in `world.players` under an id (`W.addPlayer()`); inputs are a small object per
-  player and step, one-off commands go through `W.command()`; targets and projectiles have ids, effects run as events
-  (`world.events`); randomness comes from `world.rng`, the island from seed and layout.
-- **Planned:** a signalling service for the connection setup; room = fixed name; the first player hosts and sends the
-  snapshot; everyone simulates their own vehicle and sends attitude and velocity about 20 times per second; the host
-  manages the targets and hands over to the player with the smallest id when leaving.
+- **Relay:** [BlindSwitch](https://github.com/Ralf1108/Blindswitch) passes messages between the members of a room
+  (`js/net.js`, `TF.Net`; no DOM, runs in Node). Room ID = first 32 hex digits of SHA-256(room name, newline, password)
+  (`MP` in `js/main.js`; both are public in the source, so the room is open to every player). A new room costs a proof
+  of work (`N.solve`, own SHA-256). Address: the Azure relay; from `file://` or localhost `ws://localhost:8090`;
+  `&relay=ws://…` overrides. The Azure relay only accepts the origin `ralf1108.github.io`.
+- **Limits of the relay that matter:** 8 members per room, 16 KB per message (longer JSON goes in chunks of 5000
+  characters, `{ z: [id, i, n, part] }`), 64 KB/s per member counted per recipient, a room with one member closes after
+  15 minutes (the client enters again and keeps its world), 1 GB per day for the whole relay.
+- **Who does what:** every browser simulates the whole world and its own vehicle. The host (BlindSwitch: the member
+  longest in the room) also runs enemy fire, reinforcements of the base and the own flak (`world.mp.host`); when it
+  leaves, the next one takes over. The first player creates the world; a joining player asks the host (`hi`) and builds
+  it from `W.netSnap` (`W.netWorld`).
+- **Messages** (all plain data; the simulation fills `world.mp.out`, `W.netApply(world, peer, msg)` applies them):
+  | Kind | Content | Sender |
+  |---|---|---|
+  | binary, 20 floats | own position, velocity, attitude, throttle, health, flags, turret (`W.netState`), 10 per second | everyone |
+  | `p` | name, number, vehicle, stores, what is left | everyone, when it changes |
+  | `s` | a new projectile; the receiver flies it as a picture only (`ghost`: explosions, no damage) | owner; enemy rounds: host |
+  | `d` | damage to a target (id, amount, whether by the sender's player) | whoever caused it |
+  | `c`, `f` | nuclear crater, tree run over | whoever caused it |
+  | `t` | a new enemy (reinforcement) | host |
+  | `y` | moving enemies, trains, base timer every 0.5 s; every 5 s the health of all damaged targets (`W.netSync`) | host |
+  | `hi`, `w`, `q` | ask for the world, the world, "who is here" | joiner, host, joiner |
+  `s`, `d`, `c`, `f` are collected and sent 20 times per second as `{ k: 'b', l: [...] }`.
+- **Hits:** damage to targets counts once, on the computer of the player who fired, and is sent on; enemy rounds hit
+  only on the computer of the player they hit (the host's copy of another player is never hurt).
+- **Other players** are entries in `world.players` with `remote: true` (id `n<peer>`): no physics, they follow the
+  last state with its velocity (`stepRemote`). The HUD shows name and distance above them, the map and radar show them.
+- **Start line:** the number in the room (lowest free one, `num` of BlindSwitch) gives the place on the runway: number
+  1 at the back, every further one `W.MP_ROW` (45 m) in front (`loadout.row`).
+- **Menus:** the world keeps running while pause, hangar or weapons are open and while the tab is in the background
+  (`mpFrame`; a timer steps it when the browser stops drawing). Shot down or crashed: after 3.5 s back on the own start
+  place with the hangar open (`mpRespawn`). No debrief, no mission end.
+- **Connection lost:** the player flies on alone and the client enters again every 5 s (30 s after `full` or a ban);
+  if others are in the room then, it takes their world and keeps its vehicle.
+- **Not synchronised:** projectiles in flight when somebody joins, wrecks of players, sounds of other players' guns.
+- **Test:** local relay `blindswitch -config config.dev.json` (release binary or `go run`), then
+  `index.html?screen=multi&name=Alice` in two windows. `TF.Main.mp` exposes the session.
 
 ## Test helpers
 - **Tests:** `node test/sim.test.js` (simulation only, no browser). `TF.Main` exposes `world`, `paused`, `ME` for

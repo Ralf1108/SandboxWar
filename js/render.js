@@ -1533,6 +1533,7 @@
       if (!t.alive && !W_AIR(t)) v.g.visible = !Te.inCrater(t.x, t.z, 0.9);
     }
     // Flugzeuge
+    for (const k in planes) if (!world.players[k]) { scene.remove(planes[k]); delete planes[k]; } // Mitspieler gegangen
     for (const id in world.players) {
       const p = world.players[id], ac = p.ac;
       let m = planes[id];

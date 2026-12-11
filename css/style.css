@@ -577,3 +577,6 @@ html.hasfs #cash:not(.ingame) { right: 116px; }
 @media (max-height: 430px) { #fsbtn { width: 36px; height: 36px; top: 4px; right: 46px; } #fsbtn svg { width: 18px; height: 18px; } #fshint { top: 48px; right: 22px; padding: 6px 10px; } }
 @media (max-height: 430px), (max-width: 520px) { html.hasfs #cash:not(.ingame) { right: 100px; } }
 @media (max-width: 520px) and (min-height: 431px) { html.hasfs #cash:not(.ingame) { right: 116px; max-width: 46vw; } }
+/* Hauptmenue: dritter Knopf Mehrspieler (Handy hoch: ueber die ganze Breite unter Quick start und Fly; Handy quer: drei Spalten) */
+@media (max-width: 620px) { .mainbtns:not(.hangarbtns) #multi { grid-column: 1 / -1; min-height: 46px; } }
+@media (max-height: 430px) and (min-width: 621px) { .mainbtns:not(.hangarbtns) { grid-template-columns: 1fr 1fr 1fr; } }

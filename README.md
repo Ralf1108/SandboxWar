@@ -70,6 +70,9 @@ action cam and watch your missile hit. **F1** shows all keys.
   - *Career:* every mission gives you its vehicle (jet, helicopter, star fighter); arm it and complete the mission.
   - *Mercenary:* buy vehicles and weapons, earn a bounty for everything you destroy. Fuel, ammo and repairs are free.
   - *Free play:* unlimited ammo and fuel, all vehicles on loan.
+- **Multiplayer:** one shared world for up to 8 players. Click *Multiplayer* in the main menu and you are in: free play
+  on the first island, together against its defences. Shot down? You are back at the airfield a moment later. The
+  browsers talk through the [BlindSwitch](https://github.com/Ralf1108/Blindswitch) relay.
 - **Difficulty:** Easy, Medium, Hard and Invulnerable (each explained in the menu).
 - **Missions:**
   - *Strike in the north:* tank column, depot halls and fuel tanks.

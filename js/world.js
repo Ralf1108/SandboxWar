@@ -564,12 +564,14 @@
     return world;
   };
 
+  W.MP_ROW = 45;
   W.addPlayer = function (world, id, loadout) {
     const A = TF.Terrain.AIRFIELD;
     loadout = loadout || W.DEFAULT_LOADOUT;
-    const slot = loadout.slot !== undefined ? loadout.slot : Object.keys(world.players).length; // mehrere Spieler stehen versetzt hintereinander (Mehrspieler: fester Platz je Mitspieler)
-    const craft = W.craftOf(loadout.craft), CP = F.of(craft);
-    const ac = F.create(A.x + (slot % 2 ? 9 : -9) * (slot > 0), A.elev + CP.gearHeight, A.z + A.halfLen - 80 + Math.floor(slot / 2) * 40, 0, craft);
+    const slot = Object.keys(world.players).length; // mehrere Spieler stehen versetzt hintereinander
+    const craft = W.craftOf(loadout.craft), CP = F.of(craft), row = loadout.row; // Mehrspieler: eine Reihe auf der Bahn, Nummer 1 ganz hinten, jede weitere W.MP_ROW m davor
+    const ac = row !== undefined ? F.create(A.x, A.elev + CP.gearHeight, A.z + A.halfLen - 80 - row * W.MP_ROW, 0, craft)
+      : F.create(A.x + (slot % 2 ? 9 : -9) * (slot > 0), A.elev + CP.gearHeight, A.z + A.halfLen - 80 + Math.floor(slot / 2) * 40, 0, craft);
     const p = { id, ac, craft, stations: loadout.stations.slice(), left: loadout.stations.map((t) => W.STORES[t].n),
       gunType: W.gunFor(craft, loadout.gunType), gun: roundsOf(loadout), weapon: 'bomb', bombW: 'bomb', misW: 'aam', gunTimer: 0, relTimer: 0, kills: 0,
       hp: 100, shipGuns: W.shipGunsOf(loadout), fuel: fuelOf(loadout), fuelMax: W.fuelCap(loadout.stations, craft), boost: W.boostCap(loadout.stations), boostMax: W.boostCap(loadout.stations), service: false, storeTimer: 0, money: null, earned: 0, spent: 0, infinite: !!loadout.infinite, bay: W.noBay(craft) ? 0 : loadout.bay || 0, bayOpen: 0 };
@@ -1424,7 +1426,7 @@
   W.netApply = function (world, from, msg) {
     const id = W.netId(from), tOf = (i) => world.targets.find((t) => t.id === i);
     if (msg.k === 'p') { // Fahrzeug und Beladung
-      const old = world.players[id], L = { craft: msg.craft, stations: msg.stations, gunType: msg.gun, shipGuns: msg.ship, infinite: true, slot: 0 };
+      const old = world.players[id], L = { craft: msg.craft, stations: msg.stations, gunType: msg.gun, shipGuns: msg.ship, infinite: true };
       if (!W.CRAFT[L.craft] || !Array.isArray(L.stations) || L.stations.length !== W.craftDef(L.craft).x.length || L.stations.some((t) => !W.STORES[t])) return;
       const p = W.addPlayer(world, id, L); p.remote = true; p.name = String(msg.name || 'Player').slice(0, 32);
       if (Array.isArray(msg.left) && msg.left.length === p.left.length) p.left = msg.left.map((n) => +n || 0);

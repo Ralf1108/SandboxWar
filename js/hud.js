@@ -571,6 +571,10 @@
     }
 
     if (camOff) { g.restore(); H.hits.length = hits0; }
+    // Mehrspieler: Name und Entfernung ueber den Fahrzeugen der Mitspieler
+    if (!TF.Render.follow) for (const k in world.players) { const o = world.players[k]; if (k === id || !o.remote || !o.net) continue;
+      const d = M.len(M.sub(o.ac.pos, p.ac.pos)), q = TF.Render.project({ x: o.ac.pos.x, y: o.ac.pos.y + 6 + d * 0.012, z: o.ac.pos.z });
+      if (q.front && q.x > 0 && q.x < w && q.y > 0 && q.y < h) text((o.name || 'Player') + (o.ac.crashed || o.hp <= 0 ? ' ✕' : '') + ' · ' + (d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1) + ' km'), q.x, q.y, '#7fd0ff', small ? 11 : 13, 'center', true); }
     // Karte oben links
     if (!map || mapSeed !== Te.key) buildMap();
     const mx = pad, my = top0, toMap = (x, z) => [mx + (x / Te.SIZE + 0.5) * ms, my + (z / Te.SIZE + 0.5) * ms];

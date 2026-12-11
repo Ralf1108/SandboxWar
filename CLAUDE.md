@@ -12,14 +12,14 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
 
 ## Running and testing
 - Play: open `index.html` in the browser (works directly from disk, no server needed).
-- Test: `node test/sim.test.js` (198 simulation tests: flight, vehicles, weapons, mission, money; no browser).
+- Test: `node test/sim.test.js` (208 simulation tests: flight, vehicles, weapons, mission, money, multiplayer; no browser).
 - Screenshots: Edge headless on the GPU, **one at a time** (parallel software-rendered runs froze the PC):
   `msedge --headless=new --enable-gpu --use-angle=d3d11 --window-size=900,500 --virtual-time-budget=7000 --screenshot=out.png "file:///.../index.html?debug=..."`.
   Phone sizes via a helper page with an `<iframe>` (`&touch=1`); `?screen=hangar|loadout|fly|skills` open the menus. Debug parameters: see IMPLEMENTATION.md, section "Test helpers".
 
 ## The game in brief
 - **Flow:** first visit: create a player (name, one of six funny portraits: pilots, captains, racing drivers).
-  Main menu (player card with account and record; Quick start = your vehicle on a random island; Fly) →
+  Main menu (player card with account and record; Quick start = your vehicle on a random island; Fly; Multiplayer) →
   Fly (game mode, mission list on the left, map and description on the right, difficulty; a click on the map shows it
   large) → Hangar (your vehicles as cards, Choose weapons with a red warning for empty slots, Buy vehicle and Skill
   upgrades side by side, red Back on the left, green Take off on the right) → flight with step-by-step tips →
@@ -64,6 +64,11 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   Touch: stick and throttle slider on the left (slider held at the bottom = brake), weapon fields in one column on the right (missiles, bombs, main weapon in
   the corner; arrows beside a field switch the type, the eye tab above the missiles is the action cam); a red Menu button
   next to the map ends the game after a question.
+- **Multiplayer:** one fixed room for everybody on the BlindSwitch relay (https://github.com/Ralf1108/Blindswitch, source in
+  `D:\Projects\Blindswitch`): free play on the first island, together against its defences (no hits between players), up
+  to 8 players. The first one creates the world and is host, others get it from the host; start line on the runway by
+  room number (1 at the back). Shot down: back at the airfield in the hangar. Leaving to the main menu leaves the room.
+  Details: IMPLEMENTATION.md, section "Multiplayer".
 - **Players:** profiles in the browser (`sandboxwar.players`): account, skills, record (flights, missions won,
   targets), bought vehicles and weapons, completed missions. The loadout per vehicle and the favourites are shared.
 - **Skills:** permanent upgrades on a tile screen: ten base values in levels 1 to 10 (speed, armour, ammunition, fuel,
@@ -84,6 +89,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 | `js/terrain.js` | Island layouts (`Te.LAYOUTS`: classic, twin, isles), height map, airfield or carrier, road, rail, towns, trees | yes |
 | `js/flight.js` | Vehicle models (`F.KINDS`): jet, star fighter, helicopter, tank, battlecruiser, motorbike, rocket bus, star freighter | yes |
 | `js/world.js` | World state and tables: vehicles, weapons, skills, prices, missions, players, targets, projectiles, events, snapshot (charges no money) | yes |
+| `js/net.js` | Multiplayer network: client for the BlindSwitch relay (rooms, proof of work, messages) | yes |
 | `js/render.js` | Three.js scene: terrain, sky, models, effects, cameras | – |
 | `js/hud.js` | Displays on a 2D canvas, hit areas of the weapon panels | – |
 | `js/input.js` | Keyboard, mouse, touch | – |
@@ -106,11 +112,13 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 - All user-facing text (game UI, README, docs) is in English.
 
 ## Status
-- Playable with eight vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control; 198 tests green.
+- Playable with eight vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control, multiplayer; 208 tests green.
 - Desktop renders real shadows; sea with waves and shallows; reworked helicopter and battlecruiser models; the tank smashes trees into wood splinters.
 - Checked by screenshot (desktop, phone landscape/portrait) and by simulation; mouse control via browser test helper.
 - Checked with real clicks in a test browser: buying and swapping slot weapons, take-off, buying in the in-flight hangar (account stays consistent).
 - Touch layout checked with real touch events in an emulated phone (740 × 360): stick, throttle, all weapon fields, type switch, action cam, pause.
+- Multiplayer checked with two game windows on a local relay (join, positions, missile kill, enemy fire, respawn,
+  host hand-over); not checked on the Azure relay, with more than two players or on a phone.
 - Not checked: longer manual flying, a real touch device, frame rate on weak phones, favourites in Mercenary mode.
 - Open: stores on the tank and ship models are not visible; damage effects on flight behaviour; enemy
-  guided missiles; further missions; multiplayer (prepared, see IMPLEMENTATION.md).
+  guided missiles; further missions.

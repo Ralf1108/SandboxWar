@@ -1016,7 +1016,7 @@ require('../js/world.js');
   }
   { // Mehrspieler: zwei (und drei) Welten tauschen nur Daten aus, wie ueber das Netz
     const cp = (o) => JSON.parse(JSON.stringify(o)), IN = { pitch: 0, roll: 0, yaw: 0, throttle: 0 };
-    const L = (slot) => Object.assign({}, W.DEFAULT_LOADOUT, { infinite: true, slot });
+    const L = (row) => Object.assign({}, W.DEFAULT_LOADOUT, { infinite: true, row });
     const info = (w, name) => { const p = w.players.local; return { k: 'p', name, craft: p.craft, stations: p.stations, left: p.left, gun: p.gunType }; };
     const host = W.mpStart(W.create({ seed: 7, difficulty: 'mittel', mission: 'strike' }), true); W.addPlayer(host, 'local', L(0));
     for (let i = 0; i < 120; i++) W.step(host, {}, DT);
@@ -1025,7 +1025,8 @@ require('../js/world.js');
     const obs = W.netWorld(cp(W.netSnap(host))); W.addPlayer(obs, 'local', L(2));
     ok(cl.targets.length === host.targets.length && cl.targets.every((t, i) => t.id === host.targets[i].id && Math.abs(t.x - host.targets[i].x) < 0.01) && cl.mp && !cl.mp.host && cl.nextId === host.nextId,
       `Mehrspieler: der Beitretende bekommt die Welt des Hosts (${cl.targets.length} Ziele, gleiche Kennungen)`);
-    ok(cl.players.local.ac.pos.z !== host.players.local.ac.pos.z || cl.players.local.ac.pos.x !== host.players.local.ac.pos.x, 'Mehrspieler: jeder Mitspieler hat seinen eigenen Startplatz');
+    { const h = W.addPlayer(W.create({ seed: 7 }), 'x', L(0)).ac.pos, c = cl.players.local.ac.pos, o = obs.players.local.ac.pos;
+      ok(c.x === h.x && o.x === h.x && Math.abs(h.z - c.z - W.MP_ROW) < 0.01 && Math.abs(c.z - o.z - W.MP_ROW) < 0.01 && Te.nearAirfield(o.x, o.z), `Mehrspieler: Startaufstellung in einer Reihe auf der Bahn, Nummer 1 hinten, jeder weitere ${W.MP_ROW} m davor`); }
     W.netApply(cl, 1, info(host, 'Host')); W.netApply(host, 2, info(cl, 'Guest')); W.netApply(obs, 2, info(cl, 'Guest'));
     const pump = (withObs) => { // Nachrichten zustellen: Host <-> Gast, der Beobachter hoert dem Gast zu
       W.netApply(cl, 1, { k: 'u', u: W.netState(host.players.local) }); W.netApply(host, 2, { k: 'u', u: W.netState(cl.players.local) });
