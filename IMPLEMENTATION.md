@@ -154,10 +154,15 @@ Desktop: the mouse always looks around and aims, the keyboard drives. One comman
 - **Flight tips** (`coachSteps`, `startCoach`, `stepCoach`, element `#coach`): one step at a time, own lists per vehicle
   and own wording for touch; the lift-off speed comes from `W.takeoff` with the current loadout. Shown until completed
   once (`sandboxwar.coach`); test helper `&coach=1`.
-- **Touch:** stick, throttle slider, Gun / Missile / Bomb buttons, small buttons top right (Bomb, Missile, Action cam,
-  Upright, Brake, Boost, View, Back, Sound, Help, Pause; Boost and Upright only when usable). The weapon panels are tap
-  targets (`TF.Hud.hits`, `TF.Hud.hitTest`). The class `touch` on `<html>` (coarse pointer or `&touch=1`) places the
-  account badge and the Hangar button on the right under the small buttons.
+- **Touch:** left hand steers: stick bottom left, the throttle slider right beside it. Right hand fires: the weapon
+  fields sit bottom right (`js/hud.js`, drawn on the canvas): the main weapon in the corner (hold to fire, hit area
+  reaches the screen edges), above it the missile field and the bomb field (tap fires; tap on the name below =
+  next type; the eye tab above = fire with the action cam). Tap targets are `TF.Hud.hits` (`fire`, `launch`,
+  `release`, `typeM`, `typeB`, `camM`, `camB`), resolved by `TF.Hud.hitTest` in `js/input.js`. There are no DOM fire
+  buttons any more. Small buttons top right: Upright, Boost (both only when usable), View, Back, Help, Pause. The
+  instruments stand between throttle and weapon fields (portrait: at the top); the booster bar is left of the main
+  weapon. The class `touch` on `<html>` (coarse pointer or `&touch=1`) places the account badge and the Hangar button
+  on the right under the small buttons.
 
 ## Coordinates and time
 Metres; y up, x east, −z north. Vehicle: front −Z, up +Y, right +X. Euler order YXZ: yaw (+ = nose left), pitch

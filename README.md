@@ -18,7 +18,7 @@ browser: pick a vehicle, load it up, take off from the airfield (or an aircraft 
   "every missile has to be bought".
 - **Your own pilot** with a funny portrait, an account, a mission record and permanent skill upgrades, all saved
   in the browser.
-- Works on **desktop and phones** (touch stick, throttle slider and buttons).
+- Works on **desktop and phones** (stick and throttle for the left thumb, weapon fields for the right).
 
 ## Your first flight in 60 seconds
 1. Open the [game](https://ralf1108.github.io/SandboxWar/), type a name and pick a portrait.
@@ -95,7 +95,8 @@ action cam and watch your missile hit. **F1** shows all keys.
 
 ## Controls
 On a PC the **mouse always looks around and aims**; the crosshair shows where the weapons fire. The keyboard
-drives. Touch devices get a stick, a throttle slider and buttons.
+drives. Touch devices get a stick and a throttle slider on the left and the weapon fields on the right: hold the main
+weapon, tap missiles or bombs, tap the name below to switch the type.
 
 | Class | Vehicles | W / S | A / D | E / Q | Released | Mouse |
 |---|---|---|---|---|---|---|

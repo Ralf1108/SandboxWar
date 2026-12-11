@@ -68,9 +68,9 @@
     g.restore();
   }
   function arcBand(x, y, R, a0, a1, color) { g.beginPath(); g.arc(x, y, R * 0.89, a0, a1); g.lineWidth = R * 0.1; g.strokeStyle = color; g.stroke(); }
-  function caption(x, y, R, big, small2, col, small) {
+  function caption(x, y, R, big, small2, col, small, force) { // force: zweite Zeile auch im Hochformat (Touch-Waffenfelder)
     text(big, x, y + R + (small ? 13 : 17), col || GREEN, (tiny ? 9 : small ? 11 : 13) - (String(big).length > 7 ? 3 : 0), 'center'); // lange Werte (1667/1667) kleiner
-    if (small2 && !tiny) text(small2, x, y + R + (small ? 25 : 32), GREEN, small ? 9 : 11, 'center');
+    if (small2 && (!tiny || force)) text(small2, x, y + R + (small ? 25 : 32), GREEN, small ? 9 : 11, 'center');
   }
   // Fahrtmesser: 0 bis 900 km/h ueber 300 Grad, gruener Bereich 250-700, rote Marke 800
   function gaugeSpeed(x, y, R, kmh, small, sc) { // sc: Skala je Fahrzeug { max, unit, bands }
@@ -176,7 +176,7 @@
     if (!none) text(p.infinite ? '∞' : n + '×', x + bw / 2 - 6, top + 2 * R - 6, has ? AMBER : '#fff', Math.max(10, R * 0.32), 'right');
     if (none) text('–', x, y + R * 0.15, 'rgba(200,210,205,.6)', Math.max(12, R * 0.5), 'center'); else if (!has) text('EMPTY', x, y + R * 0.15, '#fff', Math.max(12, R * 0.42), 'center');
     if (active && !noFrame) { g.strokeStyle = AMBER; g.lineWidth = 2.5; g.beginPath(); g.roundRect(x - bw / 2 - 2, top - 2, bw + 4, 2 * R + 4, 9); g.stroke(); } // zuletzt benutzte Gruppe
-    caption(x, y, R, type ? W.STORES[type].short : (group === 'mis' ? 'no missiles' : 'no bombs'), none ? '' : touch() ? (group === 'mis' ? 'Missile' : 'Bomb') : W.groupOf(p.weapon) === group ? 'Right button' : 'Middle: switch', has ? AMBER : none ? 'rgba(200,210,205,.7)' : RED, small);
+    caption(x, y, R, type ? W.STORES[type].short : (group === 'mis' ? 'no missiles' : 'no bombs'), none ? '' : touch() ? 'next type ▸' : W.groupOf(p.weapon) === group ? 'Right button' : 'Middle: switch', has ? AMBER : none ? 'rgba(200,210,205,.7)' : RED, small, true);
   }
 
   const touch = () => !!(TF.Input && TF.Input.touch);
@@ -187,7 +187,7 @@
     if (img && img.complete && img.naturalWidth) { g.globalAlpha = has ? 1 : 0.35; const iw = bw - 8, ih = iw * img.naturalHeight / img.naturalWidth; g.drawImage(img, x - iw / 2, y - ih / 2 - R * 0.12, iw, ih); g.globalAlpha = 1; }
     text(p.infinite ? '∞' : Math.ceil(p.gun) + (G.continuous ? ' E' : ''), x + bw / 2 - 6, top + 2 * R - 6, has ? AMBER : '#fff', Math.max(10, R * 0.32), 'right');
     if (!has) text('EMPTY', x, y + R * 0.15, '#fff', Math.max(12, R * 0.42), 'center');
-    caption(x, y, R, G.short, touch() ? 'Fire' : 'Left button', has ? AMBER : RED, small);
+    caption(x, y, R, G.short, touch() ? 'hold to fire' : 'Left button', has ? AMBER : RED, small, true);
   }
   H.hits = [];
   H.hitTest = (x, y) => { for (const r of H.hits) if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) return r.a; return null; };
@@ -205,7 +205,7 @@
     // Aufteilung: Karte oben links, Radar darunter, Kursband oben mittig; Hochformat: alles unter Knopfleiste und Instrumenten
     const touch = !!(TF.Input && TF.Input.touch), portrait = touch && h > w * 1.2;
     tiny = portrait;
-    const gp = small ? 6 : 10, R = Math.round(Math.min(M.clamp(Math.min(w * 0.032, h * 0.062), 24, 44), (w - (touch && !portrait ? 340 : 16) - gp * 8) / (touch ? 16.7 : 17.3))); // Leiste muss in die Breite passen
+    const gp = small ? 6 : 10, R = Math.round(Math.min(M.clamp(Math.min(w * 0.032, h * 0.062), 24, 44), (w - (touch && !portrait ? 210 : 16) - gp * 8) / (touch ? (portrait ? 9.8 : 14.6) : 17.3))); // Leiste muss in die Breite passen
     const sbEl = portrait && document.getElementById('smallBtns'), sbBottom = sbEl ? sbEl.getBoundingClientRect().bottom : 80; // Hochformat: unter der Knopfleiste
     const top0 = portrait ? sbBottom + 10 + 2 * R + 24 + (p.boostMax > 0 ? 24 : 0) : pad;
     const ms = small ? 64 : 104; let rw = small ? 118 : 156, rh = rw * 0.42, rcx = pad + rw / 2, rcy = top0 + ms + 8 + rh * 0.9 + rh / 2, radarInBar = false; // Radar: am Desktop in der Leiste (siehe unten), bei Touch links unter der Karte
@@ -451,32 +451,41 @@
     H.barTop = portrait ? null : gy - R - 34; // Oberkante der Leiste samt Waffenlaschen (fuer den Hangar-Knopf)
     const items = []; // Breiten in Pixeln, von links nach rechts
     const GW = { lever: 0.6, fuel: 1.2 }; // Breite in R; alle anderen Instrumente 2 R
-    items.push({ k: 'gun', w: 2.5 * R });
+    if (!touch) items.push({ k: 'gun', w: 2.5 * R }); // Touch: die Waffenfelder stehen rechts unten uebereinander (siehe unten)
     for (const k of HU.gauges) if (k !== 'lever' || !touch) { if (k === 'vario' && !touch) items.push({ k: 'radar', w: 3.7 * R }); items.push({ k, w: (GW[k] || 2) * R }); } // welche Instrumente: W.HUD je Steuerklasse; Radar zwischen Hoehenmesser und Steiganzeige
     if (!touch && !items.some((it) => it.k === 'radar')) items.push({ k: 'radar', w: 3.7 * R }); // Bodenfahrzeuge: Radar am Ende der Instrumente
     // Raketen, daneben Bomben; am Desktop steht rechts neben jeder Liste das Bild des gewaehlten Typs
-    if (HU.missiles) items.push({ k: 'weapon', w: 2.5 * R }); // je ein Bild fuer Raketen und Bomben: das Mausrad schaltet den Typ durch, die Stueckzahl steht im Bild
-    if (HU.bombs) items.push({ k: 'weapon2', w: 2.5 * R });
+    if (HU.missiles && !touch) items.push({ k: 'weapon', w: 2.5 * R }); // je ein Bild fuer Raketen und Bomben: das Mausrad schaltet den Typ durch, die Stueckzahl steht im Bild
+    if (HU.bombs && !touch) items.push({ k: 'weapon2', w: 2.5 * R });
     const total = items.reduce((n, it) => n + it.w, 0) + gp * (items.length - 1);
     let cx = w / 2 - total / 2;
-    if (touch && !portrait) cx = M.clamp(cx, (small ? 150 : 190), w - (small ? 160 : 200) - total); // zwischen Knueppel und Feuerknoepfen
+    // Touch: links Knueppel und Schubregler, rechts die Waffenfelder (unten die Hauptwaffe, darueber Raketen und Bomben)
+    const cap = small ? 26 : 32, tbw = 2.5 * R, txB = w - 12 - tbw / 2, txA = txB - tbw - gp, gyG = h - 14 - cap - R, gyW = gyG - 2 * R - cap - 6;
+    const thrEl = touch && document.getElementById('thr'), leftRes = thrEl ? thrEl.getBoundingClientRect().right + 10 : 190;
+    if (touch && !portrait) cx = M.clamp(cx, leftRes, Math.max(leftRes, txA - tbw / 2 - 10 - total)); // Instrumente zwischen Schubregler und Waffenfeldern
     const cockpit = {};
     for (const it of items) { cockpit[it.k] = cx + it.w / 2; cx += it.w + gp; }
+    if (touch) { cockpit.gun = txB; if (HU.bombs) cockpit.weapon2 = txB; if (HU.missiles) cockpit.weapon = HU.bombs ? txA : txB; }
+    const ggy = touch ? gyG : gy, wy = touch ? gyW : gy; // Hoehe der Hauptwaffe und der Raketen-/Bombenfelder
     if (cockpit.radar !== undefined) { radarInBar = true; rw = 3.7 * R; rh = rw * 0.42; rcx = cockpit.radar; rcy = gy + R * 0.25; }
     if (nukeLine) text(nukeLine.msg, w / 2, portrait ? h * 0.56 : gy - R - 12, nukeLine.col, small ? 12 : 15, 'center', true);
     if (!ac.crashed) {
       const agl = ac.pos.y - Te.surfaceAt(ac.pos.x, ac.pos.z);
-      gaugeGun(cockpit.gun, gy, R, p, small);
-      H.hits = [['fire', cockpit.gun], ['launch', cockpit.weapon], ['release', cockpit.weapon2]].filter((q) => q[1] !== undefined).map(([a, x]) => ({ a, x0: x - 1.25 * R, x1: x + 1.25 * R, y0: gy - 1.1 * R, y1: gy + 1.1 * R })); // Tipp aufs Waffenfeld feuert
+      gaugeGun(cockpit.gun, ggy, R, p, small);
+      H.hits = [['fire', cockpit.gun, ggy], ['launch', cockpit.weapon, wy], ['release', cockpit.weapon2, wy]].filter((q) => q[1] !== undefined).map(([a, x, y]) => ({ a, x0: x - 1.25 * R, x1: x + 1.25 * R, y0: y - 1.1 * R, y1: y + 1.1 * R }));
+      if (touch) { // Touch: Hauptwaffe bis in die Bildschirmecke tippbar; der Name unter Raketen/Bomben schaltet den Typ weiter
+        H.hits[0] = { a: 'fire', x0: txB - tbw / 2 - 3, x1: w, y0: gyG - R - 2, y1: h };
+        for (const q of H.hits) if (q.a !== 'fire') q.y1 = wy + R;
+        for (const [a, x] of [['typeM', cockpit.weapon], ['typeB', cockpit.weapon2]]) if (x !== undefined) H.hits.push({ a, x0: x - tbw / 2, x1: x + tbw / 2, y0: wy + R + 1, y1: wy + R + cap + 3 });
+      } // Tipp aufs Waffenfeld feuert
       if (cockpit.lever) gaugeLever(cockpit.lever, gy, R, ac.throttle, small);
       gaugeSpeed(cockpit.speed, gy, R, ac.speed * 3.6, small, HU.speed);
       gaugePlane(cockpit.hp, gy, R, p.hp, small, p.craft, Math.round(TF.World.energyOf(p.craft) * ((p.sk && p.sk.armor) || 1)));
-      { const br = document.getElementById('bRel'), bm = document.getElementById('bMis'); if (br) br.hidden = !HU.bombs; if (bm) bm.hidden = !HU.missiles; } // Touch: nur Knoepfe fuer Waffen, die das Fahrzeug tragen kann
       gaugeFuel(cockpit.fuel, gy, R, fuelPct, p.infinite ? Infinity : p.fuel, (p.fuelMax || 0) > TF.Flight.Pof(ac).fuelMax ? TF.Flight.Pof(ac).fuelMax / p.fuelMax : 0, small);
       if (cockpit.alt) gaugeAlt(cockpit.alt, gy, R, Math.max(0, ac.pos.y), agl, ac.onGround, small);
       if (cockpit.vario) gaugeVario(cockpit.vario, gy, R, ac.vel.y, small);
-      { const bw = 2.5 * R, top = gy - R, ph = 2 * R + (small ? 24 : 30); // Raketen- und Bombenfeld: Bild des gewaehlten Typs; am Desktop ein dicker Rahmen um das aktive (rechte Maustaste)
-        const field = (cx, ty, grp, has) => { if (cx === undefined) return; gaugeWeapon(cx, gy, R, ty || null, grp, p, small, !touch);
+      { const bw = 2.5 * R, top = wy - R, ph = 2 * R + (small ? 24 : 30); // Raketen- und Bombenfeld: Bild des gewaehlten Typs; am Desktop ein dicker Rahmen um das aktive (rechte Maustaste)
+        const field = (cx, ty, grp, has) => { if (cx === undefined) return; gaugeWeapon(cx, wy, R, ty || null, grp, p, small, !touch);
           const act = W.groupOf(p.weapon) === grp && has;
           if (!touch && act) { g.strokeStyle = AMBER; g.lineWidth = 2.5; g.beginPath(); g.roundRect(cx - bw / 2 - 3, top - 3, bw + 6, 2 * R + 6, 10); g.stroke(); } // Rahmen nur ums Bild, die Beschriftung darunter bleibt frei
           // Lasche ueber dem Feld: ausloesen und mit der Kamera hinterherfliegen (Tipp/Klick; Taste K fuer das aktive Feld)
@@ -489,12 +498,12 @@
           if (on) H.hits.push({ a: grp === 'mis' ? 'camM' : 'camB', x0: cx - bw / 2, x1: cx + bw / 2, y0: ty0 - 3, y1: ty0 + th + 2 }); };
         const left = (t) => !!t && (p.infinite || W.count(p, t) > 0); field(cockpit.weapon, p.misW, 'mis', left(p.misW)); field(cockpit.weapon2, p.bombW, 'bomb', left(p.bombW)); }
       if (p.boostMax > 0) { // Ladebalken der Schubduesen ueber dem Kanonenfeld
-        const bw = 2.5 * R, bx = cockpit.gun - bw / 2, bh = small ? 7 : 9, byy = portrait ? gy + R + 34 : gy - R - bh - (small ? 6 : 8);
+        const bw = 2.5 * R, bcx = touch ? txA : cockpit.gun, bx = bcx - bw / 2, bh = small ? 7 : 9, byy = touch ? gyG + R * 0.3 : gy - R - bh - (small ? 6 : 8); // Touch: links neben der Hauptwaffe
         const k = p.infinite ? 1 : p.boost / p.boostMax, on = ac.boost > 0;
         g.fillStyle = 'rgba(10,14,16,.72)'; g.fillRect(bx, byy, bw, bh);
         g.fillStyle = on ? (Math.floor(performance.now() / 90) % 2 ? '#bfe4ff' : '#4aa8ff') : k > 0.25 ? '#4aa8ff' : RED; g.fillRect(bx + 1, byy + 1, (bw - 2) * k, bh - 2);
         g.strokeStyle = 'rgba(160,170,165,.85)'; g.lineWidth = 1; g.strokeRect(bx, byy, bw, bh);
-        text((on ? 'BOOST ' : 'Booster ') + (p.infinite ? '∞' : Math.round(k * 100) + ' %'), cockpit.gun, byy - 3, on ? '#bfe4ff' : '#7fc4ff', small ? 10 : 11, 'center');
+        text((on ? 'BOOST ' : 'Booster ') + (p.infinite ? '∞' : Math.round(k * 100) + ' %'), bcx, byy - 3, on ? '#bfe4ff' : '#7fc4ff', small ? 10 : 11, 'center');
       }
     }
     if (p.service) text('SERVICE IN PROGRESS', w / 2, h * 0.5, AMBER, small ? 14 : 18, 'center');

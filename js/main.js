@@ -97,11 +97,11 @@
     const craft = W.craftOf(world && world.players[ME] ? world.players[ME].craft : loadout.craft), D = W.craftDef(craft), HU = W.hudOf(craft), plane = D.cls === 'plane', t = TF.Input.touch;
     const to = plane ? W.takeoff(Object.assign({}, loadout, { craft, skills })) : null, kmh = to ? Math.round(to.speed * 3.6 / 10) * 10 : 230;
     const rows = (t ? [
-      ['Left stick', plane ? (invert ? 'push up' : 'pull down') + ' = climb, sideways = roll' : 'steer'], ['Throttle slider', plane ? 'right: throttle' : D.cls === 'hover' ? 'right: climb and speed' : 'right: drive'],
-      ['Gun', 'fire main weapon'], HU.missiles && ['Missile', 'fire selected missile'], HU.missiles && ['Missile (top)', 'next missile'], HU.bombs && ['Bomb', 'drop selected bomb'], HU.bombs && ['Bomb (top)', 'next bomb'],
-['Brake', plane ? 'air brake (hold)' : 'brake (hold)'], ['Boost', 'fire booster (hold)'],
-      ['View', 'outside / cockpit / down / rear'], ['Back', 'look back (hold)'], ['Action cam', 'fire a weapon, the camera follows it'], ['Upright', 'after a collision (free play, invulnerable)'],
-      ['Sound', 'on / off'], ['Help / Pause', 'top right; the pause screen ends the game']]
+      ['Left stick', plane ? (invert ? 'push up' : 'pull down') + ' = climb, sideways = roll' : 'steer'], ['Throttle slider', plane ? 'next to the stick: throttle' : D.cls === 'hover' ? 'next to the stick: climb and speed' : 'next to the stick: drive'],
+      ['Main weapon', 'bottom right: hold the field to fire'], HU.missiles && ['Missile field', 'tap: fire the selected missile; tap its name: next type'], HU.bombs && ['Bomb field', 'tap: drop the selected bomb; tap its name: next type'],
+      ['Eye tab', 'above a weapon field: fire and follow with the action cam'], ['Boost', 'fire booster (hold)'],
+      ['View', 'outside / cockpit / down / rear'], ['Back', 'look back (hold)'], ['Upright', 'after a collision (free play, invulnerable)'],
+      ['Help / Pause', 'top right; the pause screen ends the game']]
     : [
       ['Mouse', 'look around and aim: the crosshair shows where the weapons fire (click captures the mouse, Esc releases it)'],
       ['Mouse buttons', 'left main weapon, right the selected missile' + (HU.bombs ? ' or bomb (yellow frame)' : '') + ''],
@@ -520,23 +520,23 @@
     const toK = W.takeoff(Object.assign({}, loadout, { craft: p.craft, skills })), liftKmh = toK ? Math.round(toK.speed * 3.6 / 10) * 10 : 230; // Abhebefahrt mit der aktuellen Beladung
     const t = TF.Input.touch, k = (a, b) => (t ? b : a), c = p.craft, up = invert ? 'Arrow up' : 'Arrow down', fwd = invert ? 'Arrow down' : 'Arrow up';
     const fly = { h: 'Follow the red <b>▲</b> on the compass to the targets in the north. ' + k('<b>Arrow left / right</b> bank and turn.', 'Move the stick sideways to turn.', 'Move the pointer sideways to turn.'), done: (q, s) => s.t > 10 };
-    const fire = { h: k('<b>Space</b> fires the main weapon, <b>M</b> a missile, <b>B</b> a bomb. Drop bombs when the circle on the ground turns red.', 'Tap <b>Gun</b>, <b>Missile</b> or <b>Bomb</b>. Drop bombs when the circle on the ground turns red.', '<b>Left mouse button</b> fires the main weapon, <b>right</b> the selected missile or bomb (<b>middle button</b> switches, <b>wheel</b> picks the type). Drop bombs when the circle on the ground turns red.'), done: (q, s) => s.fired || s.t > 16 };
+    const fire = { h: k('<b>Space</b> fires the main weapon, <b>M</b> a missile, <b>B</b> a bomb. Drop bombs when the circle on the ground turns red.', 'Bottom right: hold the <b>main weapon</b> field, tap the <b>missile</b> or <b>bomb</b> field above it. Drop bombs when the circle on the ground turns red.', '<b>Left mouse button</b> fires the main weapon, <b>right</b> the selected missile or bomb (<b>middle button</b> switches, <b>wheel</b> picks the type). Drop bombs when the circle on the ground turns red.'), done: (q, s) => s.fired || s.t > 16 };
     const end = { h: 'Destroy all main targets, then land at the airfield. ' + k('<b>F1</b> shows all controls, <b>Esc</b> pauses.', '<b>Help</b> shows all controls.'), done: (q, s) => s.t > 9 };
     // Flugtipps je Fahrzeug; ein neues Fahrzeug bekommt hier seinen Eintrag (sonst gelten die Tipps des Jets)
     const COACH = {
     tank: () => [
       { h: k('<b>W / S</b> drive, <b>A / D</b> turn the hull.', 'Throttle slider drives, the stick steers.'), done: (q) => q.ac.speed > 3 },
-      { h: k('The <b>mouse</b> aims turret and gun.', 'Tap <b>Gun</b> to fire the 120 mm gun, <b>Missile</b> for a missile.'), done: (q, s) => s.fired || s.t > 14 },
+      { h: k('The <b>mouse</b> aims turret and gun.', 'Bottom right: hold the <b>120 mm</b> field to fire, tap the <b>missile</b> field above it.'), done: (q, s) => s.fired || s.t > 14 },
       { h: 'The targets are far to the north: follow the red <b>▲</b> on the compass.', done: (q, s) => s.t > 9 }, end],
     heli: () => [
       { h: k('Hold <b>W</b>: the rotor spins up and the helicopter lifts off.', 'Push the throttle slider up: the rotor spins up and the helicopter lifts off.'), done: (q) => !q.ac.onGround },
       { h: k('<b>' + fwd + '</b> tilts the nose forward to fly. <b>A / D</b> turn on the spot. Less throttle to descend.', 'Tilt the stick forward to fly. Less throttle to descend.', 'Move the pointer <b>up</b> to fly forward, sideways to turn. <b>S</b> reduces throttle to descend.'), done: (q, s) => s.t > 10 }, fly, fire, end],
     ship: () => [
       { h: k('Hold <b>W</b> to lift off and move. The arrow keys steer.', 'Push the throttle slider up to lift off. The stick steers.', 'Hold <b>W</b> to lift off. Pointer <b>up</b> = forward, sideways = turn.'), done: (q) => !q.ac.onGround },
-      { h: 'The 12 turrets fire on their own. ' + k('<b>Space</b> fires the bow gun, <b>B</b> drops bombs.', '<b>Gun</b> fires the bow gun, <b>Bomb</b> drops bombs.', '<b>Left mouse button</b> fires the bow gun, <b>right</b> drops bombs.'), done: (q, s) => s.fired || s.t > 12 }, fly, end],
+      { h: 'The 12 turrets fire on their own. ' + k('<b>Space</b> fires the bow gun, <b>B</b> drops bombs.', 'Bottom right: the <b>main weapon</b> field fires the bow gun, the <b>bomb</b> field drops bombs.', '<b>Left mouse button</b> fires the bow gun, <b>right</b> drops bombs.'), done: (q, s) => s.fired || s.t > 12 }, fly, end],
     bike: () => [
       { h: k('Hold <b>W</b> to accelerate, <b>S</b> brakes. <b>A / D</b> steer.', 'Push the stick forward to ride, sideways to steer.', 'Hold <b>W</b> to accelerate, <b>S</b> brakes. The <b>pointer</b> steers.'), done: (q) => q.ac.speed > 15 },
-      { h: k('<b>Space</b> fires the front weapon, <b>M</b> a missile. <b>Shift</b> lights the booster.', 'Tap <b>Gun</b> for the front weapon, <b>Missile</b> for a missile, <b>Boost</b> for the booster.', '<b>Left mouse button</b> fires the front weapon, <b>right</b> a missile. <b>Shift</b> lights the booster.'), done: (q, s) => s.fired || s.t > 14 },
+      { h: k('<b>Space</b> fires the front weapon, <b>M</b> a missile. <b>Shift</b> lights the booster.', 'Bottom right: hold the <b>main weapon</b> field, tap the <b>missile</b> field above it; <b>Boost</b> (top right) lights the booster.', '<b>Left mouse button</b> fires the front weapon, <b>right</b> a missile. <b>Shift</b> lights the booster.'), done: (q, s) => s.fired || s.t > 14 },
       { h: 'The targets are far to the north: follow the red <b>▲</b> on the compass. Water and steep slopes stop the bike.', done: (q, s) => s.t > 9 }, end],
     jet: () => plane(liftKmh) };
     function plane(kmh) { return [

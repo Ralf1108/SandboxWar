@@ -30,17 +30,13 @@ summary { cursor: pointer; font-size: 13px; margin-top: 10px; color: #b9c7d2; }
 #touch > * { pointer-events: auto; position: absolute; touch-action: none; }
 #stick { left: max(14px, env(safe-area-inset-left)); bottom: 14px; width: 132px; height: 132px; border-radius: 50%; background: rgba(255,255,255,.13); border: 2px solid rgba(255,255,255,.4); }
 #knob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px; border-radius: 50%; background: rgba(255,255,255,.55); pointer-events: none; }
-#thr { right: max(12px, env(safe-area-inset-right)); bottom: 14px; width: 44px; height: 150px; border-radius: 8px; background: rgba(255,255,255,.13); border: 2px solid rgba(255,255,255,.4); }
+#thr { left: calc(max(14px, env(safe-area-inset-left)) + 144px); bottom: 14px; width: 44px; height: 150px; border-radius: 8px; background: rgba(255,255,255,.13); border: 2px solid rgba(255,255,255,.4); }
 #thrKnob { position: absolute; left: 2px; right: 2px; bottom: 0; height: 26px; border-radius: 5px; background: rgba(125,255,154,.75); pointer-events: none; }
 #thr span { position: absolute; top: -18px; left: -8px; right: -8px; text-align: center; font-size: 11px; color: #fff; text-shadow: 0 0 3px #000; pointer-events: none; }
 #touch button { background: rgba(30,40,50,.55); border: 2px solid rgba(255,255,255,.45); color: #fff; }
 #touch button.on { background: rgba(255,207,90,.6); }
-#touch .big { width: 76px; height: 60px; border-radius: 12px; font-weight: 700; }
-#bFire { right: calc(max(12px, env(safe-area-inset-right)) + 56px); bottom: 14px; }
-#bRel { right: calc(max(12px, env(safe-area-inset-right)) + 56px); bottom: 84px; }
-#bMis { right: calc(max(12px, env(safe-area-inset-right)) + 56px); bottom: 154px; }
 #smallBtns { right: max(8px, env(safe-area-inset-right)); top: 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-#smallBtns button { min-height: 34px; padding: 4px 6px; font-size: 11px; pointer-events: auto; }
+#smallBtns button { min-height: 38px; min-width: 54px; padding: 4px 6px; font-size: 12px; pointer-events: auto; }
 
 @media (max-width: 620px) {
   .stations { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -50,7 +46,7 @@ summary { cursor: pointer; font-size: 13px; margin-top: 10px; color: #b9c7d2; }
 @media (max-height: 430px) {
   .panel { padding: 8px 14px; } .panel h1 { font-size: 18px; margin: 0; } .panel h2 { margin: 4px 0; }
   .panel p { font-size: 12px; margin: 3px 0; } button { min-height: 34px; padding: 4px 6px; } .go { margin-top: 4px; }
-  #stick { width: 112px; height: 112px; } #thr { height: 120px; } #touch .big { height: 50px; } #bRel { bottom: 72px; } #bMis { bottom: 130px; }
+  #stick { width: 112px; height: 112px; } #thr { height: 112px; left: calc(max(14px, env(safe-area-inset-left)) + 124px); }
 }
 
 /* Bilder der Waffenauswahl */
@@ -354,7 +350,6 @@ body:has(#screen:not([hidden])) #coach { display: none; }
   .shoplist { max-height: calc(100vh - 150px); overflow-y: auto; } .shoplist button { padding: 3px 6px; font-size: 11.5px; } .shopitem { grid-template-columns: 78px minmax(0, 1fr); padding: 6px; } .idesc h2 { font-size: 14px; margin-bottom: 3px; } .idesc p { font-size: 11px; margin-bottom: 3px; }
   .crates { margin-bottom: 4px; } .shop button#sbuy { padding: 6px; font-size: 13px; } .ticker { display: none; } .shopfoot { margin-top: 6px; } .shopfoot span { display: none; } .shopfoot { justify-content: flex-end; } }
 @media (max-height: 430px) { .menubtns { grid-template-columns: 1.2fr 1fr 1fr; } .menubtns .wide { grid-column: auto; min-height: 38px; font-size: 12px; } }
-#touch .big[hidden] { display: none; }
 
 /* Hauptmenue, Spielerprofile */
 .pcard { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); }
@@ -542,8 +537,8 @@ body:has(#screen:not([hidden])) #coach { display: none; }
 * { scrollbar-color: #4a5a6a #16202a; scrollbar-width: thin; }
 /* Handy im Flug: Konto und Hangar-Knopf rechts unter den kleinen Knoepfen (nichts liegt mehr ueber Kompass, Zielmarke oder Knoepfen) */
 html.touch #hangarBtn::after { display: none; }
-html.touch #cash.ingame { left: auto; right: 8px; top: 122px; transform: none; font-size: 11px; padding: 3px 9px; }
-html.touch #hangarBtn { left: auto; right: 8px; top: 148px; transform: none; padding: 4px 14px; font-size: 14px; }
+html.touch #cash.ingame { left: auto; right: 8px; top: 88px; transform: none; font-size: 11px; padding: 3px 9px; }
+html.touch #hangarBtn { left: auto; right: 8px; top: 112px; transform: none; padding: 4px 14px; font-size: 14px; }
 html.touch #hangarBtn small { display: none; }
 @media (min-height: 431px) { html.touch #cash.ingame { top: 226px; } html.touch #hangarBtn { top: 256px; } }
 /* Skills: Zurueck links, Hinweis in der Mitte, Kaufen/Verkaufen rechts (wie die anderen Fusszeilen) */

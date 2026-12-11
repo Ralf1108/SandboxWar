@@ -60,7 +60,8 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   main weapon. Right button: selected missile or bomb (M / B on the keyboard). Middle button: short press switches
   missiles / bombs, held it is the binoculars (skill). Wheel: type. K action cam, C view, V rear view, H hangar, X
   brake (ground, hover), Shift booster, arrow keys fly aircraft by hand, F1 help. No landing flaps, automatic gear.
-  Touch: stick, throttle slider, buttons, tap on the weapon panels.
+  Touch: stick and throttle slider on the left, weapon fields on the right (main weapon in the corner, missiles and
+  bombs above it; tap the name to switch the type, the eye tab for the action cam).
 - **Players:** profiles in the browser (`sandboxwar.players`): account, skills, record (flights, missions won,
   targets), bought vehicles and weapons, completed missions. The loadout per vehicle and the favourites are shared.
 - **Skills:** permanent upgrades on a tile screen: ten base values in levels 1 to 10 (speed, armour, ammunition, fuel,
@@ -107,6 +108,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 - Desktop renders real shadows; sea with waves and shallows; reworked helicopter and battlecruiser models; the tank smashes trees into wood splinters.
 - Checked by screenshot (desktop, phone landscape/portrait) and by simulation; mouse control via browser test helper.
 - Checked with real clicks in a test browser: buying and swapping slot weapons, take-off, buying in the in-flight hangar (account stays consistent).
+- Touch layout checked with real touch events in an emulated phone (740 × 360): stick, throttle, all weapon fields, type switch, action cam, pause.
 - Not checked: longer manual flying, a real touch device, frame rate on weak phones, favourites in Mercenary mode.
 - Open: stores on the tank and ship models are not visible; damage effects on flight behaviour; enemy
   guided missiles; further missions; multiplayer (prepared, see IMPLEMENTATION.md).

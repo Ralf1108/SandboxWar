@@ -48,7 +48,8 @@
     if (e.pointerType === 'mouse' && I.mouse.on && !I.mouse.locked && !I.touch && !(TF.Hud && TF.Hud.hitTest && TF.Hud.hitTest(e.clientX, e.clientY))) I.lock(); // Maus fangen; der Klick wirkt trotzdem sofort (verweigert der Browser den Lock, bleiben alle Tasten benutzbar)
     const hit = !I.mouse.locked && TF.Hud && TF.Hud.hitTest ? TF.Hud.hitTest(e.clientX, e.clientY) : null;
     const a = hit || (e.pointerType === 'mouse' ? ['fire', 'swap', 'secondary'][e.button] : null); // links Hauptwaffe, Mitte Rakete/Bombe wechseln, rechts Sekundaerwaffe
-    if (a === 'camM' || a === 'camB') { cmds.push(a === 'camM' ? 'shotcamM' : 'shotcamB'); e.preventDefault(); } // Lasche ueber dem Waffenfeld: ausloesen und hinterherfliegen
+    if (a === 'typeM' || a === 'typeB') { cmds.push(a === 'typeM' ? 'missile' : 'weapon'); e.preventDefault(); } // Touch: Tipp auf den Namen unter dem Waffenfeld schaltet den Typ weiter
+    else if (a === 'camM' || a === 'camB') { cmds.push(a === 'camM' ? 'shotcamM' : 'shotcamB'); e.preventDefault(); } // Lasche ueber dem Waffenfeld: ausloesen und hinterherfliegen
     else if (a === 'swap') { I.mid = performance.now(); e.preventDefault(); } else if (a) { held[e.pointerId] = a; e.preventDefault(); }
   });
   I.mid = 0; // Mitteltaste: kurz gedrueckt wechselt Raketen/Bomben, gehalten (ab 0,25 s) ist sie das Fernglas
@@ -98,8 +99,8 @@
   const smallBtns = (keysShown) => {
     const k = (key) => (keysShown ? ' <kbd>' + key + '</kbd>' : '');
     if (keysShown) return '<div id="smallBtns"><button data-c="help">Help' + k('F1') + '</button><button data-c="pause">Pause' + k('Esc') + '</button></div>';
-    return '<div id="smallBtns"><button data-c="weapon">Bomb' + k('N') + '</button><button data-c="missile">Missile' + k(',') + '</button><button data-c="shotcam">Action cam' + k('K') + '</button><button data-c="upright" class="upr">Upright' + k('U') + '</button>' +
-      '<button id="bBrake">Brake' + k('X') + '</button><button id="bBoost">Boost' + k('⇧') + '</button><button data-c="camera">View' + k('C') + '</button><button id="bBack">Back' + k('V') + '</button><button data-c="sound">Sound' + k('T') + '</button>' +
+    // Touch: Waffen werden ueber die Waffenfelder rechts unten ausgeloest (js/hud.js), deshalb hier nur noch Hilfsknoepfe
+    return '<div id="smallBtns"><button data-c="upright" class="upr">Upright</button><button id="bBoost">Boost</button><button data-c="camera">View</button><button id="bBack">Back</button>' +
       '<button data-c="help">Help</button><button data-c="pause">Pause</button></div>';
   };
   const wireSmall = (root, hold) => {
@@ -123,7 +124,6 @@
     root.innerHTML =
       '<div id="stick"><div id="knob"></div></div>' +
       '<div id="thr"><div id="thrKnob"></div><span>Throttle</span></div>' +
-      '<button id="bFire" class="big">Gun</button><button id="bRel" class="big">Bomb</button><button id="bMis" class="big">Missile</button>' +
       smallBtns(false);
     const $ = (id) => root.querySelector(id);
     const st = $('#stick'), knob = $('#knob');
@@ -145,7 +145,6 @@
     thr.addEventListener('pointerdown', (e) => { thr.setPointerCapture(e.pointerId); moveThr(e); });
     thr.addEventListener('pointermove', (e) => { if (thr.hasPointerCapture(e.pointerId)) moveThr(e); });
 
-    holdBtn($('#bFire'), 'fire'); holdBtn($('#bRel'), 'release'); holdBtn($('#bMis'), 'launch');
     wireSmall(root, holdBtn);
     root.addEventListener('contextmenu', (e) => e.preventDefault());
   };
