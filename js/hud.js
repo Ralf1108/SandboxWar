@@ -377,12 +377,13 @@
           const big = small ? 26 : 40, hot = eta !== null && eta < 1.5, pulse = hot && Math.floor(performance.now() / 160) % 2;
           const l1 = tg ? 'IMPACT IN · ' + W.TYPES[tg.type].name : 'IMPACT IN', l2 = eta === null ? '--.-- s' : eta.toFixed(2) + ' s';
           const l3 = dist === null ? '' : (dist < 1000 ? Math.round(dist) + ' m' : (dist / 1000).toFixed(2) + ' km') + ' · ' + Math.round(v * 3.6) + ' km/h';
-          const f1 = small ? 10 : 13, f3 = small ? 10 : 12, mw = (t, px) => { g.font = '700 ' + px + 'px system-ui, sans-serif'; return g.measureText(t).width; };
-          const bw2 = Math.max(mw(l1, f1), mw('00.00 s', big), mw(l3, f3)) + 28, bh = big * 2.15, bx = w / 2, bot = h - (small ? 10 : 18), by = bot - bh;
-          g.save(); g.globalAlpha = 0.55; g.fillStyle = '#000'; g.fillRect(bx - bw2 / 2, by, bw2, bh); g.restore();
-          text(l1, bx, by + big * 0.5, AMBER, f1, 'center', true);
-          text(l2, bx, by + big * 1.42, pulse ? '#ffffff' : hot ? RED : AMBER, big, 'center', true);
-          if (l3) text(l3, bx, by + big * 1.92, 'rgba(230,236,232,.9)', f3, 'center', true);
+          const f1 = small ? 11 : 14, f3 = small ? 11 : 13, mw = (t, px) => { g.font = '700 ' + px + 'px ' + FONT; return g.measureText(t).width; };
+          const gapY = small ? 7 : 10, bw2 = Math.max(mw(l1, f1), mw('00.00 s', big), mw(l3, f3)) + 36, bh = gapY * 4 + f1 + big * 0.78 + f3, bx = w / 2, by = h - (small ? 10 : 18) - bh; // drei Zeilen mit Luft dazwischen
+          g.fillStyle = 'rgba(8,12,16,.68)'; g.beginPath(); g.roundRect(bx - bw2 / 2, by, bw2, bh, 8); g.fill();
+          const y1 = by + gapY + f1 * 0.85, y2 = y1 + gapY + big * 0.78, y3 = y2 + gapY + f3;
+          text(l1, bx, y1, AMBER, f1, 'center');
+          text(l2, bx, y2, pulse ? '#ffffff' : hot ? RED : AMBER, big, 'center');
+          if (l3) text(l3, bx, y3, 'rgba(230,236,232,.9)', f3, 'center');
         }
       }
       // Zielname und Reichweiten: rechts neben dem gruenen Kreis (Ziel und eigenes Fahrzeug bleiben frei); auf schmalen Bildschirmen darunter
