@@ -378,7 +378,7 @@
           const l1 = tg ? 'IMPACT IN · ' + W.TYPES[tg.type].name : 'IMPACT IN', l2 = eta === null ? '--.-- s' : eta.toFixed(2) + ' s';
           const l3 = dist === null ? '' : (dist < 1000 ? Math.round(dist) + ' m' : (dist / 1000).toFixed(2) + ' km') + ' · ' + Math.round(v * 3.6) + ' km/h';
           const f1 = small ? 10 : 13, f3 = small ? 10 : 12, mw = (t, px) => { g.font = '700 ' + px + 'px system-ui, sans-serif'; return g.measureText(t).width; };
-          const bw2 = Math.max(mw(l1, f1), mw('00.00 s', big), mw(l3, f3)) + 28, bh = big * 2.15, bx = w / 2, bot = H.barTop ? H.barTop - (small ? 6 : 12) : h * 0.5, by = bot - bh;
+          const bw2 = Math.max(mw(l1, f1), mw('00.00 s', big), mw(l3, f3)) + 28, bh = big * 2.15, bx = w / 2, bot = H.barTop ? H.barTop + 34 - 5 : h * 0.5, by = bot - bh;
           g.save(); g.globalAlpha = 0.55; g.fillStyle = '#000'; g.fillRect(bx - bw2 / 2, by, bw2, bh); g.restore();
           text(l1, bx, by + big * 0.5, AMBER, f1, 'center', true);
           text(l2, bx, by + big * 1.42, pulse ? '#ffffff' : hot ? RED : AMBER, big, 'center', true);
