@@ -83,13 +83,13 @@
   const far = (dist) => ({ vol: 1 / (1 + dist / 350), delay: Math.min(6, dist / 340), lp: Math.max(0.2, 1 - dist / 5000) });
   // Suchkopfton in der Action cam: jeder Ton schwillt ueber 0,2 s an und bricht hart ab, flattert dabei mit 50 Hz (Saegezahn),
   // gleitet leicht nach oben und hat ein kurzes Echo. Mit sinkender Zeit bis zum Einschlag werden die Toene hoeher und folgen dichter
-  // (Start: 1450 Hz alle 0,85 s; ab rund 4 s vor dem Einschlag immer dichter, zuletzt 14 Toene je Sekunde bei rund 2300 Hz). eta = null: aus.
+  // (8 s vor dem Einschlag: 1450 Hz, fast 3 s Pause; 4 s: 0,8 s; 2 s: 0,25 s; letzte Sekunde: Triller mit rund 10 Toenen bei 2300 Hz). eta = null: aus.
   const sk = { wait: 0, eta0: 0, bus: null };
   S.seeker = function (eta, dt) {
     if (!ctx || eta === null || eta === undefined) { sk.wait = 0; sk.eta0 = 0; return; }
     if (!sk.eta0 || eta > sk.eta0) sk.eta0 = Math.max(eta, 1.5);
     sk.wait -= dt; if (sk.wait > 0) return;
-    const c = Math.min(1, Math.max(0, 1 - eta / sk.eta0)), f = 1450 * Math.pow(2, 0.67 * Math.pow(c, 1.5)), period = Math.min(0.85, Math.max(0.07, eta * 0.2)), len = Math.min(0.2, period * 0.6); // Abstand folgt der Restzeit: am Ende sehr schnell
+    const c = Math.min(1, Math.max(0, 1 - eta / sk.eta0)), f = 1450 * Math.pow(2, 0.67 * Math.pow(c, 1.5)), period = Math.min(3, 0.07 + 0.045 * eta * eta), len = Math.min(0.2, period * 0.6); // Abstand waechst quadratisch mit der Restzeit: weit weg fast 3 s Pause, am Ende ein Triller
     sk.wait = period;
     if (!sk.bus) { // Echo: zwei leise Wiederholungen nach 45 und 90 ms
       sk.bus = ctx.createGain(); sk.bus.connect(master);
