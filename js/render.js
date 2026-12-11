@@ -316,6 +316,14 @@
       cyl(0.04, 0.04, 0.9, 5, dark, 0.5, 0.85, 0.1, tur, Math.PI / 2); // MG
       box(0.8, 0.35, 0.5, spot, -0.8, 0.5, 1.3, tur); // Staukasten
       const ant = cyl(0.015, 0.015, 2.2, 3, dark, -0.7, 1.5, 1.2, tur); ant.rotation.x = 0.15;
+      box(1.9, 0.7, 1.1, base, 0, 0.0, 1.75, tur); box(2.0, 0.5, 0.5, spot, 0, 0.0, 2.45, tur); // Turmheck mit Staukorb
+      for (const sx of [-1, 1]) { for (let k = 0; k < 3; k++) { const sm = cyl(0.09, 0.09, 0.4, 6, steel, sx * (1.25 + k * 0.05), 0.2 - k * 0.02, -0.9 + k * 0.28, tur, Math.PI / 2 - 0.5); sm.rotation.z = -sx * 0.5; } // Nebelwerfer
+        box(0.14, 0.55, 6.9, spot, sx * 1.95, 1.15, 0, g); // Kettenschuerze
+        for (let k = 0; k < 5; k++) box(0.16, 0.5, 0.04, dark, sx * 1.95, 1.15, -2.8 + k * 1.4, g); // Fugen der Schuerze
+        box(0.3, 0.18, 0.06, lambert(0xfff1b0, { emissive: 0x6a5a20 }), sx * 1.1, 1.7, -3.9, g); // Scheinwerfer
+        box(0.5, 0.3, 1.5, spot, sx * 1.3, 2.0, 1.2, g); } // Werkzeugkaesten auf den Kettenblechen
+      cyl(0.19, 0.19, 0.7, 8, steel, 0, 0.05, -3.2, tur, Math.PI / 2); // Rauchabsauger am Rohr
+      box(0.9, 0.04, 0.3, lambert(0xb8372a), 0, 0.46, -0.5, tur); // Erkennungsstreifen
     } else if (type === 'flak' || type === 'radarcar') {
       tracks(g, 6.6, 3.6, dark, wheel);
       box(2.9, 0.9, 6.2, base, 0, 1.4, 0, g);
@@ -368,6 +376,14 @@
       }
       box(0.1, 0.1, 3.6, dark, 1.3, -1.8, 0, g); box(0.1, 0.1, 3.6, dark, -1.3, -1.8, 0, g); // Kufen
       for (const z of [-1, 1]) for (const sx of [-1, 1]) { const s = box(0.08, 0.9, 0.08, dark, sx * 1.05, -1.35, z, g); s.rotation.z = sx * 0.4; }
+      for (const sx of [-1, 1]) { cyl(0.2, 0.26, 0.9, 8, dark, sx * 0.75, 1.55, 1.9, g, Math.PI / 2 - 0.25); // Abgasrohre
+        box(0.5, 0.4, 0.1, dark, sx * 0.45, 1.55, -0.52, g); // Lufteinlaeufe
+        cyl(0.285, 0.285, 0.08, 8, lambert(0xb8372a), sx * 2.6, -0.55, -0.45, g, Math.PI / 2); // roter Ring am Raketenbehaelter
+        box(0.04, 0.9, 0.04, hd, sx * 0.55, 0.65, -3.0, g).rotation.x = -0.75; } // Kanzelrahmen
+      box(0.04, 0.05, 1.9, hd, 0, 1.2, -2.5, g).rotation.x = 0.35;
+      cyl(0.16, 0.2, 0.9, 6, dark, 0, -1.25, -2.7, g, Math.PI / 2); cyl(0.05, 0.05, 1.3, 5, dark, 0, -1.25, -3.6, g, Math.PI / 2); // Kinnkanone
+      box(0.16, 0.5, 0.9, lambert(0xb8372a), 0, 2.0, 8.6, g); // rote Leitwerksspitze
+      cyl(0.5, 0.5, 0.06, 10, lambert(0xb8372a), 0, 0.55, 3.2, g, Math.PI / 2); // Rumpfring
     } else if (type === 'jet') { // Jagdflugzeug: schlanker Rumpf, Lufteinlaeufe, Deltafluegel, Doppelleitwerk, Nachbrenner
       const gy = lambert(0x7b8794), dg = lambert(0x4d5660);
       cyl(0.85, 0.7, 10.5, 10, gy, 0, 0, 0.3, g, Math.PI / 2);
@@ -383,6 +399,19 @@
         const ab = new THREE.Mesh(new THREE.CircleGeometry(0.36, 12), new THREE.MeshBasicMaterial({ color: 0xff8a3a })); ab.position.set(sx * 0.5, 0, 6.02); g.add(ab);
       }
       const c = new THREE.Mesh(new THREE.SphereGeometry(0.7, 12, 8), glass); c.scale.set(0.75, 0.75, 2.2); c.position.set(0, 0.62, -3.3); g.add(c);
+      const red = lambert(0xb8372a), wht = lambert(0xe8eae6);
+      box(0.06, 0.06, 2.6, dg, 0, 1.12, -3.2, g); box(1.0, 0.5, 0.06, dg, 0, 0.75, -2.5, g); // Kanzelrahmen
+      box(0.9, 0.5, 3.4, gy, 0, 0.6, 0.2, g); // Rumpfruecken
+      cyl(0.05, 0.03, 1.6, 5, dark, 0, 0, -9.3, g, Math.PI / 2); // Staurohr
+      for (const sx of [-1, 1]) {
+        const tip = sx * 5.3; cyl(0.1, 0.1, 2.6, 6, wht, tip, 0.0, 3.1, g, Math.PI / 2); // Lenkwaffe an der Fluegelspitze
+        const tn = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.4, 6), dark); tn.rotation.x = -Math.PI / 2; tn.position.set(tip, 0, 1.6); g.add(tn);
+        box(0.5, 0.03, 0.4, wht, tip, 0, 4.2, g); box(0.03, 0.5, 0.4, wht, tip, 0, 4.2, g);
+        cyl(0.22, 0.22, 2.2, 8, dg, sx * 2.6, -0.4, 1.6, g, Math.PI / 2); // Aussenlast unter dem Fluegel
+        box(0.1, 0.3, 0.9, dg, sx * 2.6, -0.15, 1.6, g);
+        const st = box(0.14, 0.5, 1.72, red, sx * 1.1, 2.2, 4.62, g); st.rotation.z = sx * -0.25; st.rotation.x = 0.3; // rote Leitwerksspitzen
+        box(1.4, 0.03, 0.5, red, sx * 3.4, 0.12, 2.7, g).rotation.y = sx * -0.72; // Fluegelband
+      }
     } else return false;
     return true;
   }
@@ -934,19 +963,16 @@
       const mt = (MOUNTS[craft] || MOUNTS.jet)(x0, si), x = mt.x === undefined ? x0 : mt.x, parent = mt.parent || g, wb = mt.wb;
       if (mt.pylon) box(0.14, 0.35, 1.2, pyl, x, -0.55 + wb, -0.6, g); // Pylon
       if (mt.bracket) box(0.5, 0.12, 1.6, pyl, x * 0.92, -1.25 + wb, -0.6, parent); // Halterung am Panzer
-      const bomb = new THREE.Group(); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 2.2, 8), lambert(0x4f5a3e)); b.rotation.x = Math.PI / 2; bomb.add(b);
-      const n = new THREE.Mesh(new THREE.ConeGeometry(0.27, 0.6, 8), lambert(0x4f5a3e)); n.rotation.x = -Math.PI / 2; n.position.z = -1.4; bomb.add(n);
       const pod = new THREE.Group(); { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 2.3, 14), lambert(0xa9aca4)); c.rotation.x = Math.PI / 2; pod.add(c);
         const holeGeo = new THREE.CircleGeometry(0.055, 8).rotateY(Math.PI), holeMat = lambert(0x0a0d0f); // 11 Rohre an der Stirnseite
         for (let k = 0; k < 11; k++) { const a = (k * Math.PI) / 5, r = k === 10 ? 0 : 0.21; const hm = new THREE.Mesh(holeGeo, holeMat); hm.position.set(Math.cos(a) * r, Math.sin(a) * r, -1.152); pod.add(hm); } }
-      const mis = new THREE.Group(); const mb = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 2.8, 8), lambert(0xe4e6e2)); mb.rotation.x = Math.PI / 2; mis.add(mb);
-      const mn = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.5, 8), lambert(0x30363a)); mn.rotation.x = -Math.PI / 2; mn.position.z = -1.65; mis.add(mn);
-      box(0.9, 0.04, 0.5, lambert(0xcfd3cf), 0, 0, 1.1, mis); box(0.04, 0.9, 0.5, lambert(0xcfd3cf), 0, 0, 1.1, mis);
       // Scharf-Licht: roter Punkt hinten an der gewaehlten Last (Bombe, Raketenbehaelter, Lenkwaffe)
       const armed = (grp, z) => { const a = new THREE.Group(); a.name = 'armed'; a.position.z = z; a.visible = false;
         a.add(new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), armedCore)); a.add(new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), armedGlow)); grp.add(a); };
-      armed(bomb, 1.18); armed(pod, 1.2); armed(mis, 1.45);
-      const bomb2 = bomb.clone(), bomb3 = bomb.clone(), bomb4 = bomb.clone(), mis2 = mis.clone(), mis3 = mis.clone(), mis4 = mis.clone(); // weitere Lasten am Mehrfachtraeger
+      armed(pod, 1.2);
+      // Bomben und Lenkwaffen: dasselbe Modell wie im Flug, je Typ bei Bedarf angelegt (so viele, wie die Station traegt)
+      const ord = {}, ordGet = (t) => ord[t] || (ord[t] = Array.from({ length: Math.max(1, WS.STORES[t].n) }, () => { const o = new THREE.Group(), me = new THREE.Mesh(ordGeo(t), ordMat);
+        me.rotation.y = Math.PI; me.castShadow = true; o.add(me); armed(o, ORD_LEN[t] / 2 + 0.05); o.position.set(x, -1.05 + wb, -0.6); o.visible = false; parent.add(o); return o; }));
       const tank = new THREE.Mesh(new THREE.LatheGeometry([[0.001, -2.6], [0.25, -2.3], [0.42, -1.4], [0.46, 0], [0.42, 1.4], [0.22, 2.4], [0.001, 2.7]].map(([r, y]) => new THREE.Vector2(r, y)), 16).rotateX(Math.PI / 2), lambert(0x8c948e));
       box(0.03, 0.5, 0.5, lambert(0x6c746e), 0, 0.15, 2.1, tank); // Leitflosse
       // Schubduese: Rohr mit Einlauf und Duese, blaue Flamme waehrend Boost
@@ -961,10 +987,10 @@
       bflame.add(new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.6, 12, 1, true).translate(0, -0.3, 0).rotateX(-Math.PI / 2), fm(0xe8f4ff, 0.9)));
       for (let k = 1; k <= 3; k++) { const d = new THREE.Mesh(new THREE.TorusGeometry(0.2 - k * 0.03, 0.05, 6, 16), fm(0xbfe0ff, 0.5)); d.position.z = k * 0.55; bflame.add(d); } // Stossknoten
       boost.add(bglow, bflame); boost.userData = { glow: bglow, flame: bflame };
-      for (const o of [bomb, pod, mis, bomb2, bomb3, bomb4, mis2, mis3, mis4, tank, boost]) { o.position.set(x, -1.05 + wb, -0.6); o.visible = false; parent.add(o); if (mt.scale) o.scale.setScalar(mt.scale); }
+      for (const o of [pod, tank, boost]) { o.position.set(x, -1.05 + wb, -0.6); o.visible = false; parent.add(o); if (mt.scale) o.scale.setScalar(mt.scale); }
       tank.position.y = -1.15 + wb;
       boost.position.y = -1.12 + wb;
-      stores.push({ bomb, pod, mis, bomb2, bomb3, bomb4, mis2, mis3, mis4, tank, boost, x, y: -1.05 + wb });
+      stores.push({ pod, ord, ordGet, tank, boost, x, y: -1.05 + wb });
     });
     return g;
   }
@@ -1310,36 +1336,94 @@
   }
 
 
-  // Lenkwaffen im Flug: eigenes Modell je Typ (Rumpf, Spitze, Ringe, Leit- und Steuerflossen, gluehende Duese); Spitze zeigt nach +Z (lookAt)
-  function missileModel(sub) {
-    const C = { aam: { body: 0xeef0ea, band: 0xf2c230, nose: 0x8a9096, len: 3.0, r: 0.13 }, agm: { body: 0xd9dccf, band: 0x2f6fd6, nose: 0x1c2024, len: 2.6, r: 0.19 },
-      harm: { body: 0xf0f0ec, band: 0xd8432e, nose: 0xe9e4d8, len: 4.0, r: 0.15 } }[sub] || { body: 0xeceeea, band: 0xf2c230, nose: 0x8a9096, len: 3, r: 0.14 };
-    const g = new THREE.Group(), L = C.len, r = C.r;
-    const add = (geo, mat, z, rx) => { const m = new THREE.Mesh(geo, mat); if (rx) geo.rotateX(Math.PI / 2); m.position.z = z; g.add(m); return m; };
-    add(new THREE.CylinderGeometry(r, r, L, 10), lambert(C.body), 0, true);
-    add(new THREE.ConeGeometry(r, r * (sub === 'agm' ? 2.2 : 4.5), 10), lambert(C.nose), L / 2 + r * (sub === 'agm' ? 1.1 : 2.25), true);
-    add(new THREE.CylinderGeometry(r * 1.03, r * 1.03, L * 0.08, 10), lambert(C.band), L * 0.22, true);
-    add(new THREE.CylinderGeometry(r * 1.03, r * 1.03, L * 0.05, 10), lambert(C.band), -L * 0.1, true);
-    const fin = (span, chord, z, col) => { for (let k = 0; k < 4; k++) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.03, span, chord), lambert(col)); const a = k * Math.PI / 2 + Math.PI / 4;
-      f.position.set(Math.cos(a) * (r + span / 2), Math.sin(a) * (r + span / 2), z); f.rotation.z = a - Math.PI / 2; g.add(f); } };
-    fin(r * 3.2, L * 0.16, -L / 2 + L * 0.09, C.body); // Leitwerk hinten
-    fin(r * (sub === 'aam' ? 1.6 : 2.2), L * 0.08, L * 0.32, C.body); // Steuerflossen vorn
-    add(new THREE.CylinderGeometry(r * 0.75, r * 0.9, 0.2, 10), lambert(0x2a2a2a), -L / 2 - 0.08, true); // Duese
-    const glow = add(new THREE.SphereGeometry(r * 1.5, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd27a, fog: false }), -L / 2 - 0.25); glow.scale.set(1, 1, 2.2); // Flammenkern
-    g.scale.setScalar(1.25); return g;
+  // ---------- Abwurf- und Lenkwaffen: ein Modell je Typ, als eine Geometrie mit Eckenfarben (ein Zeichenaufruf je Stueck) ----------
+  // Spitze zeigt nach +Z (lookAt). Dieselben Modelle haengen, um 180 Grad gedreht, an den Stationen der Fahrzeuge.
+  const ordMat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 26, specular: 0x2a2a2a, side: THREE.DoubleSide });
+  const ordGeos = {}, ORD_LEN = { aam: 2.6, agm: 2.7, arm: 3.9, rocket: 1.5, bomb: 2.6, cluster: 2.5, bomblet: 0.5, small: 1.05, abomb: 3.4, hbomb: 4.0, fbomb: 4.6 };
+  function ordMerge(parts) {
+    const pos = [], nor = [], col = [], c = new THREE.Color();
+    for (const [g0, hex] of parts) { const g = g0.index ? g0.toNonIndexed() : g0, P = g.attributes.position, N = g.attributes.normal; c.setHex(hex);
+      for (let i = 0; i < P.count; i++) { pos.push(P.getX(i), P.getY(i), P.getZ(i)); nor.push(N.getX(i), N.getY(i), N.getZ(i)); col.push(c.r, c.g, c.b); } }
+    const out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    return out;
+  }
+  function ordGeo(type) {
+    if (ordGeos[type]) return ordGeos[type];
+    const zc = (rF, rB, len, z, open) => new THREE.CylinderGeometry(rF, rB, len, 12, 1, !!open).rotateX(Math.PI / 2).translate(0, 0, z);   // Rohrstueck: rF vorn, rB hinten
+    const lathe = (pts) => new THREE.LatheGeometry(pts.map(([r, z]) => new THREE.Vector2(Math.max(r, 0.0005), z)), 14).rotateX(Math.PI / 2); // Drehkoerper aus [Radius, z]
+    const dome = (r, z, kz) => new THREE.SphereGeometry(r, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(1, 1, kz || 1).translate(0, 0, z); // Halbkugel nach vorn
+    const fins = (n, pts, th, a0, hex) => { const sh = new THREE.Shape(pts.map(([z, r]) => new THREE.Vector2(z, r))), out = []; // Flossen: Umriss aus [z, Radius]
+      for (let k = 0; k < n; k++) out.push([new THREE.ExtrudeGeometry(sh, { depth: th, bevelEnabled: false }).translate(0, 0, -th / 2).rotateY(-Math.PI / 2).rotateZ((a0 || 0) + k * 2 * Math.PI / n), hex]); return out; };
+    const L = ORD_LEN[type], h = L / 2, Q = Math.PI / 4; let parts;
+    if (type === 'aam') { const r = 0.105; parts = [ // Sidewinder: schlank, Glaskuppel, Delta-Ruder vorn, grosse Heckflossen
+      [zc(r, r, L - 0.2, -0.1), 0xf1f2ed], [zc(r * 0.82, r, 0.2, h - 0.1), 0x9aa1a8], [dome(r * 0.82, h, 1.1), 0x1b2228],
+      [zc(r * 1.05, r * 1.05, 0.11, h - 0.62), 0xe6b61c], [zc(r * 1.05, r * 1.05, 0.11, -0.05), 0x8a5a2c], [zc(r * 0.78, r * 0.95, 0.12, -h - 0.04), 0x24272a],
+      ...fins(4, [[h - 0.34, r * 0.5], [h - 0.74, r * 0.5], [h - 0.72, r + 0.24]], 0.022, Q, 0xd9dcd6),
+      ...fins(4, [[-h + 0.62, r * 0.5], [-h + 0.02, r * 0.5], [-h + 0.02, r + 0.36], [-h + 0.26, r + 0.36]], 0.026, Q, 0xe4e6e0),
+      ...fins(4, [[-h + 0.12, r + 0.3], [-h + 0.02, r + 0.3], [-h + 0.02, r + 0.38], [-h + 0.12, r + 0.38]], 0.05, Q, 0x3a3f44)]; }
+    else if (type === 'agm') { const r = 0.19; parts = [ // Maverick: dick, klarer Suchkopf, lange Delta-Fluegel, Ruder am Heck
+      [zc(r, r, L - 0.3, -0.15), 0xe3e6df], [zc(r, r, 0.08, h - 0.3), 0x5f666c], [dome(r * 0.98, h - 0.26, 0.85), 0x16242c], [dome(r * 0.45, h - 0.22, 1.1), 0x6f98a8],
+      [zc(r * 1.03, r * 1.03, 0.12, h - 0.75), 0x6f7d3a], [zc(r * 1.03, r * 1.03, 0.07, -0.2), 0xe6b61c], [zc(r * 0.7, r * 0.92, 0.14, -h - 0.05), 0x24272a],
+      ...fins(4, [[h - 0.95, r * 0.5], [-h + 0.42, r * 0.5], [-h + 0.42, r + 0.3], [-h + 0.62, r + 0.3]], 0.03, Q, 0xcfd3cc),
+      ...fins(4, [[-h + 0.36, r * 0.5], [-h + 0.04, r * 0.5], [-h + 0.04, r + 0.3], [-h + 0.24, r + 0.3]], 0.03, Q, 0xb9beb6)]; }
+    else if (type === 'arm') { const r = 0.125; parts = [ // HARM: lang, Spitzbogen-Nase, Doppeldelta in der Mitte, kleine Heckflossen
+      [zc(r, r, L - 0.95, -0.475), 0xf3f3ef], [lathe([[r, h - 0.95], [r * 0.9, h - 0.6], [r * 0.66, h - 0.3], [r * 0.34, h - 0.09], [0, h]]), 0xe4dccb],
+      [zc(r * 1.05, r * 1.05, 0.12, h - 1.2), 0xcf3a27], [zc(r * 1.05, r * 1.05, 0.05, h - 1.36), 0x23272b], [zc(r * 1.05, r * 1.05, 0.08, -h + 0.75), 0xe6b61c], [zc(r * 0.75, r * 0.95, 0.14, -h - 0.05), 0x24272a],
+      ...fins(4, [[0.72, r * 0.5], [-0.38, r * 0.5], [-0.38, r + 0.4], [-0.16, r + 0.4], [0.26, r + 0.15]], 0.028, Q, 0xdcdfd8),
+      ...fins(4, [[-h + 0.5, r * 0.5], [-h + 0.03, r * 0.5], [-h + 0.03, r + 0.27], [-h + 0.24, r + 0.27]], 0.026, Q, 0xcfd3cc)]; }
+    else if (type === 'rocket') { const r = 0.075; parts = [ // ungelenkte Rakete: Rohr, dunkler Gefechtskopf, vier Klappflossen
+      [zc(r, r, L - 0.4, -0.2), 0x9aa193], [lathe([[r, h - 0.4], [r * 0.85, h - 0.2], [r * 0.4, h - 0.05], [0, h]]), 0x39402d], [zc(r * 1.06, r * 1.06, 0.05, h - 0.45), 0xe6b61c], [zc(r * 0.7, r * 0.9, 0.08, -h - 0.02), 0x24272a],
+      ...fins(4, [[-h + 0.3, r * 0.5], [-h, r * 0.5], [-h - 0.06, r + 0.17], [-h + 0.08, r + 0.17]], 0.018, Q, 0x6e756a)]; }
+    else if (type === 'bomb') parts = [ // Sprengbombe: tropfenfoermig, gelber Ring, Leitwerk mit Ring
+      [lathe([[0, -h + 0.08], [0.09, -h + 0.12], [0.16, -0.75], [0.26, -0.2], [0.28, 0.25], [0.25, 0.7], [0.16, 1.08], [0, h]]), 0x55613d],
+      [zc(0.268, 0.287, 0.1, 0.5), 0xe2c22e], [zc(0.2, 0.235, 0.05, 0.92), 0x3c452b], [zc(0.3, 0.3, 0.26, -h + 0.16, true), 0x444d33],
+      ...fins(4, [[-0.6, 0.1], [-h + 0.03, 0.05], [-h + 0.03, 0.3], [-0.95, 0.3]], 0.025, Q, 0x4a5436)];
+    else if (type === 'cluster') parts = [ // Streubombe: heller Behaelter mit stumpfer Nase, roter Ring, Naehte, Kastenleitwerk
+      [zc(0.3, 0.3, 1.5, 0.05), 0xb7bcb1], [dome(0.3, 0.8, 0.75), 0x8b9187], [lathe([[0.1, -h + 0.05], [0.3, -0.7]]), 0x9ea399],
+      [zc(0.31, 0.31, 0.12, 0.5), 0xc8402c], [zc(0.308, 0.308, 0.03, 0.1), 0x4a4f48], [zc(0.308, 0.308, 0.03, -0.35), 0x4a4f48], [zc(0.305, 0.305, 1.5, 0.05).scale(0.06, 1.012, 1), 0x4a4f48],
+      ...fins(4, [[-0.7, 0.1], [-h + 0.03, 0.1], [-h + 0.03, 0.34], [-0.82, 0.34]], 0.03, Q, 0x7d8378)];
+    else if (type === 'bomblet') parts = [ // Tochterbombe: Kugel mit gelbem Ring und Stabilisator
+      [new THREE.SphereGeometry(0.15, 10, 8).translate(0, 0, 0.08), 0x4d5638], [zc(0.155, 0.155, 0.05, 0.08), 0xe2c22e], [zc(0.05, 0.03, 0.26, -0.15), 0x777d70], [zc(0.13, 0.13, 0.06, -0.26, true), 0xb9beb4]];
+    else if (type === 'small') parts = [ // Kleinbombe aus dem Schacht
+      [lathe([[0, -h + 0.02], [0.05, -h + 0.06], [0.12, -0.12], [0.14, 0.14], [0.11, 0.36], [0, h]]), 0x4b5632], [zc(0.132, 0.144, 0.06, 0.2), 0xe2c22e], [zc(0.15, 0.15, 0.14, -h + 0.08, true), 0x3d4629],
+      ...fins(4, [[-0.2, 0.05], [-h + 0.02, 0.03], [-h + 0.02, 0.15], [-0.34, 0.15]], 0.018, Q, 0x424b2c)];
+    else { // Atom-, Wasserstoff- und Fusionsbombe: dicker Koerper, Warnringe, Kastenleitwerk
+      const K = { abomb: [0.44, 0x3b4147, 0xe8c020, 0x2a2e33], hbomb: [0.54, 0xd6d9d2, 0xd03a28, 0x8d938b], fbomb: [0.64, 0x24272c, 0xa050e0, 0x40d8c8] }[type] || [0.44, 0x3b4147, 0xe8c020, 0x2a2e33], r = K[0];
+      parts = [[lathe([[0, -h + 0.05], [r * 0.4, -h + 0.1], [r * 0.62, -L * 0.28], [r, -L * 0.08], [r, L * 0.2], [r * 0.84, L * 0.36], [r * 0.45, L * 0.46], [0, h]]), K[1]],
+        [zc(r * 1.04, r * 1.04, L * 0.07, L * 0.12), K[2]], [zc(r * 1.04, r * 1.04, L * 0.025, L * 0.02), K[3]], [zc(r * 1.04, r * 1.04, L * 0.025, -L * 0.04), K[2]],
+        [zc(r * 0.98, r * 0.98, L * 0.14, -h + L * 0.08, true), K[3]],
+        ...fins(4, [[-L * 0.2, r * 0.5], [-h + 0.03, r * 0.3], [-h + 0.03, r * 0.98], [-L * 0.34, r * 0.98]], 0.05, Q, K[3])]; }
+    return (ordGeos[type] = ordMerge(parts));
+  }
+  // Triebwerksflamme fuer Lenkwaffen und Raketen im Flug (gluehender Kern und Flammenkegel am Heck)
+  const flameCore = new THREE.MeshBasicMaterial({ color: 0xffe2a0, fog: false }), flameCone = new THREE.MeshBasicMaterial({ color: 0xff9a30, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  function ordFlame(m, type, k) {
+    const f = new THREE.Group(); f.position.z = -ORD_LEN[type] / 2 - 0.1;
+    f.add(new THREE.Mesh(new THREE.SphereGeometry(0.16 * k, 8, 6).scale(1, 1, 1.8), flameCore));
+    f.add(new THREE.Mesh(new THREE.ConeGeometry(0.2 * k, 1.5 * k, 10, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -0.75 * k), flameCone));
+    m.add(f); m.userData.flame = f;
+  }
+  // Bremsschirm der Kernwaffen: Kappe mit Bahnen und Fangleinen hinter dem Heck
+  let chuteGeo = null;
+  function ordChute(m, type) {
+    if (!chuteGeo) { const parts = []; for (let k = 0; k < 8; k++) parts.push([new THREE.SphereGeometry(2.4, 2, 6, k * Math.PI / 4, Math.PI / 4, 0, Math.PI / 2).rotateX(-Math.PI / 2).translate(0, 0, -6.2), k % 2 ? 0xf2f0e8 : 0xe8672a]);
+      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + Math.PI / 8; parts.push([new THREE.CylinderGeometry(0.015, 0.015, 6.6, 3).rotateX(Math.PI / 2).translate(0, 0, -3.1).rotateX(Math.atan2(2.4 * Math.sin(a), 6.2) * 0.98).rotateY(-Math.atan2(2.4 * Math.cos(a), 6.2) * 0.98), 0xd8d4c8]); }
+      chuteGeo = ordMerge(parts); }
+    const c = new THREE.Mesh(chuteGeo, ordMat); c.position.z = -ORD_LEN[type] / 2; m.add(c);
   }
   function makeShotPools() {
     const mk = (geo, mat, n) => { const a = []; for (let i = 0; i < n; i++) { const m = new THREE.Mesh(geo, mat); m.visible = false; scene.add(m); a.push(m); } return a; };
-    const tr = new THREE.BoxGeometry(0.35, 0.35, 16), cyl = new THREE.CylinderGeometry(0.3, 0.3, 2.4, 6), rk = new THREE.CylinderGeometry(0.12, 0.12, 1.6, 5);
-    cyl.rotateX(Math.PI / 2); rk.rotateX(Math.PI / 2);
-    const ms = new THREE.CylinderGeometry(0.2, 0.2, 3, 6); ms.rotateX(Math.PI / 2);
-    return { round: mk(tr, new THREE.MeshBasicMaterial({ color: 0xffe08a, fog: false }), 90), bomb: mk(cyl, lambert(0x3f4a30), 300), rocket: mk(rk, lambert(0xd8d8d0), 300), missile: mk(ms, lambert(0xeceeea), 64),
+    const tr = new THREE.BoxGeometry(0.35, 0.35, 16);
+    const ord = (type, n, scale, extra) => Array.from({ length: n }, () => { const m = new THREE.Mesh(ordGeo(type), ordMat); m.scale.setScalar(scale); m.visible = false; if (extra) extra(m); scene.add(m); return m; });
+    return { round: mk(tr, new THREE.MeshBasicMaterial({ color: 0xffe08a, fog: false }), 90),
+      bomb: ord('bomb', 300, 1.15), cluster: ord('cluster', 60, 1.15), bomblet: ord('bomblet', 300, 1.7), small: ord('small', 400, 1.25),
+      rocket: ord('rocket', 300, 1.3, (m) => ordFlame(m, 'rocket', 0.6)),
+      aam: ord('aam', 24, 1.3, (m) => ordFlame(m, 'aam', 1)), agm: ord('agm', 24, 1.3, (m) => ordFlame(m, 'agm', 1.2)), arm: ord('arm', 24, 1.3, (m) => ordFlame(m, 'arm', 1.1)),
+      abomb: ord('abomb', 40, 1.5, (m) => ordChute(m, 'abomb')), hbomb: ord('hbomb', 40, 1.5, (m) => ordChute(m, 'hbomb')), fbomb: ord('fbomb', 40, 1.5, (m) => ordChute(m, 'fbomb')), // viele gleichzeitig: haengen lange am Schirm
       eround: mk(tr, new THREE.MeshBasicMaterial({ color: 0xff5a3a, fog: false }), 120),
-      nuke: mk(new THREE.CylinderGeometry(0.7, 0.7, 5, 8).rotateX(Math.PI / 2), lambert(0x2b2f33), 100), // viele gleichzeitig: haengen lange am Schirm, im freien Spiel unbegrenzt
       laser: mk(new THREE.BoxGeometry(0.7, 0.7, 30), new THREE.MeshBasicMaterial({ color: 0xff3020, fog: false }), 60),   // Laserbolzen
-      rail: mk(new THREE.BoxGeometry(0.5, 0.5, 90), new THREE.MeshBasicMaterial({ color: 0x8ff0ff, fog: false }), 6),     // Railgun-Geschoss mit langer Spur
-      small: mk(new THREE.CylinderGeometry(0.13, 0.13, 0.9, 6).rotateX(Math.PI / 2), lambert(0x46512f), 400),             // Kleinbomben aus dem Schacht
-      ...Object.fromEntries(['aam', 'agm', 'harm'].map((k) => [k + 'M', Array.from({ length: 24 }, () => { const m = missileModel(k); m.visible = false; scene.add(m); return m; })])) };
+      rail: mk(new THREE.BoxGeometry(0.5, 0.5, 90), new THREE.MeshBasicMaterial({ color: 0x8ff0ff, fog: false }), 6) };   // Railgun-Geschoss mit langer Spur
   }
 
   // ---------- oeffentliche Schnittstelle ----------
@@ -1496,19 +1580,20 @@
         const t = p.stations[i], has = p.left[i] > 0;
         const nk = TF.World.STORES[t].nuke;
         const n = Math.min(p.left[i], TF.World.STORES[t].n), multi = n >= 2; // Bomben bis 4 (2 x 2), Lenkwaffen bis 3 (Dreieck)
-        const isBomb = has && (t === 'bomb' || t === 'cluster' || nk), isMis = has && (t === 'agm' || t === 'arm' || t === 'aam');
-        const bs = nk ? (t === 'fbomb' ? 2.1 : t === 'hbomb' ? 1.8 : 1.5) : multi ? 0.72 : 1;
-        const bombs = [s.bomb, s.bomb2, s.bomb3, s.bomb4], bpos = n >= 3 ? [[-0.3, -1.0], [0.3, -1.0], [-0.3, 1.05], [0.3, 1.05]] : multi ? [[-0.36, 0], [0.36, 0]] : [[0, 0]];
-        bombs.forEach((o, k) => { o.visible = isBomb && k < n; o.scale.setScalar(bs); if (bpos[k]) { o.position.x = s.x + bpos[k][0]; o.position.z = -0.6 + bpos[k][1]; } });
+        const isMis = t === 'agm' || t === 'arm' || t === 'aam', isOrd = isMis || t === 'bomb' || t === 'cluster' || !!nk;
+        for (const k2 in s.ord) if (k2 !== t || !has) for (const o of s.ord[k2]) o.visible = false;
+        if (has && isOrd) { // Bomben bis 4 (2 x 2), Lenkwaffen bis 4 nebeneinander und darunter
+          const pos = isMis ? (n >= 4 ? [[-0.3, 0], [0.3, 0], [-0.3, -0.4], [0.3, -0.4]] : n >= 3 ? [[-0.32, 0], [0.32, 0], [0, -0.42]] : multi ? [[-0.3, 0], [0.3, 0]] : [[0, 0]])
+            : (n >= 3 ? [[-0.3, -1.0], [0.3, -1.0], [-0.3, 1.05], [0.3, 1.05]] : multi ? [[-0.36, 0], [0.36, 0]] : [[0, 0]]);
+          s.ordGet(t).forEach((o, k) => { o.visible = k < n; o.scale.setScalar(isMis || !multi ? 1 : 0.72); const q = pos[k] || [0, 0];
+            o.position.x = s.x + q[0]; if (isMis) o.position.y = s.y + q[1]; else o.position.z = -0.6 + q[1]; }); }
         s.pod.visible = has && t === 'rockets';
-        const ms = t === 'arm' ? 1.35 : t === 'aam' ? 0.85 : 1.1, mpos = n >= 4 ? [[-0.3, 0], [0.3, 0], [-0.3, -0.4], [0.3, -0.4]] : n >= 3 ? [[-0.32, 0], [0.32, 0], [0, -0.42]] : multi ? [[-0.3, 0], [0.3, 0]] : [[0, 0]];
-        [s.mis, s.mis2, s.mis3, s.mis4].forEach((o, k) => { o.visible = isMis && k < n; o.scale.setScalar(ms); if (mpos[k]) { o.position.x = s.x + mpos[k][0]; o.position.y = s.y + mpos[k][1]; } });
         s.tank.visible = has && t === 'tank';
         s.boost.visible = t === 'boost';
         if (t === 'boost') { const on = ac.boost > 0 && !ac.crashed, b = s.boost.userData, fl = 0.85 + 0.15 * Math.sin(performance.now() / 29 + i);
           b.flame.visible = on; if (on) b.flame.scale.set(1, 1, (1.6 + 0.9 * fl)); b.glow.material.color.setHex(on ? 0xcfe8ff : p.boost > 0 ? 0x2a4a70 : 0x202428); }
         const on = has && (t === p.bombW || t === p.misW) && !ac.crashed, pulse = 0.8 + 0.35 * Math.sin(performance.now() / 140); // gewaehlte Waffe: rotes Licht hinten
-        for (const o of [s.bomb, s.bomb2, s.bomb3, s.bomb4, s.pod, s.mis, s.mis2, s.mis3, s.mis4]) { const a = o.getObjectByName('armed'); if (a) { a.visible = on; if (on) a.children[1].scale.setScalar(pulse); } }
+        for (const o of [s.pod, ...(has && isOrd ? s.ord[t] : [])]) { const a = o.getObjectByName('armed'); if (a) { a.visible = on; if (on) a.children[1].scale.setScalar(pulse); } }
       });
       m.visible = !ac.crashed && !(id === localId && (camMode === 'cockpit' || camMode === 'down'));
       if (p.beamTo) beamFx(id, M.add(ac.pos, M.rot(ac.q, { x: 0, y: -0.6, z: -9 })), p.beamTo, p.beamHit); else if (beams[id]) beamFx(id, null);
@@ -1524,21 +1609,20 @@
       }
     }
     // Geschosse
-    const used = { round: 0, bomb: 0, rocket: 0, missile: 0, eround: 0, nuke: 0, laser: 0, rail: 0, small: 0, aamM: 0, agmM: 0, harmM: 0 }, POOL = { cluster: 'bomb', bomblet: 'rocket' };
+    const used = {}; for (const k in shotPools) used[k] = 0;
     for (const s of world.shots) {
-      const pk = s.kind === 'round' && s.vis && s.vis !== 'round' ? s.vis : s.kind === 'missile' && shotPools[s.sub + 'M'] ? s.sub + 'M' : POOL[s.kind] || s.kind, m = shotPools[pk][used[pk]];
+      const pk = s.kind === 'round' && s.vis && s.vis !== 'round' ? s.vis : s.kind === 'missile' ? (shotPools[s.sub] ? s.sub : 'aam') : s.kind === 'nuke' ? (shotPools[s.sub] ? s.sub : 'abomb') : s.kind, m = shotPools[pk] && shotPools[pk][used[pk]];
       if (!m) continue;
       used[pk]++;
       m.visible = true; m.position.set(s.pos.x, s.pos.y, s.pos.z);
       look.set(s.pos.x + s.vel.x, s.pos.y + s.vel.y, s.pos.z + s.vel.z); m.lookAt(look);
-      if (s.kind === 'nuke') { m.rotation.set(Math.PI / 2, 0, 0); if (rr() < 0.3) fx.emit({ x: s.pos.x, y: s.pos.y + 9, z: s.pos.z }, { x: 0, y: 0, z: 0 }, 0.3, 9, 9, 0xf0ece0, 0.9, false); } // haengt am Bremsschirm
-      if (s.kind === 'missile') {
-        fx.emit(s.pos, { x: 0, y: 1.5, z: 0 }, 2.2, 1.6, 8, 0xe4e4e4, 0.55, false);
-        fx.emit(s.pos, { x: 0, y: 0, z: 0 }, 0.08, 3.5, 3.5, 0xffc060, 1, true);
-      }
-      if (s.kind === 'rocket' && s.burn > 0) {
-        fx.emit(s.pos, { x: 0, y: 1, z: 0 }, 1.1, 1.2, 5, 0xd8d8d8, 0.5, false);
-        fx.emit(s.pos, { x: 0, y: 0, z: 0 }, 0.08, 2.5, 2.5, 0xffc060, 1, true);
+      if (s.kind === 'nuke') m.rotation.set(Math.PI / 2, 0, 0); // haengt senkrecht am Bremsschirm (Modell mit Kappe und Leinen)
+      else if (s.kind === 'bomb' || s.kind === 'cluster' || s.kind === 'small' || s.kind === 'bomblet') m.rotateZ((s.pos.x + s.pos.z) * 0.05); // jede Bombe liegt etwas anders gerollt
+      if (m.userData.flame) { m.userData.flame.visible = s.kind !== 'rocket' || s.burn > 0; m.userData.flame.scale.z = 0.8 + 0.4 * rr(); }
+      if (s.kind === 'missile' || (s.kind === 'rocket' && s.burn > 0)) { // Rauchspur und Gluehen am Heck (nicht in der Mitte, sonst verdeckt das Gluehen das Modell)
+        const sp = Math.hypot(s.vel.x, s.vel.y, s.vel.z) || 1, back = (ORD_LEN[pk] || 2) * 0.5 * m.scale.x + 0.9, tail = { x: s.pos.x - s.vel.x / sp * back, y: s.pos.y - s.vel.y / sp * back, z: s.pos.z - s.vel.z / sp * back }, big = s.kind === 'missile';
+        fx.emit(tail, { x: 0, y: big ? 1.5 : 1, z: 0 }, big ? 2.2 : 1.1, big ? 1.6 : 1.2, big ? 8 : 5, big ? 0xe4e4e4 : 0xd8d8d8, big ? 0.55 : 0.5, false);
+        fx.emit(tail, { x: 0, y: 0, z: 0 }, 0.08, big ? 2.2 : 1.5, big ? 2.2 : 1.5, 0xffc060, 1, true);
       }
     }
     for (const k in used) for (let i = used[k]; i < shotPools[k].length; i++) shotPools[k][i].visible = false;

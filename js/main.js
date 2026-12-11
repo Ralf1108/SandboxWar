@@ -825,6 +825,12 @@
     if (dbg === 'service') { const A = TF.Terrain.AIRFIELD; ac.pos.x = A.x - 200; ac.pos.z = A.z + 200; p.hp = 35; p.fuel = 300; run(0.5, { throttle: 0, brake: true }); }
     if (dbg === 'flak') { const fl = world.targets.find((t) => t.type === 'flak'); ac.pos = { x: fl.x + 100, y: fl.y + 300, z: fl.z + 2300 }; ac.q = M.fromEuler(0, 0, 0); ac.vel = { x: 0, y: 0, z: -130 }; ac.onGround = false; ac.gear = false; run(+params.get('t') || 9, {}); }
     if (dbg === 'strafe') { for (const t of world.targets) if (t.s !== undefined) t.speed = 0; place(950, 230, 130); run(+params.get('t') || 1.1, { fire: true }); }
+    if (dbg === 'ord') { // Testbild: alle Geschossmodelle im Flug nebeneinander (zwei Reihen), von der Seite gesehen; &d= Abstand
+      ac.pos.y += 60; ac.onGround = false; ac.q = M.fromEuler(0, 0, 0); camMode = 'cockpit';
+      const d = +params.get('d') || 16, rows = [[['missile', 'aam'], ['missile', 'agm'], ['missile', 'arm'], ['rocket'], ['bomblet'], ['small']], [['bomb'], ['cluster'], ['nuke', 'abomb'], ['nuke', 'hbomb'], ['nuke', 'fbomb']]];
+      rows.forEach((row, ri) => row.forEach(([kind, sub], i) => world.shots.push({ kind, sub, burn: 1, life: 99, target: null, owner: ME,
+        pos: { x: ac.pos.x + (i - (row.length - 1) / 2) * d * 0.42, y: ac.pos.y + (ri ? -d * 0.2 : d * 0.16), z: ac.pos.z - d }, vel: kind === 'nuke' ? { x: 0, y: -20, z: 0 } : { x: 60, y: params.get('tilt') ? 20 : 0, z: params.get('tilt') ? -40 : 0 } })));
+    }
     if (dbg === 'units') { // Testbild: alle Gegnertypen nebeneinander vor dem Cockpit
       ac.pos.y += 60; ac.onGround = false; ac.q = M.fromEuler(0, -0.05, 0); camMode = 'cockpit';
       const fw = M.rot(ac.q, { x: 0, y: 0, z: -1 }), rt = M.rot(ac.q, { x: 1, y: 0, z: 0 });
