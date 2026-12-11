@@ -1505,12 +1505,15 @@
   };
   W.netLeave = function (world, peer) { delete world.players[W.netId(peer)]; };
   // Nachricht eines Mitspielers anwenden; from: seine Peer-Kennung
+  // Mehrspieler: Farbe eines Mitspielers nach seiner Raumnummer (Kasten im Bild, Pfeil auf der Karte, Punkt im Radar)
+  W.MP_COLORS = ['#4fc3ff', '#ff7ad9', '#7dff6a', '#ffb347', '#b58cff', '#ff5e5e', '#3ee0c8', '#f5f56a'];
+  W.playerColor = (p) => W.MP_COLORS[((p && p.num ? p.num : 1) - 1) % W.MP_COLORS.length];
   W.netApply = function (world, from, msg) {
     const id = W.netId(from), tOf = (i) => world.targets.find((t) => t.id === i);
     if (msg.k === 'p') { // Fahrzeug und Beladung
       const old = world.players[id], L = { craft: msg.craft, stations: msg.stations, gunType: msg.gun, shipGuns: msg.ship, infinite: true };
       if (!W.CRAFT[L.craft] || !Array.isArray(L.stations) || L.stations.length !== W.craftDef(L.craft).x.length || L.stations.some((t) => !W.STORES[t])) return;
-      const p = W.addPlayer(world, id, L); p.remote = true; p.name = String(msg.name || 'Player').slice(0, 32);
+      const p = W.addPlayer(world, id, L); p.remote = true; p.name = String(msg.name || 'Player').slice(0, 32); p.num = Math.max(1, Math.min(99, +msg.num || 0)) || null;
       if (Array.isArray(msg.left) && msg.left.length === p.left.length) p.left = msg.left.map((n) => +n || 0);
       if (old) { p.net = old.net; p.kills = old.kills; p.hp = old.hp; p.ac.pos = old.ac.pos; p.ac.q = old.ac.q; p.ac.vel = old.ac.vel; } else p.ac.pos.y = -9999; // bis zur ersten Lage unsichtbar
     } else if (msg.k === 'u') { // Lage

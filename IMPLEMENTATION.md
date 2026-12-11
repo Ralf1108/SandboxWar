@@ -515,6 +515,12 @@ when the last player leaves, it is gone.
   here: the network runs in real time.
 - **Not checked:** the Azure relay, more than two players, a lost connection with re-entry, a covered window, phones.
 
+## Other players on screen (multiplayer)
+The `p` message carries the room number; `W.netApply` stores it as `p.num`. `W.playerColor(p)` picks from `W.MP_COLORS`
+(eight colours, number 1 blue, 2 pink, 3 green …). The HUD draws a box of four corners around the vehicle (size from the
+span of its stations or its hit radius, 9 to 90 px) with "number name · distance" above it, a coloured arrow on the map
+and a coloured dot with a white rim on the radar (inside the radar range only). Own vehicle stays white on the map.
+
 ## Target badge of guided missiles
 `W.MISSILES[type].seek` (air, ground, radar) decides the badge. `TF.Art.SEEK` holds label, colour and tooltip text,
 `TF.Art.seekIcon` the 24×24 SVG symbol (aircraft, tank, radar dish). In flight `seekBadge` in `js/hud.js` draws a pill at

@@ -47,6 +47,11 @@
     g.lineWidth = 3.5; g.lineJoin = 'round'; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText(s, x, y);
     g.fillStyle = color || GREEN; g.fillText(s, x, y);
   }
+  function corners(x, y, r, c) { // Kasten aus vier Ecken um einen Punkt (Mitspieler)
+    g.beginPath();
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.moveTo(x + sx * r, y + sy * (r - c)); g.lineTo(x + sx * r, y + sy * r); g.lineTo(x + sx * (r - c), y + sy * r); }
+    g.stroke();
+  }
   function stroke(color, w) { g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = (w || 1.5) + 2; g.stroke(); g.strokeStyle = color; g.lineWidth = w || 1.5; g.stroke(); }
 
   // ---------- Rundinstrumente ----------
@@ -588,8 +593,11 @@
     if (camOff) { g.restore(); H.hits.length = hits0; }
     // Mehrspieler: Name und Entfernung ueber den Fahrzeugen der Mitspieler
     if (!TF.Render.follow) for (const k in world.players) { const o = world.players[k]; if (k === id || !o.remote || !o.net) continue;
-      const d = M.len(M.sub(o.ac.pos, p.ac.pos)), q = TF.Render.project({ x: o.ac.pos.x, y: o.ac.pos.y + 6 + d * 0.012, z: o.ac.pos.z });
-      if (q.front && q.x > 0 && q.x < w && q.y > 0 && q.y < h) text((o.name || 'Player') + (o.ac.crashed || o.hp <= 0 ? ' ✕' : '') + ' · ' + (d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1) + ' km'), q.x, q.y, '#7fd0ff', small ? 11 : 13, 'center', true); }
+      const d = M.len(M.sub(o.ac.pos, p.ac.pos)), q = TF.Render.project(o.ac.pos), col = W.playerColor(o); // farbiger Kasten um das Fahrzeug, Name darueber
+      if (!q.front || q.x < -40 || q.x > w + 40 || q.y < -40 || q.y > h + 40) continue;
+      const cd = W.craftDef(o.craft), len = Math.max(8, 2 * Math.max(...cd.x.map(Math.abs)), 2 * (cd.hitR || 0)), half = M.clamp(len * 0.6 * h / Math.max(1, d), 9, 90), c = half * 0.45;
+      g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 4; corners(q.x, q.y, half, c); g.strokeStyle = col; g.lineWidth = 2; corners(q.x, q.y, half, c);
+      text((o.num ? o.num + ' ' : '') + (o.name || 'Player') + (o.ac.crashed || o.hp <= 0 ? ' ✕' : '') + ' · ' + (d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1) + ' km'), q.x, q.y - half - 8, col, small ? 11 : 13, 'center', true); }
     // Karte oben links
     if (!map || mapSeed !== Te.key) buildMap();
     const mx = pad, my = top0, toMap = (x, z) => [mx + (x / Te.SIZE + 0.5) * ms, my + (z / Te.SIZE + 0.5) * ms];
@@ -608,8 +616,8 @@
     for (const t of world.targets) if (t.alive) { const [x, z] = toMap(t.x, t.z), T = W.TYPES[t.type]; g.fillStyle = T.civil ? 'rgba(235,240,255,.75)' : W.isPrimary(world, t) ? RED : AMBER; if (T.civil) g.fillRect(x - 0.7, z - 0.7, 1.4, 1.4); else g.fillRect(x - 1.5, z - 1.5, 3, 3); }
     for (const k in world.players) {
       const o = world.players[k].ac, [x, z] = toMap(o.pos.x, o.pos.z), yaw = M.toEuler(o.q).yaw;
-      g.save(); g.translate(x, z); g.rotate(-yaw); g.fillStyle = k === id ? '#fff' : '#7fd0ff';
-      g.beginPath(); g.moveTo(0, -6); g.lineTo(4, 5); g.lineTo(0, 2.5); g.lineTo(-4, 5); g.closePath(); g.fill(); g.restore();
+      g.save(); g.translate(x, z); g.rotate(-yaw); g.fillStyle = k === id ? '#fff' : W.playerColor(world.players[k]); g.strokeStyle = 'rgba(0,0,0,.7)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(0, -6); g.lineTo(4, 5); g.lineTo(0, 2.5); g.lineTo(-4, 5); g.closePath(); g.fill(); if (k !== id) g.stroke(); g.restore();
     }
     if (camOff && !touch) { g.save(); g.translate(0, 99999); }
     // Radar: Scheibe in Schraegsicht, Kurs nach oben. Jeder Kontakt sitzt an einem Stiel ueber oder unter der Ebene:
@@ -626,7 +634,7 @@
       g.beginPath(); g.moveTo(rcx, rcy); g.lineTo(rcx - rw * 0.33, rcy - rh * 0.47); g.moveTo(rcx, rcy); g.lineTo(rcx + rw * 0.33, rcy - rh * 0.47); g.stroke(); // Blickfeld
       const blips = [];
       for (const t of world.targets) { const T = W.TYPES[t.type]; if (t.alive && !T.civil) blips.push({ x: t.x, y: t.y + (T.h || 0), z: t.z, c: T.air ? '#ffd84a' : RED, air: T.air }); }
-      for (const k in world.players) if (k !== id && !world.players[k].ac.crashed) { const o = world.players[k].ac.pos; blips.push({ x: o.x, y: o.y, z: o.z, c: '#7fd0ff', air: true }); }
+      for (const k in world.players) if (k !== id && !world.players[k].ac.crashed) { const o = world.players[k].ac.pos; blips.push({ x: o.x, y: o.y, z: o.z, c: W.playerColor(world.players[k]), air: false, mate: true }); } // Mitspieler: farbiger Punkt
       for (const b of blips) {
         const dx = b.x - ac.pos.x, dz = b.z - ac.pos.z;
         let right = dx * cs - dz * sn, fwd = -dx * sn - dz * cs; // in Flugrichtung gedreht
@@ -637,7 +645,7 @@
         g.beginPath(); g.moveTo(px, py); g.lineTo(px, by); g.stroke();
         g.fillRect(px - 1.5, py - 0.5, 3, 1); // Fusspunkt auf der Ebene
         if (b.air) { g.beginPath(); g.moveTo(px, by - 3.5); g.lineTo(px + 3.2, by + 2.5); g.lineTo(px - 3.2, by + 2.5); g.closePath(); g.fill(); }
-        else { g.beginPath(); g.arc(px, by, 2.4, 0, Math.PI * 2); g.fill(); }
+        else { g.beginPath(); g.arc(px, by, b.mate ? 3.6 : 2.4, 0, Math.PI * 2); g.fill(); if (b.mate) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.stroke(); } }
       }
       g.globalAlpha = 1; g.fillStyle = '#fff';
       g.beginPath(); g.moveTo(rcx, rcy - 5); g.lineTo(rcx + 3.5, rcy + 3); g.lineTo(rcx - 3.5, rcy + 3); g.closePath(); g.fill();
