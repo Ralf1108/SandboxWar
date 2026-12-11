@@ -591,3 +591,8 @@ html.touch #cash.ingame { top: var(--cashTop, 6px); }
 #screen .mpreset { width: 100%; margin: 8px 0 0; min-height: 42px; background: #6b5a1e; border-color: #ffcf5a; color: #ffe9a8; font-weight: 700; flex: none; }
 #screen .mpreset small { display: block; font-size: 11px; font-weight: 400; opacity: .85; }
 #screen .mpreset.sure { background: #7a2a24; border-color: #ff8a7a; color: #fff; }
+/* Hauptmenue: Mehrspieler-Knopf faellt auf (Verlauf blau nach violett, leuchtender Rand, langsam pulsierend) */
+#screen #multi { background: linear-gradient(120deg, #1f6fd6, #7a3fe0 55%, #d23fa8); border-color: #9fd0ff; color: #fff; font-weight: 800; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); box-shadow: 0 0 12px rgba(122, 63, 224, .65); animation: mpglow 2.4s ease-in-out infinite; }
+#screen #multi:hover { filter: brightness(1.15); }
+#screen #multi small { color: #e6ecff; opacity: .95; }
+@keyframes mpglow { 50% { box-shadow: 0 0 22px rgba(80, 160, 255, .95); } }
