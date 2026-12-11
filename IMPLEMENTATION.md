@@ -443,3 +443,4 @@ delayed by the travel time (at most 6 s). T switches sound on and off (`sandboxw
   `&coach=1`, `&zoom=`, `?shadows=0`.
 - **Screenshots:** headless Edge on the GPU, one at a time (see CLAUDE.md); phone sizes through a helper page with an `<iframe>`.
 - **Full screen (touch):** `#fsbtn` left of the gear in every menu (only with `html.touch` and when the browser offers `requestFullscreen`; iPhone Safari does not). The hint bubble `#fshint` shows until it or the button is tapped (`sandboxwar.fsHint` in localStorage).
+- **Action cam HUD:** while `TF.Render.follow` is set the whole cockpit bar (instruments, weapon fields, status line; on desktop also the radar) is drawn off screen and its hit areas are dropped; the impact countdown sits bottom centre, the banner small under the target bearing (`H.say(text, secs, true)`), the Hangar button is hidden.

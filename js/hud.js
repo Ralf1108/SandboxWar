@@ -378,7 +378,7 @@
           const l1 = tg ? 'IMPACT IN · ' + W.TYPES[tg.type].name : 'IMPACT IN', l2 = eta === null ? '--.-- s' : eta.toFixed(2) + ' s';
           const l3 = dist === null ? '' : (dist < 1000 ? Math.round(dist) + ' m' : (dist / 1000).toFixed(2) + ' km') + ' · ' + Math.round(v * 3.6) + ' km/h';
           const f1 = small ? 10 : 13, f3 = small ? 10 : 12, mw = (t, px) => { g.font = '700 ' + px + 'px system-ui, sans-serif'; return g.measureText(t).width; };
-          const bw2 = Math.max(mw(l1, f1), mw('00.00 s', big), mw(l3, f3)) + 28, bh = big * 2.15, bx = w / 2, bot = H.barTop ? H.barTop + 34 - 5 : h * 0.5, by = bot - bh;
+          const bw2 = Math.max(mw(l1, f1), mw('00.00 s', big), mw(l3, f3)) + 28, bh = big * 2.15, bx = w / 2, bot = h - (small ? 10 : 18), by = bot - bh;
           g.save(); g.globalAlpha = 0.55; g.fillStyle = '#000'; g.fillRect(bx - bw2 / 2, by, bw2, bh); g.restore();
           text(l1, bx, by + big * 0.5, AMBER, f1, 'center', true);
           text(l2, bx, by + big * 1.42, pulse ? '#ffffff' : hot ? RED : AMBER, big, 'center', true);
@@ -439,6 +439,8 @@
       if (warn && Math.floor(performance.now() / 250) % 2) text(warn, w / 2, h * 0.3, RED, fs + 6, 'center');
     }
 
+    // Action cam: die ganze Leiste unten (Instrumente, Waffenfelder, Radar am Desktop) wird ausserhalb des Bildes gezeichnet und nimmt keine Klicks an
+    const camOff = !!TF.Render.follow, hits0 = H.hits.length; if (camOff) { g.save(); g.translate(0, 99999); }
     // ---------- Cockpitleiste: Schubhebel, Fahrt, Zustand, Treibstoff, Hoehe, Steigen, Waffe ----------
     // Desktop und Handy quer: unten mittig. Handy hoch: oben unter der Knopfleiste.
     const fuelPct = p.fuel / (p.fuelMax || TF.Flight.Pof(ac).fuelMax);
@@ -566,6 +568,7 @@
       if ((TF.Render.zoom || 1) > 1) text('BINOCULARS ×' + TF.Render.zoom, w / 2, h * 0.62, AMBER, small ? 11 : 13, 'center', true);
     }
 
+    if (camOff) { g.restore(); H.hits.length = hits0; }
     // Karte oben links
     if (!map || mapSeed !== Te.key) buildMap();
     const mx = pad, my = top0, toMap = (x, z) => [mx + (x / Te.SIZE + 0.5) * ms, my + (z / Te.SIZE + 0.5) * ms];
@@ -586,6 +589,7 @@
       g.save(); g.translate(x, z); g.rotate(-yaw); g.fillStyle = k === id ? '#fff' : '#7fd0ff';
       g.beginPath(); g.moveTo(0, -6); g.lineTo(4, 5); g.lineTo(0, 2.5); g.lineTo(-4, 5); g.closePath(); g.fill(); g.restore();
     }
+    if (camOff && !touch) { g.save(); g.translate(0, 99999); }
     // Radar: Scheibe in Schraegsicht, Kurs nach oben. Jeder Kontakt sitzt an einem Stiel ueber oder unter der Ebene:
     // nach oben = hoeher als ich, nach unten = tiefer. Rot Bodenziele, gelb Luftziele, blau Mitspieler.
     if (!ac.crashed) {
@@ -619,6 +623,7 @@
       if (HU.marks.includes('gload')) text(ac.gload.toFixed(1) + ' g', rcx + rw / 2, rcy + rh / 2 + 14, Math.abs(ac.gload) > 5 ? AMBER : GREEN, small ? 11 : 12, 'right');
       g.restore();
     }
+    if (camOff && !touch) g.restore();
     // Auftrag und Meldungen
     const m = world.mission;
     const line = (p.infinite ? 'Free play · ' : '') + (m.civil ? 'Civilian buildings destroyed: ' + m.civil + ' · ' : '') + (m.state === 'fly' ? 'Main targets left: ' + m.left : m.state === 'rtb' ? 'Return to the airfield and land' : m.state === 'won' ? 'Mission over' : '');
