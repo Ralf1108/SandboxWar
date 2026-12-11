@@ -78,7 +78,7 @@
   TF.Terrain.init(7);
   TF.Render.init(document.getElementById('view'));
   // Grafikproblem (verlorener WebGL-Kontext, Shaderfehler) sichtbar melden; ?gl=1 zeigt die Zeile immer
-  { const gn = document.createElement('div'); gn.id = 'glnote'; gn.hidden = true; document.body.appendChild(gn); let seen = -1; const always = params.get('gl') === '1';
+  { const gn = document.createElement('div'); gn.id = 'glnote'; gn.hidden = true; document.body.appendChild(gn); let seen = 0; const always = params.get('gl') === '1'; // ohne Problem (note 0) bleibt die Zeile weg
     gn.addEventListener('click', () => { gn.hidden = true; });
     setInterval(() => { const g = TF.Render.gl; if (!g || (!always && g.note === seen)) return; const bad = g.lost > g.restored || g.errors.length > 0;
       if (g.note !== seen) { seen = g.note; gn.hidden = false; }
