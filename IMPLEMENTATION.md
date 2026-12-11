@@ -527,6 +527,8 @@ up to 600 boxes). Wrecks get a dark box. Result on the same spot: 336 draw calls
 difference in the screenshot comparison. Target groups are named `T:<type>` in the scene for measurements.
 The game loop draws at most `FPS_MAX` (100) frames per second: a time budget in `frame()` (`js/main.js`) skips single
 animation frames on 120/144/240 Hz screens (measured: 60 Hz stays 60, faster screens give 100).
+The frame rate is limited by the screen: the loop runs on `requestAnimationFrame`, which the browser calls once per
+screen refresh (60 Hz screen: at most 60 frames, 144 Hz: at most 144). There is no extra cap.
 `TF.Render.fps` (averaged every 0.5 s) is the first value of the diagnosis line; `TF.Render.debug()` returns scene,
 renderer and camera for measurement scripts.
 
