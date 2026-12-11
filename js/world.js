@@ -1341,15 +1341,27 @@
       if (t.burst <= -W.BURST.off / D.rate) t.burst = W.BURST.on; // neuer Feuerstoss
       if (t.burst <= 0 || t.cool > 0) continue;
       t.cool = 1 / (gun.rate * D.rate);
-      // Vorhalt: wo ist das Flugzeug, wenn das Geschoss ankommt? Dazu Streuung je nach Schwierigkeit
-      const lead = M.add(ac.pos, M.mul(ac.vel, near.d / gun.speed));
-      const dir = M.norm(M.sub(lead, from)), sp = gun.spread * D.spread;
-      dir.x += (rnd(world) - 0.5) * 2 * sp; dir.y += (rnd(world) - 0.5) * 2 * sp; dir.z += (rnd(world) - 0.5) * 2 * sp;
-      const fuse = gun.burst ? (near.d / gun.speed) * (1 + (rnd(world) - 0.5) * 2 * gun.fuse) : 0; // Zeitzuender: platzt etwas zu frueh oder zu spaet
-      world.shots.push({ id: world.nextId++, kind: 'eround', owner: 0, dmg: gun.dmg * D.dmg * W.ARMOR, life: gun.burst ? fuse : (gun.range * 1.4) / gun.speed, blast: gun.burst || 0,
-        pos: M.add(from, M.mul(dir, 8)), vel: M.mul(M.norm(dir), gun.speed) });
+      const seed = Math.floor(rnd(world) * 65536);
+      W.enemyShot(world, t, near.p, seed);
+      if (world.mp) world.mp.out.push({ k: 'e', i: t.id, n: near.p.remote ? near.p.num || 0 : world.mp.num || 0, r: seed }); // Mehrspieler: nur Schuetze, Ziel und Wuerfelwert
     }
   }
+  // Ein Schuss eines Gegners auf einen Spieler. Streuung und Zeitzuender kommen aus einem kleinen Zufallsgenerator mit dem
+  // Wuerfelwert seed: jeder Rechner rechnet denselben Schuss (Mehrspieler: der Host schickt nur Schuetze, Ziel, Wuerfelwert)
+  W.enemyShot = function (world, t, p, seed) {
+    const gun = W.ENEMY_GUNS[t.type], D = W.DIFFICULTY[world.difficulty]; if (!gun || !p) return null;
+    let s = (seed >>> 0) + 0x6d2b79f5;
+    const rr = () => { s = (s + 0x6d2b79f5) >>> 0; let x = Math.imul(s ^ (s >>> 15), 1 | s); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+    const ac = p.ac, from = targetCenter(t), dist = M.len(M.sub(ac.pos, from));
+    // Vorhalt: wo ist das Fahrzeug, wenn das Geschoss ankommt? Dazu Streuung je nach Schwierigkeit
+    const lead = M.add(ac.pos, M.mul(ac.vel, dist / gun.speed));
+    const dir = M.norm(M.sub(lead, from)), sp = gun.spread * D.spread;
+    dir.x += (rr() - 0.5) * 2 * sp; dir.y += (rr() - 0.5) * 2 * sp; dir.z += (rr() - 0.5) * 2 * sp;
+    const fuse = gun.burst ? (dist / gun.speed) * (1 + (rr() - 0.5) * 2 * gun.fuse) : 0; // Zeitzuender: platzt etwas zu frueh oder zu spaet
+    const shot = { id: world.nextId++, kind: 'eround', owner: 0, dmg: gun.dmg * D.dmg * W.ARMOR, life: gun.burst ? fuse : (gun.range * 1.4) / gun.speed, blast: gun.burst || 0,
+      pos: M.add(from, M.mul(dir, 8)), vel: M.mul(M.norm(dir), gun.speed) };
+    world.shots.push(shot); return shot;
+  };
   // Treibstoff, Abschuss, Wartung auf dem Vorfeld
   // Kampfgebiet = die Karte (Te.SIZE im Quadrat). Ausserhalb: Warnung im HUD; mehr als W.BOUNDS.kill m draussen: Explosion
   // (unverwundbar: nur die Warnung).
@@ -1458,7 +1470,7 @@
     stepJets(world, dt);
     if (auth) stepEnemyFire(world, dt);
     if (mp) { for (let i = nT; i < world.targets.length; i++) mp.out.push({ k: 't', t: wire(world.targets[i]) }); // Verstaerkung und Gegnerfeuer des Hosts
-      for (let i = nS; i < world.shots.length; i++) if (world.shots[i].kind === 'eround') mp.out.push(wireShot(world.shots[i])); }
+    }
     stepMission(world);
   };
 
@@ -1558,8 +1570,9 @@
   // Geschosse der Bordwaffe kompakt: alle Schuss einer Sammelnachricht mit gleichem Aussehen werden ein Eintrag 'g'
   // (Ganzzahlen, jeder Schuss als Abstand zum vorigen); beim Empfaenger sind es wieder einzelne Bilder ('s', ghost)
   W.netRounds = function (list) { // Kugeln (round: Geschuetztuerme, eround: Gegnerfeuer des Hosts) mit gleichem Aussehen und gleicher Flugzeit: ein Eintrag
-    const out = [], groups = {};
+    const out = [], groups = {}; let E = null;
     for (const m of list) {
+      if (m && m.k === 'e') { if (!E) { E = { k: 'E', a: [] }; out.push(E); } E.a.push(m.i, m.n, m.r); continue; } // Gegnerschuesse: je drei Zahlen
       const kind = m && m.k === 's' && m.a ? m.a[0] : null;
       if (kind !== 'round' && kind !== 'eround') { out.push(m); continue; }
       const extra = Object.assign({}, m.s || {}); if (kind === 'round') delete extra.dmg; // fremde Kugeln sind nur Bilder
@@ -1607,6 +1620,13 @@
         const s = Object.assign({}, extra, { id: world.nextId++, kind, life: msg.l, pos: { x: v[0], y: v[1], z: v[2] }, vel: { x: v[3], y: v[4], z: v[5] } });
         if (kind === 'eround') s.owner = 0; else { s.owner = id; s.ghost = true; s.dmg = 0; }
         world.shots.push(s);
+      }
+    } else if (msg.k === 'e') { W.netApply(world, from, { k: 'E', a: [msg.i, msg.n, msg.r] }); // einzeln (ohne Sammelnachricht)
+    } else if (msg.k === 'E') { // Gegnerschuesse vom Host: Schuetze, Raumnummer des Ziels, Wuerfelwert (W.enemyShot)
+      const a = msg.a; if (!Array.isArray(a) || a.length % 3 || a.length > 3 * 500) return;
+      for (let i = 0; i < a.length; i += 3) {
+        const t = tOf(a[i]), n = +a[i + 1], pl = world.mp && n === world.mp.num ? world.players.local : Object.values(world.players).find((q) => q.remote && q.num === n);
+        if (t && pl && isFinite(a[i + 2])) W.enemyShot(world, t, pl, +a[i + 2]);
       }
     } else if (msg.k === 'd') { // Schaden an einem Ziel
       const t = tOf(msg.i); if (!t || !(msg.a > 0)) return;

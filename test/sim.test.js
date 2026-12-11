@@ -1162,7 +1162,18 @@ require('../js/world.js');
       sp.ac.pos = { x: fl.x, y: fl.y + 400, z: fl.z + 300 }; sp.ac.onGround = false; sp.ac.gear = false; sp.ac.vel = { x: 0, y: 0, z: 0 };
       let er = 0; for (let i = 0; i < 8 * 60; i++) { sp.ac.pos = { x: fl.x, y: fl.y + 400, z: fl.z + 300 }; W.step(solo, { local: IN }, DT); er += solo.shots.filter((q) => q.kind === 'eround').length; }
       solo.mp.host = true; let erH = 0; for (let i = 0; i < 8 * 60; i++) { sp.ac.pos = { x: fl.x, y: fl.y + 400, z: fl.z + 300 }; W.step(solo, { local: IN }, DT); erH += solo.shots.filter((q) => q.kind === 'eround').length; }
-      ok(er === 0 && erH > 0 && solo.mp.out.some((m) => m.k === 's' && m.a[0] === 'eround' && m.s.dmg > 0), 'Mehrspieler: ohne Host-Rolle feuert kein Gegner; wer Host wird, uebernimmt das Gegnerfeuer und meldet die Geschosse');
+      ok(er === 0 && erH > 0 && solo.mp.out.some((m) => m.k === 'e' && m.i > 0 && m.r >= 0) && !solo.mp.out.some((m) => m.k === 's' && m.a[0] === 'eround'), 'Mehrspieler: ohne Host-Rolle feuert kein Gegner; wer Host wird, uebernimmt das Gegnerfeuer und meldet nur Schuetze, Ziel und Wuerfelwert');
+      { // derselbe Schuss auf jedem Rechner: Host rechnet ihn, der Gast bekommt nur Schuetze, Raumnummer und Wuerfelwert
+        const a = W.netWorld(cp(W.netSnap(host))), b = W.netWorld(cp(W.netSnap(host))); a.mp.num = 1; b.mp.num = 2;
+        const pa = W.addPlayer(a, 'local', L(0)), pb = W.addPlayer(b, 'local', L(1)), fl2 = a.targets.find((q) => q.type === 'flak' && q.alive);
+        W.netApply(a, 7, { k: 'p', name: 'B', num: 2, craft: pb.craft, stations: pb.stations, left: pb.left, gun: pb.gunType });
+        const target = { x: fl2.x + 200, y: fl2.y + 300, z: fl2.z + 100 }; pb.ac.pos = Object.assign({}, target); pb.ac.vel = { x: 120, y: 0, z: 0 };
+        const ra = a.players[W.netId(7)]; ra.ac.pos = Object.assign({}, target); ra.ac.vel = { x: 120, y: 0, z: 0 };
+        const sa = W.enemyShot(a, fl2, ra, 4711), n0 = b.shots.length; a.mp.out.length = 0;
+        W.netApply(b, 1, cp(W.netRounds([{ k: 'e', i: fl2.id, n: 2, r: 4711 }])[0])); const sb = b.shots[n0];
+        const same = sb && Math.abs(sa.vel.x - sb.vel.x) < 1e-6 && Math.abs(sa.vel.y - sb.vel.y) < 1e-6 && Math.abs(sa.life - sb.life) < 1e-9 && sb.owner === 0 && sb.dmg > 0;
+        const other = W.enemyShot(a, fl2, ra, 4712);
+        ok(same && Math.abs(other.vel.x - sa.vel.x) + Math.abs(other.vel.y - sa.vel.y) > 1e-3, `Mehrspieler: Gegnerschuss aus Wuerfelwert, beim Gast genau derselbe Schuss (${JSON.stringify(W.netRounds([{ k: 'e', i: fl2.id, n: 2, r: 4711 }])[0]).length} Zeichen statt eines ganzen Geschosses)`); }
     }
     { // Nachschub auf Knopfdruck: ein zufaelliger Wurf, beim Gast mit denselben Kennungen
       const n = host.targets.length, nc = cl.targets.length, tr0 = host.trains.length, Te = TF.Terrain; host.mp.out.length = 0;

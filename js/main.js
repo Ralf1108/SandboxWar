@@ -786,7 +786,7 @@
   // Der Erste im Raum legt die Welt an und ist Host; wer dazukommt, holt sie von ihm. Jeder simuliert die Welt und sein eigenes
   // Fahrzeug (world.js, Abschnitt Mehrspieler). Zurueck im Hauptmenue ist man draussen; verlaesst der Letzte den Raum, ist die Welt weg.
   // Raumname und Passwort stehen offen im Quelltext: der Raum ist fuer alle Spieler derselbe.
-  const MP = { proto: 3, room: 'SandboxWar', password: 'x123456y', prod: 'wss://blindswitch.calmbush-df741883.swedencentral.azurecontainerapps.io' };
+  const MP = { proto: 4, room: 'SandboxWar', password: 'x123456y', prod: 'wss://blindswitch.calmbush-df741883.swedencentral.azurecontainerapps.io' };
   let mp = null; // laufende Sitzung
   const mpUrl = () => params.get('relay') || (location.protocol === 'file:' || /^(localhost|127\.)/.test(location.hostname) ? 'ws://localhost:8090' : MP.prod); // von der Platte oder lokal: Relay auf diesem Rechner
   const mpLoadout = () => Object.assign({}, loadout, { skills, infinite: true, row: Math.max(0, (mp.conn.num || 1) - 1) }); // Startplatz nach der Nummer im Raum
@@ -858,7 +858,7 @@
     if (!s.world || s.need) return;
     const fromHost = from === s.conn.host;
     for (const m of d.k === 'b' && Array.isArray(d.l) ? d.l : [d]) {
-      if (!m || ((m.k === 'y' || m.k === 't' || (m.k === 's' && m.a && m.a[0] === 'eround') || (m.k === 'g' && m.n === 'eround')) && !fromHost)) continue; // Gegner fuehrt nur der Host
+      if (!m || ((m.k === 'y' || m.k === 't' || (m.k === 's' && m.a && m.a[0] === 'eround') || (m.k === 'g' && m.n === 'eround') || m.k === 'E') && !fromHost)) continue; // Gegner fuehrt nur der Host
       try { W.netApply(s.world, from, m); } catch (e) { /* kaputte Nachricht */ }
     }
   }
@@ -885,7 +885,7 @@
   }
   function mpBegin(w) { // Welt ist da: beim ersten Mal einsteigen, nach einer Unterbrechung die Welt tauschen und weitermachen
     const s = mp, old = s.world, mine = old && old.players[ME]; clearTimeout(s.timer);
-    w.mp.host = s.host; s.world = w; s.need = false; s.info = ''; s.dirty = true; s.pending.length = 0;
+    w.mp.host = s.host; w.mp.num = s.conn.num; s.world = w; s.need = false; s.info = ''; s.dirty = true; s.pending.length = 0;
     if (mine) w.players[ME] = mine; else W.addPlayer(w, ME, mpLoadout());
     s.conn.send({ k: 'q' });
     if (old) { if (world === old) world = w; if (frozen === old) frozen = w; if (hangarKeep === old) hangarKeep = w; TF.Render.reset(); TF.Hud.say('Connected again', 3); return; }

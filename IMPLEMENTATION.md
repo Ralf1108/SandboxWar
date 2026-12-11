@@ -443,13 +443,14 @@ when the last player leaves, it is gone.
   |---|---|---|
   | binary, 39 bytes (tank 47) | own position (float32), velocity, attitude, turret (int16), throttle, health, flags (bytes; 32 = main gun firing), aim direction of the main gun (yaw, pitch, int16): `W.netPack(W.netState(p))`; 10 per second, once per second while nothing changes. The receiver makes the main-gun rounds itself (`remoteGun`, pictures without damage); no round of the main gun goes over the wire | everyone |
   | `p` | name, number, vehicle, stores, what is left | everyone, when it changes |
-  | `s` | a new projectile (`a`: kind, position, velocity, life; `s`: only the fields that are set); the receiver flies it as a picture only (`ghost`: explosions, no damage) | owner; enemy rounds: host |
+  | `s` | a new projectile (`a`: kind, position, velocity, life; `s`: only the fields that are set); the receiver flies it as a picture only (`ghost`: explosions, no damage) | owner |
+  | `e` | an enemy shot: shooter id, room number of the player it aims at, dice value `r` (0–65535). Every computer computes the same round with `W.enemyShot` (lead on the player, spread and time fuse from a small random generator seeded with `r`) | host |
   | `d` | damage to a target (id, amount, whether by the sender's player) | whoever caused it |
   | `c`, `f` | nuclear crater, tree run over | whoever caused it |
   | `t` | a new enemy (reinforcement) | host |
   | `y` | moving enemies (only those that moved more than 1.5 m since the last report; positions in whole metres), trains, base timer once per second; every 5th message everything plus the health of all damaged targets (`W.netSync`) | host |
   | `hi`, `w`, `q` | ask for the world, the world, "who is here" | joiner, host, joiner |
-  `s`, `d`, `c`, `f` are collected and sent 10 times per second as `{ k: 'b', l: [...] }`; rounds in it (turrets of the battlecruiser: `round`, enemy fire of the host: `eround`) with the same look and flight time become one entry `g` (`W.netRounds`: whole numbers, each round as the difference to the previous one).
+  `s`, `d`, `c`, `f`, `e` are collected and sent 10 times per second as `{ k: 'b', l: [...] }`; `W.netRounds` packs them: rounds of the battlecruiser turrets with the same look and flight time become one entry `g` (whole numbers, each round as the difference to the previous one), all enemy shots one entry `E` (three numbers per shot).
 - **Hits:** damage to targets counts once, on the computer of the player who fired, and is sent on; enemy rounds hit
   only on the computer of the player they hit (the host's copy of another player is never hurt).
 - **Other players** are entries in `world.players` with `remote: true` (id `n<peer>`): no physics, they follow the
@@ -501,7 +502,7 @@ when the last player leaves, it is gone.
   with Deflate (`CompressionStream('deflate-raw')`, in browsers and Node), 3 = part of a long packed message. JSON under
   90 characters, or JSON that does not get smaller, goes as text. Packing is asynchronous, so one promise chain per
   direction keeps the order. Numbers are rounded before sending (positions to 0.1 m). Measured with two players on
-  the local relay: joining 6 KB instead of 28 KB. With the main gun as a flag in the position packet (protocol 3), measured
+  the local relay: joining 6 KB instead of 28 KB. With the main gun as a flag in the position packet (protocol 3; enemy shots as dice values since protocol 4), measured
   over 30 s, two players flying at the enemies, one of them firing all the time and under flak fire: the firing host
   about 1 KB/s (before: the main gun alone about 1.5 KB/s, 30 rounds per second as single messages), the guest about
   0.4 KB/s (only its position).
@@ -519,6 +520,7 @@ when the last player leaves, it is gone.
 | Host = the member longest in the room (BlindSwitch decides) | no election needed; everybody has the whole world, so a hand-over is one flag |
 | Position in a binary packet, 10 per second, rest as JSON (packed with Deflate) | measured with two players: host about 2 KB/s, guest under 1 KB/s. The relay counts traffic per recipient and has 1 GB per day, so 8 players can use it up in a few hours (estimated, not measured) |
 | Main gun as "firing" plus aim direction, rounds made by every receiver | 30 rounds per second were the largest part of the traffic (with three players about 18 MB in 30 minutes). Rounds of other players are pictures without damage anyway, so slightly different spread or missing aim assist on the receiver does not matter. Missiles and bombs still go as one message each (start point, start velocity, type, target id): they are few, and the start velocity decides the flight path |
+| Enemy shots as shooter, target and a dice value | measured over 30 s under flak fire: 11.6 KB of rounds became 3.0 KB. The host still decides whether and at whom an enemy fires; the dice value makes spread and fuse the same everywhere. One small generator per shot instead of one per enemy: every shot stands alone, so a lost message or a player joining later cannot make the enemies' shots drift apart on different computers, and the dice value costs only two bytes |
 | Scorched earth and felled trees are world data, not only pictures | a player joining later saw the island green again: the renderer had drawn them only from the explosion event |
 | Own compact formats first, Deflate second | most messages are under 200 bytes, where a general compressor gains little; fixed-point numbers and leaving out empty fields gain more. Deflate is the only compressor every browser brings along, and it shrinks the snapshot from 16 KB to about 3 KB |
 | Own SHA-256 in `js/net.js` | the proof of work needs about 2^18 hashes; `crypto.subtle` is asynchronous per hash and far too slow for that, and it is missing on `file://` in some browsers |
