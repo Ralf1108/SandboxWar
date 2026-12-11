@@ -73,7 +73,7 @@ action cam and watch your missile hit. **F1** shows all keys.
 - **Buy vehicle:** top speed, health, armour, take-off run, slots, bomb bay and price at a glance.
   Vehicles you do not own yet are red; a vehicle is bought once and then belongs to your pilot.
 
-![Buy vehicle: all twelve vehicles with their values](docs/vehicle.png)
+![Buy vehicle: twelve vehicles in two tabs, ground vehicles and aircraft, with their values](docs/vehicle.png)
 
 - **Choose weapons:** click a slot to open its list (with a tooltip for damage, blast and weight). In Mercenary
   mode you buy each weapon in its slot and it stays yours; swapping it gives half its price back. You can never

@@ -22,7 +22,9 @@ landing gear of the jet) remain as small named special cases.
 | Battlecruiser (`ship`) | hover | 1667 | 25 % | 350 | 2, 12 turrets | 500 | 400,000 | – |
 
 Prices are `W.PRICES`; a vehicle is bought once per player in Mercenary mode, Career lends the mission vehicle
-(`W.MISSIONS[id].craft`), Free play lends everything. The cards are shown in the order of `W.CRAFT_ORDER`.
+(`W.MISSIONS[id].craft`), Free play lends everything. The cards are shown in the order of `W.CRAFT_ORDER`, split into two
+tabs (`VTABS` in `js/main.js`): Ground vehicles (`cls: 'ground'`) and Aircraft (planes and hover). The tab of the current vehicle opens first;
+switching tabs selects the first owned vehicle in it.
 
 Wording: the game calls a weapon position a **slot**; the code calls it a station (`stations`, `allowed(i)`).
 

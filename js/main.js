@@ -416,6 +416,8 @@
     { const [x, z] = P(A.x, A.z + A.halfLen); label(A.carrier ? 'Carrier' : 'Airfield', x + 62, z + 4, '#fff'); }
     c.fillStyle = '#fff'; c.font = '700 15px "Segoe UI", system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('N', S - 20, 22); c.beginPath(); c.moveTo(S - 20, 26); c.lineTo(S - 25, 40); c.lineTo(S - 15, 40); c.closePath(); c.fill();
   }
+  const VTABS = [['ground', 'Ground vehicles', (k) => W.CRAFT[k].cls === 'ground'], ['air', 'Aircraft', (k) => W.CRAFT[k].cls !== 'ground']]; // Fahrzeugkauf: Reiter nach Klasse (Flugzeuge und Schweber zusammen)
+  let vehTab = null; // gewaehlter Reiter; null: der des aktuellen Fahrzeugs
   function showLoadout(result, keep, first) { // keep: laufende Welt (Neubewaffnen am Boden), sonst neuer Flug
     TF.Input.active = false; world = null; toggleHint(false); coach.hidden = true; coachSt = null;
     const kp = keep && keep.players[ME]; frozen = kp ? keep : null; if (first !== 'craft') syncOwned();
@@ -439,7 +441,7 @@
       const massLine = 'Take-off mass ' + (TF.Flight.of(loadout.craft).emptyMass + mass).toFixed(0) + ' kg' + (W.craftDef(loadout.craft).cls !== 'plane' ? '' : to ? ' · lifts off at ' + Math.round(to.speed * 3.6) + ' km/h after at least ' + to.time.toFixed(0) + ' s (' + Math.round(to.dist / 10) * 10 + ' m)' : ' · too heavy to lift off');
       const goBtn = `<button id="go" class="go">${kp ? 'Continue flight' : 'Take off'}<small>${massLine}</small></button>`; // Start und Weiterfliegen kosten nichts
       if (step === 'craft') { // Schritt 1: Fahrzeug waehlen
-        const c0 = loadout.craft || 'jet', D = W.craftDef(c0), CLS = { plane: 'Aircraft', hover: 'Hover', ground: 'Ground vehicle' }, nSt = loadout.stations.filter((_, i) => W.allowed(i, c0).length > 1).length, HU0 = W.hudOf(c0);
+        const c0 = loadout.craft || 'jet', D = W.craftDef(c0), tab = vehTab || (W.craftDef(c0).cls === 'ground' ? 'ground' : 'air'), inTab = VTABS.find((t) => t[0] === tab)[2], CLS = { plane: 'Aircraft', hover: 'Hover', ground: 'Ground vehicle' }, nSt = loadout.stations.filter((_, i) => W.allowed(i, c0).length > 1).length, HU0 = W.hudOf(c0);
         const top = W.topSpeed(c0) * 3.6, bar = (v, max) => `<span class="sbar"><u style="width:${Math.min(100, Math.round(100 * v / max))}%"></u></span>`;
         const emptyTo = D.cls === 'plane' ? W.takeoff(Object.assign({}, loadout, { stations: loadout.stations.map(() => 'none'), bay: 0, skills })) : null;
         const K = W.skillSet(skills), up = (k, base) => (k > 1 ? ` <em class="up">${base} +${Math.round((k - 1) * 100)} %</em>` : ''), e0 = W.energyOf(c0); // Grundwert plus Skills des Spielers
@@ -450,12 +452,16 @@
           ['Main weapon', (D.guns || 1) + (c0 === 'ship' ? ' · 12 gun turrets' : '')], ['Slots', nSt], ['Bomb bay', W.bayMax(c0) ? W.bayMax(c0) + ' small bombs' : 'none']];
         screen.innerHTML = `<div class="panel loadout pick">
           <div class="head"><h1>Buy vehicle</h1><span class="tag">${W.MODES[mode].name} · ${W.DIFFICULTY[loadout.difficulty].name}</span></div>
-          <div class="pickgrid">${W.CRAFT_ORDER.map((k) => `<button data-c="${k}" class="st ${c0 === k ? 'sel' : ''} ${owns(k) ? '' : 'locked'}"><span class="mini">${TF.Art.plane([], -1, k)}</span><b>${W.CRAFT[k].name}</b><small class="tag2">${W.CRAFT[k].info}</small><small class="pts">${Math.round(W.topSpeed(k) * 3.6 / 10) * 10} km/h · ${W.energyOf(k)} health · ${W.protectOf(k)} % armour</small><small class="cost ${owns(k) ? 'own' : ''}">${W.priceOf(k) ? W.fmt(W.priceOf(k)) + (W.MODES[mode].infinite ? ' · free in Free play' : owns(k) ? ' · owned' : ' · not owned') : 'free'}</small></button>`).join('')}</div>
+          <div class="vtabs">${VTABS.map(([id, name, has]) => `<button data-tab="${id}" class="st ${tab === id ? 'on' : ''}">${TF.Art.icon(id === 'ground' ? 'ground' : 'vehicle')}<span>${name}</span><small>${W.CRAFT_ORDER.filter(has).length}</small></button>`).join('')}</div>
+          <div class="pickgrid">${W.CRAFT_ORDER.filter(inTab).map((k) => `<button data-c="${k}" class="st ${c0 === k ? 'sel' : ''} ${owns(k) ? '' : 'locked'}"><span class="mini">${TF.Art.plane([], -1, k)}</span><b>${W.CRAFT[k].name}</b><small class="tag2">${W.CRAFT[k].info}</small><small class="pts">${Math.round(W.topSpeed(k) * 3.6 / 10) * 10} km/h · ${W.energyOf(k)} health · ${W.protectOf(k)} % armour</small><small class="cost ${owns(k) ? 'own' : ''}">${W.priceOf(k) ? W.fmt(W.priceOf(k)) + (W.MODES[mode].infinite ? ' · free in Free play' : owns(k) ? ' · owned' : ' · not owned') : 'free'}</small></button>`).join('')}</div>
           <div class="pickinfo"><div class="hangar">${TF.Art.plane(loadout.stations, -1, c0)}</div>
             <div class="pfacts"><h2>${D.name}</h2>${facts.map(([a, b]) => `<div class="fact"><i>${a}</i><b>${b}</b></div>`).join('')}</div></div>
           <div class="foot wide"><button id="menu" class="st back">‹ ${kp ? 'Hangar' : 'Back'}</button><button id="next" class="go" ${!owns(c0) && account < W.priceOf(c0) ? 'disabled' : ''}>${owns(c0) ? 'Next: weapons ›' : account < W.priceOf(c0) ? 'Too expensive · ' + W.fmt(W.priceOf(c0)) : 'Buy · ' + W.fmt(W.priceOf(c0))}</button></div>
         </div>`;
         screen.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', () => { setCraft(b.dataset.c); render(); }));
+        screen.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { // Reiter wechseln: das erste Fahrzeug darin waehlen, ein eigenes zuerst
+          if (b.dataset.tab === tab) return; TF.Sound.play('click'); vehTab = b.dataset.tab; const has = VTABS.find((t) => t[0] === vehTab)[2], list = W.CRAFT_ORDER.filter(has);
+          setCraft(list.find((k) => owns(k)) || list[0]); render(); }));
         screen.querySelector('#menu').addEventListener('click', () => showHangar(keep)); // (ein nicht gekauftes Fahrzeug bleibt nicht gewaehlt: syncOwned im Hangar)
         screen.querySelector('#next').addEventListener('click', () => { if (!owns(c0)) { if (account < W.priceOf(c0)) return; account -= W.priceOf(c0); me.owned = (me.owned || []).concat(W.craftOf(c0)); syncMoney(); TF.Sound.play('click'); render(); return; } // erst kaufen, dann weiter
           syncOwned();
