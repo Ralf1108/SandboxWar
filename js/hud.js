@@ -90,7 +90,7 @@
     needle(x, y, R * 0.55, -Math.PI / 2 + (alt / 10000) * Math.PI * 2, Math.max(2.2, R * 0.08), '#cfd6d2');
     needle(x, y, R * 0.88, -Math.PI / 2 + ((alt % 1000) / 1000) * Math.PI * 2, Math.max(1.4, R * 0.045), '#fff');
     g.beginPath(); g.arc(x, y, R * 0.08, 0, 7); g.fillStyle = '#888'; g.fill();
-    caption(x, y, R, alt.toFixed(0) + ' m', 'AGL ' + Math.max(0, agl).toFixed(0) + ' m', agl < 60 && !onGround ? AMBER : GREEN, small);
+    caption(x, y, R, alt.toFixed(0) + ' m', 'Height ' + Math.max(0, agl).toFixed(0) + ' m', agl < 60 && !onGround ? AMBER : GREEN, small);
   }
   // Variometer: Steigen und Sinken bis 30 m/s; null links, Steigen nach oben, Sinken nach unten
   function gaugeVario(x, y, R, vs, small) {
@@ -465,6 +465,12 @@
     if (touch && !portrait) cx = M.clamp(cx, leftRes, Math.max(leftRes, txA - tbw / 2 - 10 - total)); // Instrumente zwischen Schubregler und Waffenfeldern
     const cockpit = {};
     for (const it of items) { cockpit[it.k] = cx + it.w / 2; cx += it.w + gp; }
+    if (touch && !portrait) { // Handy quer: Zustand genau in der Mitte (unter dem Hangar-Knopf), links davon die Fahrt, rechts Hoehe und Steigen; der Tank steht rechts neben dem Schubregler
+      const c0 = w / 2, st = 2 * R + gp;
+      if (cockpit.hp !== undefined) cockpit.hp = c0; if (cockpit.speed !== undefined) cockpit.speed = c0 - st;
+      if (cockpit.alt !== undefined) cockpit.alt = c0 + st; if (cockpit.vario !== undefined) cockpit.vario = c0 + 2 * st;
+      if (cockpit.fuel !== undefined) cockpit.fuel = Math.min(leftRes + 0.6 * R, c0 - st - R - gp - 0.6 * R);
+    }
     if (touch) { cockpit.gun = txB; if (HU.bombs) cockpit.weapon2 = txB; if (HU.missiles) cockpit.weapon = txB; }
     const ggy = touch ? gyG : gy, wyB = touch ? gyW : gy, wyM = touch ? (HU.bombs ? gyW2 : gyW) : gy; // Hoehe der Hauptwaffe und der Raketen-/Bombenfelder
     if (cockpit.radar !== undefined) { radarInBar = true; rw = 3.7 * R; rh = rw * 0.42; rcx = cockpit.radar; rcy = gy + R * 0.25; }
