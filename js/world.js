@@ -1203,8 +1203,9 @@
       if (t.type !== 'jet') continue;
       if (!t.alive) { // abgeschossen: faellt zu Boden
         const g = Te.surfaceAt(t.x, t.z);
-        if (t.y > g) { t.vy = (t.vy || 0) - 9.81 * dt; t.y = Math.max(g, t.y + t.vy * dt); t.x += Math.cos(t.a) * 60 * dt; t.z += Math.sin(t.a) * 60 * dt;
-          if (t.y <= g) world.events.push({ type: 'explosion', pos: { x: t.x, y: g, z: t.z }, size: 26 }); }
+        if (!t.down && t.y > g) { t.vy = (t.vy || 0) - 9.81 * dt; t.y = Math.max(g, t.y + t.vy * dt); t.x += Math.cos(t.a) * 60 * dt; t.z += Math.sin(t.a) * 60 * dt;
+          if (t.y <= g) { t.down = true; t.y = Te.surfaceAt(t.x, t.z); world.events.push({ type: 'explosion', pos: { x: t.x, y: t.y, z: t.z }, size: 26 }); } } // aufgeschlagen: bleibt liegen (am Hang rutschte das Wrack sonst weiter und explodierte in jedem Schritt neu)
+        else if (!t.down) t.down = true;
         continue;
       }
       // Verfolgt fliegende Spieler im Umkreis von 4,5 km, sonst Patrouille auf dem Kreis

@@ -381,6 +381,17 @@ require('../js/world.js');
     p.ac.pos.y = TF.Terrain.surfaceAt(p.ac.pos.x, p.ac.pos.z) + 45; W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0.6 } }, DT);
     ok(upHigh && p.ac.gear, 'Fahrwerk faehrt ueber 120 m selbst ein und unter 60 m selbst aus');
   }
+  { // Abgeschossener Jaeger: schlaegt genau einmal auf und bleibt liegen, auch am Hang (rutschte frueher bergab und explodierte in jedem Schritt)
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a'), t = w.targets.find((q) => q.type === 'jet');
+    let best = null; // Stelle mit starkem Gefaelle suchen und den Jaeger hangabwaerts fallen lassen
+    for (let x = -3000; x <= 3000; x += 100) for (let z = -3000; z <= 3000; z += 100) { if (Te.isWater(x, z)) continue;
+      for (const a of [0, 1.57, 3.14, 4.71]) { const drop = Te.surfaceAt(x, z) - Te.surfaceAt(x + Math.cos(a) * 200, z + Math.sin(a) * 200); if (!Te.isWater(x + Math.cos(a) * 200, z + Math.sin(a) * 200) && (!best || drop > best.drop)) best = { x, z, a, drop }; } }
+    t.alive = false; t.x = best.x; t.z = best.z; t.a = best.a; t.y = Te.surfaceAt(t.x, t.z) + 40; t.vy = 0;
+    let booms = 0, rest = null, moved = 0;
+    for (let i = 0; i < 60 * 12; i++) { W.step(w, { a: idle }, DT); booms += w.events.filter((e) => e.type === 'explosion').length; w.events.length = 0;
+      if (t.down && !rest) rest = { x: t.x, z: t.z }; else if (rest) moved = Math.max(moved, Math.hypot(t.x - rest.x, t.z - rest.z)); }
+    ok(best.drop > 15 && booms === 1 && t.down && moved === 0, 'Abgeschossener Jaeger schlaegt einmal auf und bleibt liegen (Gefaelle ' + best.drop.toFixed(0) + ' m, Explosionen ' + booms + ')');
+  }
   { // Maus nach hinten: die Sidewinder erfasst ein Luftziel hinter dem Flugzeug in der freien Blickrichtung, kehrt im Bogen um und trifft; die Maverick bleibt im Schwenkbereich
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a'), t = w.targets.find((q) => W.TYPES[q.type].air);
     for (const q of w.targets) if (q !== t && (W.TYPES[q.type].air || q.speed !== undefined)) q.speed = 0;
