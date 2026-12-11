@@ -46,6 +46,7 @@ action cam and watch your missile hit. **F1** shows all keys.
 - **Start line:** everyone gets a number and a fixed place on the runway, number 1 at the back.
 - **Other players** show their name and distance above their vehicle and appear on the map and the radar.
 - **No pause:** the world keeps running while a menu is open, and your vehicle flies on. Land if you need a break.
+- **Hangar as usual:** land or stand at the airfield, press **H** and change vehicle or weapons; the others see it.
 - **Shot down?** A moment later you are back at the airfield with the hangar open.
 - **Leaving:** back to the main menu. When the last player leaves, the world is gone; the next one starts a fresh island.
 - The browsers talk through the [BlindSwitch](https://github.com/Ralf1108/Blindswitch) relay; nothing is stored.

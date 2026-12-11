@@ -863,7 +863,7 @@
     { const pm = world.players[ME]; cash.hidden = !me; cash.classList.toggle('ingame', screen.hidden); // Name und Konto auch im Flug oben rechts
       if (me) cash.textContent = me.name + ' · ' + (pm && pm.money !== null ? W.fmt(Math.round(pm.money)) : W.fmt(account)); }
     if (!paused) {
-      const ts = TF.Render.timeScale || 1; acc += dt; // Zeitlupe der Actionkamera (K): je Bild ein kleiner Schritt statt seltener grosser (ruckelfrei)
+      const ts = mp ? 1 : TF.Render.timeScale || 1; acc += dt; // Mehrspieler: keine Zeitlupe, sonst liefe die eigene Welt den anderen hinterher // Zeitlupe der Actionkamera (K): je Bild ein kleiner Schritt statt seltener grosser (ruckelfrei)
       while (acc >= DT) {
         const myIn = TF.Input.read(DT); if (invert) myIn.pitch = -myIn.pitch;
         if (mp) mp.keep = { throttle: myIn.throttle, raw: Object.assign({}, myIn.raw) }; // Mehrspieler: Schub und Fahrtasten gelten weiter, wenn ein Menue aufgeht

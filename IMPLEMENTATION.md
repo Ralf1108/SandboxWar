@@ -452,22 +452,56 @@ when the last player leaves, it is gone.
   last state with its velocity (`stepRemote`). The HUD shows name and distance above them, the map and radar show them.
 - **Start line:** the number in the room (lowest free one, `num` of BlindSwitch) gives the place on the runway: number
   1 at the back, every further one `W.MP_ROW` (45 m) in front (`loadout.row`).
-- **No pause:** Esc opens a menu titled "Menu" that says so; the world keeps running and the own vehicle goes on with the throttle, drive keys and look direction it had (weapons rest)
-  while it, the hangar or the weapons are open. Leaving the window or tab does not open the menu. When the browser
-  stops drawing (tab in the background, window covered), a timer steps the world (`mpFrame`). `&room=` (test helper)
-  uses another room. Shot down or crashed: after 3.5 s back on the own start
-  place with the hangar open (`mpRespawn`). No debrief, no mission end.
-- **Connection lost:** the player flies on alone and the client enters again every 5 s (30 s after `full` or a ban);
-  if others are in the room then, it takes their world and keeps its vehicle.
-- **Not synchronised:** projectiles in flight when somebody joins, wrecks of players, sounds of other players' guns.
-- **Test:** local relay `blindswitch -config config.dev.json` (release binary or `go run`), then
-  `index.html?screen=multi&name=Alice` in two windows. `TF.Main.mp` exposes the session.
+- **No pause:** Esc opens a menu titled "Menu" that says so. While it, the hangar or the weapons are open, the world
+  keeps running and the own vehicle goes on with the throttle, drive keys and look direction it had (`mp.keep`,
+  `W.control` with the frozen `aim`; weapons rest). Leaving the window or tab does not open the menu. When the browser
+  stops drawing (tab in the background, window covered: no frame for 300 ms), a timer steps the world (`mpFrame`).
+- **Hangar:** standing at the airfield, H opens the same hangar as in single player: other vehicle, other weapons,
+  skills. The others see the new vehicle and stores (`p` message; checked with two windows: jet → helicopter).
+- **Action cam:** works, but without the slow motion at launch (the own world would fall behind the others).
+- **Shot down or crashed:** after 3.5 s back on the own start place with the hangar open (`mpRespawn`). No debrief,
+  no mission end: when all main targets are gone, the world stays as it is until everybody has left.
+- **Connection lost:** the player flies on alone (as host of the own world) and the client enters again every 5 s
+  (30 s after `full`, `busy`, `rate-limited` or a ban; at once after `idle` or `expired`); if others are in the room
+  then, it takes their world and keeps its vehicle.
+- **Game mode:** multiplayer switches to Free play for the session (`mode`, `economy` are put back on leaving); money
+  and the record are not touched except that ending the game counts one flight.
+- **Not synchronised:** projectiles in flight when somebody joins, wrecks of players, sounds of other players' guns,
+  collisions between players (they roll and fly through each other).
+
+### Decisions and what we learned
+| Decision | Why |
+|---|---|
+| Every browser simulates everything; only data is exchanged | the simulation was already free of DOM and graphics, with ids for targets and a command and event interface; multiplayer needed no second code path, and the whole exchange is testable in Node (`test/sim.test.js`, two and three worlds) |
+| Damage counts where the shot was fired and is sent as a number | subtracting health commutes, so the order of arrival does not matter; no computer has to decide about somebody else's hit |
+| Other players' projectiles are pictures (`ghost`) | the explosion is seen everywhere, but the damage exists once; otherwise every hit would count per player |
+| Enemy rounds hurt only on the computer of the player they hit | the host sees other players up to 0.1 s late; the player's own computer knows where the vehicle really is |
+| The host only adds enemy fire, reinforcements and own flak | everything else moves the same on all computers; the host corrects positions twice a second and the health of damaged targets every 5 s, which also repairs lost messages |
+| Host = the member longest in the room (BlindSwitch decides) | no election needed; everybody has the whole world, so a hand-over is one flag |
+| Position as 20 floats in a binary packet, 10 per second, rest as JSON | measured with two players: host about 2 KB/s, guest under 1 KB/s. The relay counts traffic per recipient and has 1 GB per day, so 8 players can use it up in a few hours (estimated, not measured) |
+| The snapshot goes in chunks | the world of the first island is about 19 KB as JSON, the relay takes 16 KB per message |
+| Own SHA-256 in `js/net.js` | the proof of work needs about 2^18 hashes; `crypto.subtle` is asynchronous per hash and far too slow for that, and it is missing on `file://` in some browsers |
+| No pause, and the vehicle goes on | a paused host would stop the enemies for everybody. First version braked the vehicle when a menu opened and froze the picture: both looked like a pause |
+| Leaving the window must not open the menu | two windows on one PC paused each other all the time |
+| A timer steps the world when no frame is drawn | browsers stop `requestAnimationFrame` in background tabs and covered windows; a host there would freeze the enemies |
+| No slow motion of the action cam in multiplayer | slow motion slows the whole local simulation; the own vehicle and world time would lag behind everybody else |
+| Tests use their own room (`&room=`) | a test run on the local relay once joined the room somebody was playing in |
+| Room name and password are public in the source | the room is meant to be public; the password only keeps the room ID from colliding with other applications on the relay |
+
+- **Test:** local relay `blindswitch -config config.dev.json` (release binary from GitHub or `go run ./cmd/blindswitch`
+  in `D:\Projects\Blindswitch`), then `index.html?screen=multi&name=Alice` in two windows (from disk the game uses
+  `ws://localhost:8090`). `TF.Main.mp` exposes the session (`conn.num`, `host`, `world`, `conn.sent`, `conn.received`).
+- **Automated check:** one headless Edge with a helper page that holds two `<iframe>`s of the game (one browser, so
+  the rule "one at a time" holds); a Node script drives both through the DevTools protocol (`Runtime.evaluate` per
+  execution context) and reads positions, targets and traffic. Screenshots with a virtual time budget do not work
+  here: the network runs in real time.
+- **Not checked:** the Azure relay, more than two players, a lost connection with re-entry, a covered window, phones.
 
 ## Test helpers
 - **Tests:** `node test/sim.test.js` (simulation only, no browser). `TF.Main` exposes `world`, `paused`, `ME` for
   browser checks; `TF.Input.push(cmd)` sends a command.
-- **Screens:** `?screen=menu|fly|hangar|loadout|skills|newplayer|players|settings` with a test profile that is never
-  saved; `&step=arms`, `&drop=n|gun|gun2` (open a slot list), `&craft=`, `&mode=soeldner`, `&mission=`, `&touch=1`.
+- **Screens:** `?screen=menu|fly|hangar|loadout|skills|newplayer|players|settings|multi` with a test profile that is never
+  saved (`&name=` names it; `multi` enters the multiplayer room, `&room=` another room, `&relay=ws://…` another relay); `&step=arms`, `&drop=n|gun|gun2` (open a slot list), `&craft=`, `&mode=soeldner`, `&mission=`, `&touch=1`.
 - **Scenes:** `?debug=ground` (on the runway), `fly` (in the air, paused), `service` (damaged on the apron), `crash`,
   `flak`, `town`, `train` (`&car=n`), `base`, `bridge` (`&n=`), `units` (`&air=1`), `boom`, `nuke`, `nukehud`,
   `strafe`, `bomb`.

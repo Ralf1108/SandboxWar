@@ -68,7 +68,9 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   `D:\Projects\Blindswitch`): free play on the first island, together against its defences (no hits between players), up
   to 8 players. The first one creates the world and is host, others get it from the host; start line on the runway by
   room number (1 at the back). Shot down: back at the airfield in the hangar. Leaving to the main menu leaves the room.
-  Details: IMPLEMENTATION.md, section "Multiplayer".
+  No pause in multiplayer: the world keeps running and the vehicle goes on while a menu is open. Local test: relay
+  on `ws://localhost:8090` (used automatically from `file://`), tests in their own room (`&room=`).
+  Details and the reasons for the design: IMPLEMENTATION.md, section "Multiplayer".
 - **Players:** profiles in the browser (`sandboxwar.players`): account, skills, record (flights, missions won,
   targets), bought vehicles and weapons, completed missions. The loadout per vehicle and the favourites are shared.
 - **Skills:** permanent upgrades on a tile screen: ten base values in levels 1 to 10 (speed, armour, ammunition, fuel,
@@ -104,7 +106,9 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 ## Working rules
 - Commit after every thematic step; keep CLAUDE.md (overview), IMPLEMENTATION.md (details), VEHICLES.md, SKILLS.md and README.md up to date. The docs describe the current state; history lives in git.
 - Money is spent only in menus (`js/main.js`) and only if the account covers it; the simulation never charges.
-- The simulation (`terrain`, `flight`, `world`) stays free of Three.js and DOM (tests, future multiplayer mode).
+- The simulation (`terrain`, `flight`, `world`) and the network client (`net`) stay free of Three.js and DOM (tests, multiplayer).
+- Multiplayer exchanges only plain data (`world.mp.out` → `W.netApply`); new things that change the world for everybody
+  (targets, damage, terrain) need a message and a simulation test with two worlds.
 - New features get a simulation test; measure values with a Node script, don't guess.
 - Vehicles are table entries (see VEHICLES.md); do not add vehicle `if` chains.
 - Check every layout change also in phone landscape (740 × 360) and portrait.
