@@ -1364,24 +1364,51 @@
       }
       stepWeapons(world, p, inp, dt);
     }
-    if (mp) for (let i = n0; i < world.shots.length; i++) mp.out.push({ k: 's', s: wire(world.shots[i]) }); // eigene neue Geschosse an die Mitspieler
+    if (mp) for (let i = n0; i < world.shots.length; i++) mp.out.push(wireShot(world.shots[i])); // eigene neue Geschosse an die Mitspieler
     stepShots(world, dt);
     const nT = world.targets.length, nS = world.shots.length;
     stepTargets(world, dt); stepTrains(world, dt); stepBase(world, dt); if (auth) stepAllies(world, dt);
     stepJets(world, dt);
     if (auth) stepEnemyFire(world, dt);
     if (mp) { for (let i = nT; i < world.targets.length; i++) mp.out.push({ k: 't', t: wire(world.targets[i]) }); // Verstaerkung und Gegnerfeuer des Hosts
-      for (let i = nS; i < world.shots.length; i++) if (world.shots[i].kind === 'eround') mp.out.push({ k: 's', s: wire(world.shots[i]) }); }
+      for (let i = nS; i < world.shots.length; i++) if (world.shots[i].kind === 'eround') mp.out.push(wireShot(world.shots[i])); }
     stepMission(world);
   };
 
   // ---------- Mehrspieler ----------
   // Jeder Rechner simuliert die ganze Welt und sein eigenes Fahrzeug. Ausgetauscht werden nur Daten (world.mp.out -> W.netApply):
-  //   'u' Lage des eigenen Fahrzeugs (W.netState, etwa 10-mal je Sekunde), 'p' Fahrzeug und Beladung,
+  //   'u' Lage des eigenen Fahrzeugs (W.netState, binaer mit W.netPack, bis 10-mal je Sekunde), 'p' Fahrzeug und Beladung,
   //   's' neue Geschosse (beim Empfaenger nur Bild: ghost), 'd' Schaden an Zielen, 'c' Krater, 'f' umgefahrener Baum,
   //   vom Host: 't' neue Gegner, 'y' Lage der beweglichen Gegner und Zustand aller Ziele (W.netSync), 'w' ganze Welt (W.netSnap).
   // Der Host fuehrt Gegnerfeuer, Verstaerkung und eigene Flak; faellt er aus, uebernimmt der naechste (world.mp.host).
-  const r2 = (v) => Math.round(v * 100) / 100;
+  const r2 = (v) => Math.round(v * 100) / 100, r1 = (v) => Math.round(v * 10) / 10;
+  // Geschoss knapp verpackt: a = [Art, Ort (dm), Geschwindigkeit (dm/s), Lebensdauer]; s = alles Uebrige, nur wenn vorhanden
+  function wireShot(o) {
+    const rest = {}; let any = false;
+    for (const k in o) { const v = o[k]; if (k === 'id' || k === 'owner' || k === 'kind' || k === 'pos' || k === 'vel' || k === 'life' || k === 'ghost' || k === 'tp' || v === false || v === null || v === undefined || v === 0) continue;
+      rest[k] = typeof v === 'number' ? Math.round(v * 1000) / 1000 : v; any = true; }
+    const m = { k: 's', a: [o.kind, r1(o.pos.x), r1(o.pos.y), r1(o.pos.z), r1(o.vel.x), r1(o.vel.y), r1(o.vel.z), r2(o.life)] };
+    if (any) m.s = wire(rest);
+    return m;
+  }
+  // Lage binaer: Ort 3 x float32, Geschwindigkeit 3 x int16 (2 cm/s), Lage 4 x int16, Schub, Zustand, Merker je 1 Byte,
+  // Turm, Rohr, Fahrt je int16; Panzer dazu die Wanne (4 x int16). 35 Bytes (Panzer 43) statt 80.
+  W.netPack = function (u) {
+    const hull = u[12] & 16, b = new Uint8Array(hull ? 43 : 35), d = new DataView(b.buffer), i16 = (o, v, k) => d.setInt16(o, Math.max(-32767, Math.min(32767, Math.round(v * k))));
+    d.setFloat32(0, u[0]); d.setFloat32(4, u[1]); d.setFloat32(8, u[2]);
+    i16(12, u[3], 50); i16(14, u[4], 50); i16(16, u[5], 50);
+    i16(18, u[6], 32767); i16(20, u[7], 32767); i16(22, u[8], 32767); i16(24, u[9], 32767);
+    b[26] = Math.round(Math.max(0, Math.min(1, u[10])) * 255); b[27] = Math.max(0, Math.min(200, Math.ceil(u[11] * 2))); b[28] = u[12];
+    i16(29, u[13], 10000); i16(31, u[14], 10000); i16(33, u[15], 50);
+    if (hull) { i16(35, u[16], 32767); i16(37, u[17], 32767); i16(39, u[18], 32767); i16(41, u[19], 32767); }
+    return b;
+  };
+  W.netUnpack = function (b) {
+    if (!b || (b.length !== 35 && b.length !== 43)) return null;
+    const d = new DataView(b.buffer, b.byteOffset, b.length), g = (o, k) => d.getInt16(o) / k, hull = b.length === 43;
+    return [d.getFloat32(0), d.getFloat32(4), d.getFloat32(8), g(12, 50), g(14, 50), g(16, 50), g(18, 32767), g(20, 32767), g(22, 32767), g(24, 32767), b[26] / 255, b[27] / 2, b[28],
+      g(29, 10000), g(31, 10000), g(33, 50), hull ? g(35, 32767) : 0, hull ? g(37, 32767) : 0, hull ? g(39, 32767) : 0, hull ? g(41, 32767) : 1];
+  };
   const wire = (o) => JSON.parse(JSON.stringify(o, (k, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)));
   W.mpStart = function (world, host) { world.mp = { me: 'local', host: !!host, out: [] }; return world; };
   W.netId = (peer) => 'n' + peer;
@@ -1401,12 +1428,12 @@
       (a.gear ? 1 : 0) + (a.onGround ? 2 : 0) + (a.crashed ? 4 : 0) + (a.boost > 0 ? 8 : 0) + (a.hull ? 16 : 0), a.turret || 0, a.elev || 0, a.spd || 0, h.x, h.y, h.z, h.w];
   };
   W.netSync = function (world, full) { // Host: bewegliche Gegner, Zuege, Basis; full: dazu der Zustand aller beschaedigten Ziele
-    const m = [], y = { k: 'y', time: r2(world.time), m };
+    const m = [], y = { k: 'y', time: r1(world.time), m };
     for (const t of world.targets) if (t.alive && t.rs === undefined && (t.s !== undefined || t.cx !== undefined || t.wave || t.type === 'jet'))
-      m.push([t.id, r2(t.x), r2(t.y), r2(t.z), r2(t.heading), r2(t.s !== undefined ? t.s : t.cx !== undefined ? t.ang : t.a || 0)]);
-    if (world.trains) y.tr = world.trains.map((tr) => [r2(tr.s), r2(tr.speed), r2(tr.wait || 0), tr.last === undefined ? -1 : tr.last]);
-    if (world.base) y.b = [r2(world.base.timer), world.base.wave];
-    if (full) y.h = world.targets.filter((t) => t.hp < W.TYPES[t.type].hp).map((t) => [t.id, r2(t.hp)]);
+      m.push([t.id, r1(t.x), r1(t.y), r1(t.z), r2(t.heading), t.s !== undefined ? r1(t.s) : Math.round((t.cx !== undefined ? t.ang : t.a || 0) * 1000) / 1000]);
+    if (world.trains) y.tr = world.trains.map((tr) => [r1(tr.s), r1(tr.speed), r1(tr.wait || 0), tr.last === undefined ? -1 : tr.last]);
+    if (world.base) y.b = [r1(world.base.timer), world.base.wave];
+    if (full) y.h = world.targets.filter((t) => t.hp < W.TYPES[t.type].hp).map((t) => [t.id, r1(t.hp)]);
     return y;
   };
   W.netSnap = function (world) { // ganze Welt fuer einen neuen Mitspieler (ohne Spieler und Geschosse)
@@ -1438,7 +1465,8 @@
       ac.throttle = u[10]; p.hp = u[11]; ac.gear = !!(f & 1); ac.onGround = !!(f & 2); ac.crashed = f & 4 ? 'Crashed' : null; ac.boost = f & 8 ? 1 : 0;
       ac.turret = u[13]; ac.elev = u[14]; ac.spd = u[15]; if (f & 16) ac.hull = { x: u[16], y: u[17], z: u[18], w: u[19] };
     } else if (msg.k === 's') { // Geschoss: fliegt hier nur als Bild mit (Gegnerfeuer des Hosts trifft den eigenen Spieler)
-      const s = msg.s; if (!s || !s.pos || !s.vel || typeof s.kind !== 'string') return;
+      const a = msg.a; if (!Array.isArray(a) || a.length < 8 || typeof a[0] !== 'string' || a.slice(1).some((v) => typeof v !== 'number' || !isFinite(v))) return;
+      const s = Object.assign({}, msg.s && typeof msg.s === 'object' ? msg.s : null, { kind: a[0], pos: { x: a[1], y: a[2], z: a[3] }, vel: { x: a[4], y: a[5], z: a[6] }, life: a[7] });
       s.id = world.nextId++;
       if (s.kind === 'eround') s.owner = 0; else { s.owner = id; s.ghost = true; }
       world.shots.push(s);
@@ -1459,7 +1487,7 @@
         if (t.s !== undefined) t.s = a[5]; else if (t.cx !== undefined) t.ang = a[5]; else if (t.a !== undefined) t.a = a[5]; }
       if (msg.tr && world.trains) msg.tr.forEach((a, i) => { const tr = world.trains[i]; if (!tr) return; tr.s = a[0]; tr.speed = a[1]; tr.wait = a[2]; if (a[3] >= 0) tr.last = a[3]; });
       if (msg.b && world.base) { world.base.timer = msg.b[0]; world.base.wave = msg.b[1]; }
-      for (const a of msg.h || []) { const t = tOf(a[0]); if (t && t.alive && t.hp - a[1] > 0.01) { applying = true; damage(world, t, t.hp - a[1], null); applying = false; } }
+      for (const a of msg.h || []) { const t = tOf(a[0]); if (t && t.alive && t.hp - a[1] > 0.06) { applying = true; damage(world, t, t.hp - a[1], null); applying = false; } }
     }
   };
 

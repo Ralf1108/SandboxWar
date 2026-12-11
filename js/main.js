@@ -713,7 +713,7 @@
   // Der Erste im Raum legt die Welt an und ist Host; wer dazukommt, holt sie von ihm. Jeder simuliert die Welt und sein eigenes
   // Fahrzeug (world.js, Abschnitt Mehrspieler). Zurueck im Hauptmenue ist man draussen; verlaesst der Letzte den Raum, ist die Welt weg.
   // Raumname und Passwort stehen offen im Quelltext: der Raum ist fuer alle Spieler derselbe.
-  const MP = { room: 'SandboxWar', password: 'x123456y', prod: 'wss://blindswitch.calmbush-df741883.swedencentral.azurecontainerapps.io' };
+  const MP = { proto: 2, room: 'SandboxWar', password: 'x123456y', prod: 'wss://blindswitch.calmbush-df741883.swedencentral.azurecontainerapps.io' };
   let mp = null; // laufende Sitzung
   const mpUrl = () => params.get('relay') || (location.protocol === 'file:' || /^(localhost|127\.)/.test(location.hostname) ? 'ws://localhost:8090' : MP.prod); // von der Platte oder lokal: Relay auf diesem Rechner
   const mpLoadout = () => Object.assign({}, loadout, { skills, infinite: true, row: Math.max(0, (mp.conn.num || 1) - 1) }); // Startplatz nach der Nummer im Raum
@@ -729,7 +729,7 @@
   }
   function showMultiplayer() {
     mpLeave(); TF.Input.active = false;
-    mp = { conn: null, world: null, host: false, need: false, names: {}, pending: [], acc: 0, tU: 0, tB: 0, tY: 0, nY: 0, tI: 0, info: '', dirty: true, dead: 0, timer: 0, last: performance.now(), mode, economy };
+    mp = { conn: null, world: null, host: false, need: false, names: {}, pending: [], acc: 0, tU: 0, tSame: 0, tB: 0, tY: 0, nY: 0, tI: 0, info: '', dirty: true, dead: 0, timer: 0, last: performance.now(), mode, economy };
     mode = 'frei'; economy = false; syncOwned(); // Mehrspieler ist freies Spiel: alles geliehen, kein Geld
     mpScreen('Connecting …'); mpConnect();
   }
@@ -740,11 +740,11 @@
   }
   function mpConnect() {
     const s = mp; if (!s) return;
-    s.conn = TF.Net.connect({ url: mpUrl(), room: TF.Net.roomId(params.get('room') || MP.room, MP.password), // Testhilfe &room=: eigener Raum name: me ? me.name : 'Player',
+    s.conn = TF.Net.connect({ url: mpUrl(), room: TF.Net.roomId((params.get('room') || MP.room) + '#' + MP.proto, MP.password), /* Protokollnummer: trennt alte Fassungen im Browser-Cache von neuen; &room=: Testraum */ name: me ? me.name : 'Player',
       status: (t) => { if (mp === s && !s.world) mpScreen(t); },
       members: (list, host) => { if (mp === s) mpMembers(list, host); },
       msg: (from, d) => { if (mp === s) mpMsg(from, d); },
-      bin: (from, b) => { if (mp === s && s.world && !s.need && b.length >= 80) W.netApply(s.world, from, { k: 'u', u: Array.from(new Float32Array(b.slice(0, 80).buffer)) }); },
+      bin: (from, b) => { if (mp === s && s.world && !s.need && W.netUnpack(b)) W.netApply(s.world, from, { k: 'u', u: W.netUnpack(b) }); },
       closed: (why) => { if (mp === s) mpClosed(why); } });
   }
   function mpClosed(why) {
@@ -820,7 +820,8 @@
     if (s.need || !Object.keys(s.names).length) s.pending.length = 0; // allein: nichts zu senden
     else {
       for (const m of out) s.pending.push(m);
-      if ((s.tU += dt) >= 0.1) { s.tU = 0; c.sendBin(new Uint8Array(new Float32Array(W.netState(p)).buffer)); } // eigene Lage, 10-mal je Sekunde
+      if ((s.tU += dt) >= 0.1) { s.tU = 0; const b = W.netPack(W.netState(p)); let same = !!s.lastU && s.lastU.length === b.length; for (let i = 0; same && i < b.length; i++) same = s.lastU[i] === b[i];
+        if (!same || (s.tSame += 0.1) >= 1) { s.tSame = 0; s.lastU = b; c.sendBin(b); } } // eigene Lage, 10-mal je Sekunde; wer steht, meldet sich nur einmal je Sekunde
       if ((s.tB += dt) >= 0.05 && s.pending.length) { s.tB = 0; c.send({ k: 'b', l: s.pending.splice(0) }); } // Geschosse, Schaden, Krater gesammelt
       if (s.host && (s.tY += dt) >= 0.5) { s.tY = 0; c.send(W.netSync(w, ++s.nY % 10 === 0)); } // Host: Gegner abgleichen
       if ((s.tI += dt) >= 0.5 || s.dirty) { s.tI = 0; const i = JSON.stringify(mpInfo()); if (s.dirty || i !== s.info) { s.info = i; s.dirty = false; c.send(JSON.parse(i)); } } // Fahrzeug und Beladung, wenn sie sich aendern

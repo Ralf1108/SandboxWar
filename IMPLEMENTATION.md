@@ -427,8 +427,7 @@ when the last player leaves, it is gone.
   (`MP` in `js/main.js`; both are public in the source, so the room is open to every player). A new room costs a proof
   of work (`N.solve`, own SHA-256). Address: the Azure relay; from `file://` or localhost `ws://localhost:8090`;
   `&relay=ws://…` overrides. The Azure relay only accepts the origin `ralf1108.github.io`.
-- **Limits of the relay that matter:** 8 members per room, 16 KB per message (longer JSON goes in chunks of 5000
-  characters, `{ z: [id, i, n, part] }`), 64 KB/s per member counted per recipient, a room with one member closes after
+- **Limits of the relay that matter:** 8 members per room, 16 KB per message (longer packed messages go in parts of 15000 bytes), 64 KB/s per member counted per recipient, a room with one member closes after
   15 minutes (the client enters again and keeps its world), 1 GB per day for the whole relay.
 - **Who does what:** every browser simulates the whole world and its own vehicle. The host (BlindSwitch: the member
   longest in the room) also runs enemy fire, reinforcements of the base and the own flak (`world.mp.host`); when it
@@ -437,9 +436,9 @@ when the last player leaves, it is gone.
 - **Messages** (all plain data; the simulation fills `world.mp.out`, `W.netApply(world, peer, msg)` applies them):
   | Kind | Content | Sender |
   |---|---|---|
-  | binary, 20 floats | own position, velocity, attitude, throttle, health, flags, turret (`W.netState`), 10 per second | everyone |
+  | binary, 35 bytes (tank 43) | own position (float32), velocity, attitude, turret (int16), throttle, health, flags (bytes): `W.netPack(W.netState(p))`; 10 per second, once per second while nothing changes | everyone |
   | `p` | name, number, vehicle, stores, what is left | everyone, when it changes |
-  | `s` | a new projectile; the receiver flies it as a picture only (`ghost`: explosions, no damage) | owner; enemy rounds: host |
+  | `s` | a new projectile (`a`: kind, position, velocity, life; `s`: only the fields that are set); the receiver flies it as a picture only (`ghost`: explosions, no damage) | owner; enemy rounds: host |
   | `d` | damage to a target (id, amount, whether by the sender's player) | whoever caused it |
   | `c`, `f` | nuclear crater, tree run over | whoever caused it |
   | `t` | a new enemy (reinforcement) | host |
@@ -469,6 +468,14 @@ when the last player leaves, it is gone.
 - **Not synchronised:** projectiles in flight when somebody joins, wrecks of players, sounds of other players' guns,
   collisions between players (they roll and fly through each other).
 
+- **Size on the wire** (`js/net.js`): every binary payload starts with a kind byte: 1 = vehicle state, 2 = JSON packed
+  with Deflate (`CompressionStream('deflate-raw')`, in browsers and Node), 3 = part of a long packed message. JSON under
+  90 characters, or JSON that does not get smaller, goes as text. Packing is asynchronous, so one promise chain per
+  direction keeps the order. Numbers are rounded before sending (positions to 0.1 m). Measured with two players on
+  the local relay: joining 6 KB instead of 28 KB, host about 0.9 KB/s instead of 2.1, guest about 0.4 instead of 0.8.
+- **Protocol number:** `MP.proto` is part of the room ID, so an old version from a browser cache lands in another room
+  instead of sending data the new one cannot read. Raise it with every change of the message format.
+
 ### Decisions and what we learned
 | Decision | Why |
 |---|---|
@@ -478,8 +485,8 @@ when the last player leaves, it is gone.
 | Enemy rounds hurt only on the computer of the player they hit | the host sees other players up to 0.1 s late; the player's own computer knows where the vehicle really is |
 | The host only adds enemy fire, reinforcements and own flak | everything else moves the same on all computers; the host corrects positions twice a second and the health of damaged targets every 5 s, which also repairs lost messages |
 | Host = the member longest in the room (BlindSwitch decides) | no election needed; everybody has the whole world, so a hand-over is one flag |
-| Position as 20 floats in a binary packet, 10 per second, rest as JSON | measured with two players: host about 2 KB/s, guest under 1 KB/s. The relay counts traffic per recipient and has 1 GB per day, so 8 players can use it up in a few hours (estimated, not measured) |
-| The snapshot goes in chunks | the world of the first island is about 19 KB as JSON, the relay takes 16 KB per message |
+| Position in a binary packet, 10 per second, rest as JSON (packed with Deflate) | measured with two players: host about 2 KB/s, guest under 1 KB/s. The relay counts traffic per recipient and has 1 GB per day, so 8 players can use it up in a few hours (estimated, not measured) |
+| Own compact formats first, Deflate second | most messages are under 200 bytes, where a general compressor gains little; fixed-point numbers and leaving out empty fields gain more. Deflate is the only compressor every browser brings along, and it shrinks the snapshot from 16 KB to about 3 KB |
 | Own SHA-256 in `js/net.js` | the proof of work needs about 2^18 hashes; `crypto.subtle` is asynchronous per hash and far too slow for that, and it is missing on `file://` in some browsers |
 | No pause, and the vehicle goes on | a paused host would stop the enemies for everybody. First version braked the vehicle when a menu opened and froze the picture: both looked like a pause |
 | Leaving the window must not open the menu | two windows on one PC paused each other all the time |
