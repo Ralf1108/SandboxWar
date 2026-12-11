@@ -166,6 +166,18 @@
     text('F', x, top + 11, 'rgba(232,236,232,.65)', Math.max(8, R * 0.2), 'center'); text('E', x, top + hgt - 4, 'rgba(232,236,232,.65)', Math.max(8, R * 0.2), 'center');
     caption(x, y, R, kg === Infinity ? '∞' : Math.ceil(pct * 100) + ' %', 'Fuel', pct < 0.15 ? RED : GREEN, small);
   }
+  // Zielart einer Lenkwaffe unten links im Waffenfeld: farbige Plakette mit Symbol und Text (passt der Text nicht, nur das Symbol)
+  function seekBadge(x0, yb, kind, maxW, R, has) {
+    const S = TF.Art && TF.Art.SEEK && TF.Art.SEEK[kind]; if (!S) return;
+    const h = Math.max(13, Math.round(R * 0.36)), fs = Math.max(9, Math.round(h * 0.66)), ic = h - 3, img = TF.Art.seekImage(kind);
+    g.font = `800 ${fs}px ${FONT}`; const tw = g.measureText(S.label).width, full = ic + tw + 10 <= maxW, w = full ? ic + tw + 10 : ic + 5;
+    g.globalAlpha = has ? 1 : 0.5;
+    g.fillStyle = S.color; g.beginPath(); g.roundRect(x0, yb - h, w, h, h / 2); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 1; g.stroke();
+    if (img.complete && img.naturalWidth) { g.save(); g.filter = 'brightness(0)'; g.globalAlpha *= 0.85; g.drawImage(img, x0 + 2.5, yb - h + 1.5, ic, ic); g.restore(); }
+    if (full) { g.fillStyle = '#11161a'; g.textAlign = 'left'; g.fillText(S.label, x0 + ic + 5, yb - h * 0.25); }
+    g.globalAlpha = 1;
+  }
   // Waffenfeld: Bild der gewaehlten Waffe, gleich hoch wie die Rundinstrumente
   function gaugeWeapon(x, y, R, type, group, p, small, noFrame) {
     const img = type && TF.Art ? TF.Art.storeImage(type) : null, active = type && p.weapon === type;
@@ -174,6 +186,7 @@
     g.beginPath(); g.roundRect(x - bw / 2, top, bw, 2 * R, 8); g.fill(); g.stroke();
     if (img && img.complete && img.naturalWidth) { g.globalAlpha = has ? 1 : 0.35; const iw = bw - 8, ih = iw / 2; g.drawImage(img, x - iw / 2, y - ih / 2 - R * 0.12, iw, ih); g.globalAlpha = 1; }
     if (!none) text(p.infinite ? '∞' : n + '×', x + bw / 2 - 6, top + 2 * R - 6, has ? AMBER : '#fff', Math.max(10, R * 0.32), 'right');
+    if (!none && W.MISSILES[type]) seekBadge(x - bw / 2 + 4, top + 2 * R - 4, W.MISSILES[type].seek, bw - 4 - 6 - Math.max(10, R * 0.32) * 1.4, R, has);
     if (none) text('–', x, y + R * 0.15, 'rgba(200,210,205,.6)', Math.max(12, R * 0.5), 'center'); else if (!has) text('EMPTY', x, y + R * 0.15, '#fff', Math.max(12, R * 0.42), 'center');
     if (active && !noFrame) { g.strokeStyle = AMBER; g.lineWidth = 2.5; g.beginPath(); g.roundRect(x - bw / 2 - 2, top - 2, bw + 4, 2 * R + 4, 9); g.stroke(); } // zuletzt benutzte Gruppe
     caption(x, y, R, type ? W.STORES[type].short : (group === 'mis' ? 'no missiles' : 'no bombs'), none || touch() ? '' : W.groupOf(p.weapon) === group ? 'Right button' : 'Middle: switch', has ? AMBER : none ? 'rgba(200,210,205,.7)' : RED, small, true);

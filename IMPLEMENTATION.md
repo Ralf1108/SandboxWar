@@ -515,6 +515,13 @@ when the last player leaves, it is gone.
   here: the network runs in real time.
 - **Not checked:** the Azure relay, more than two players, a lost connection with re-entry, a covered window, phones.
 
+## Target badge of guided missiles
+`W.MISSILES[type].seek` (air, ground, radar) decides the badge. `TF.Art.SEEK` holds label, colour and tooltip text,
+`TF.Art.seekIcon` the 24×24 SVG symbol (aircraft, tank, radar dish). In flight `seekBadge` in `js/hud.js` draws a pill at
+the bottom left of the weapon field: symbol and text if it fits next to the count, otherwise the symbol only (phones).
+Hangar slot tiles show a round symbol badge at the top left (`.stations.slots .vs`); the tooltip starts with "VS AIR" etc.
+`?screen=loadout&step=arms` opens the weapons step directly (test helper).
+
 ## Test helpers
 - **Tests:** `node test/sim.test.js` (simulation only, no browser). `TF.Main` exposes `world`, `paused`, `ME` for
   browser checks; `TF.Input.push(cmd)` sends a command.

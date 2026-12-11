@@ -423,7 +423,7 @@
     // Kurzerklaerung fuer Tooltip und Liste: was die Waffe kann, Schaden, Radius, Gewicht
     const tip = (t) => { if (t === 'none') return 'Nothing in this slot'; const S = W.STORES[t], D = W.MISSILES[t] || W.NUKES[t] || (t === 'bomb' ? W.BOMB : t === 'cluster' ? W.BOMBLET : t === 'rockets' ? W.ROCKET : null);
       if (t === 'boost') { const g = W.boostGain(loadout.craft); return S.info + (g > 0.01 ? ' · about +' + Math.round(g * 20) * 5 + ' % top speed per booster on this vehicle' : ' · no effect on this vehicle') + ' · ' + S.rack + ' kg'; }
-      return S.info + (D ? ' · damage ' + D.damage + (t === 'cluster' ? ' per bomblet' : '') + ', blast ' + (D.radius >= 1000 ? D.radius / 1000 + ' km' : D.radius + ' m') : '') + ' · ' + (S.n > 1 ? S.n + '×, ' : '') + (S.rack + S.unit * S.n) + ' kg'; };
+      return (W.MISSILES[t] ? TF.Art.SEEK[W.MISSILES[t].seek].tip.toUpperCase() + ' · ' : '') + S.info + (D ? ' · damage ' + D.damage + (t === 'cluster' ? ' per bomblet' : '') + ', blast ' + (D.radius >= 1000 ? D.radius / 1000 + ' km' : D.radius + ' m') : '') + ' · ' + (S.n > 1 ? S.n + '×, ' : '') + (S.rack + S.unit * S.n) + ' kg'; };
     const gunTip = (k) => { const Gk = W.GUNS[k]; return (Gk.rate >= 1 ? Gk.rate + ' shots per second' : 'one shot every ' + (1 / Gk.rate).toFixed(1) + ' s') + ' · damage ' + Gk.damage + ' · range ' + (W.gunReach(Gk) / 1000).toFixed(1) + ' km · ' + Gk.full + ' rounds'; };
     const slotName = (i) => (W.TIPS.includes(i) ? (i ? 'Right' : 'Left') + ' wingtip' : W.craftDef(loadout.craft).slots ? W.craftDef(loadout.craft).slots[i] : 'Slot ' + i);
     let favNote = '', sel = W.craftDef(loadout.craft).sel, favOpen = false, favNew = false; // gewaehlte Station, Favoritenmenue
@@ -467,7 +467,7 @@
         <div class="armwrap">
             <div class="hangar">${TF.Art.plane(loadout.stations, sel, loadout.craft)}${favMenu(favOpen, favNew)}</div>
             ${(() => { // Faecher unter dem Bild in der Reihenfolge der Stationen; die Hauptwaffe sitzt in der Mitte (Rumpf) und ist genauso gross
-              const tiles = loadout.stations.map((st, i) => (W.allowed(i, loadout.craft).length < 2) ? null : `<button data-i="${i}" data-tip="${tip(st)}" class="st ${st} ${i === sel ? 'active' : ''}">${TF.Art.store(st)}${st !== 'none' && !S0[st].boost && st !== 'tank' ? `<em class="cnt">${S0[st].n}×</em>` : ''}<small>${slotName(i)}</small><b>${S0[st].short || 'empty'}</b></button>`).filter(Boolean);
+              const tiles = loadout.stations.map((st, i) => (W.allowed(i, loadout.craft).length < 2) ? null : `<button data-i="${i}" data-tip="${tip(st)}" class="st ${st} ${i === sel ? 'active' : ''}">${TF.Art.store(st)}${st !== 'none' && !S0[st].boost && st !== 'tank' ? `<em class="cnt">${S0[st].n}×</em>` : ''}${W.MISSILES[st] ? `<em class="vs vs-${W.MISSILES[st].seek}" title="${TF.Art.SEEK[W.MISSILES[st].seek].tip}">${TF.Art.seekIcon(W.MISSILES[st].seek)}</em>` : ''}<small>${slotName(i)}</small><b>${S0[st].short || 'empty'}</b></button>`).filter(Boolean);
               const two = W.craftDef(loadout.craft).guns === 2, g2 = W.gunFor(loadout.craft, loadout.gunType2 || loadout.gunType);
               const gunTile = (n, k) => `<button data-gun="${n}" data-tip="${gunTip(k)}" class="st gunslot">${TF.Art.gun(loadout.gunFull, k)}<small>Main weapon${two ? ' ' + n : ''}</small><b>${W.GUNS[k].short}</b></button>`;
               tiles.splice(Math.ceil(tiles.length / 2), 0, gunTile(1, W.gunFor(loadout.craft, loadout.gunType)), ...(two ? [gunTile(2, g2)] : []));
@@ -1035,7 +1035,7 @@
   } else if (params.get('screen') === 'hangar') { showHangar();
   } else if (params.get('screen') === 'settings') { showMenu(); showSettings();
   } else if (params.get('screen') === 'skills') { skills = me.skills = { speed: 3, armor: 5, regen: 1, autoaim: 1 }; showSkills(showHangar); // Testhilfe: ?screen=skills
-  } else if (params.get('screen') === 'loadout') { const dc = params.get('craft'); if (W.CRAFT[dc]) { loadout.craft = dc; loadout.gunType = W.gunFor(dc, loadout.gunType); loadout.stations = W.CRAFT[dc].demo.slice(); } showLoadout(); } else showMenu(); // Testhilfe: ?screen=loadout
+  } else if (params.get('screen') === 'loadout') { const dc = params.get('craft'); if (W.CRAFT[dc]) { loadout.craft = dc; loadout.gunType = W.gunFor(dc, loadout.gunType); loadout.stations = W.CRAFT[dc].demo.slice(); } showLoadout(null, null, params.get('step') === 'arms' ? 'arms' : undefined); } // &step=arms: gleich die Waffenauswahl else showMenu(); // Testhilfe: ?screen=loadout
   TF.Main = { get world() { return world; }, get paused() { return paused; }, get aim() { return aim; }, get mp() { return mp; }, ME }; // Testhilfe: Zugriff auf die laufende Welt
   requestAnimationFrame(frame);
   if (params.get('pause') && params.get('debug')) setTimeout(() => { if (!paused) togglePause(); }, 1500); // Testhilfe: Pausenmenue zeigen

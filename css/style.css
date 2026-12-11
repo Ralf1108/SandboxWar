@@ -607,3 +607,8 @@ html.touch #cash.ingame { top: var(--cashTop, 6px); }
 #glnote[hidden] { display: none; }
 /* Desktop im Flug: oben rechts dasselbe wie in den Menues (Name und Konto, Vollbild, Zahnrad = Pausenmenue); Help und Pause als Knoepfe entfallen (F1, Esc) */
 #touch.desk #smallBtns { display: none; }
+/* Zielart der Lenkwaffen in den Slots (Luft, Boden, Radar): Plakette oben links, Farben wie im Flug (TF.Art.SEEK) */
+.stations.slots .vs { position: absolute; left: 5px; top: 5px; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0,0,0,.5); font-style: normal; }
+.stations.slots .vs .seekico { width: 15px; height: 15px; filter: brightness(0); opacity: .85; }
+@media (max-height: 430px) { .stations.slots .vs { width: 18px; height: 18px; left: 3px; top: 3px; } .stations.slots .vs .seekico { width: 12px; height: 12px; } }
+.stations.slots .vs-air { background: #5fbfff; } .stations.slots .vs-ground { background: #d6a94e; } .stations.slots .vs-radar { background: #d08cff; }

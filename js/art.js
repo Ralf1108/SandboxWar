@@ -36,6 +36,23 @@
     const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src);
     return (imgs[key] = im);
   };
+  // Zielart einer Lenkwaffe (W.MISSILES[type].seek): Symbol, Kurztext, Farbe; fuer Waffenfelder im Flug und die Slots im Hangar
+  A.SEEK = {
+    air:    { label: 'AIR',    color: '#5fbfff', tip: 'vs air' },
+    ground: { label: 'GROUND', color: '#d6a94e', tip: 'vs ground' },
+    radar:  { label: 'RADAR',  color: '#d08cff', tip: 'vs radar' },
+  };
+  const SEEK_PATH = {
+    air: '<path fill="#fff" d="M12 1.5l1.6 7.6 8.9 4.3v2.1l-8.9-2.6-.5 6.2 3.1 2.1v1.3L12 21.4l-4.2 1.1v-1.3l3.1-2.1-.5-6.2-8.9 2.6v-2.1l8.9-4.3z"/>',
+    ground: '<rect x="7.5" y="8" width="8" height="4.6" rx="1.2" fill="#fff"/><rect x="14.5" y="9.2" width="8.5" height="1.8" rx=".6" fill="#fff"/><rect x="2" y="12" width="19" height="4.4" rx="1.4" fill="#fff"/><rect x="1.5" y="16.6" width="20" height="4.4" rx="2.2" fill="none" stroke="#fff" stroke-width="1.6"/>',
+    radar: '<path fill="#fff" d="M3.2 7.4a10 10 0 0 0 13.4 13.4z"/><path d="M9 14l4.5-4.5M7 21.5h8M11 15.5l1 6" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M15.5 5.2a4.6 4.6 0 0 1 3.3 3.3M16 1.8a8 8 0 0 1 6.2 6.2" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round"/>',
+  };
+  A.seekIcon = (kind) => SEEK_PATH[kind] ? `<svg class="seekico" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${SEEK_PATH[kind]}</svg>` : '';
+  A.seekImage = function (kind) {
+    const key = 'seek:' + kind; if (imgs[key]) return imgs[key];
+    const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(A.seekIcon(kind).replace(' class="seekico"', ' xmlns="http://www.w3.org/2000/svg"'));
+    return (imgs[key] = im);
+  };
   A.storeImage = function (type) {
     if (imgs[type]) return imgs[type];
     const defs = A.DEFS.slice(A.DEFS.indexOf('<defs>'), A.DEFS.indexOf('</defs>') + 7);
