@@ -163,7 +163,7 @@
   W.ORDER = W.MIS_ORDER.concat(W.BOMB_ORDER);
   W.groupOf = (t) => (W.MIS_ORDER.includes(t) ? 'mis' : 'bomb');
   // Bombenschacht im Rumpf: Vorrat waehlbar, bei gehaltenem Abwurf rate Bomben je Sekunde abwechselnd aus zwei Reihen
-  W.BAY = { options: [0, 150, 300], unit: 8, rate: 12, radius: 14, damage: 120, spread: 2.5 };
+  W.BAY = { options: [0, 150, 300], unit: 2.7, rate: 12, radius: 14, damage: 120, spread: 2.5 };
   W.TANK = { fuel: 1100 }; // kg je Zusatztank
   W.BOOST = { time: 40, thrust: 200000 }; // je Schubduese 200 kN; alle Duesen brennen gleichzeitig 40 s
   W.boostPods = (stations) => stations.filter((t) => t === 'boost').length;
