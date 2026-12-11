@@ -727,7 +727,7 @@
     }
     if (!world) { TF.Sound.update(null); if (frozen) TF.Render.frame(frozen, ME, 0.016, camMode); else idleView(now); return; } // Hangar im Einsatz: der laufende Einsatz bleibt eingefroren im Bild (kein Sprung zum Startplatz)
     if (paused) TF.Input.takeLook(); // Mausweg waehrend der Pause verwerfen
-    hangarBtn.hidden = !(world && !paused && !endShown && screen.hidden && W.canRearm(world.players[ME])); // am Platz gelandet: Knopf Hangar
+    hangarBtn.hidden = !(world && !paused && !endShown && screen.hidden && !TF.Render.follow && W.canRearm(world.players[ME])); // am Platz gelandet: Knopf Hangar
     if (!hangarBtn.hidden && TF.Hud.barTop && !(window.matchMedia('(pointer: coarse)').matches || params.get('touch') === '1')) { hangarBtn.style.left = '50%'; hangarBtn.style.transform = 'translateX(-50%)'; hangarBtn.style.textAlign = 'center'; hangarBtn.style.top = Math.max(60, TF.Hud.barTop - hangarBtn.offsetHeight - 10) + 'px'; } // unten mittig ueber den Instrumenten
     { const pm = world.players[ME]; cash.hidden = !me; cash.classList.toggle('ingame', screen.hidden); // Name und Konto auch im Flug oben rechts
       if (me) cash.textContent = me.name + ' · ' + (pm && pm.money !== null ? W.fmt(Math.round(pm.money)) : W.fmt(account)); }
