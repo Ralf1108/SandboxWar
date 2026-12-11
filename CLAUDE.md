@@ -74,7 +74,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   The player with the lowest number can spawn a random batch of new enemies and reset the world for everybody (Esc menu). No pause in multiplayer: the world keeps running and the vehicle goes on while a menu is open. Local test: relay
   on `ws://localhost:8090` (used automatically from `file://`), tests in their own room (`&room=`).
   Details and the reasons for the design: IMPLEMENTATION.md, section "Multiplayer".
-- **Players:** profiles in the browser (`sandboxwar.players`): account, skills, record (flights, missions won,
+- **Players:** Change player lists them with Edit (name and portrait, everything else stays) and Delete; profiles in the browser (`sandboxwar.players`): account, skills, record (flights, missions won,
   targets), bought vehicles and weapons, completed missions. The loadout per vehicle and the favourites are shared.
 - **Skills:** permanent upgrades on a tile screen: ten base values in levels 1 to 10 (speed, armour, ammunition, fuel,
   self-repair, rate of fire, booster, bounty, range, radar) and abilities (Auto-aim, Auto-fire, Binoculars, Emergency

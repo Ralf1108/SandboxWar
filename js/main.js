@@ -286,7 +286,7 @@
       screen.innerHTML = `<div class="panel menu players">
         <div class="head"><h1>Players</h1><span class="tag">Each player has an own account, skills and record</span></div>
         <div class="pgrid">${players.map((q) => `<div class="pslot ${me && q.id === me.id ? 'sel' : ''}"><button data-p="${q.id}" class="ppick">${TF.Art.portrait(q.face)}<b>${esc(q.name)}</b><span>${(TF.Art.PORTRAITS[q.face] || TF.Art.PORTRAITS[0]).role}</span><span>${W.fmt(+q.money || 0)}</span><small>${(q.stats && q.stats.won) || 0} missions won</small></button>
-          <button data-del="${q.id}" class="pdel">${del === q.id ? 'Really delete?' : 'Delete'}</button></div>`).join('')}
+          <div class="prow"><button data-edit="${q.id}" class="pedit">Edit</button><button data-del="${q.id}" class="pdel">${del === q.id ? 'Really delete?' : 'Delete'}</button></div></div>`).join('')}
           <div class="pslot"><button id="pnew" class="ppick new"><em>+</em><b>New player</b></button></div></div>
         ${me ? '<div class="menubtns"><button id="back" class="st wide">Back</button></div>' : ''}
       </div>`;
@@ -297,26 +297,28 @@
         if (me && me.id === id) { me = null; if (players[0]) usePlayer(players[0]); }
         players.length ? render() : showNewPlayer(); }));
       screen.querySelector('#pnew').addEventListener('click', () => showNewPlayer());
+      screen.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => showNewPlayer(players.find((q) => q.id === b.dataset.edit))));
       const bk = screen.querySelector('#back'); if (bk) bk.addEventListener('click', showMenu);
     };
     screen.hidden = false; render();
   }
   // Neuer Spieler: Name und eines von sechs Portraets. Der erste Spieler uebernimmt einen alten Spielstand (Konto, Skills).
-  function showNewPlayer() {
-    let face = Math.floor(Math.random() * TF.Art.PORTRAITS.length), name = '';
-    const first = !players.length, oldMoney = +store.get('sandboxwar.money', NaN), render = () => {
+  function showNewPlayer(edit) { // edit: vorhandener Spieler, nur Name und Gesicht aendern (Konto, Skills, Bilanz bleiben)
+    let face = edit ? (+edit.face || 0) : Math.floor(Math.random() * TF.Art.PORTRAITS.length), name = edit ? edit.name : '';
+    const first = !players.length && !edit, oldMoney = +store.get('sandboxwar.money', NaN), render = () => {
       let oldSkills = null; try { oldSkills = JSON.parse(store.get('sandboxwar.skills', 'null')); } catch (e) { oldSkills = null; }
       const carry = first && (isFinite(oldMoney) || (oldSkills && Object.keys(oldSkills).length));
       screen.innerHTML = `<div class="panel menu players">
-        <div class="head"><h1>${first ? 'Who are you?' : 'New player'}</h1><span class="tag">Pick a face and a name</span></div>
+        <div class="head"><h1>${edit ? 'Edit player' : first ? 'Who are you?' : 'New player'}</h1><span class="tag">Pick a face and a name</span></div>
         <div class="fgrid">${TF.Art.PORTRAITS.map((P, k) => `<button data-f="${k}" class="fpick ${k === face ? 'sel' : ''}">${TF.Art.portrait(k)}<span><b>${P.name}</b>${P.role}</span></button>`).join('')}</div>
-        <div class="nrow"><input id="pname" maxlength="14" placeholder="${TF.Art.PORTRAITS[face].name}" value="${esc(name)}" autocomplete="off" spellcheck="false"><button id="pcreate" class="go">Create player</button>${first ? '' : '<button id="back" class="st">Cancel</button>'}</div>
-        <small class="modeinfo">${carry ? 'Your existing account and skills move to this player.' : 'Starts with ' + W.fmt(W.MONEY.start) + '.'} Everything is stored in this browser only.</small>
+        <div class="nrow"><input id="pname" maxlength="14" placeholder="${TF.Art.PORTRAITS[face].name}" value="${esc(name)}" autocomplete="off" spellcheck="false"><button id="pcreate" class="go">${edit ? 'Save' : 'Create player'}</button>${first ? '' : '<button id="back" class="st">Cancel</button>'}</div>
+        <small class="modeinfo">${edit ? 'Account, skills, vehicles and record stay with this player.' : carry ? 'Your existing account and skills move to this player.' : 'Starts with ' + W.fmt(W.MONEY.start) + '.'} Everything is stored in this browser only.</small>
       </div>`;
       const inp = screen.querySelector('#pname'); inp.addEventListener('input', () => { name = inp.value; });
       inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') create(); });
       screen.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { face = +b.dataset.f; render(); }));
       const create = () => { const nm = (name.trim() || TF.Art.PORTRAITS[face].name).slice(0, 14);
+        if (edit) { edit.name = nm; edit.face = face; if (me && me.id === edit.id) saveProfile(); else store.set('sandboxwar.players', JSON.stringify(players)); TF.Sound.play('click'); return showPlayers(); }
         const pl = newPlayer(nm, face, carry && isFinite(oldMoney) ? oldMoney : W.MONEY.start, carry && oldSkills ? oldSkills : {});
         players.push(pl); usePlayer(pl); saveProfile(); TF.Sound.start(); TF.Sound.play('click'); showMenu(); };
       screen.querySelector('#pcreate').addEventListener('click', create);
