@@ -800,7 +800,7 @@
   }
   function mpRespawn() { // abgeschossen: zurueck auf den eigenen Startplatz und in den Hangar
     const s = mp, w = s.world; s.dead = 0;
-    delete w.players[ME]; W.addPlayer(w, ME, mpLoadout()); aim.of = null; TF.Render.follow = null; shotCam = null; crashAt = 0; s.dirty = true;
+    delete w.players[ME]; W.addPlayer(w, ME, mpLoadout()); aim.of = null; s.keep = null; TF.Render.follow = null; shotCam = null; crashAt = 0; s.dirty = true;
     if (world === w) { paused = true; TF.Input.unlock(); toggleHint(false); showHangar(w); }
   }
   function mpFrame(dt, maxSteps, force) {
@@ -808,8 +808,11 @@
     const w = s.world;
     if (force || world !== w || paused) { // Menue offen oder Tab im Hintergrund: die Welt laeuft weiter, das eigene Fahrzeug haelt Kurs bzw. steht
       s.acc = Math.min(s.acc + dt, 2.2);
-      for (let n = 0; s.acc >= DT && n < maxSteps; n++) { s.acc -= DT; const a = w.players[ME].ac;
-        W.step(w, { [ME]: { pitch: 0, roll: 0, yaw: 0, throttle: a.onGround ? 0 : a.throttle, brake: a.onGround } }, DT);
+      for (let n = 0; s.acc >= DT && n < maxSteps; n++) { s.acc -= DT; const pl = w.players[ME], a = pl.ac, k = s.keep;
+        // keine Pause: Schub, Fahrtasten und Blickrichtung vom Moment davor gelten weiter (fliegt und faehrt geradeaus weiter); nur die Waffen ruhen
+        const inp = k ? { pitch: 0, roll: 0, yaw: 0, throttle: k.throttle, raw: Object.assign({}, k.raw) } : { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: true, raw: { ws: 0, ad: 0, qe: 0, pg: 0 } };
+        if (k && aim.of === a && !TF.Input.touch) W.control(pl, inp, aim);
+        W.step(w, { [ME]: inp }, DT);
         for (const e of w.events) if (e.type === 'crash' && e.owner === ME) crashAt = w.time;
         TF.Render.handleEvents(w.events); w.events.length = 0; }
     }
@@ -863,6 +866,7 @@
       const ts = TF.Render.timeScale || 1; acc += dt; // Zeitlupe der Actionkamera (K): je Bild ein kleiner Schritt statt seltener grosser (ruckelfrei)
       while (acc >= DT) {
         const myIn = TF.Input.read(DT); if (invert) myIn.pitch = -myIn.pitch;
+        if (mp) mp.keep = { throttle: myIn.throttle, raw: Object.assign({}, myIn.raw) }; // Mehrspieler: Schub und Fahrtasten gelten weiter, wenn ein Menue aufgeht
         steer(myIn, world.players[ME]);
         if (myIn.secondary) myIn[W.groupOf(world.players[ME].weapon) === 'mis' ? 'launch' : 'release'] = true; // rechte Maustaste: aktive Sekundaerwaffe
         if (shotCam && shotCam.fire) { const pw = world.players[ME]; myIn[W.groupOf(pw.weapon) === 'mis' ? 'launch' : 'release'] = true; shotCam.fire = false; } // K loest die aktive Waffe einmal aus

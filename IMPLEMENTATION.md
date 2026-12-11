@@ -452,7 +452,7 @@ when the last player leaves, it is gone.
   last state with its velocity (`stepRemote`). The HUD shows name and distance above them, the map and radar show them.
 - **Start line:** the number in the room (lowest free one, `num` of BlindSwitch) gives the place on the runway: number
   1 at the back, every further one `W.MP_ROW` (45 m) in front (`loadout.row`).
-- **No pause:** Esc opens a menu titled "Menu" that says so; the world keeps running and the own vehicle flies on
+- **No pause:** Esc opens a menu titled "Menu" that says so; the world keeps running and the own vehicle goes on with the throttle, drive keys and look direction it had (weapons rest)
   while it, the hangar or the weapons are open. Leaving the window or tab does not open the menu. When the browser
   stops drawing (tab in the background, window covered), a timer steps the world (`mpFrame`). `&room=` (test helper)
   uses another room. Shot down or crashed: after 3.5 s back on the own start
