@@ -458,9 +458,9 @@ when the last player leaves, it is gone.
 - **Hangar:** standing at the airfield, H opens the same hangar as in single player: other vehicle, other weapons,
   skills. The others see the new vehicle and stores (`p` message; checked with two windows: jet → helicopter).
 - **Action cam:** works, but without the slow motion at launch (the own world would fall behind the others).
-- **Reset world:** the player with number 1 has a yellow "Reset world" button in the Esc menu (asks once). It creates
+- **Reset world:** the player with the lowest number in the room (`mpLead`; number 1 while it is there) has a yellow "Reset world" button in the Esc menu (asks once). It creates
   a fresh world and sends it to all (`r` with `W.netSnap`); everybody gets it with a new vehicle on the own start
-  place, nobody has to join again (`mpReset`). Others accept `r` only from number 1.
+  place, nobody has to join again (`mpReset`). Others accept `r` only from that player.
 - **Shot down or crashed:** after 3.5 s back on the own start place with the hangar open (`mpRespawn`). No debrief,
   no mission end: when all main targets are gone, the world stays as it is until everybody has left.
 - **Connection lost:** the player flies on alone (as host of the own world) and the client enters again every 5 s
