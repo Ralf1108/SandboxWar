@@ -162,11 +162,11 @@ Desktop: the mouse always looks around and aims, the keyboard drives. One comman
   `TF.Hud.hits` (`fire`, `launch`, `release`, `mPrev`, `mNext`, `bPrev`, `bNext`, `camM`, `menu`), resolved by
   `TF.Hud.hitTest` in `js/input.js`; the arrows send the commands `missile`, `missilePrev`, `weapon`, `weaponPrev`.
   A red Menu button right of the map (command `menu`) pauses and opens the end-game question; "No" resumes at once.
-  There are no DOM fire buttons and no second caption line under the fields. Small buttons top right: Upright, Boost
-  (both only when usable), View, Back, Help, Pause. The instruments stand between throttle and weapon fields
+  There are no DOM fire buttons and no second caption line under the fields. Name and account stand top right; the small buttons sit below them in a fixed 3 × 2 grid
+  (right column Pause / Help, middle View / Back, left Upright / Boost; the left two only when usable). The instruments stand between throttle and weapon fields
   (portrait: at the top); the booster bar is left of the main weapon; the mission line is directly under the map with
-  the radar below it. The class `touch` on `<html>` (coarse pointer or `&touch=1`) places the account badge on the
-  right under the small buttons and the Hangar button at the bottom centre above the instruments.
+  the radar below it. The class `touch` on `<html>` (coarse pointer or `&touch=1`) places the account badge top right
+  above the small buttons and the Hangar button at the bottom centre above the instruments.
 
 ## Coordinates and time
 Metres; y up, x east, −z north. Vehicle: front −Z, up +Y, right +X. Euler order YXZ: yaw (+ = nose left), pitch
