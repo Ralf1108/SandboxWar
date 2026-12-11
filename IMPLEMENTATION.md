@@ -155,14 +155,17 @@ Desktop: the mouse always looks around and aims, the keyboard drives. One comman
   and own wording for touch; the lift-off speed comes from `W.takeoff` with the current loadout. Shown until completed
   once (`sandboxwar.coach`); test helper `&coach=1`.
 - **Touch:** left hand steers: stick bottom left, the throttle slider right beside it. Right hand fires: the weapon
-  fields sit bottom right (`js/hud.js`, drawn on the canvas): the main weapon in the corner (hold to fire, hit area
-  reaches the screen edges), above it the missile field and the bomb field (tap fires; tap on the name below =
-  next type; the eye tab above = fire with the action cam). Tap targets are `TF.Hud.hits` (`fire`, `launch`,
-  `release`, `typeM`, `typeB`, `camM`, `camB`), resolved by `TF.Hud.hitTest` in `js/input.js`. There are no DOM fire
-  buttons any more. Small buttons top right: Upright, Boost (both only when usable), View, Back, Help, Pause. The
-  instruments stand between throttle and weapon fields (portrait: at the top); the booster bar is left of the main
-  weapon. The class `touch` on `<html>` (coarse pointer or `&touch=1`) places the account badge and the Hangar button
-  on the right under the small buttons.
+  fields form one column at the right edge (`js/hud.js`, drawn on the canvas): missiles on top, bombs below, the main
+  weapon in the corner (hold to fire; its hit area reaches the screen edges). A tap on a missile or bomb field fires.
+  Left of each of the two fields are two arrows that step through the loaded types (pale when only one type is
+  loaded). An eye tab above the missile field fires with the action cam (none above the bombs). Tap targets are
+  `TF.Hud.hits` (`fire`, `launch`, `release`, `mPrev`, `mNext`, `bPrev`, `bNext`, `camM`), resolved by
+  `TF.Hud.hitTest` in `js/input.js`; the arrows send the commands `missile`, `missilePrev`, `weapon`, `weaponPrev`.
+  There are no DOM fire buttons and no second caption line under the fields. Small buttons top right: Upright, Boost
+  (both only when usable), View, Back, Help, Pause. The instruments stand between throttle and weapon fields
+  (portrait: at the top); the booster bar is left of the main weapon; the mission line is directly under the map with
+  the radar below it. The class `touch` on `<html>` (coarse pointer or `&touch=1`) places the account badge on the
+  right under the small buttons and the Hangar button at the bottom centre above the instruments.
 
 ## Coordinates and time
 Metres; y up, x east, −z north. Vehicle: front −Z, up +Y, right +X. Euler order YXZ: yaw (+ = nose left), pitch

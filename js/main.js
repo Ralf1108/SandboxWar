@@ -98,7 +98,7 @@
     const to = plane ? W.takeoff(Object.assign({}, loadout, { craft, skills })) : null, kmh = to ? Math.round(to.speed * 3.6 / 10) * 10 : 230;
     const rows = (t ? [
       ['Left stick', plane ? (invert ? 'push up' : 'pull down') + ' = climb, sideways = roll' : 'steer'], ['Throttle slider', plane ? 'next to the stick: throttle' : D.cls === 'hover' ? 'next to the stick: climb and speed' : 'next to the stick: drive'],
-      ['Main weapon', 'bottom right: hold the field to fire'], HU.missiles && ['Missile field', 'tap: fire the selected missile; tap its name: next type'], HU.bombs && ['Bomb field', 'tap: drop the selected bomb; tap its name: next type'],
+      ['Main weapon', 'bottom right: hold the field to fire'], HU.missiles && ['Missile field', 'tap: fire the selected missile; arrows on its left: other type'], HU.bombs && ['Bomb field', 'tap: drop the selected bomb; arrows on its left: other type'],
       ['Eye tab', 'above a weapon field: fire and follow with the action cam'], ['Boost', 'fire booster (hold)'],
       ['View', 'outside / cockpit / down / rear'], ['Back', 'look back (hold)'], ['Upright', 'after a collision (free play, invulnerable)'],
       ['Help / Pause', 'top right; the pause screen ends the game']]
@@ -520,7 +520,7 @@
     const toK = W.takeoff(Object.assign({}, loadout, { craft: p.craft, skills })), liftKmh = toK ? Math.round(toK.speed * 3.6 / 10) * 10 : 230; // Abhebefahrt mit der aktuellen Beladung
     const t = TF.Input.touch, k = (a, b) => (t ? b : a), c = p.craft, up = invert ? 'Arrow up' : 'Arrow down', fwd = invert ? 'Arrow down' : 'Arrow up';
     const fly = { h: 'Follow the red <b>▲</b> on the compass to the targets in the north. ' + k('<b>Arrow left / right</b> bank and turn.', 'Move the stick sideways to turn.', 'Move the pointer sideways to turn.'), done: (q, s) => s.t > 10 };
-    const fire = { h: k('<b>Space</b> fires the main weapon, <b>M</b> a missile, <b>B</b> a bomb. Drop bombs when the circle on the ground turns red.', 'Bottom right: hold the <b>main weapon</b> field, tap the <b>missile</b> or <b>bomb</b> field above it. Drop bombs when the circle on the ground turns red.', '<b>Left mouse button</b> fires the main weapon, <b>right</b> the selected missile or bomb (<b>middle button</b> switches, <b>wheel</b> picks the type). Drop bombs when the circle on the ground turns red.'), done: (q, s) => s.fired || s.t > 16 };
+    const fire = { h: k('<b>Space</b> fires the main weapon, <b>M</b> a missile, <b>B</b> a bomb. Drop bombs when the circle on the ground turns red.', 'Bottom right: hold the <b>main weapon</b> field, tap the <b>missile</b> or <b>bomb</b> field above it (arrows: other type). Drop bombs when the circle on the ground turns red.', '<b>Left mouse button</b> fires the main weapon, <b>right</b> the selected missile or bomb (<b>middle button</b> switches, <b>wheel</b> picks the type). Drop bombs when the circle on the ground turns red.'), done: (q, s) => s.fired || s.t > 16 };
     const end = { h: 'Destroy all main targets, then land at the airfield. ' + k('<b>F1</b> shows all controls, <b>Esc</b> pauses.', '<b>Help</b> shows all controls.'), done: (q, s) => s.t > 9 };
     // Flugtipps je Fahrzeug; ein neues Fahrzeug bekommt hier seinen Eintrag (sonst gelten die Tipps des Jets)
     const COACH = {
@@ -702,7 +702,7 @@
       if (c === 'pause') togglePause();
       if (c === 'hangar') openHangar();
       else if (c === 'sound') TF.Hud.say(TF.Sound.toggle() ? 'Sound on' : 'Sound off', 1.5);
-      else if (world && !paused && ['weapon', 'missile', 'wnext', 'wprev', 'swapgroup'].includes(c)) { TF.Sound.play('weapon'); W.command(world, ME, c); }
+      else if (world && !paused && ['weapon', 'missile', 'weaponPrev', 'missilePrev', 'wnext', 'wprev', 'swapgroup'].includes(c)) { TF.Sound.play('weapon'); W.command(world, ME, c); }
       else if (c === 'help' && world && !paused) { toggleHint(); continue; }
       else if (c === 'lockpause') autoPause(); // Mauslock mit Esc geloest: Pause
       else if (c === 'camera') { if (TF.Render.follow || shotCam) { TF.Render.follow = null; shotCam = null; } else { camMode = camMode === 'chase' ? 'cockpit' : camMode === 'cockpit' ? 'down' : camMode === 'down' ? 'back' : 'chase'; TF.Input.backView = camMode === 'back'; TF.Hud.say({ chase: 'Outside view', cockpit: 'Cockpit view', down: 'Looking down', back: 'Rear view' }[camMode], 1.2); } } // C: Aussen -> Cockpit -> Rueckblick; beendet erst die Geschoss-Kamera

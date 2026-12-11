@@ -96,7 +96,7 @@ action cam and watch your missile hit. **F1** shows all keys.
 ## Controls
 On a PC the **mouse always looks around and aims**; the crosshair shows where the weapons fire. The keyboard
 drives. Touch devices get a stick and a throttle slider on the left and the weapon fields on the right: hold the main
-weapon, tap missiles or bombs, tap the name below to switch the type.
+weapon, tap missiles or bombs, use the arrows beside them to switch the type.
 
 | Class | Vehicles | W / S | A / D | E / Q | Released | Mouse |
 |---|---|---|---|---|---|---|

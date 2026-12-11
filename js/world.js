@@ -678,6 +678,7 @@
   W.command = function (world, id, cmd) {
     const p = world.players[id]; if (!p || p.ac.crashed) return;
     else if (cmd === 'weapon') W.nextWeapon(p, 'bomb'); // N: naechste Bombe
+    else if (cmd === 'weaponPrev') W.nextWeapon(p, 'bomb', -1); else if (cmd === 'missilePrev') W.nextWeapon(p, 'mis', -1); // Touch-Pfeile: voriger Typ
     else if (cmd === 'missile') W.nextWeapon(p, 'mis'); // Komma: naechste Rakete
     else if (cmd === 'wnext' || cmd === 'wprev') W.nextWeapon(p, null, cmd === 'wnext' ? 1 : -1); // Mausrad: Typ in der aktiven Gruppe
     else if (cmd === 'swapgroup') { const g = W.groupOf(p.weapon) === 'mis' ? 'bomb' : 'mis', o = g === 'mis' ? p.misW : p.bombW; // Mitteltaste: Raketen <-> Bomben
