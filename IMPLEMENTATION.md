@@ -515,6 +515,13 @@ when the last player leaves, it is gone.
   here: the network runs in real time.
 - **Not checked:** the Azure relay, more than two players, a lost connection with re-entry, a covered window, phones.
 
+## Esc, pause and mouse capture
+Esc while the mouse is captured: the browser releases the capture, `pointerlockchange` sends `lockpause`, the game
+pauses. Esc in the pause menu resumes; `TF.Input.lock()` then waits until Esc is released (`lockWait`), because the
+browser ends a capture taken while Esc is still down, which used to pause the game again at once. A capture lost within
+400 ms after it was requested does not pause either. If the browser refuses the capture after a key press (Chrome does
+this right after the user left it with Esc), the next click captures the mouse.
+
 ## Draw calls and far level of detail
 Measured on the runway of the first island (desktop, 1100 × 700): 1438 draw calls, 619 000 triangles, 6.0 ms CPU per
 `renderer.render`. Triangles come almost all from terrain and sea (578 000 in 174 meshes) and are cheap for any GPU.

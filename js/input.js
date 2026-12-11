@@ -32,10 +32,14 @@
   const act = () => { const a = { fire: false, launch: false, release: false }; for (const k in held) a[held[k]] = true; return a; };
   // Mauslock: Klick ins Spiel fangt den Zeiger; dann zaehlt nur die Bewegung (virtueller Zeiger, in der Anzeige als Ring).
   // Esc loest den Lock (der Browser macht das selbst) und pausiert das Spiel; "Weiter" fangt ihn wieder.
-  I.lock = () => { const c = document.getElementById('view'); if (I.mouse.on && !I.touch && c && c.requestPointerLock && !document.pointerLockElement) { try { const r = c.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* nicht erlaubt */ } } };
-  I.unlock = () => { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); };
+  // Weiter mit Esc im Pausenmenue: die Maus erst nach dem Loslassen von Esc fangen. Esc ist die Taste, mit der der Browser
+  // den Mausfang beendet; sofort gefangen, loeste er ihn wieder und die Pause kam gleich zurueck.
+  let lockWait = false, lockAt = 0;
+  window.addEventListener('keyup', (e) => { if (e.code === 'Escape' && lockWait) { lockWait = false; setTimeout(() => { if (I.active) I.lock(); }, 0); } });
+  I.lock = () => { if (keys.Escape) { lockWait = true; return; } lockAt = performance.now(); const c = document.getElementById('view'); if (I.mouse.on && !I.touch && c && c.requestPointerLock && !document.pointerLockElement) { try { const r = c.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* nicht erlaubt */ } } };
+  I.unlock = () => { lockWait = false; if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); };
   document.addEventListener('pointerlockchange', () => { const m = I.mouse; m.locked = !!document.pointerLockElement;
-    if (m.locked) { m.nx = 0; m.ny = 0; m.inside = true; m.moved = true; } else if (I.active) cmds.push('lockpause'); });
+    if (m.locked) { m.nx = 0; m.ny = 0; m.inside = true; m.moved = true; } else if (I.active && performance.now() - lockAt > 400) cmds.push('lockpause'); }); // gleich nach dem Fangen verloren: keine neue Pause
   // pointermove statt mousemove: nach preventDefault() auf pointerdown kommen keine mousemove-Ereignisse mehr, solange die Taste gehalten wird
   window.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; const m = I.mouse; m.inside = true; m.moved = true;
     if (I.active) { m.dx += e.movementX || 0; m.dy += e.movementY || 0; }
