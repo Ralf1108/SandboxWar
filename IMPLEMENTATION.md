@@ -461,9 +461,10 @@ when the last player leaves, it is gone.
 - **Spawn enemies** (`W.spawnWave`, limits in `W.SPAWN`): a button left of "Reset world" in the Esc menu, for the player
   with the lowest number; every press throws one random batch: an outpost on a free spot on land (hall or barracks,
   fuel tanks, flak, tanks, trucks, sometimes a radar, helicopters above it), one to three fighters from the sea, hunter
-  tanks, and a train if the rail ring has room. **Auto-spawn** slider below the buttons (same player; 0 = off, 15 to
-  300 s in 15 s steps): message `{k:'a', s}` to everybody (`mp.auto`, newcomers get it from the host after `hi`); the
-  host counts `mp.autoT` in `mpFrame` and throws a batch each time it reaches the interval. Off by default. Only the host's world throws
+  tanks, and a train if the rail ring has room. **Auto-spawn** row below the buttons (same player): the "Auto-spawn ON/OFF"
+  button switches it (off by default), the slider sets 15 to 300 s in 15 s steps (default 60 s). Message
+  `{k:'a', s, on}` to everybody (`mp.auto`, `mp.autoOn`; newcomers get it from the host after `hi`); the host counts
+  `mp.autoT` in `mpFrame` and throws a batch each time it reaches the interval. Only the host's world throws
   (`t` messages for the new targets; a new train forms on the guest from its wagons); if the lowest number is not the
   host, it asks the host (`x`). The host tells everybody what came (`n`). Limits for what lives at once: 420 targets,
   12 fighters, 16 hunter tanks, 10 helicopters, 5 running trains; then the button answers "The island is full".
