@@ -233,7 +233,7 @@ Helicopter, battlecruiser, tank, motorbike, bathtub (motorbike driving model wit
 |---|---|---|---|---|---|---|---|
 | Main battle tank (`tank`) | ground | 500 | 30 % | 80 km/h | 4 | – | 40,000 |
 | Combat motorbike (`bike`) | ground | 125 | 0 % | 260 | 3 | – | 15,000 |
-| Battle bathtub (`tub`) | ground | 250 | 10 % | 140 | 3 | – | 20,000 |
+| Battle bathtub (`tub`) | ground | 250 | 10 % | 140 | 3 | – | 10,000 |
 | Attack helicopter (`heli`) | hover | 160 | 5 % | 250 | 4 | 50 | 30,000 |
 | Rocket bus (`bus`) | plane | 250 | 10 % | 650 | 6 | 100 | 50,000 |
 | Ground-attack jet (`jet`) | plane | 200 | 10 % | 500 | 8 | 150 | free |

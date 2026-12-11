@@ -200,7 +200,7 @@
   W.SHELL = { radius: 12, damage: 120 }; // Sprenggranate der Panzerkanone: Feuerball und Splitter im Umkreis
   W.gunsFor = (craft) => Object.keys(W.GUNS).filter((k) => (W.craftDef(craft).heavyGun ? k !== 'minigun' : !W.GUNS[k].tankOnly)); // Panzer: 120 mm statt Bordkanone
   // Kaufpreise der Fahrzeuge (Soeldner: einmal kaufen, dann gehoert es dem Spieler; der Erdkaempfer ist frei)
-  W.PRICES = { jet: 0, bike: 15000, tub: 20000, heli: 30000, tank: 40000, bus: 50000, star: 80000, freighter: 150000, ship: 400000 };
+  W.PRICES = { jet: 0, bike: 15000, tub: 10000, heli: 30000, tank: 40000, bus: 50000, star: 80000, freighter: 150000, ship: 400000 };
   W.priceOf = (craft) => W.PRICES[W.craftOf(craft)] || 0;
   // Zweite Hauptwaffe (Fahrzeuge mit guns: 2, z. B. Sternenfrachter): eigener Typ, eigener Vorrat, eigene Muendung
   function setGun2(p, loadout) {
