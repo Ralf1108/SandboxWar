@@ -81,18 +81,27 @@
   // ---------- Ereignisse aus der Simulation ----------
   // dist = Abstand zum eigenen Flugzeug in m: leiser und (Schall braucht Zeit) spaeter
   const far = (dist) => ({ vol: 1 / (1 + dist / 350), delay: Math.min(6, dist / 340), lp: Math.max(0.2, 1 - dist / 5000) });
-  // Suchkopfton in der Action cam: kurze Pieptoene, die mit sinkender Zeit bis zum Einschlag hoeher und schneller werden
-  // (Start: 1450 Hz, ein Ton alle 0,85 s; kurz vor dem Einschlag: rund 2600 Hz, sieben Toene je Sekunde). eta = null: aus.
-  const sk = { wait: 0, eta0: 0 };
+  // Suchkopfton in der Action cam: jeder Ton schwillt ueber 0,2 s an und bricht hart ab, flattert dabei mit 50 Hz (Saegezahn),
+  // gleitet leicht nach oben und hat ein kurzes Echo. Mit sinkender Zeit bis zum Einschlag werden die Toene hoeher und folgen dichter
+  // (Start: 1450 Hz alle 0,85 s; kurz vor dem Einschlag: rund 2300 Hz alle 0,35 s). eta = null: aus.
+  const sk = { wait: 0, eta0: 0, bus: null };
   S.seeker = function (eta, dt) {
     if (!ctx || eta === null || eta === undefined) { sk.wait = 0; sk.eta0 = 0; return; }
     if (!sk.eta0 || eta > sk.eta0) sk.eta0 = Math.max(eta, 1.5);
     sk.wait -= dt; if (sk.wait > 0) return;
-    const c = Math.min(1, Math.max(0, 1 - eta / sk.eta0)), f = 1450 * Math.pow(2, 0.85 * Math.pow(c, 1.5)), period = 0.85 - 0.71 * Math.pow(c, 1.3), len = Math.min(0.15, period * 0.6);
+    const c = Math.min(1, Math.max(0, 1 - eta / sk.eta0)), f = 1450 * Math.pow(2, 0.67 * Math.pow(c, 1.5)), period = 0.85 - 0.5 * Math.pow(c, 1.5), len = Math.min(0.2, period * 0.6);
     sk.wait = period;
-    const t = ctx.currentTime, g = ctx.createGain(); g.connect(master);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.16, t + 0.008); g.gain.setValueAtTime(0.16, t + len - 0.02); g.gain.linearRampToValueAtTime(0.0001, t + len);
-    for (const [mul, vol] of [[1, 1], [2, 0.22], [3, 0.1]]) { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine'; o.frequency.value = f * mul; og.gain.value = vol; o.connect(og); og.connect(g); o.start(t); o.stop(t + len + 0.02); }
+    if (!sk.bus) { // Echo: zwei leise Wiederholungen nach 45 und 90 ms
+      sk.bus = ctx.createGain(); sk.bus.connect(master);
+      const d = ctx.createDelay(0.5), fb = ctx.createGain(), wet = ctx.createGain(); d.delayTime.value = 0.045; fb.gain.value = 0.38; wet.gain.value = 0.42;
+      sk.bus.connect(d); d.connect(fb); fb.connect(d); d.connect(wet); wet.connect(master);
+    }
+    const t = ctx.currentTime, g = ctx.createGain(), trem = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.05, t + 0.01); g.gain.linearRampToValueAtTime(0.2, t + len - 0.008); g.gain.linearRampToValueAtTime(0.0001, t + len); // Anschwellen, harter Abbruch
+    trem.gain.value = 0.66; lfo.type = 'sawtooth'; lfo.frequency.value = 50; lg.gain.value = 0.34; lfo.connect(lg); lg.connect(trem.gain); lfo.start(t); lfo.stop(t + len + 0.02); // Flattern
+    trem.connect(g); g.connect(sk.bus);
+    for (const [mul, vol] of [[1, 1], [2, 0.2], [3, 0.12]]) { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine'; og.gain.value = vol;
+      o.frequency.setValueAtTime(f * mul * 0.985, t); o.frequency.linearRampToValueAtTime(f * mul * 1.015, t + len); o.connect(og); og.connect(trem); o.start(t); o.stop(t + len + 0.02); }
   };
   S.explosion = function (dist, size) {
     if (!ctx || !every('ex', 0.05)) return;
