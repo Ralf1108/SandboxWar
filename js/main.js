@@ -869,8 +869,10 @@
   window.addEventListener('pagehide', () => { if (mp && mp.conn) mp.conn.close(); });
 
   // ---------- Schleife ----------
+  const FPS_MAX = 100; let fpsBudget = 0, fpsPrev = 0; // Bildrate hoechstens 100/s: schnelle Bildschirme (120/144 Hz) lassen einzelne Bilder aus
   function frame(now) {
     requestAnimationFrame(frame);
+    { const el = fpsPrev ? now - fpsPrev : 1000 / FPS_MAX; fpsPrev = now; fpsBudget = Math.min(fpsBudget + el, 2000 / FPS_MAX); if (fpsBudget < 1000 / FPS_MAX - 0.5) return; fpsBudget -= 1000 / FPS_MAX; if (fpsBudget < 0) fpsBudget = 0; }
     const dt = Math.min((now - last) / 1000 || 0, 0.1); last = now;
     for (const c of TF.Input.takeCommands()) {
       if (c === 'pause') togglePause();

@@ -123,7 +123,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 
 ## Status
 - Playable with eight vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control, multiplayer; 213 tests green.
-- Far targets (over 1.8 km) are drawn as simple boxes in one draw call (about 340 instead of 1440 draw calls on the runway); the diagnosis line starts with the frame rate.
+- Far targets (over 1.8 km) are drawn as simple boxes in one draw call (about 340 instead of 1440 draw calls on the runway); the diagnosis line starts with the frame rate; the frame rate is capped at 100 per second.
 - Desktop renders real shadows; sea with waves and shallows; reworked helicopter and battlecruiser models; the tank smashes trees into wood splinters.
 - Checked by screenshot (desktop, phone landscape/portrait) and by simulation; mouse control via browser test helper.
 - Checked with real clicks in a test browser: buying and swapping slot weapons, take-off, buying in the in-flight hangar (account stays consistent).

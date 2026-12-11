@@ -525,6 +525,8 @@ meshes gets a box of its size (85 %) and main colour (material of its largest pa
 the binocular zoom) the model is hidden and the box drawn instead; all boxes are one `InstancedMesh` (one draw call,
 up to 600 boxes). Wrecks get a dark box. Result on the same spot: 336 draw calls, 1.65 ms CPU per frame, no visible
 difference in the screenshot comparison. Target groups are named `T:<type>` in the scene for measurements.
+The game loop draws at most `FPS_MAX` (100) frames per second: a time budget in `frame()` (`js/main.js`) skips single
+animation frames on 120/144/240 Hz screens (measured: 60 Hz stays 60, faster screens give 100).
 `TF.Render.fps` (averaged every 0.5 s) is the first value of the diagnosis line; `TF.Render.debug()` returns scene,
 renderer and camera for measurement scripts.
 
