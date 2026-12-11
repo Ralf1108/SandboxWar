@@ -207,7 +207,7 @@ bike, bus, freighter. Values of the jet (`F.P`):
   `W.boostGain(craft, n)` simulate and memoise; they are wrapped in `probed()`, which runs them on their own island
   and restores the terrain of a running flight.
 
-Helicopter, battlecruiser, tank, motorbike, bathtub (motorbike driving model with `F.TUB`: slower, leans only a quarter as much), phone booth (helicopter hover model with `F.PB`: four jets instead of a rotor, light, 150 km/h; the jet flames grow with the throttle, `userData.jets`), roadster (same model with `F.ROAD`: 110 km/h; the body hops and the scarf flutters, `userData.bounce` in render.js), rocket bus and star freighter: see "Vehicles" below and VEHICLES.md.
+Helicopter, battlecruiser, tank, heavy twin-gun tank (tank driving model with `F.HT`: 55 km/h; `gunX` with `gunF`/`gunU` puts the two 120 mm muzzles left and right, both fire on every shot; launchers ride on the turret), motorbike, bathtub (motorbike driving model with `F.TUB`: slower, leans only a quarter as much), phone booth (helicopter hover model with `F.PB`: four jets instead of a rotor, light, 150 km/h; the jet flames grow with the throttle, `userData.jets`), roadster (same model with `F.ROAD`: 110 km/h; the body hops and the scarf flutters, `userData.bounce` in render.js), rocket bus and star freighter: see "Vehicles" below and VEHICLES.md.
 
 ## World (`js/terrain.js`)
 - Map 12.8 × 12.8 km, 50 m grid (257 × 257 heights) from value noise; the same seed and layout give the same island.
@@ -232,6 +232,7 @@ Helicopter, battlecruiser, tank, motorbike, bathtub (motorbike driving model wit
 | Vehicle | Class | Health | Armour | Top speed | Slots | Bomb bay | Price |
 |---|---|---|---|---|---|---|---|
 | Main battle tank (`tank`) | ground | 500 | 30 % | 80 km/h | 4 | – | 40,000 |
+| Heavy twin-gun tank (`heavy`) | ground | 800 | 40 % | 55 | 3 | – | 90,000 |
 | Combat motorbike (`bike`) | ground | 125 | 0 % | 260 | 3 | – | 15,000 |
 | Battle bathtub (`tub`) | ground | 250 | 10 % | 140 | 3 | – | 10,000 |
 | Rattle roadster (`roadster`) | ground | 150 | 0 % | 110 | 3 | – | 5,000 |

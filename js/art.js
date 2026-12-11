@@ -242,6 +242,7 @@
     jet: (i) => { const x = 350 + TF.World.STATION_X[i] * 36; return [x, 104 - Math.abs(x - 350) * 0.03]; },
     heli: (i) => TF.World.HELI_ST.includes(i) && [350 + TF.World.HELI_X[i] * 50, 104], // nur die Stummelfluegel
     star: (i) => TF.World.STAR_ST.includes(i) && [350 + TF.World.STAR_X[i] * 42, TF.World.STAR_TOP.includes(i) ? 36 : i === 1 || i === 6 ? 80 : 96], // aeussere Stationen oben
+    heavy: (i) => (i === 1 ? [600, 44] : i === 3 ? [208, 30] : i === 4 ? [492, 30] : null), // Booster hinten auf dem Deck, Werfer an den Turmauslegern
     tank: (i) => i >= 2 && i <= 5 && [[0, 0, 150, 268, 432, 550][i], i === 2 || i === 5 ? 96 : 34],
     ship: (i) => (i === 3 || i === 4) && [350 + (i === 3 ? -90 : 90), 128],
     freighter: (i) => i >= 1 && i <= 6 && [350 + TF.World.CRAFT.freighter.x[i] * 38, 104],
@@ -429,6 +430,19 @@
       `<circle cx="350" cy="90" r="10" fill="#ffe9b0" stroke="#11161a" stroke-width="1.5"/><circle cx="350" cy="90" r="5" fill="#fff"/>` + // Scheinwerfer
       `<rect x="343" y="101" width="14" height="9" rx="2" fill="#3a4247"/><circle cx="350" cy="105.5" r="3" fill="#0a0d0f"/>` + // Hauptwaffe unter dem Scheinwerfer
       `<path d="M312 100l-8 4M388 100l8 4" stroke="#c8632a" stroke-width="3"/>` + stores);
+    if (craft === 'heavy') return svg(700, 176, // Schwerer Doppelrohr-Panzer von vorn (eigener Entwurf)
+      `<ellipse cx="350" cy="166" rx="220" ry="7" fill="#000" opacity=".45" filter="url(#fSoft)"/>` +
+      `<rect x="138" y="104" width="78" height="58" rx="8" fill="#24282b"/><rect x="484" y="104" width="78" height="58" rx="8" fill="#24282b"/>` + // Ketten
+      `<path d="M130 98h440l-10 24H140z" fill="#8a959c" stroke="#3a4045" stroke-width="1.2"/>` +                             // Wanne mit Schuerzen
+      `<path d="M150 106h20M200 106h20M480 106h20M530 106h20" stroke="#e0862a" stroke-width="6"/>` +                         // Warnstreifen
+      `<path d="M176 122h348v18H176z" fill="#7a848b" stroke="#3a4045"/><rect x="176" y="126" width="348" height="5" fill="#e0862a"/>` +
+      `<path d="M226 96l30-38h188l30 38z" fill="#8a959c" stroke="#3a4045" stroke-width="1.2"/>` +                           // flacher Turm
+      `<path d="M208 64h44M448 64h44" stroke="#777c80" stroke-width="6" stroke-linecap="round"/>` +                          // Ausleger fuer die Werfer
+      `<rect x="400" y="46" width="34" height="14" rx="6" fill="#8a959c" stroke="#3a4045"/><rect x="406" y="48" width="22" height="5" fill="#6fc0e0"/>` + // Kuppel
+      `<rect x="300" y="68" width="100" height="26" rx="4" fill="#7a848b" stroke="#3a4045"/>` +                               // gemeinsame Blende
+      `<circle cx="329" cy="81" r="10" fill="#777c80" stroke="#24282b" stroke-width="2"/><circle cx="329" cy="81" r="5" fill="#0d0d0b"/>` + // linkes Rohr
+      `<circle cx="371" cy="81" r="10" fill="#777c80" stroke="#24282b" stroke-width="2"/><circle cx="371" cy="81" r="5" fill="#0d0d0b"/>` + // rechtes Rohr
+      `<path d="M290 40v-26" stroke="#24282b" stroke-width="1.5"/>` + stores);
     if (tank) return svg(700, 176, // Kampfpanzer von vorn
       `<ellipse cx="350" cy="164" rx="190" ry="7" fill="#000" opacity=".45" filter="url(#fSoft)"/>` +
       `<rect x="180" y="112" width="60" height="48" rx="6" fill="#2a2a24"/><rect x="460" y="112" width="60" height="48" rx="6" fill="#2a2a24"/>` +

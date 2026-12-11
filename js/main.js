@@ -550,6 +550,10 @@
     const end = { h: 'Destroy all main targets, then land at the airfield. ' + k('<b>F1</b> shows all controls, <b>Esc</b> pauses.', '<b>Help</b> shows all controls.'), done: (q, s) => s.t > 9 };
     // Flugtipps je Fahrzeug; ein neues Fahrzeug bekommt hier seinen Eintrag (sonst gelten die Tipps des Jets)
     const COACH = {
+    heavy: () => [
+      { h: k('<b>W / S</b> drive, <b>A / D</b> turn the hull. It is heavy: give it time.', 'Throttle slider drives, the stick steers. It is heavy: give it time.'), done: (q) => q.ac.speed > 3 },
+      { h: k('The <b>mouse</b> aims the turret: both 120 mm guns fire together.', 'Bottom right: hold the <b>120 mm</b> field to fire both guns, tap the <b>missile</b> field above it.'), done: (q, s) => s.fired || s.t > 14 },
+      { h: 'The targets are far to the north: follow the red <b>▲</b> on the compass. <b>Shift</b> lights the booster on the rear deck.', done: (q, s) => s.t > 9 }, end],
     tank: () => [
       { h: k('<b>W / S</b> drive, <b>A / D</b> turn the hull.', 'Throttle slider drives, the stick steers.'), done: (q) => q.ac.speed > 3 },
       { h: k('The <b>mouse</b> aims turret and gun.', 'Bottom right: hold the <b>120 mm</b> field to fire, tap the <b>missile</b> field above it.'), done: (q, s) => s.fired || s.t > 14 },
@@ -585,7 +589,8 @@
     if (!t) { // am PC: Texte der Steuerklasse (Maus schaut und zielt, WASD faehrt); null = Text bleibt
       const fireD = '<b>Left mouse button</b> fires the main weapon at the crosshair, <b>right</b> the selected missile or bomb (<b>middle button</b> switches, <b>wheel</b> picks the type). Drop bombs when the circle on the ground turns red.';
       const kmh = liftKmh, cls = W.craftDef(c).cls;
-      const D = c === 'tank' ? ['<b>W / S</b> drive, <b>A / D</b> turn the hull. Let go and the tank rolls to a stop.', 'The turret follows your view. <b>Left mouse button</b> fires the 120 mm gun, <b>right</b> a missile.']
+      const D = c === 'heavy' ? ['<b>W / S</b> drive, <b>A / D</b> turn the hull. Let go and the heavy tank rolls to a stop.', 'The turret follows your view. <b>Left mouse button</b> fires both 120 mm guns, <b>right</b> a missile from the launchers.']
+        : c === 'tank' ? ['<b>W / S</b> drive, <b>A / D</b> turn the hull. Let go and the tank rolls to a stop.', 'The turret follows your view. <b>Left mouse button</b> fires the 120 mm gun, <b>right</b> a missile.']
         : c === 'booth' ? ['Hold <b>E</b>: the four jets light up and the booth climbs. <b>Q</b> descends; release both and it holds its height.', '<b>W A S D</b> fly forward, back and sideways. The booth turns to where you look with the mouse.', 'Follow the red <b>▲</b> on the compass to the targets in the north.', fireD]
         : c === 'roadster' ? ['Hold <b>W</b> to accelerate, <b>S</b> brakes, <b>A / D</b> steer. Let go and the old car rolls to a stop.', 'The gun in the radiator follows your view: <b>left mouse button</b> fires, <b>right</b> a missile. <b>Shift</b> lights the booster.']
         : c === 'tub' ? ['Hold <b>W</b> to accelerate, <b>S</b> brakes, <b>A / D</b> steer. Let go and the tub rolls to a stop.', 'The front weapon follows your view: <b>left mouse button</b> fires, <b>right</b> a missile. <b>Shift</b> lights the booster.']

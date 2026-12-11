@@ -96,6 +96,12 @@
     speedMax: 22.3, backMax: 8, accel: 9, brake: 16, turnRate: 0.75, turretRate: 0.9, // schnell Gas geben und bremsen
     elevMin: -0.4, elevMax: 0.45, slopeMax: 0.62, // Rohr: Weltwinkel; zur Wanne hin -0.3 ... +0.45 rad (bergab zielen geht)
   };
+  // Schwerer Doppelrohr-Panzer (eigener Entwurf): Fahrmodell des Kampfpanzers, schwerer, langsamer (55 km/h), traeger Turm
+  F.HT = {
+    emptyMass: 92000, fuelMax: 2600, gearHeight: 1.7, stall: 9,
+    speedMax: 15.3, backMax: 6, accel: 6, brake: 12, turnRate: 0.55, turretRate: 0.7,
+    elevMin: -0.35, elevMax: 0.45, slopeMax: 0.58,
+  };
   // Schlachtkreuzer (eigener Entwurf, 280 m): schwebt wie ein Luftschiff. Knueppel vor/zurueck = Fahrt (los: halt),
   // links/rechts und Seitenruder = drehen, Schubhebel = Steigen/Sinken (50 % haelt die Hoehe). Setzt nie richtig auf.
   F.C = {
@@ -139,7 +145,7 @@
   // Fahrmodelle: je Fahrzeug die Kennwerte und (ausser beim Flugzeugmodell) eine eigene Schrittfunktion.
   // Neues Fahrzeug: F.KINDS.name = { P: Kennwerte, step: (ac, inp, dt, Terrain) => ... } (ohne step: Flugzeugmodell mit P)
   F.LAND_SINK = 20; // m/s: schneller sinkend aufsetzen = Absturz (72 km/h senkrecht); die Anzeige warnt ab 15 m/s
-  F.KINDS = { jet: { P: F.P }, star: { P: F.S }, heli: { P: F.H, step: (...a) => F.stepHeli(...a) }, booth: { P: F.PB, step: (...a) => F.stepHeli(...a) }, tank: { P: F.T, step: (...a) => F.stepTank(...a) },
+  F.KINDS = { jet: { P: F.P }, star: { P: F.S }, heli: { P: F.H, step: (...a) => F.stepHeli(...a) }, booth: { P: F.PB, step: (...a) => F.stepHeli(...a) }, tank: { P: F.T, step: (...a) => F.stepTank(...a) }, heavy: { P: F.HT, step: (...a) => F.stepTank(...a) },
     ship: { P: F.C, step: (...a) => F.stepShip(...a) }, bike: { P: F.B, step: (...a) => F.stepBike(...a) }, tub: { P: F.TUB, step: (...a) => F.stepBike(...a) }, roadster: { P: F.ROAD, step: (...a) => F.stepBike(...a) }, bus: { P: F.V }, freighter: { P: F.G } };
   F.of = (kind) => (F.KINDS[kind] || F.KINDS.jet).P;
   F.Pof = (ac) => F.of(ac && ac.kind);
@@ -339,8 +345,8 @@
     ac.gear = true; ac.alpha = 0; ac.gload = 1; ac.speed = Math.abs(ac.spd); ac.w = { x: 0, y: ac.turnK, z: 0 };
   };
 
-  F.stepTank = function (ac, inp, dt, Terrain) {
-    const P = F.T;
+  F.stepTank = function (ac, inp, dt, Terrain) { // Kampfpanzer und schwerer Panzer: Werte aus der eigenen Tabelle (F.T, F.HT)
+    const P = F.Pof(ac);
     if (ac.hullYaw === undefined) { ac.hullYaw = M.toEuler(ac.q).yaw; ac.turret = 0; ac.spd = 0; }
     const bk = ac.boost ? 1 + 0.6 * ac.boost : 1; // Booster am Panzer: schneller und kraeftiger
     const st = M.clamp(-inp.pitch + (inp.drive || 0), -1, 1), vCmd = st >= 0 ? st * P.speedMax * (ac.spdK || 1) * bk : st * P.backMax; // Pfeil hoch oder W

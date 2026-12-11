@@ -49,6 +49,11 @@
       x: [0, 0, 0, -14, 14, 0, 0, 0], // zwei Stationen unter dem Rumpf
       allowed: (i) => (i === 3 || i === 4 ? hung(true) : ['none']), view: { far: 330, up: 70, farCrash: 420, eye: [27, -8] },
       demo: ['none', 'none', 'none', 'none', 'none', 'none', 'none', 'none'] },
+    heavy: { protect: 40, name: 'Heavy twin-gun tank', info: 'Slow giant with two 120 mm guns', cls: 'ground', body: 2.3, crush: true, gimbal: 0, turret: true, armor: 0.25, bay: false, ground: true, fuelRate: 0.9, muzzle: [1.0, 10], railUp: 2.5, heavyGun: true, sel: 3,
+      gunX: [-0.42, 0.42], gunF: 10, gunU: 1.0, // zwei Rohre nebeneinander, beide feuern zugleich
+      x: [0, 0, 0, -2.05, 2.05, 0, 0, 0], slots: ['', 'Rear deck', '', 'Launcher left', 'Launcher right'], storesTitle: 'Missile launchers and booster',
+      allowed: (i) => (i === 3 || i === 4 ? GUIDED : i === 1 ? ['none', 'boost'] : ['none']), view: { far: 24, up: 7.5, farCrash: 52, eye: [1.5, 3.8] },
+      demo: ['none', 'boost', 'none', 'rockets', 'agm', 'none', 'none', 'none'] },
     bike: { protect: 0, name: 'Combat motorbike', info: 'Tiny and very fast, two missile racks', body: 0.5, crashSpeed: 41.7, hud: { speed: { max: 500, unit: 100 } }, cls: 'ground', gimbal: 0.6, armor: 1.6, bay: false, ground: true, fuelRate: 0.012, muzzle: [0.15, 1.7], railUp: 0.1, twinX: 0.3, sel: 3,
       x: [0, 0, 0, -0.62, 0.62, 0, 0, 0], slots: ['', 'Rear rack', '', 'Left side', 'Right side'], storesTitle: 'Missiles and booster',
       allowed: (i) => (i === 3 || i === 4 ? GUIDED : i === 1 ? ['none', 'boost'] : ['none']), view: { far: 10, up: 3.2, farCrash: 30, eye: [0.75, 0.1] },
@@ -72,7 +77,7 @@
   };
   for (const k of Object.keys(W.CRAFT)) W.CRAFT[k] = Object.assign({}, W.CRAFT_BASE, W.CRAFT[k]);
   // Reihenfolge in der Fahrzeugwahl: Boden, Hubschrauber und Bus, Jets, grosse Schiffe (neue Fahrzeuge ohne Eintrag kommen ans Ende)
-  W.CRAFT_ORDER = ['tank', 'bike', 'tub', 'roadster', 'heli', 'booth', 'bus', 'jet', 'star', 'freighter', 'ship'].filter((k) => W.CRAFT[k]); for (const k of Object.keys(W.CRAFT)) if (!W.CRAFT_ORDER.includes(k)) W.CRAFT_ORDER.push(k);
+  W.CRAFT_ORDER = ['tank', 'heavy', 'bike', 'tub', 'roadster', 'heli', 'booth', 'bus', 'jet', 'star', 'freighter', 'ship'].filter((k) => W.CRAFT[k]); for (const k of Object.keys(W.CRAFT)) if (!W.CRAFT_ORDER.includes(k)) W.CRAFT_ORDER.push(k);
   W.craftDef = (c) => W.CRAFT[c] || W.CRAFT.jet;
   // ---------- Steuerklassen (PC: Maus schaut und zielt, WASD faehrt) ----------
   // aim = { yaw, pitch }: Blickrichtung in Weltwinkeln. inp.raw = { ws, ad, qe }: Tasten als -1 / 0 / 1.
@@ -208,7 +213,7 @@
   W.SHELL = { radius: 12, damage: 120 }; // Sprenggranate der Panzerkanone: Feuerball und Splitter im Umkreis
   W.gunsFor = (craft) => Object.keys(W.GUNS).filter((k) => (W.craftDef(craft).heavyGun ? k !== 'minigun' : !W.GUNS[k].tankOnly)); // Panzer: 120 mm statt Bordkanone
   // Kaufpreise der Fahrzeuge (Soeldner: einmal kaufen, dann gehoert es dem Spieler; der Erdkaempfer ist frei)
-  W.PRICES = { jet: 0, bike: 15000, tub: 10000, roadster: 5000, booth: 25000, heli: 30000, tank: 40000, bus: 50000, star: 80000, freighter: 150000, ship: 400000 };
+  W.PRICES = { jet: 0, bike: 15000, tub: 10000, roadster: 5000, booth: 25000, heli: 30000, tank: 40000, heavy: 90000, bus: 50000, star: 80000, freighter: 150000, ship: 400000 };
   W.priceOf = (craft) => W.PRICES[W.craftOf(craft)] || 0;
   // Zweite Hauptwaffe (Fahrzeuge mit guns: 2, z. B. Sternenfrachter): eigener Typ, eigener Vorrat, eigene Muendung
   function setGun2(p, loadout) {
@@ -1058,7 +1063,7 @@
       const shotDir = aa ? (aa.aim ? M.norm(M.sub(aa.aim, gf)) : aa.dir) : fg; // Zielhilfe: Schuss geht sichtbar aufs Ziel
       for (const mx of muzzles) {
         const sx = (rnd(world) - 0.5) * 2 * G.spread, sy = (rnd(world) - 0.5) * 2 * G.spread;
-        const from = M.add(ac.pos, M.add(M.mul(f, mx ? 1 : mzF), M.add(M.mul(u, mx ? -0.4 : mzU), M.mul(r, mx))));
+        const from = M.add(ac.pos, M.add(M.mul(f, mx ? (CD.gunF || 1) : mzF), M.add(M.mul(u, mx ? (CD.gunU === undefined ? -0.4 : CD.gunU) : mzU), M.mul(r, mx)))); // gunF/gunU: Muendung der festen Rohre (Doppelrohr-Panzer)
         const base = aa ? (aa.aim ? M.norm(M.sub(aa.aim, from)) : aa.dir) : fg;
         let dir = M.norm(M.add(base, M.add(M.mul(r, sx), M.mul(u, sy))));
         if (mx && !aa) dir = M.norm(M.sub(M.add(ac.pos, M.mul(fg, 600)), from)); // Doppellaser: Strahlen treffen sich in 600 m

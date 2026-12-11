@@ -939,6 +939,44 @@
     Object.assign(g.userData, { legs: [], flaps: [], nozzles: [], elevators: [], ailerons: [], rudders: [], bayDoors: [], gear: new THREE.Group() });
   }
 
+  // Schwerer Doppelrohr-Panzer, eigener Entwurf: breite flache Wanne mit je einer breiten Kette und Schuerzen, flacher
+  // sechseckiger Turm mit zwei Rohren nebeneinander, Schiefergrau mit orangen Warnstreifen; Raketenwerfer an Auslegern links und rechts
+  function heavyBody(g, phong) {
+    const slate = phong({ color: 0x8a959c, shininess: 14, map: skinTexture(1.6, 1) }), dark = phong({ color: 0x24282b, shininess: 8 });
+    const metal = phong({ color: 0x777c80, shininess: 45 }), orange = phong({ color: 0xe0862a, shininess: 25 });
+    const B = (w, h, d, m, x, y, z, p) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); (p || g).add(o); return o; };
+    for (const sx of [-1, 1]) {
+      B(1.15, 1.2, 9.2, dark, sx * 2.05, -1.05, 0);                                  // breite Kette
+      for (let k = 0; k < 8; k++) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.5, 12).rotateZ(Math.PI / 2), metal); w.position.set(sx * 2.05, -1.2, -3.6 + k * 1.03); g.add(w); }
+      for (const z of [-4.6, 4.6]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.2, 14).rotateZ(Math.PI / 2), dark); w.position.set(sx * 2.05, -0.95, z); g.add(w); } // Leit- und Treibrad
+      B(0.14, 0.95, 8.4, slate, sx * 2.68, -0.6, -0.1);                              // Schuerze
+      for (let k = 0; k < 5; k++) B(0.15, 0.2, 0.6, orange, sx * 2.69, -0.3, -3.4 + k * 1.7); // Warnstreifen
+    }
+    B(3.9, 1.0, 8.8, slate, 0, -0.15, 0);                                            // Wanne
+    const glacis = B(3.9, 0.14, 2.2, slate, 0, 0.12, -4.75); glacis.rotation.x = -0.38;
+    B(3.4, 0.6, 2.0, slate, 0, 0.55, 3.4); for (let k = 0; k < 5; k++) B(3.0, 0.05, 0.14, dark, 0, 0.87, 2.6 + k * 0.38); // Motordeck mit Gittern
+    for (const sx of [-1, 1]) { const ex = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.7, 10), dark); ex.position.set(sx * 1.3, 1.05, 4.1); g.add(ex); } // Auspuffe
+    B(3.9, 0.12, 0.3, orange, 0, 0.36, -3.6);                                        // Bugstreifen
+    // Turm: flaches Sechseck, Kommandantenkuppel, zwei Rohre in einer gemeinsamen Blende
+    const tur = new THREE.Group(); tur.position.set(0, 0.85, 0.2); g.add(tur); g.userData.turret = tur;
+    const ts = new THREE.Shape(); ts.moveTo(-1.7, 2.0); ts.lineTo(1.7, 2.0); ts.lineTo(2.1, 0.2); ts.lineTo(1.4, -2.1); ts.lineTo(-1.4, -2.1); ts.lineTo(-2.1, 0.2); ts.closePath();
+    const tg = new THREE.ExtrudeGeometry(ts, { depth: 0.95, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 1 }).rotateX(Math.PI / 2).translate(0, 0.95, 0);
+    tur.add(new THREE.Mesh(tg, slate));
+    B(3.2, 0.12, 0.2, orange, 0, 0.98, -1.9, tur);
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.38, 14), slate); cup.position.set(0.85, 1.15, 0.8); tur.add(cup);
+    B(0.5, 0.12, 0.3, phong({ color: 0x6fc0e0, shininess: 100 }), 0.85, 1.22, 0.38, tur);
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 2.4, 4), dark); ant.position.set(-1.3, 2.0, 1.6); tur.add(ant);
+    for (const sx of [-1, 1]) { B(0.9, 0.12, 0.18, metal, sx * 1.95, 0.5, 0.2, tur); } // Ausleger fuer die Raketenwerfer
+    const gun = new THREE.Group(); gun.position.set(0, 0.5, -2.1); tur.add(gun); g.userData.gun = gun; // beide Rohre heben und senken sich gemeinsam
+    B(1.6, 0.7, 0.7, slate, 0, 0, -0.1, gun);
+    for (const sx of [-1, 1]) {
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 6.2, 12).rotateX(Math.PI / 2), metal); bar.position.set(sx * 0.42, 0, -3.3); gun.add(bar);
+      const ev = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.7, 12).rotateX(Math.PI / 2), metal); ev.position.set(sx * 0.42, 0, -2.6); gun.add(ev);
+      const mb = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.4, 12).rotateX(Math.PI / 2), dark); mb.position.set(sx * 0.42, 0, -6.4); gun.add(mb); // Muendungsbremse
+    }
+    Object.assign(g.userData, { legs: [], flaps: [], nozzles: [], elevators: [], ailerons: [], rudders: [], bayDoors: [], gear: new THREE.Group() });
+  }
+
   // Schlachtkreuzer, eigener Entwurf (280 m): langer, runder Spindelrumpf, zwei seitliche Rumpfgondeln, Mittelaufbau mit
   // Masten, Triebwerksblock mit vier blau leuchtenden Duesen am Heck, Geschuetzkuppeln oben, unten und an den Seiten
   function shipBody(g, phong, add, lathe) {
@@ -995,7 +1033,7 @@
     const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); g.add(m); return m; };
     const lathe = (prof, seg) => new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg || 24).rotateX(Math.PI / 2); // Achse nach z
     // 3D-Modelle je Fahrzeug; ein neues Fahrzeug bekommt hier seinen Eintrag (sonst: Flugzeugzelle des Jets)
-    const BODIES = { tank: tankBody, ship: shipBody, heli: heliBody, star: starBody, bike: bikeBody, tub: tubBody, roadster: roadsterBody, booth: boothBody, bus: busBody, freighter: freighterBody };
+    const BODIES = { tank: tankBody, heavy: heavyBody, ship: shipBody, heli: heliBody, star: starBody, bike: bikeBody, tub: tubBody, roadster: roadsterBody, booth: boothBody, bus: busBody, freighter: freighterBody };
     if (BODIES[craft]) BODIES[craft](g, phong, add, lathe); else {
     // (Flugzeugzelle)
     // Rumpf: gerundete Nase, schlanker Heckkonus, leicht hochoval
@@ -1101,6 +1139,8 @@
       jet: (x) => ({ wb: WING_BEND(x), pylon: true }),                                    // Fluegel ist aussen etwas angehoben
       heli: (x, si) => ({ wb: -0.05, pylon: WS.HELI_ST.includes(si) }),                  // Stummelfluegel
       star: (x, si) => ({ wb: WS.STAR_TOP.includes(si) ? 1.75 : 0.15, pylon: WS.HELI_ST.includes(si) }), // oben: Lasten stehen auf dem Fluegel
+      heavy: (x, si) => { if (si === 1) { const h = new THREE.Group(); h.position.set(0, 1.05, 3.9); g.add(h); return { wb: 1.4, parent: h, x: 0 }; } // Booster auf dem Motordeck
+        return { wb: 2.1, parent: g.userData.turret, bracket: true }; }, // Raketenwerfer an den Turmauslegern, drehen mit
       tank: (x, si) => { const onTurret = si === 3 || si === 4; return { wb: onTurret ? 2.2 : 1.45, parent: onTurret ? g.userData.turret : g, bracket: si >= 2 && si <= 5 }; }, // Turmdach dreht mit
       ship: () => ({ wb: -6, scale: 3 }),
       freighter: () => ({ wb: -0.45, pylon: true }), // unter dem Tragrumpf
@@ -1783,7 +1823,7 @@
       if (m && m.userData.craft !== (p.craft || 'jet')) { scene.remove(m); m = null; } // Fluggeraet gewechselt
       if (!m) { m = planes[id] = cast(planeModel(p.craft)); m.userData.craft = p.craft || 'jet'; scene.add(m); }
       m.position.set(ac.pos.x, ac.pos.y, ac.pos.z);
-      if (ac.kind === 'tank' && ac.hull) { // Panzer: Wanne nach Gelaende, Turm und Rohr nach der Zielrichtung
+      if (ac.hull) { // Panzer (beide): Wanne nach Gelaende, Turm und Rohr nach der Zielrichtung
         m.quaternion.set(ac.hull.x, ac.hull.y, ac.hull.z, ac.hull.w);
         if (m.userData.turret) { m.userData.turret.rotation.y = ac.turret || 0; m.userData.gun.rotation.x = (ac.elev || 0) - M.toEuler(ac.hull).pitch; }
       } else m.quaternion.set(ac.q.x, ac.q.y, ac.q.z, ac.q.w);
