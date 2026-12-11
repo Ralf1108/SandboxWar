@@ -12,7 +12,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
 
 ## Running and testing
 - Play: open `index.html` in the browser (works directly from disk, no server needed).
-- Test: `node test/sim.test.js` (209 simulation tests: flight, vehicles, weapons, mission, money, multiplayer; no browser).
+- Test: `node test/sim.test.js` (212 simulation tests: flight, vehicles, weapons, mission, money, multiplayer; no browser).
 - Screenshots: Edge headless on the GPU, **one at a time** (parallel software-rendered runs froze the PC):
   `msedge --headless=new --enable-gpu --use-angle=d3d11 --window-size=900,500 --virtual-time-budget=7000 --screenshot=out.png "file:///.../index.html?debug=..."`.
   Phone sizes via a helper page with an `<iframe>` (`&touch=1`); `?screen=hangar|loadout|fly|skills` open the menus. Debug parameters: see IMPLEMENTATION.md, section "Test helpers".
@@ -70,7 +70,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   `D:\Projects\Blindswitch`): free play on the first island, together against its defences (no hits between players), up
   to 8 players. The first one creates the world and is host, others get it from the host; start line on the runway by
   room number (1 at the back). Shot down: back at the airfield in the hangar. Leaving to the main menu leaves the room.
-  The player with the lowest number can reset the world for everybody (Esc menu). No pause in multiplayer: the world keeps running and the vehicle goes on while a menu is open. Local test: relay
+  Every two minutes more enemies arrive (fighters, hunter tanks, a train). The player with the lowest number can reset the world for everybody (Esc menu). No pause in multiplayer: the world keeps running and the vehicle goes on while a menu is open. Local test: relay
   on `ws://localhost:8090` (used automatically from `file://`), tests in their own room (`&room=`).
   Details and the reasons for the design: IMPLEMENTATION.md, section "Multiplayer".
 - **Players:** profiles in the browser (`sandboxwar.players`): account, skills, record (flights, missions won,
@@ -118,7 +118,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 - All user-facing text (game UI, README, docs) is in English.
 
 ## Status
-- Playable with eight vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control, multiplayer; 209 tests green.
+- Playable with eight vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control, multiplayer; 212 tests green.
 - Desktop renders real shadows; sea with waves and shallows; reworked helicopter and battlecruiser models; the tank smashes trees into wood splinters.
 - Checked by screenshot (desktop, phone landscape/portrait) and by simulation; mouse control via browser test helper.
 - Checked with real clicks in a test browser: buying and swapping slot weapons, take-off, buying in the in-flight hangar (account stays consistent).

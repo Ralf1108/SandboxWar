@@ -1072,6 +1072,21 @@ require('../js/world.js');
       solo.mp.host = true; let erH = 0; for (let i = 0; i < 8 * 60; i++) { sp.ac.pos = { x: fl.x, y: fl.y + 400, z: fl.z + 300 }; W.step(solo, { local: IN }, DT); erH += solo.shots.filter((q) => q.kind === 'eround').length; }
       ok(er === 0 && erH > 0 && solo.mp.out.some((m) => m.k === 's' && m.a[0] === 'eround' && m.s.dmg > 0), 'Mehrspieler: ohne Host-Rolle feuert kein Gegner; wer Host wird, uebernimmt das Gegnerfeuer und meldet die Geschosse');
     }
+    { // Nachschub alle zwei Minuten: Jaeger, Jagdpanzer und ein Zug, beim Gast mit denselben Kennungen
+      const n = host.targets.length, nc = cl.targets.length, tr0 = host.trains.length; host.spawn.timer = 0; cl.spawn.timer = 0; host.mp.out.length = 0;
+      W.step(host, {}, DT); W.step(cl, {}, DT);
+      const neu = host.targets.slice(n), has = (ty) => neu.filter((t) => t.type === ty).length, Te = TF.Terrain;
+      const msgs = host.mp.out.filter((m) => m.k === 't').length; pump();
+      const tr = host.trains[tr0], ctr = cl.trains[tr0];
+      ok(has('jet') === W.SPAWN.jets && has('jagdpanzer') === W.SPAWN.tanks && has('lok') === 1 && host.trains.length === tr0 + 1 && tr.cars.length >= 4 && host.spawn.timer === W.SPAWN.every
+        && neu.filter((t) => t.type === 'jagdpanzer').every((t) => !Te.isWater(t.x, t.z) && !Te.nearAirfield(t.x, t.z)),
+        `Nachschub: nach zwei Minuten ${has('jet')} Jaeger, ${has('jagdpanzer')} Jagdpanzer und ein Zug mit ${tr.cars.length} Wagen`);
+      ok(msgs === neu.length && cl.targets.length === nc + neu.length && ctr && ctr.cars.join() === tr.cars.join() && cl.targets.length - nc === neu.length && cl.spawn.wave === 0,
+        'Mehrspieler: Nachschub schickt nur der Host, der Gast bekommt Gegner und Zug mit denselben Kennungen');
+      for (let i = 0; i < 300; i++) { W.step(host, {}, DT); W.step(cl, {}, DT); } host.mp.out.length = 0;
+      const lok = host.targets.find((t) => t.id === tr.cars[0]), clok = cl.targets.find((t) => t.id === tr.cars[0]), solo = W.create({ seed: 7 }), sp = W.create({ seed: 7, spawn: true });
+      ok(tr.speed > 1 && ctr.speed > 1 && Math.hypot(lok.x - clok.x, lok.z - clok.z) < 5 && !solo.spawn && sp.spawn.timer === W.SPAWN.every, 'Nachschub: der neue Zug faehrt bei Host und Gast, im Einzelspiel nur mit spawn: true');
+    }
     { // Verstaerkung und Abgleich vom Host
       const n = cl.targets.length; host.base.timer = 0; host.mp.out.length = 0;
       host.players.local.ac.pos.y += 0; W.step(host, {}, DT);

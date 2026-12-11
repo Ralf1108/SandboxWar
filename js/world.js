@@ -454,6 +454,8 @@
   };
   W.isPrimary = (world, t) => world.mission.primary.includes(t.type);
   W.TRAIN = { speed: 24, accel: 1.2, brake: 2.5, gap: 15, wait: 12 }; // m/s, m/s2, Wagenabstand m, Halt am Bahnhof s
+  W.SPAWN = { every: 120, jets: 2, tanks: 2, maxJets: 6, maxTanks: 8, maxTrains: 5, // Nachschub alle 120 s; Obergrenzen fuer gleichzeitig lebende Jaeger, Jagdpanzer und fahrende Zuege
+    trains: [['lok', 'flakwagen', 'waggon', 'waggon'], ['lok', 'kanonenwagen', 'flakwagen', 'waggon'], ['lok', 'waggon', 'flakwagen', 'waggon', 'waggon']] };
   W.BASE = { every: 60, jets: 4, tanks: 4, tankSpeed: 11, standoff: 500 }; // Welle alle 60 s; Obergrenzen lebender Verstaerkung (Jaeger x Schwierigkeit)
 
   function rnd(world) { // eigener Zufall im Zustand -> auf allen Rechnern gleich
@@ -483,6 +485,7 @@
     if (Te.key !== seed + ':' + layout) Te.init(seed, layout);
     Te.resetCraters();
     const world = { craters: [], felled: {}, seed: Te.seed, layout, difficulty: W.DIFFICULTY[opts.difficulty] ? opts.difficulty : 'mittel', time: 0, rng: Te.seed * 7919, nextId: 1, players: {}, targets: [], shots: [], events: [], mission: { state: 'fly', left: 0, civil: 0, id: W.MISSIONS[opts.mission] ? opts.mission : 'strike', primary: [] } };
+    if (opts.spawn) world.spawn = { timer: W.SPAWN.every, wave: 0 }; // Nachschub alle zwei Minuten (stepSpawn)
     const MI = W.MISSIONS[world.mission.id];
     const add = (type, x, z, heading, extra) => {
       const T = W.TYPES[type];
@@ -1156,12 +1159,42 @@
   }
   // Militaerbasis: solange ein Hangar steht, startet jede Minute eine Welle Jaeger (2 oder 3) und zwei Jagdpanzer fahren los.
   // Die Verstaerkung haelt auf den naechsten Spieler zu. Obergrenzen: W.BASE.
-  function stepBase(world, dt) {
-    const B = world.base, D = W.DIFFICULTY[world.difficulty], Te = TF.Terrain;
-    if (!B || !D.rate) return;
-    const near = nearestPlayer(world, { x: B.x, y: 0, z: B.z }, 1e9, false, true); // Jagdpanzer fahren auch auf einen Spieler in der Schutzzone zu (schiessen aber nicht)
-    for (const t of world.targets) { // Verstaerkung folgt dem Spieler
-      if (!t.wave || !t.alive || !near) continue;
+  // Nachschub (W.SPAWN, world.spawn): alle zwei Minuten kommen neue Gegner dazu, unabhaengig von der Basis: Jaeger von
+  // der See, Jagdpanzer irgendwo im Land und ein weiterer Zug auf dem Ring. Eingeschaltet im Mehrspieler (W.mpStart) oder
+  // mit W.create({ spawn: true }). Obergrenzen fuer das, was davon gleichzeitig lebt.
+  function stepSpawn(world, dt) {
+    const S = world.spawn, C = W.SPAWN, D = W.DIFFICULTY[world.difficulty], Te = TF.Terrain;
+    if (!S) return;
+    S.timer -= dt; if (S.timer > 0) return;
+    if (world.mp && !world.mp.host) { S.timer = 0; return; } // Mehrspieler: Nachschub schickt nur der Host
+    const near = nearestPlayer(world, { x: 0, y: 0, z: 0 }, 1e9, false, true); if (!near) return;
+    S.timer = C.every; S.wave++;
+    const pp = near.p.ac.pos, alive = (type) => world.targets.filter((t) => t.wave && t.alive && t.type === type).length;
+    const mk = (type, x, z, extra) => { const T = W.TYPES[type], t = Object.assign({ id: world.nextId++, type, x, y: Te.heightAt(x, z), z, heading: 0, hp: T.hp, alive: true, wave: true }, extra); world.targets.push(t); return t; };
+    const nJ = D.rate ? Math.max(0, Math.min(C.jets, C.maxJets - alive('jet'))) : 0, nT = Math.max(0, Math.min(C.tanks, C.maxTanks - alive('jagdpanzer')));
+    const ang = rnd(world) * Math.PI * 2, R = Te.SIZE * 0.46; // Jaeger kommen aus einer zufaelligen Richtung von der See
+    for (let i = 0; i < nJ; i++) { const x = Math.cos(ang) * R + i * 60, z = Math.sin(ang) * R, alt = Math.max(500, pp.y);
+      mk('jet', x, z, { px: pp.x, pz: pp.z, rad: 1400, alt, a: Math.atan2(pp.z - z, pp.x - x), spd: 110 }).y = alt; }
+    let made = 0; // Jagdpanzer: ein Platz an Land, weit weg vom Flugplatz und nicht direkt beim Spieler
+    for (let n = 0; n < 60 && made < nT; n++) { const x = (rnd(world) - 0.5) * Te.SIZE * 0.8, z = (rnd(world) - 0.5) * Te.SIZE * 0.8;
+      if (Te.isWater(x, z) || Te.heightAt(x, z) < 3 || Te.nearAirfield(x, z) || Math.hypot(x - Te.AIRFIELD.x, z - Te.AIRFIELD.z) < 1800 || Math.hypot(x - pp.x, z - pp.z) < 900) continue;
+      for (let i = 0; i < nT - made; i++) if (!Te.isWater(x + i * 40, z)) { mk('jagdpanzer', x + i * 40, z, {}); made++; } }
+    let train = 0; // Zug: eine freie Stelle auf dem Ring suchen
+    if (world.trains && Te.railLength && world.trains.filter((tr) => tr.cars.length).length < C.maxTrains) { const L = Te.railLength(), cars = C.trains[S.wave % C.trains.length], len = cars.length * W.TRAIN.gap;
+      for (let n = 0; n < 12 && !train; n++) { const s0 = rnd(world) * L;
+        if (world.targets.some((t) => t.rs !== undefined && ((((s0 - t.rs) % L) + L) % L < len + 150 || (((t.rs - s0) % L) + L) % L < 150))) continue;
+        const k = world.trains.length, tr = { s: s0, speed: 0, wait: 0, last: -1, cars: [] };
+        cars.forEach((type, i) => { const rs = (((s0 - i * W.TRAIN.gap) % L) + L) % L, q = Te.railPoint(rs), t = mk(type, q.x, q.z, { rs, train: k }); t.heading = q.heading; delete t.wave; tr.cars.push(t.id); });
+        world.trains.push(tr); train = 1; } }
+    const parts = [nJ ? nJ + (nJ > 1 ? ' fighters from the sea' : ' fighter from the sea') : '', made ? made + (made > 1 ? ' hunter tanks' : ' hunter tank') : '', train ? 'a train' : ''].filter(Boolean);
+    if (parts.length) world.events.push({ type: 'message', text: 'Enemy reinforcements: ' + parts.join(', ') });
+  }
+  function stepWave(world, dt) { // Verstaerkung (Basis und Nachschub) folgt dem naechsten Spieler
+    const Te = TF.Terrain; let near;
+    for (const t of world.targets) {
+      if (!t.wave || !t.alive) continue;
+      if (near === undefined) near = nearestPlayer(world, { x: t.x, y: 0, z: t.z }, 1e9, false, true) || null; // Jagdpanzer fahren auch auf einen Spieler in der Schutzzone zu (schiessen aber nicht)
+      if (!near) return;
       const pp = near.p.ac.pos;
       if (t.type === 'jet') { t.px = pp.x; t.pz = pp.z; }
       else { const dx = pp.x - t.x, dz = pp.z - t.z, d = Math.hypot(dx, dz);
@@ -1169,6 +1202,11 @@
           if (!Te.isWater(nx, nz)) { t.x = nx; t.z = nz; t.y = Te.heightAt(nx, nz); } }
         t.heading = Math.atan2(-dx, -dz); }
     }
+  }
+  function stepBase(world, dt) {
+    const B = world.base, D = W.DIFFICULTY[world.difficulty], Te = TF.Terrain;
+    if (!B || !D.rate) return;
+    const near = nearestPlayer(world, { x: B.x, y: 0, z: B.z }, 1e9, false, true);
     const hangars = world.targets.filter((t) => t.type === 'hangar' && t.alive);
     if (!hangars.length) { if (!B.down) { B.down = true; world.events.push({ type: 'message', text: 'Military base destroyed – no more reinforcements' }); } return; }
     if (world.mp && !world.mp.host) return; // Mehrspieler: Wellen startet nur der Host
@@ -1367,7 +1405,7 @@
     if (mp) for (let i = n0; i < world.shots.length; i++) mp.out.push(wireShot(world.shots[i])); // eigene neue Geschosse an die Mitspieler
     stepShots(world, dt);
     const nT = world.targets.length, nS = world.shots.length;
-    stepTargets(world, dt); stepTrains(world, dt); stepBase(world, dt); if (auth) stepAllies(world, dt);
+    stepTargets(world, dt); stepTrains(world, dt); stepWave(world, dt); stepBase(world, dt); stepSpawn(world, dt); if (auth) stepAllies(world, dt);
     stepJets(world, dt);
     if (auth) stepEnemyFire(world, dt);
     if (mp) { for (let i = nT; i < world.targets.length; i++) mp.out.push({ k: 't', t: wire(world.targets[i]) }); // Verstaerkung und Gegnerfeuer des Hosts
@@ -1410,7 +1448,7 @@
       g(29, 10000), g(31, 10000), g(33, 50), hull ? g(35, 32767) : 0, hull ? g(37, 32767) : 0, hull ? g(39, 32767) : 0, hull ? g(41, 32767) : 1];
   };
   const wire = (o) => JSON.parse(JSON.stringify(o, (k, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)));
-  W.mpStart = function (world, host) { world.mp = { me: 'local', host: !!host, out: [] }; return world; };
+  W.mpStart = function (world, host) { world.mp = { me: 'local', host: !!host, out: [] }; if (!world.spawn) world.spawn = { timer: W.SPAWN.every, wave: 0 }; return world; }; // Mehrspieler: mit Nachschub
   W.netId = (peer) => 'n' + peer;
   function stepRemote(p, dt) {
     const n = p.net, ac = p.ac; if (!n) return;
@@ -1433,17 +1471,18 @@
       m.push([t.id, r1(t.x), r1(t.y), r1(t.z), r2(t.heading), t.s !== undefined ? r1(t.s) : Math.round((t.cx !== undefined ? t.ang : t.a || 0) * 1000) / 1000]);
     if (world.trains) y.tr = world.trains.map((tr) => [r1(tr.s), r1(tr.speed), r1(tr.wait || 0), tr.last === undefined ? -1 : tr.last]);
     if (world.base) y.b = [r1(world.base.timer), world.base.wave];
+    if (world.spawn) y.sp = [r1(world.spawn.timer), world.spawn.wave];
     if (full) y.h = world.targets.filter((t) => t.hp < W.TYPES[t.type].hp).map((t) => [t.id, r1(t.hp)]);
     return y;
   };
   W.netSnap = function (world) { // ganze Welt fuer einen neuen Mitspieler (ohne Spieler und Geschosse)
     return { k: 'w', opts: { seed: world.seed, layout: world.layout, difficulty: world.difficulty, mission: world.mission.id }, time: world.time, nextId: world.nextId, rng: world.rng,
-      targets: wire(world.targets), trains: wire(world.trains || null), base: wire(world.base || null), allies: wire(world.allies || null), craters: wire(world.craters), felled: Object.keys(world.felled), mission: wire(world.mission) };
+      targets: wire(world.targets), trains: wire(world.trains || null), base: wire(world.base || null), spawn: wire(world.spawn || null), allies: wire(world.allies || null), craters: wire(world.craters), felled: Object.keys(world.felled), mission: wire(world.mission) };
   };
   W.netWorld = function (snap) { // Welt aus W.netSnap aufbauen
     const world = W.create(snap.opts);
     world.time = snap.time; world.nextId = snap.nextId; world.rng = snap.rng; world.targets = snap.targets; world.mission = snap.mission;
-    if (snap.trains) world.trains = snap.trains; if (snap.base) world.base = snap.base; if (snap.allies) world.allies = snap.allies;
+    if (snap.trains) world.trains = snap.trains; if (snap.base) world.base = snap.base; if (snap.spawn) world.spawn = snap.spawn; if (snap.allies) world.allies = snap.allies;
     for (const c of snap.craters || []) { world.craters.push(c); TF.Terrain.applyCrater(c); }
     for (const i of snap.felled || []) world.felled[i] = true;
     return W.mpStart(world, false);
@@ -1478,6 +1517,7 @@
     else if (msg.k === 't') { // neuer Gegner vom Host
       const t = msg.t; if (!t || !W.TYPES[t.type] || tOf(t.id)) return;
       world.targets.push(t); world.nextId = Math.max(world.nextId, t.id + 1);
+      if (t.rs !== undefined && t.train >= 0 && world.trains) { const tr = world.trains[t.train] || (world.trains[t.train] = { s: t.rs, speed: 0, wait: 0, last: -1, cars: [] }); if (!tr.cars.includes(t.id)) tr.cars.push(t.id); } // Wagen eines neuen Zuges
     } else if (msg.k === 'y') { // Abgleich vom Host
       if (world.mp && world.mp.host) return;
       world.time = msg.time;
@@ -1487,6 +1527,7 @@
         if (t.s !== undefined) t.s = a[5]; else if (t.cx !== undefined) t.ang = a[5]; else if (t.a !== undefined) t.a = a[5]; }
       if (msg.tr && world.trains) msg.tr.forEach((a, i) => { const tr = world.trains[i]; if (!tr) return; tr.s = a[0]; tr.speed = a[1]; tr.wait = a[2]; if (a[3] >= 0) tr.last = a[3]; });
       if (msg.b && world.base) { world.base.timer = msg.b[0]; world.base.wave = msg.b[1]; }
+      if (msg.sp && world.spawn) { if (msg.sp[1] > world.spawn.wave) world.events.push({ type: 'message', text: 'Enemy reinforcements: fighters, hunter tanks and a train' }); world.spawn.timer = msg.sp[0]; world.spawn.wave = msg.sp[1]; }
       for (const a of msg.h || []) { const t = tOf(a[0]); if (t && t.alive && t.hp - a[1] > 0.06) { applying = true; damage(world, t, t.hp - a[1], null); applying = false; } }
     }
   };
