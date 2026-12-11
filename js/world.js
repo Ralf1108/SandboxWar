@@ -567,7 +567,7 @@
   W.addPlayer = function (world, id, loadout) {
     const A = TF.Terrain.AIRFIELD;
     loadout = loadout || W.DEFAULT_LOADOUT;
-    const slot = Object.keys(world.players).length; // mehrere Spieler stehen versetzt hintereinander
+    const slot = loadout.slot !== undefined ? loadout.slot : Object.keys(world.players).length; // mehrere Spieler stehen versetzt hintereinander (Mehrspieler: fester Platz je Mitspieler)
     const craft = W.craftOf(loadout.craft), CP = F.of(craft);
     const ac = F.create(A.x + (slot % 2 ? 9 : -9) * (slot > 0), A.elev + CP.gearHeight, A.z + A.halfLen - 80 + Math.floor(slot / 2) * 40, 0, craft);
     const p = { id, ac, craft, stations: loadout.stations.slice(), left: loadout.stations.map((t) => W.STORES[t].n),
@@ -708,7 +708,7 @@
       if (world.felled[t.i] || world.craters.some((c) => Math.hypot(t.x - c.x, t.z - c.z) < (c.blast || c.r * 4))) continue;
       const R = W.treeFoot(t) + body, dx = ac.pos.x - t.x, dz = ac.pos.z - t.z, d = Math.hypot(dx, dz); if (d >= R) continue;
       if (D.crush) { // Panzer: faehrt den Baum um, er knickt in Fahrtrichtung und bleibt liegen
-        world.felled[t.i] = true; world.events.push({ type: 'treefall', i: t.i, from: { x: ac.pos.x - ac.vel.x, z: ac.pos.z - ac.vel.z } }); if (ac.spd !== undefined) ac.spd *= 0.93; continue; }
+        world.felled[t.i] = true; if (world.mp) world.mp.out.push({ k: 'f', i: t.i }); world.events.push({ type: 'treefall', i: t.i, from: { x: ac.pos.x - ac.vel.x, z: ac.pos.z - ac.vel.z } }); if (ac.spd !== undefined) ac.spd *= 0.93; continue; }
       const into = v0 > 0.3 && d > 0.01 ? Math.max(0, -(ac.vel.x * dx + ac.vel.z * dz) / (v0 * d)) : 0;
       if (D.crashSpeed && v0 * into > D.crashSpeed && !ac.noCrash && !ac.invulnerable) { // Motorrad: schneller als 150 km/h gegen den Stamm
         world.events.push({ type: 'explosion', pos: Object.assign({}, ac.pos), size: 8 }); ac.crashed = 'Hit a tree at ' + Math.round(v0 * 3.6) + ' km/h'; ac.vel = { x: 0, y: 0, z: 0 }; ac.spd = 0; ac.throttle = 0; return; }
@@ -778,7 +778,8 @@
 
   W.damageTarget = (world, t, amount, owner) => damage(world, t, amount, owner); // fuer Tests
   function damage(world, t, amount, owner) {
-    if (!t.alive) return;
+    if (!t.alive || mute) return;
+    if (world.mp && !applying) world.mp.out.push({ k: 'd', i: t.id, a: Math.round(amount * 100) / 100, o: owner === world.mp.me ? 1 : 0 });
     t.hp -= amount;
     if (t.hp <= 0) {
       t.alive = false; t.hp = 0; let rew = 0; // Praemie (Soeldner), steht im Ereignis 'destroyed'
@@ -796,6 +797,7 @@
     }
   }
   let hitVel = null; // Geschwindigkeit des treffenden Geschosses (nur waehrend stepShots)
+  let mute = false, applying = false; // Mehrspieler: mute = Geschoss eines Mitspielers (nur Bild, kein Schaden); applying = Schaden kommt aus dem Netz (nicht zurueckschicken)
   function explode(world, pos, spec, owner) {
     world.events.push({ type: 'explosion', pos, size: spec.radius });
     for (const t of world.targets) {
@@ -805,15 +807,20 @@
     }
   }
 
+  function addCrater(world, c) {
+    world.craters.push(c); TF.Terrain.applyCrater(c);
+    world.events.push({ type: 'crater', crater: c });
+    for (const t of world.targets) if (!W.TYPES[t.type].air && Math.hypot(t.x - c.x, t.z - c.z) < c.r * 1.5) t.y = TF.Terrain.heightAt(t.x, t.z);
+  }
   function nukeExplode(world, pos, sub, owner) {
     const spec = W.NUKES[sub];
     world.events.push({ type: 'nuke', pos, radius: spec.radius, sub });
+    if (mute) return; // Kernwaffe eines Mitspielers: nur das Bild; Krater und Schaden meldet sein Rechner
     // Krater in den Boden reissen (nicht im Meer); Bodenziele und Flugzeuge am Boden sinken mit ein
     if (!TF.Terrain.isWater(pos.x, pos.z)) {
       const c = { x: pos.x, z: pos.z, r: spec.crater, depth: spec.depth, blast: spec.radius * 0.6 };
-      world.craters.push(c); TF.Terrain.applyCrater(c);
-      world.events.push({ type: 'crater', crater: c });
-      for (const t of world.targets) if (!W.TYPES[t.type].air && Math.hypot(t.x - c.x, t.z - c.z) < c.r * 1.5) t.y = TF.Terrain.heightAt(t.x, t.z);
+      addCrater(world, c);
+      if (world.mp) world.mp.out.push({ k: 'c', c });
     }
     for (const t of world.targets) {
       if (!t.alive) continue;
@@ -822,7 +829,7 @@
     }
     for (const id in world.players) { // die Druckwelle trifft auch das eigene Flugzeug
       const p = world.players[id], d = Math.hypot(p.ac.pos.x - pos.x, p.ac.pos.z - pos.z); // zaehlt nur der Abstand vom Mittelpunkt, nicht die Hoehe
-      if (!p.ac.crashed && d < spec.radius) {
+      if (!p.ac.crashed && !p.remote && d < spec.radius) {
         hurt(world, p, spec.self * (1 - d / spec.radius));
         if (p.hp <= 0) p.shotDown = 'Torn apart by your own blast';
         world.events.push({ type: 'hit', owner: id, pos: Object.assign({}, p.ac.pos), hp: p.hp });
@@ -839,7 +846,7 @@
   function stepShots(world, dt) {
     const Te = TF.Terrain, keep = [], spawned = [];
     for (const s of world.shots) {
-      s.life -= dt;
+      s.life -= dt; mute = !!s.ghost;
       let gravity = s.beam ? 0 : 9.81; // Laser und Railgun fliegen gerade
       if (s.kind === 'rocket') {
         gravity = 2.5;
@@ -896,7 +903,7 @@
         world.events.push({ type: 'burst', pos: next });
         for (let i = 0; i < W.BOMBLET.count; i++) {
           const a = rnd(world) * 6.283, r = 3 + rnd(world) * 13;
-          spawned.push({ id: world.nextId++, kind: 'bomblet', owner: s.owner, life: 20, pos: Object.assign({}, next),
+          spawned.push({ id: world.nextId++, kind: 'bomblet', owner: s.owner, ghost: s.ghost, life: 20, pos: Object.assign({}, next),
             vel: { x: s.vel.x + Math.cos(a) * r, y: s.vel.y, z: s.vel.z + Math.sin(a) * r } });
         }
         continue;
@@ -907,13 +914,14 @@
           if (s.life > 0 && next.y > ground) { s.pos = next; keep.push(s); continue; }
           world.events.push({ type: 'flakburst', pos: next, big: s.blast > 40 });
           for (const id in world.players) { const p = world.players[id], R = s.blast + (W.craftDef(p.craft).hitR || W.HIT_RADIUS), d = M.len(M.sub(p.ac.pos, next));
-            if (p.ac.crashed || d >= R) continue;
+            if (p.ac.crashed || p.remote || d >= R) continue;
             hurt(world, p, s.dmg * (1 - d / R) * (W.CRAFT[p.craft] || W.CRAFT.jet).armor); world.events.push({ type: 'hit', owner: id, pos: Object.assign({}, p.ac.pos), hp: p.hp }); }
           continue;
         }
         for (const id in world.players) {
           const p = world.players[id];
           if (!p.ac.crashed && segDist(s.pos, next, p.ac.pos) < (W.craftDef(p.craft).hitR || W.HIT_RADIUS)) { // Schlachtkreuzer: grosses Ziel
+            if (p.remote) { struck = true; break; } // Mitspieler: den Treffer rechnet sein eigener Rechner
             hurt(world, p, s.dmg * (W.CRAFT[p.craft] || W.CRAFT.jet).armor); struck = true; // Panzerung je Fahrzeug
             world.events.push({ type: 'hit', owner: id, pos: Object.assign({}, p.ac.pos), hp: p.hp });
             break;
@@ -945,6 +953,7 @@
       } else if (s.life > 0) { s.pos = next; keep.push(s); }
       hitVel = null;
     }
+    mute = false;
     world.shots = keep.concat(spawned);
   }
 
@@ -1160,6 +1169,7 @@
     }
     const hangars = world.targets.filter((t) => t.type === 'hangar' && t.alive);
     if (!hangars.length) { if (!B.down) { B.down = true; world.events.push({ type: 'message', text: 'Military base destroyed – no more reinforcements' }); } return; }
+    if (world.mp && !world.mp.host) return; // Mehrspieler: Wellen startet nur der Host
     B.timer -= dt; if (B.timer > 0 || !near) return;
     B.timer = W.BASE.every; B.wave++;
     const alive = (type) => world.targets.filter((t) => t.wave && t.alive && t.type === type).length, pp = near.p.ac.pos;
@@ -1336,8 +1346,10 @@
   // inputs: { spielerId: { pitch, roll, yaw, throttle, brake, airbrake, fire, release } }
   W.step = function (world, inputs, dt) {
     world.time += dt;
+    const mp = world.mp, auth = !mp || mp.host, n0 = world.shots.length; // auth: dieser Rechner fuehrt die Gegner (allein oder als Host)
     for (const id in world.players) {
       const p = world.players[id];
+      if (p.remote) { stepRemote(p, dt); continue; } // Mitspieler: Lage kommt aus dem Netz
       let inp = inputs[id] || p.lastInput || { pitch: 0, roll: 0, yaw: 0, throttle: p.ac.throttle };
       p.lastInput = inp;
       const was = p.ac.crashed;
@@ -1350,11 +1362,103 @@
       }
       stepWeapons(world, p, inp, dt);
     }
+    if (mp) for (let i = n0; i < world.shots.length; i++) mp.out.push({ k: 's', s: wire(world.shots[i]) }); // eigene neue Geschosse an die Mitspieler
     stepShots(world, dt);
-    stepTargets(world, dt); stepTrains(world, dt); stepBase(world, dt); stepAllies(world, dt);
+    const nT = world.targets.length, nS = world.shots.length;
+    stepTargets(world, dt); stepTrains(world, dt); stepBase(world, dt); if (auth) stepAllies(world, dt);
     stepJets(world, dt);
-    stepEnemyFire(world, dt);
+    if (auth) stepEnemyFire(world, dt);
+    if (mp) { for (let i = nT; i < world.targets.length; i++) mp.out.push({ k: 't', t: wire(world.targets[i]) }); // Verstaerkung und Gegnerfeuer des Hosts
+      for (let i = nS; i < world.shots.length; i++) if (world.shots[i].kind === 'eround') mp.out.push({ k: 's', s: wire(world.shots[i]) }); }
     stepMission(world);
+  };
+
+  // ---------- Mehrspieler ----------
+  // Jeder Rechner simuliert die ganze Welt und sein eigenes Fahrzeug. Ausgetauscht werden nur Daten (world.mp.out -> W.netApply):
+  //   'u' Lage des eigenen Fahrzeugs (W.netState, etwa 10-mal je Sekunde), 'p' Fahrzeug und Beladung,
+  //   's' neue Geschosse (beim Empfaenger nur Bild: ghost), 'd' Schaden an Zielen, 'c' Krater, 'f' umgefahrener Baum,
+  //   vom Host: 't' neue Gegner, 'y' Lage der beweglichen Gegner und Zustand aller Ziele (W.netSync), 'w' ganze Welt (W.netSnap).
+  // Der Host fuehrt Gegnerfeuer, Verstaerkung und eigene Flak; faellt er aus, uebernimmt der naechste (world.mp.host).
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const wire = (o) => JSON.parse(JSON.stringify(o, (k, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)));
+  W.mpStart = function (world, host) { world.mp = { me: 'local', host: !!host, out: [] }; return world; };
+  W.netId = (peer) => 'n' + peer;
+  function stepRemote(p, dt) {
+    const n = p.net, ac = p.ac; if (!n) return;
+    n.age = Math.min(0.6, n.age + dt);
+    const k = n.fresh ? 1 : Math.min(1, 12 * dt); n.fresh = false;
+    for (const a of ['x', 'y', 'z']) { ac.pos[a] += (n.pos[a] + n.vel[a] * n.age - ac.pos[a]) * k; ac.vel[a] = n.vel[a]; }
+    const d = ac.q.x * n.q.x + ac.q.y * n.q.y + ac.q.z * n.q.z + ac.q.w * n.q.w, sg = d < 0 ? -1 : 1;
+    ac.q = M.qnorm ? M.qnorm({ x: ac.q.x + (n.q.x * sg - ac.q.x) * k, y: ac.q.y + (n.q.y * sg - ac.q.y) * k, z: ac.q.z + (n.q.z * sg - ac.q.z) * k, w: ac.q.w + (n.q.w * sg - ac.q.w) * k }) : n.q;
+    ac.speed = M.len(ac.vel);
+  }
+  // Lage des eigenen Fahrzeugs als Zahlenreihe (wird binaer verschickt)
+  W.netState = function (p) {
+    const a = p.ac, h = a.hull || { x: 0, y: 0, z: 0, w: 1 };
+    return [a.pos.x, a.pos.y, a.pos.z, a.vel.x, a.vel.y, a.vel.z, a.q.x, a.q.y, a.q.z, a.q.w, a.throttle, p.hp,
+      (a.gear ? 1 : 0) + (a.onGround ? 2 : 0) + (a.crashed ? 4 : 0) + (a.boost > 0 ? 8 : 0) + (a.hull ? 16 : 0), a.turret || 0, a.elev || 0, a.spd || 0, h.x, h.y, h.z, h.w];
+  };
+  W.netSync = function (world, full) { // Host: bewegliche Gegner, Zuege, Basis; full: dazu der Zustand aller beschaedigten Ziele
+    const m = [], y = { k: 'y', time: r2(world.time), m };
+    for (const t of world.targets) if (t.alive && t.rs === undefined && (t.s !== undefined || t.cx !== undefined || t.wave || t.type === 'jet'))
+      m.push([t.id, r2(t.x), r2(t.y), r2(t.z), r2(t.heading), r2(t.s !== undefined ? t.s : t.cx !== undefined ? t.ang : t.a || 0)]);
+    if (world.trains) y.tr = world.trains.map((tr) => [r2(tr.s), r2(tr.speed), r2(tr.wait || 0), tr.last === undefined ? -1 : tr.last]);
+    if (world.base) y.b = [r2(world.base.timer), world.base.wave];
+    if (full) y.h = world.targets.filter((t) => t.hp < W.TYPES[t.type].hp).map((t) => [t.id, r2(t.hp)]);
+    return y;
+  };
+  W.netSnap = function (world) { // ganze Welt fuer einen neuen Mitspieler (ohne Spieler und Geschosse)
+    return { k: 'w', opts: { seed: world.seed, layout: world.layout, difficulty: world.difficulty, mission: world.mission.id }, time: world.time, nextId: world.nextId, rng: world.rng,
+      targets: wire(world.targets), trains: wire(world.trains || null), base: wire(world.base || null), allies: wire(world.allies || null), craters: wire(world.craters), felled: Object.keys(world.felled), mission: wire(world.mission) };
+  };
+  W.netWorld = function (snap) { // Welt aus W.netSnap aufbauen
+    const world = W.create(snap.opts);
+    world.time = snap.time; world.nextId = snap.nextId; world.rng = snap.rng; world.targets = snap.targets; world.mission = snap.mission;
+    if (snap.trains) world.trains = snap.trains; if (snap.base) world.base = snap.base; if (snap.allies) world.allies = snap.allies;
+    for (const c of snap.craters || []) { world.craters.push(c); TF.Terrain.applyCrater(c); }
+    for (const i of snap.felled || []) world.felled[i] = true;
+    return W.mpStart(world, false);
+  };
+  W.netLeave = function (world, peer) { delete world.players[W.netId(peer)]; };
+  // Nachricht eines Mitspielers anwenden; from: seine Peer-Kennung
+  W.netApply = function (world, from, msg) {
+    const id = W.netId(from), tOf = (i) => world.targets.find((t) => t.id === i);
+    if (msg.k === 'p') { // Fahrzeug und Beladung
+      const old = world.players[id], L = { craft: msg.craft, stations: msg.stations, gunType: msg.gun, shipGuns: msg.ship, infinite: true, slot: 0 };
+      if (!W.CRAFT[L.craft] || !Array.isArray(L.stations) || L.stations.length !== W.craftDef(L.craft).x.length || L.stations.some((t) => !W.STORES[t])) return;
+      const p = W.addPlayer(world, id, L); p.remote = true; p.name = String(msg.name || 'Player').slice(0, 32);
+      if (Array.isArray(msg.left) && msg.left.length === p.left.length) p.left = msg.left.map((n) => +n || 0);
+      if (old) { p.net = old.net; p.kills = old.kills; p.hp = old.hp; p.ac.pos = old.ac.pos; p.ac.q = old.ac.q; p.ac.vel = old.ac.vel; } else p.ac.pos.y = -9999; // bis zur ersten Lage unsichtbar
+    } else if (msg.k === 'u') { // Lage
+      const p = world.players[id], u = msg.u; if (!p || !u || u.length < 20 || u.some((v) => typeof v !== 'number' || !isFinite(v))) return;
+      const ac = p.ac, f = u[12];
+      p.net = { pos: { x: u[0], y: u[1], z: u[2] }, vel: { x: u[3], y: u[4], z: u[5] }, q: { x: u[6], y: u[7], z: u[8], w: u[9] }, age: 0, fresh: !p.net };
+      ac.throttle = u[10]; p.hp = u[11]; ac.gear = !!(f & 1); ac.onGround = !!(f & 2); ac.crashed = f & 4 ? 'Crashed' : null; ac.boost = f & 8 ? 1 : 0;
+      ac.turret = u[13]; ac.elev = u[14]; ac.spd = u[15]; if (f & 16) ac.hull = { x: u[16], y: u[17], z: u[18], w: u[19] };
+    } else if (msg.k === 's') { // Geschoss: fliegt hier nur als Bild mit (Gegnerfeuer des Hosts trifft den eigenen Spieler)
+      const s = msg.s; if (!s || !s.pos || !s.vel || typeof s.kind !== 'string') return;
+      s.id = world.nextId++;
+      if (s.kind === 'eround') s.owner = 0; else { s.owner = id; s.ghost = true; }
+      world.shots.push(s);
+    } else if (msg.k === 'd') { // Schaden an einem Ziel
+      const t = tOf(msg.i); if (!t || !(msg.a > 0)) return;
+      applying = true; damage(world, t, +msg.a, msg.o ? id : null); applying = false;
+    } else if (msg.k === 'c') { if (msg.c && isFinite(msg.c.x + msg.c.z + msg.c.r + msg.c.depth)) addCrater(world, msg.c); }
+    else if (msg.k === 'f') { if (!world.felled[msg.i]) { world.felled[msg.i] = true; world.events.push({ type: 'treefall', i: msg.i, from: null }); } }
+    else if (msg.k === 't') { // neuer Gegner vom Host
+      const t = msg.t; if (!t || !W.TYPES[t.type] || tOf(t.id)) return;
+      world.targets.push(t); world.nextId = Math.max(world.nextId, t.id + 1);
+    } else if (msg.k === 'y') { // Abgleich vom Host
+      if (world.mp && world.mp.host) return;
+      world.time = msg.time;
+      for (const a of msg.m || []) { const t = tOf(a[0]); if (!t || !t.alive) continue;
+        const far = Math.hypot(a[1] - t.x, a[3] - t.z) > 40, k = far ? 1 : 0.5;
+        t.x += (a[1] - t.x) * k; t.y += (a[2] - t.y) * k; t.z += (a[3] - t.z) * k; t.heading = a[4];
+        if (t.s !== undefined) t.s = a[5]; else if (t.cx !== undefined) t.ang = a[5]; else if (t.a !== undefined) t.a = a[5]; }
+      if (msg.tr && world.trains) msg.tr.forEach((a, i) => { const tr = world.trains[i]; if (!tr) return; tr.s = a[0]; tr.speed = a[1]; tr.wait = a[2]; if (a[3] >= 0) tr.last = a[3]; });
+      if (msg.b && world.base) { world.base.timer = msg.b[0]; world.base.wave = msg.b[1]; }
+      for (const a of msg.h || []) { const t = tOf(a[0]); if (t && t.alive && t.hp - a[1] > 0.01) { applying = true; damage(world, t, t.hp - a[1], null); applying = false; } }
+    }
   };
 
   // Wo wuerde eine jetzt ausgeloeste Bombe einschlagen? (fuer das Zielkreuz)

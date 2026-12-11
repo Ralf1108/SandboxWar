@@ -1014,6 +1014,78 @@ require('../js/world.js');
     ok(/tree/.test(fast.p.ac.crashed || ''), `Motorrad schnell gegen den Baum: ${fast.p.ac.crashed}`);
     ok(!tank.p.ac.crashed && tank.fell === 1 && tank.w.felled[tr.i] && tank.past > 20, `Panzer faehrt den Baum um und rollt weiter (${tank.past.toFixed(0)} m dahinter)`);
   }
+  { // Mehrspieler: zwei (und drei) Welten tauschen nur Daten aus, wie ueber das Netz
+    const cp = (o) => JSON.parse(JSON.stringify(o)), IN = { pitch: 0, roll: 0, yaw: 0, throttle: 0 };
+    const L = (slot) => Object.assign({}, W.DEFAULT_LOADOUT, { infinite: true, slot });
+    const info = (w, name) => { const p = w.players.local; return { k: 'p', name, craft: p.craft, stations: p.stations, left: p.left, gun: p.gunType }; };
+    const host = W.mpStart(W.create({ seed: 7, difficulty: 'mittel', mission: 'strike' }), true); W.addPlayer(host, 'local', L(0));
+    for (let i = 0; i < 120; i++) W.step(host, {}, DT);
+    host.mp.out.length = 0;
+    const cl = W.netWorld(cp(W.netSnap(host))); W.addPlayer(cl, 'local', L(1));
+    const obs = W.netWorld(cp(W.netSnap(host))); W.addPlayer(obs, 'local', L(2));
+    ok(cl.targets.length === host.targets.length && cl.targets.every((t, i) => t.id === host.targets[i].id && Math.abs(t.x - host.targets[i].x) < 0.01) && cl.mp && !cl.mp.host && cl.nextId === host.nextId,
+      `Mehrspieler: der Beitretende bekommt die Welt des Hosts (${cl.targets.length} Ziele, gleiche Kennungen)`);
+    ok(cl.players.local.ac.pos.z !== host.players.local.ac.pos.z || cl.players.local.ac.pos.x !== host.players.local.ac.pos.x, 'Mehrspieler: jeder Mitspieler hat seinen eigenen Startplatz');
+    W.netApply(cl, 1, info(host, 'Host')); W.netApply(host, 2, info(cl, 'Guest')); W.netApply(obs, 2, info(cl, 'Guest'));
+    const pump = (withObs) => { // Nachrichten zustellen: Host <-> Gast, der Beobachter hoert dem Gast zu
+      W.netApply(cl, 1, { k: 'u', u: W.netState(host.players.local) }); W.netApply(host, 2, { k: 'u', u: W.netState(cl.players.local) });
+      for (const m of host.mp.out.splice(0)) W.netApply(cl, 1, cp(m));
+      for (const m of cl.mp.out.splice(0)) { W.netApply(host, 2, cp(m)); if (withObs && withObs(m)) W.netApply(obs, 2, cp(m)); }
+    };
+    const run = (secs, inC, withObs) => { for (let i = 0; i < secs * 60; i++) { W.step(host, {}, DT); W.step(cl, { local: inC || IN }, DT); W.step(obs, {}, DT); pump(withObs); host.events.length = 0; cl.events.length = 0; obs.events.length = 0; } };
+    run(1);
+    { const g = host.players.n2, c = cl.players.local;
+      ok(g && g.remote && g.name === 'Guest' && M.len(M.sub(g.ac.pos, c.ac.pos)) < 1 && cl.players.n1 && M.len(M.sub(cl.players.n1.ac.pos, host.players.local.ac.pos)) < 1,
+        'Mehrspieler: jeder sieht das Fahrzeug des anderen an dessen Platz'); }
+    { // Schaden: der Gast zerstoert ein Ziel, beim Host faellt es auch und zaehlt fuer den Gast
+      const t = cl.targets.find((q) => q.type === 'halle' && q.alive), th = host.targets.find((q) => q.id === t.id);
+      W.damageTarget(cl, t, 1, 'local'); pump(); const hp1 = th.hp, c1 = t.hp;
+      W.damageTarget(cl, t, 1e6, 'local'); pump();
+      const ev = host.events.find((e) => e.type === 'destroyed' && e.id === t.id);
+      ok(Math.abs(hp1 - c1) < 0.02 && c1 < W.TYPES[t.type].hp && !th.alive && !t.alive && host.players.n2.kills === 1 && ev && ev.owner === 'n2' && host.mp.out.every((m) => m.k !== 'd'),
+        'Mehrspieler: Schaden des Gasts kommt beim Host an (Ziel zerstoert, Abschuss zaehlt fuer den Gast, kein Echo)');
+      host.events.length = 0; }
+    { // Bombe des Gasts: fliegt beim Host und beim Beobachter als Bild mit; nur die Schadensmeldung zerstoert das Ziel
+      const t = cl.targets.find((q) => q.type === 'tanklager' && q.alive), p = cl.players.local;
+      p.stations[3] = 'bomb'; p.left[3] = W.STORES.bomb.n; p.weapon = 'bomb'; p.bombW = 'bomb';
+      p.ac.pos = { x: t.x, y: t.y + 250, z: t.z }; p.ac.vel = { x: 0, y: 0, z: 0 }; p.ac.onGround = false; p.ac.gear = false;
+      const before = host.shots.length;
+      W.step(host, {}, DT); W.step(cl, { local: Object.assign({ release: true }, IN) }, DT); W.step(obs, {}, DT);
+      const sent = cl.mp.out.filter((m) => m.k === 's' && m.s.kind === 'bomb').length; pump((m) => m.k === 's');
+      const gh = host.shots.find((q) => q.kind === 'bomb' && q.ghost && q.owner === 'n2');
+      let boomObs = 0; for (let i = 0; i < 12 * 60 && t.alive; i++) { W.step(host, {}, DT); W.step(cl, { local: IN }, DT); W.step(obs, {}, DT); boomObs += obs.events.filter((e) => e.type === 'explosion').length; pump((m) => m.k === 's'); host.events.length = 0; cl.events.length = 0; obs.events.length = 0; }
+      for (let i = 0; i < 60; i++) { W.step(obs, {}, DT); boomObs += obs.events.filter((e) => e.type === 'explosion').length; obs.events.length = 0; }
+      const th = host.targets.find((q) => q.id === t.id), to = obs.targets.find((q) => q.id === t.id);
+      ok(sent >= 1 && gh && !t.alive && !th.alive && to.alive && to.hp === W.TYPES[to.type].hp && boomObs >= 1,
+        `Mehrspieler: Bombe des Gasts ist beim Host ein Geisterschuss (Bild und Explosion, kein eigener Schaden); das Ziel faellt durch die Schadensmeldung`);
+    }
+    { // Gegnerfeuer: nur der Host schiesst; sein Geschoss trifft beim Gast den Gast, beim Host nicht dessen Abbild
+      const p = cl.players.local, g = host.players.n2; p.hp = 100; p.ac.invulnerable = false;
+      const shot = () => ({ kind: 'eround', dmg: 10, life: 2, blast: 0, pos: { x: p.ac.pos.x, y: p.ac.pos.y + 60, z: p.ac.pos.z }, vel: { x: 0, y: -300, z: 0 } }); // von oben, damit kein Hang im Weg ist
+      W.netApply(cl, 1, { k: 's', s: shot() }); host.shots.push(Object.assign({ id: host.nextId++, owner: 0 }, shot()));
+      g.hp = 100; for (let i = 0; i < 30; i++) { W.step(cl, { local: IN }, DT); W.step(host, {}, DT); cl.mp.out.length = 0; host.mp.out.length = 0; }
+      ok(p.hp < 100 && g.hp === 100, `Mehrspieler: Gegnerfeuer trifft nur auf dem Rechner des Getroffenen (Gast ${p.hp.toFixed(0)} %, Abbild beim Host unberuehrt)`);
+      const solo = W.netWorld(cp(W.netSnap(host))), sp = W.addPlayer(solo, 'local', L(1)), fl = solo.targets.find((q) => q.type === 'flak' && q.alive);
+      sp.ac.pos = { x: fl.x, y: fl.y + 400, z: fl.z + 300 }; sp.ac.onGround = false; sp.ac.gear = false; sp.ac.vel = { x: 0, y: 0, z: 0 };
+      let er = 0; for (let i = 0; i < 8 * 60; i++) { sp.ac.pos = { x: fl.x, y: fl.y + 400, z: fl.z + 300 }; W.step(solo, { local: IN }, DT); er += solo.shots.filter((q) => q.kind === 'eround').length; }
+      solo.mp.host = true; let erH = 0; for (let i = 0; i < 8 * 60; i++) { sp.ac.pos = { x: fl.x, y: fl.y + 400, z: fl.z + 300 }; W.step(solo, { local: IN }, DT); erH += solo.shots.filter((q) => q.kind === 'eround').length; }
+      ok(er === 0 && erH > 0 && solo.mp.out.some((m) => m.k === 's' && m.s.kind === 'eround'), 'Mehrspieler: ohne Host-Rolle feuert kein Gegner; wer Host wird, uebernimmt das Gegnerfeuer und meldet die Geschosse');
+    }
+    { // Verstaerkung und Abgleich vom Host
+      const n = cl.targets.length; host.base.timer = 0; host.mp.out.length = 0;
+      host.players.local.ac.pos.y += 0; W.step(host, {}, DT);
+      const spawned = host.mp.out.filter((m) => m.k === 't').length; pump();
+      ok(spawned > 0 && cl.targets.length === n + spawned && cl.targets.slice(n).every((t) => host.targets.find((q) => q.id === t.id && q.type === t.type)) && cl.nextId > cl.targets[cl.targets.length - 1].id,
+        `Mehrspieler: Verstaerkung des Hosts erscheint beim Gast mit denselben Kennungen (${spawned} neue Gegner)`);
+      for (let i = 0; i < 120; i++) { W.step(host, {}, DT); host.mp.out.length = 0; }
+      const j = host.targets.find((q) => q.type === 'jet' && q.alive), jc = cl.targets.find((q) => q.id === j.id), d0 = Math.hypot(j.x - jc.x, j.z - jc.z);
+      const hurtT = host.targets.find((q) => q.type === 'panzer' && q.alive); hurtT.hp -= 5; const tc = cl.targets.find((q) => q.id === hurtT.id);
+      W.netApply(cl, 1, cp(W.netSync(host, true))); W.netApply(cl, 1, cp(W.netSync(host, true)));
+      ok(d0 > 50 && Math.hypot(j.x - jc.x, j.z - jc.z) < 1 && Math.abs(tc.hp - hurtT.hp) < 0.02 && Math.abs(cl.time - host.time) < 0.02,
+        `Mehrspieler: der Abgleich holt bewegte Gegner und den Zustand der Ziele auf den Stand des Hosts (Jaeger ${d0.toFixed(0)} m daneben -> 0)`);
+      W.netLeave(host, 2); ok(!host.players.n2, 'Mehrspieler: wer geht, verschwindet aus der Welt');
+    }
+  }
   process.exitCode = failCountNow() ? 1 : 0;
 }
 function failCountNow() { return fail; }
