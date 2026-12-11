@@ -192,7 +192,7 @@
   H.hits = [];
   H.hitTest = (x, y) => { for (const r of H.hits) if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) return r.a; return null; };
   H.draw = function (world, id, camMode) {
-    H.ring = null; H.hits = [];
+    H.ring = null; H.eta = null; H.etaKind = null; H.hits = [];
     let nukeLine = null; // Abwurfhinweis fuer Kernwaffen
     const w = window.innerWidth, h = window.innerHeight, p = world.players[id];
     g.clearRect(0, 0, w, h);
@@ -373,7 +373,8 @@
           if (tg) { const c = { x: tg.x, y: tg.y + W.TYPES[tg.type].h * 0.5, z: tg.z }; dist = Math.hypot(c.x - sh.pos.x, c.y - sh.pos.y, c.z - sh.pos.z); eta = dist / Math.max(v, 1); }
           else { for (let k = 1; k <= 400; k++) { const t = k * 0.05, x = sh.pos.x + sh.vel.x * t, z = sh.pos.z + sh.vel.z * t, y = sh.pos.y + sh.vel.y * t - (sh.kind === 'missile' ? 0 : 4.9 * t * t);
             if (y <= TF.Terrain.surfaceAt(x, z)) { eta = t; dist = v * t; break; } } }
-          // Countdown mittig ueber dem Radar (Leiste), so schmal wie sein Text
+          H.eta = eta; H.etaKind = sh.kind; // fuer den Suchkopfton
+          // Countdown unten mittig, so schmal wie sein Text
           const big = small ? 26 : 40, hot = eta !== null && eta < 1.5, pulse = hot && Math.floor(performance.now() / 160) % 2;
           const l1 = tg ? 'IMPACT IN · ' + W.TYPES[tg.type].name : 'IMPACT IN', l2 = eta === null ? '--.-- s' : eta.toFixed(2) + ' s';
           const l3 = dist === null ? '' : (dist < 1000 ? Math.round(dist) + ' m' : (dist / 1000).toFixed(2) + ' km') + ' · ' + Math.round(v * 3.6) + ' km/h';

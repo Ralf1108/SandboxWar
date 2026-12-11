@@ -777,7 +777,8 @@
     if (params.get('nohud')) document.documentElement.classList.add('nohud'); /* Testhilfe: auch Knoepfe und Konto ausblenden */
     const p = world.players[ME];
     { const inp = TF.Input.read(0), guided = W.MISSILES[p.misW] && W.count(p, p.misW) > 0 && !p.ac.onGround;
-      TF.Sound.update(p, inp, guided && !!W.findLock(world, p, p.misW), paused || endShown);
+      TF.Sound.update(p, inp, guided && !TF.Render.follow && !!W.findLock(world, p, p.misW), paused || endShown);
+      TF.Sound.seeker(!paused && !endShown && TF.Render.follow && TF.Hud.etaKind === 'missile' ? TF.Hud.eta : null, dt); // Action cam: Suchkopfton der Lenkwaffe
       if (p.service && !p.serviceDone && !paused) TF.Sound.play('service'); }
     if (p.money !== null && !params.get('debug') && Math.round(p.money) !== savedMoney) { savedMoney = account = Math.round(p.money); saveProfile(); } // Konto laufend sichern
     if (!endShown && p.ac.crashed && world.time - crashAt > 2.2) showEnd('Crashed', p.ac.crashed + '.', false);

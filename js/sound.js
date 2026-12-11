@@ -81,6 +81,19 @@
   // ---------- Ereignisse aus der Simulation ----------
   // dist = Abstand zum eigenen Flugzeug in m: leiser und (Schall braucht Zeit) spaeter
   const far = (dist) => ({ vol: 1 / (1 + dist / 350), delay: Math.min(6, dist / 340), lp: Math.max(0.2, 1 - dist / 5000) });
+  // Suchkopfton in der Action cam: kurze Pieptoene, die mit sinkender Zeit bis zum Einschlag hoeher und schneller werden
+  // (Start: 1450 Hz, ein Ton alle 0,85 s; kurz vor dem Einschlag: rund 2600 Hz, sieben Toene je Sekunde). eta = null: aus.
+  const sk = { wait: 0, eta0: 0 };
+  S.seeker = function (eta, dt) {
+    if (!ctx || eta === null || eta === undefined) { sk.wait = 0; sk.eta0 = 0; return; }
+    if (!sk.eta0 || eta > sk.eta0) sk.eta0 = Math.max(eta, 1.5);
+    sk.wait -= dt; if (sk.wait > 0) return;
+    const c = Math.min(1, Math.max(0, 1 - eta / sk.eta0)), f = 1450 * Math.pow(2, 0.85 * Math.pow(c, 1.5)), period = 0.85 - 0.71 * Math.pow(c, 1.3), len = Math.min(0.15, period * 0.6);
+    sk.wait = period;
+    const t = ctx.currentTime, g = ctx.createGain(); g.connect(master);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.16, t + 0.008); g.gain.setValueAtTime(0.16, t + len - 0.02); g.gain.linearRampToValueAtTime(0.0001, t + len);
+    for (const [mul, vol] of [[1, 1], [2, 0.22], [3, 0.1]]) { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine'; o.frequency.value = f * mul; og.gain.value = vol; o.connect(og); og.connect(g); o.start(t); o.stop(t + len + 0.02); }
+  };
   S.explosion = function (dist, size) {
     if (!ctx || !every('ex', 0.05)) return;
     const a = far(dist), big = Math.min(2, (size || 20) / 25);
