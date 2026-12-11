@@ -66,8 +66,8 @@ action cam and watch your missile hit. **F1** shows all keys.
 - **Weapons:** autocannon, beam laser, twin laser, railgun, 120 mm tank gun, Sidewinder, Maverick, HARM, rocket
   pods, bombs, cluster bombs, carpet bombing, atomic, hydrogen and fusion bombs, plus drop tanks and boosters.
 - **Game modes:**
-  - *Career:* complete the missions with limited supplies.
-  - *Mercenary:* everything costs money, everything you destroy pays.
+  - *Career:* every mission gives you its vehicle (jet, helicopter, star fighter); arm it and complete the mission.
+  - *Mercenary:* buy vehicles and weapons, earn a bounty for everything you destroy. Fuel, ammo and repairs are free.
   - *Free play:* unlimited ammo and fuel, all vehicles on loan.
 - **Difficulty:** Easy, Medium, Hard and Invulnerable (each explained in the menu).
 - **Missions:**
@@ -107,15 +107,19 @@ drives. Touch devices get a stick, a throttle slider and buttons.
 | Key | Action |
 |---|---|
 | Left mouse button / Space | Main weapon |
-| Right mouse button | Selected missile or bomb |
+| Right mouse button | Selected missile or bomb (M / B on the keyboard) |
 | Middle mouse button | Short press: switch missiles / bombs. Hold: binoculars (skill) |
 | Mouse wheel | Pick the missile or bomb type |
 | K | Action cam: fire and follow the missile to the target |
 | H | Hangar (at the airfield); H again: continue |
 | Shift | Booster |
+| X | Brake (ground vehicles and hover craft) |
+| Z | Binoculars (skill) |
+| U | Set the vehicle upright (Free play, Invulnerable) |
+| T | Sound on / off |
 | C, V | Change view, look back |
 | Arrow keys | Fly an aircraft by hand |
-| Esc | Pause (also releases the mouse) |
+| Esc / P | Pause (Esc also releases the mouse) |
 | F1 | All keys for the current vehicle |
 
 ## Run it locally

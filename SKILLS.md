@@ -1,17 +1,17 @@
 # Skills
 
-Permanent upgrades bought with credits on the Skills page (start menu and loadout screen, test helper `?screen=skills`).
-They are stored in the browser (`sandboxwar.skills`, `{ id: level }`), paid from the account (`sandboxwar.money`) and work
-on every vehicle and in every game mode. Credits are earned in Mercenary mode. "Sell all skills" refunds the full price.
+Permanent upgrades bought with credits on the Skill upgrades screen (hangar, test helper `?screen=skills`).
+They belong to the player profile (`sandboxwar.players`: `skills`, `{ id: level }`), are paid from the player's account and work
+on every vehicle and in every game mode. Credits are earned in Mercenary mode. "Sell all" gives back 50 % of what was paid.
 
 Definition: `W.SKILLS` in `js/world.js`. `W.skillSet(skills)` turns the levels into factors on the player (`p.sk`).
 Without a `skills` field in the loadout (tests, old callers) everything is neutral and Auto-aim is on, as before.
 
 ## The shop screen
-`showSkills()` in `js/main.js`: a nostalgic quartermaster catalogue (own design in the look of 16-bit era equipment
-screens): item list with stock and price on the left, pixel picture (`A.pixelIcon(id)` in `js/art.js`, 12 × 12 grids in
-`ICONS`), description, level crates and the Buy/Upgrade button on the right, cash display on top. Arrow keys select,
-Enter buys, Esc leaves. A new skill needs an `ICONS` entry with its id (otherwise the speed picture is shown).
+`showSkills()` in `js/main.js`: tiles in the look of the weapons screen, two rows of five base values and one row of
+abilities, each with an icon (`A.icon` in `js/art.js`), level pips and price. A click puts the next level into the cart;
+"Buy" buys the whole cart (disabled when the account is too small), "clear" empties it. Without a cart the button is
+"Sell all" (50 % back).
 
 ## Base values (level 0 to 10, price = base price × level)
 
@@ -26,6 +26,7 @@ Enter buys, Esc leaves. A new skill needs an `ICONS` entry with its id (otherwis
 | Booster fuel (`booster`) | +10 % burn time | 1,500 | `boostMax` |
 | Negotiator (`bounty`) | +5 % bounty | 2,500 | reward on destruction |
 | Long barrels (`range`) | +4 % range of the main weapon | 2,500 | `W.gunOf(p)`: longer flight time or beam length |
+| Radar (`radar`) | +5 % radar range (base 4 km) | 2,500 | `W.radarRange(p)`: target marks, radar screen, missile lock and Auto-aim |
 
 All ten levels of one base value cost 55 × its base price (speed: 165,000 Cr).
 

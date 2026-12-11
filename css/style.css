@@ -450,7 +450,7 @@ body:has(#screen:not([hidden])) #coach { display: none; }
 @media (max-height: 430px) { .loadout .stations.slots .st .art { max-height: 26px; } }
 #hangarBtn { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); z-index: 20; padding: 10px 26px; border-radius: 10px; border: 2px solid #ffcf5a; background: rgba(27, 37, 46, .92); color: #ffcf5a; font-size: 20px; font-weight: 700; cursor: pointer; }
 #hangarBtn small { display: block; font-size: 12px; font-weight: 400; color: #e8ecf5; opacity: .85; } #hangarBtn[hidden] { display: none; }
-#hangarBtn::after { content: 'G'; position: absolute; right: -10px; top: -10px; width: 22px; height: 22px; border-radius: 5px; background: #ffcf5a; color: #1b252e; font-size: 13px; line-height: 22px; }
+#hangarBtn::after { content: 'H'; position: absolute; right: -10px; top: -10px; width: 22px; height: 22px; border-radius: 5px; background: #ffcf5a; color: #1b252e; font-size: 13px; line-height: 22px; }
 @media (pointer: coarse) { #hangarBtn::after { display: none; } } @media (max-height: 430px) { #hangarBtn { top: 16%; padding: 6px 18px; font-size: 16px; } #hangarBtn small { display: none; } }
 #hangarBtn { left: 16px; top: 50%; transform: none; padding: 7px 16px; font-size: 16px; text-align: left; }
 #hangarBtn small { font-size: 11px; }
@@ -507,7 +507,7 @@ body:has(#screen:not([hidden])) #coach { display: none; }
 .slotlist .buy:hover:not(:disabled) { background: #3a9656; } .slotlist .buy:disabled { background: #5a3330; border-color: #a2554c; cursor: not-allowed; }
 .slotlist .buy .icon { width: 22px; height: 22px; flex: none; } .slotlist .buy small { display: block; font-size: 10.5px; font-weight: 400; opacity: .85; }
 .slotlist .buy.have { background: transparent; border-color: #ffcf5a; color: #ffcf5a; justify-content: center; cursor: default; }
-#hangarBtn { } .hangarbtns #toarms.warn small { color: #ff8a7a; font-weight: 700; } .hangarbtns #toarms.warn { border-color: #d9483a; } .hangarbtns #toarms small .icon { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
+.hangarbtns #toarms.warn small { color: #ff8a7a; font-weight: 700; } .hangarbtns #toarms.warn { border-color: #d9483a; } .hangarbtns #toarms small .icon { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
 #screen .go small { display: block; font-size: 11.5px; font-weight: 400; opacity: .85; }
 @media (max-width: 520px) { .slotlist.shop .st { padding-right: 8px; padding-bottom: 46px; } .slotlist .buy { top: auto; bottom: 6px; transform: none; } }
 .pips i.add { background: #62d07a; border-color: #62d07a; } #screen #srefund small { display: block; font-size: 11px; font-weight: 400; opacity: .85; } .skillshop .foot a { color: #ffcf5a; }
@@ -517,13 +517,11 @@ body:has(#screen:not([hidden])) #coach { display: none; }
 /* Pause: Knoepfe unten immer sichtbar, die Tastenliste scrollt */
 .panel.pausepanel { display: flex; flex-direction: column; max-height: 94vh; overflow: hidden; } .pausepanel .keys.help { overflow-y: auto; flex: 1 1 auto; min-height: 0; } .pausepanel .pausebtns { flex: none; }
 /* Hangar im Einsatz: Reparieren und Tanken links neben Weiterfliegen */
-#screen .foot .svc { min-height: 48px; min-width: 110px; font-weight: 700; } #screen .foot .svc small { display: block; font-size: 11px; font-weight: 400; opacity: .85; } #screen .foot .svc:disabled { opacity: .4; }
-.loadout .foot.kp { display: flex; flex-wrap: nowrap; gap: 10px; align-items: stretch; } .loadout .foot.kp .mass { display: none; } .loadout .foot.kp .go { flex: 1; margin: 0; } .loadout .foot.kp .svc { flex: 0 0 auto; }
+.loadout .foot.kp { display: flex; flex-wrap: nowrap; gap: 10px; align-items: stretch; } .loadout .foot.kp .mass { display: none; } .loadout .foot.kp .go { flex: 1; margin: 0; }
 /* Konto im Flug: links neben Hilfe/Pause; am Handy oben mittig unter dem Kompass */
 #cash.ingame { top: 12px; right: 196px; font-size: 14px; padding: 6px 12px; }
 @media (pointer: coarse), (max-height: 430px) { #cash.ingame { top: 44px; right: auto; left: 50%; transform: translateX(-50%); font-size: 12px; padding: 3px 10px; } }
-.hangarbtns .svc { min-height: 48px; min-width: 110px; font-weight: 700; flex: 0 0 auto; } .hangarbtns .svc small, .hangarbtns .go small { display: block; font-size: 11px; font-weight: 400; opacity: .85; } .hangarbtns .svc:disabled { opacity: .4; }
-.hangarsmall .svc { flex: 1 1 0; min-height: 48px; font-weight: 700; } .hangarsmall .svc small { display: block; font-size: 11px; font-weight: 400; opacity: .85; } .hangarsmall .svc:disabled { opacity: .4; }
+.hangarbtns .go small { display: block; font-size: 11px; font-weight: 400; opacity: .85; }
 /* Nachfrage Spiel beenden: eigene Box ueber allem */
 #askov { position: fixed; inset: 0; z-index: 60; background: rgba(5,10,14,.72); display: flex; align-items: center; justify-content: center; }
 #askov .askbox { background: #1b252c; border: 1px solid #4a5a64; border-radius: 12px; padding: 22px 26px; max-width: 420px; width: calc(100% - 40px); text-align: center; color: #e6ecef; box-shadow: 0 10px 40px rgba(0,0,0,.6); }

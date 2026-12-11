@@ -1466,10 +1466,9 @@
       }
       { // Fahrwerk und Klappen fahren sichtbar ein und aus
         const u = m.userData, step = (k, want, rate) => (k === undefined || R.snapAnim ? want : k + M.clamp(want - k, -rate * dt, rate * dt));
-        u.gearK = step(u.gearK, ac.gear ? 1 : 0, 1 / 2.2); u.flapK = 0;
+        u.gearK = step(u.gearK, ac.gear ? 1 : 0, 1 / 2.2);
         const e = u.gearK * u.gearK * (3 - 2 * u.gearK); // weich anfahren und abbremsen
         u.legs.forEach((L, i) => { L.rotation.x = (1 - e) * (i === 0 ? 1.5 : 1.42); });
-        u.flaps.forEach((F) => { F.rotation.x = u.flapK * 0.75; });
         { // Duesen: gluehen mit dem Schub, bei Vollschub schaut eine Flamme heraus
           const thr = ac.crashed ? 0 : ac.throttle, fl = 0.85 + 0.15 * Math.sin(performance.now() / 37 + (id.length || 0));
           u.thrK = u.thrK === undefined || R.snapAnim ? thr : u.thrK + (thr - u.thrK) * Math.min(1, 3 * dt);

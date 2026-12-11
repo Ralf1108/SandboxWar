@@ -24,7 +24,7 @@
 
   // ---------- Maus ----------
   // Zeiger: Abstand von der Bildmitte (-1..1) steuert je nach Fahrzeug; links Hauptwaffe, rechts Rakete, Mitte Bombe.
-  // Ein Tipp/Klick auf ein Waffenfeld der Anzeige loest diese Waffe aus (auch auf dem Handy). O schaltet die Maussteuerung.
+  // Ein Tipp/Klick auf ein Waffenfeld der Anzeige loest diese Waffe aus (auch auf dem Handy). Maus schaut und zielt immer.
   const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   I.mouse = { on: !coarse, inside: false, moved: false, x: 0, y: 0, nx: 0, ny: 0, dx: 0, dy: 0 }; // am PC schaut und zielt immer die Maus
   I.takeLook = () => { const m = I.mouse, d = { dx: m.dx, dy: m.dy }; m.dx = 0; m.dy = 0; return d; }; // Mausweg seit dem letzten Bild (Pixel)

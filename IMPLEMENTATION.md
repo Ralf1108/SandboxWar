@@ -2,6 +2,58 @@
 
 Technical details of every part of the game. Overview, starting and working rules: [CLAUDE.md](CLAUDE.md).
 
+## Current state (read this first)
+This section is kept current. The sections below it hold the details and grew over time; where an older passage
+disagrees with this section, this section is right.
+
+**Flow.** New player (name, portrait) → main menu (player card, Quick start, Fly) → Fly (game mode, mission list with
+map, difficulty) → Hangar (your vehicles, Choose weapons, Buy vehicle in Mercenary, Skill upgrades, Take off) → flight →
+debrief. Standing at the airfield or carrier, H (or the Hangar button above the instruments) opens the same hangar
+inside the running flight; H again or Continue flight resumes. Pause (Esc / P) has Main menu, Hangar (when standing at
+the field) and Resume. Ending a game asks first; the flight then counts in the record and earned bounties are kept.
+
+**Money (`main.js`, no money logic in the simulation).** The account only changes when the player buys something in a
+menu: a vehicle (`W.PRICES`, once per player, `me.owned`), a weapon for a slot (`W.MONEY.stores`, Buy button in the slot
+list; replacing a bought weapon gives back half its price) or skills (cart; Sell all gives 50 %). A purchase is refused
+when the account is too small, so the account can never go negative. Take-off, fuel, gun ammunition, bomb bay, repair
+and reloading are free: entering the hangar after landing calls `W.service` (everything full), the apron service area
+does the same slowly. Bought weapons belong to the player per vehicle (`me.paid[craft][slot]`); in Mercenary the slots
+always show exactly what is bought (`syncOwned`). Applying a favourite in Mercenary buys the differing slots as far as
+the account allows. After every purchase `syncMoney` writes the account to the running flight and the profile.
+Bounties are paid in Mercenary only.
+
+**Game modes.** Career: each mission prescribes its vehicle (`W.MISSIONS[id].craft`: Strike in the north = jet,
+Iron road = helicopter, Island hopping = star fighter, Random island = jet); weapons are free to choose, no money.
+Mercenary: vehicles and weapons are bought, everything destroyed pays. Free play: everything is free and unlimited.
+
+**Controls (desktop).**
+
+| Action | Input |
+|---|---|
+| Look and aim | Mouse (click captures it, Esc releases it) |
+| Main weapon | Left button or Space |
+| Selected missile or bomb | Right button (M fires the missile, B drops the bomb) |
+| Switch missiles / bombs | Middle button (short press) |
+| Type of the selected weapon | Mouse wheel |
+| Binoculars (skill) | Hold middle button or Z |
+| Drive / throttle | W / S (aircraft: throttle stays; S also sets the air brake) |
+| Steer / turn / strafe | A / D |
+| Climb / descend (hover class) | E / Q |
+| Fly by hand (aircraft) | Arrow keys |
+| Booster | Shift |
+| Brake (ground and hover) | X |
+| View, look back | C, V |
+| Action cam | K |
+| Hangar (standing at the field) | H |
+| Upright (Free play, Invulnerable) | U |
+| Sound, help, pause | T, F1, P or Esc |
+
+Removed: landing flaps (F), R-twice abort, N / Comma / Enter, Page Up / Down, the G hangar key, the Repair / Refuel
+buttons, the fuel and ammo rows of the weapons screen, the retro look.
+
+Touch: stick, throttle slider, Gun / Missile / Bomb buttons, small buttons top right (Bomb, Missile, Action cam, Brake,
+View, Back, Sound, Help, Pause); account and Hangar button sit under those buttons.
+
 ## Game idea
 The player arms a ground-attack jet, takes off from an airfield on a fictional island, attacks ground targets
 with autocannon, bombs and rockets, and lands again. Name, island, mission and all models are original designs;
@@ -23,26 +75,7 @@ no content from any other game is used.
 3. **End:** "Crashed" (2 s after impact) or "Mission successful"; from there back to the loadout.
 
 ## Controls
-| Action | Keyboard | Touch |
-|---|---|---|
-| Pull / push | Arrow down / up | Stick down / up |
-| Roll | Arrow left / right | Stick sideways |
-| Rudder | A / D (also Q / E) | – (stick also steers on the ground) |
-| Throttle | W / S | Slider on the right |
-| Cannon | Space (hold) | "Gun" |
-| Drop bomb (selected bomb, also carpet bombing) | B or Enter (hold = salvo) | "Bomb" (bottom right) |
-| Switch bomb (only those loaded) | N | "Bomb" (top) |
-| Fire rocket (Sidewinder, Maverick, HARM, rocket pod) | M (hold = salvo) | "Missile" (bottom right) |
-| Switch rocket | , (Comma) | "Missile" (top) |
-| Sound on / off | T | "Sound" |
-| Right the aircraft (Free play, Invulnerable) | U | "Upright" |
-| Wheel and air brake | X (hold) | "Brake" |
-| View (chase / cockpit) | C | View: outside → cockpit → down → rear. Down: view out of the fuselage, top of the image = flight direction; with a bomb selected it swings towards the predicted impact (up to 60° forward). Rear view: guided missiles lock targets behind you |
-| Pause | P or Esc | "Pause" |
-
-Keys are digital, so the stick moves smoothly to its target and springs back. Without rudder input
-`yaw = roll × 0.5` applies, so you can steer on the ground with the arrow keys. Touch is enabled with
-`pointer: coarse` (`?touch=1` forces it, `?touch=0` prevents it).
+See the table in "Current state" at the top.
 
 ## Coordinates and time
 Metres; y up, x east, −z north. Aircraft: front −Z, up +Y, right +X.
@@ -455,10 +488,7 @@ that fly away in an arc, spin, some trailing smoke while burning, and lie on the
 at a time). Fusion bomb: mushroom cap 40 % smaller, halo weaker. Test image: `?debug=boom&t=0.3&size=45`.
 
 ## Re-arming on the ground
-When the aircraft stands on the airfield (below 3 m/s), the pause screen has the button "Change loadout · Repair". It opens
-the loadout screen within the same flight: "Repair" sets condition to 100 % (Mercenary: 150 per percent),
-"Refuel" fills the tank (Mercenary: 1 per kg), "Continue flight" fully loads the selected loadout and resumes the flight
-(Mercenary: cost of the loadout without fuel). The fuel stays as it is until you refuel.
+See "Flow" and "Money" in "Current state" at the top: H opens the hangar inside the flight, everything is serviced for free, `W.rearm` applies the chosen vehicle and weapons fully loaded.
 
 ## Projectile camera (K)
 K fires the active weapon (the group last used with B or M) and the camera follows the projectile until
@@ -575,27 +605,16 @@ Applies only in **Mercenary** mode. Currency: credits (Cr). All values are in `W
 | Sidewinder (2) | 8,000 |
 | Drop tank (carrier, fuel extra) | 1,500 |
 | Atomic bomb / Hydrogen bomb / Fusion bomb | 60,000 / 150,000 / 400,000 |
-| Cannon ammunition | 2 per round (full 2,200) |
-| Fuel | 1 per kg (full tank 2,800); selectable 50, 75 or 100 % |
-| Repair | 150 per percent condition |
 
 | Bounty | Amount |
 |---|---|
 | Truck 2,000 · Barracks 1,500 · Depot hall 5,000 · Fuel tank 5,000 | |
-| Tank 6,000 · Radar tower 7,000 · Flak tank 8,000 · Helicopter 9,000 · Fighter 15,000 | |
+| Tank 6,000 · Radar tower 10,000 · Flak tank 8,000 · Helicopter 9,000 · Fighter 15,000 | |
 | Mission complete and landed | 20,000 |
 | Destroyed civilian building (Mercenary only: everything destroyed pays) | House 1,000 · Church 2,000 · High-rise 3,000 |
 
-- **Starting account 70,000.** The standard load costs 59,800 (with 150 bombs in the bay). The purchase (`World.loadoutCost`) is
-  deducted at take-off; if the account is insufficient, "Take off" is disabled. Purchases are not refunded,
-  not even after a crash or restart.
-- **Service on the apron** costs the same prices and buys only what the account allows (order:
-  repair, fuel, ammunition, then external stores). If it is not enough, the game reports "Service stopped – not enough money for everything".
-- **Account** is shown at the top of the HUD, bounties and penalties appear as messages, the end screen shows
-  expenses, bounties, penalties and balance. The account is continuously saved in `localStorage`
-  (`sandboxwar.money`) and carries over to the next sortie.
-  Below 12,000 the start screen offers "New account". Debug calls use the starting account
-  and save nothing.
+- **Starting account 70,000.** Nothing is charged at take-off or for service; see "Money" in "Current state" at the top.
+- **Account** is shown top right in every menu and in flight; it is saved in the player profile (`sandboxwar.players`).
 
 ## Civilian buildings
 Town and harbour village are not targets: no target markers, guided missiles do not lock them, on the map
@@ -719,6 +738,7 @@ current vehicle (control class, `W.hudOf` for bombs and missiles, `DRIVE` table 
 - Winning: all main targets destroyed, then standing still within `Te.nearAirfield` (flat area plus 450 m of grass).
 
 ## Controls and rules added later
+(Chronological notes. Later lines override earlier ones; "Current state" at the top overrides all.)
 - Mouse: left `fire`, right `secondary` (main.js maps it to `launch` or `release` by `W.groupOf(p.weapon)`), middle → command
   `swapgroup`, wheel → `wnext` / `wprev` (`W.nextWeapon(p, group, dir)`). `pointermove` keeps the view moving while a button is held.
 - A fresh click releases a missile or bomb at once (`p.trigWas`); holding still uses `relTimer`.
@@ -834,3 +854,5 @@ current vehicle (control class, `W.hudOf` for bombs and missiles, `DRIVE` table 
 - Action cam launch slow motion back, a bit faster: 20 % speed (was 10 %), ramping to full within 0.6 s after the swoop.
 - Destroyed targets: the `destroyed` event carries `dir` (unit velocity of the hitting missile/bomb/rocket; null for gun rounds). Debris gets 45–115 m/s along it, less sideways and upward scatter (in the air almost none upward), and horizontal air drag exp(-0.5·t): the missile seems to punch through.
 - Hangar button (desktop): bottom centre, 10 px above the instrument bar and weapon tabs (`TF.Hud.barTop`); touch keeps its old place.
+
+- Money model simplified (see "Current state"): `W.loadoutCost`, `W.paidValue`, `W.repair`, `W.refuel` and the paid apron service are gone; `W.rearm` always loads everything full; `W.MISSIONS[id].craft` is the Career vehicle. Unused keys removed (N, Comma, Enter, Page Up / Down). Weapon panel without any loaded type is neutral ("–"), red EMPTY only when a loaded type is spent. Lock box shows only LOCKED / TOO FAR; name, distance and ranges stand under the aim ring. Mission map labels avoid each other.

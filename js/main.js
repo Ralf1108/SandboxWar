@@ -82,7 +82,7 @@
   else TF.Input.setupButtons(document.getElementById('touch'));
   window.addEventListener('resize', () => { TF.Render.resize(); TF.Hud.resize(); });
 
-  // ---------- Steuerung (Startbildschirm, Pause und Hilfe mit H) ----------
+  // ---------- Steuerung (Pause und Hilfe mit F1) ----------
   // Jede Taste auf einer eigenen Zeile: links die Taste, rechts was sie tut
   const keyRows = (rows) => '<div class="ktab">' + rows.map(([k, t]) => '<b>' + k + '</b><span>' + t + '</span>').join('') + '</div>';
   // Steuerung: nur die Tasten des Fahrzeugs, das man gerade hat (Steuerklasse und was es tragen kann)
@@ -466,7 +466,7 @@
         const act = (t) => { if (!economy) return ''; const S = S0[t], net = (t === 'none' ? 0 : G.stores[t]) - back;
           if (t === cur && (paidCur || t === 'none')) return '<span class="buy have">In slot</span>';
           if (t === 'none') return `<button data-buy="none" class="buy">Remove${back ? ' · +' + W.fmt(back) : ''}</button>`;
-          return `<button data-buy="${t}" class="buy" ${account < net ? 'disabled' : ''}>${TF.Art.icon('bounty')}<span>${account < net ? 'Too expensive' : 'Buy'} · ${W.fmt(net)}${back && t !== cur ? `<small>${W.fmt(G.stores[t])} − ${W.fmt(back)} back</small>` : ''}</span></button>`; };
+          return `<button data-buy="${t}" class="buy" ${account < net ? 'disabled' : ''}>${TF.Art.icon('bounty')}<span>${account < net ? 'Too expensive · ' + W.fmt(net) : net < 0 ? 'Swap · +' + W.fmt(-net) : 'Buy · ' + W.fmt(net)}${back && t !== cur ? `<small>${W.fmt(G.stores[t])} − ${W.fmt(back)} back</small>` : ''}</span></button>`; };
         screen.insertAdjacentHTML('beforeend', `<div class="slotmenu"><div class="slotlist ${economy ? 'shop' : ''}"><h2>${slotName(drop)}</h2>${economy && back ? `<p class="refund">The ${S0[cur].short} in this slot gives back half its price (${W.fmt(back)}) when you replace it.</p>` : ''}${sorted(drop).map((t) => { const S = S0[t]; return `<${economy ? 'div' : 'button'} data-pick="${t}" class="st ${cur === t ? 'sel' : ''}">${TF.Art.store(t)}<b>${t === 'none' ? 'empty' : S.short + (S.n > 1 ? ' · ' + S.n + '×' : '')}</b><u>${t === 'none' ? '–' : (S.rack + S.unit * S.n) + ' kg' + (economy ? ' · ' + W.fmt(G.stores[t]) : '')}</u><small>${tip(t)}</small>${act(t)}</${economy ? 'div' : 'button'}>`; }).join('')}</div></div>`);
         screen.querySelectorAll('[data-buy]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const t = b.dataset.buy, net = (t === 'none' ? 0 : G.stores[t]) - back; if (account < net) return;
           account -= net; loadout.stations[drop] = t; paidOf()[drop] = t === 'none' ? null : t; // gekauft: gehoert dem Spieler, bis er die Waffe ersetzt
@@ -591,7 +591,7 @@
     paused = false; endShown = false; crashAt = 0; acc = 0;
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // Tastatur gehoert dem Spiel, nicht dem Start-Knopf
     TF.Hud.clear();
-    if (!params.get('debug') || params.get('coach')) startCoach(); // gefuehrte Tipps statt der langen Tastenliste (die zeigt H)
+    if (!params.get('debug') || params.get('coach')) startCoach(); // gefuehrte Tipps statt der langen Tastenliste (die zeigt F1)
   }
 
   // ---------- Abschluss: Ergebnis mit Zahlen, dann nochmal fliegen oder zur Bewaffnung ----------
@@ -620,7 +620,7 @@
   const autoPause = () => { if (world && !paused && !endShown) togglePause(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
   window.addEventListener('blur', autoPause);
-  // Hangar im laufenden Einsatz: steht man am Flugplatz, erscheint der Knopf (Taste G). Dort tanken, reparieren, nachladen,
+  // Hangar im laufenden Einsatz: steht man am Flugplatz, erscheint der Knopf (Taste H). Dort tanken, reparieren, nachladen,
   // Waffen, Fahrzeug und Skills aendern; der Einsatz geht danach weiter.
   const hangarBtn = document.createElement('button'); hangarBtn.id = 'hangarBtn'; hangarBtn.hidden = true; hangarBtn.innerHTML = 'Hangar<small>refuel · repair · rearm · change vehicle</small>'; document.body.appendChild(hangarBtn);
   function openHangar() {
