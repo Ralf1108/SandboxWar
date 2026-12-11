@@ -4,10 +4,12 @@
 
 No download, no install, no account. Click the link, create a pilot and take off.
 
+**New: multiplayer.** Click *Multiplayer* in the main menu and fly with up to 8 players in one shared world.
+
 Three islands, eight vehicles, far too many weapons. **Sandbox War** is a small 3D action game that runs in the
 browser: pick a vehicle, load it up, take off from the airfield (or an aircraft carrier) and blow things up.
 
-![Action cam: a Sidewinder locks an enemy helicopter, streaks past the jet in slow motion and hits at full speed](docs/actioncam.webp)
+![Action cam: a Sidewinder locks an enemy helicopter, streaks past the jet in slow motion, the impact countdown runs and it hits at full speed](docs/actioncam.webp)
 
 *The action cam (key **K**) follows your missile to the target.*
 
@@ -18,6 +20,7 @@ browser: pick a vehicle, load it up, take off from the airfield (or an aircraft 
   "every missile has to be bought".
 - **Your own pilot** with a funny portrait, an account, a mission record and permanent skill upgrades, all saved
   in the browser.
+- **Multiplayer:** one shared world for up to 8 players, together against the island's defences. One click, no lobby.
 - Works on **desktop and phones** (stick and throttle for the left thumb, weapon fields for the right).
 
 ## Your first flight in 60 seconds
@@ -33,12 +36,29 @@ browser: pick a vehicle, load it up, take off from the airfield (or an aircraft 
 Tips: take out the radar tower first (while it stands, enemies see and shoot twice as far). Press **K** for the
 action cam and watch your missile hit. **F1** shows all keys.
 
+## Multiplayer
+![Multiplayer: another player's jet ahead with name and distance above it](docs/multiplayer.png)
+
+- **One click:** *Multiplayer* in the main menu puts you into the one shared world. No lobby, no room code.
+- **Together:** free play on the first island (unlimited ammo and fuel, every vehicle), all players against its
+  defences. You cannot hit each other.
+- **Join any time:** the first player creates the world, everybody else drops into the running game. Up to 8 players.
+- **Start line:** everyone gets a number and a fixed place on the runway, number 1 at the back.
+- **Other players** show their name and distance above their vehicle and appear on the map and the radar.
+- **No pause:** the world keeps running while a menu is open, and your vehicle flies on. Land if you need a break.
+- **Shot down?** A moment later you are back at the airfield with the hangar open.
+- **Leaving:** back to the main menu. When the last player leaves, the world is gone; the next one starts a fresh island.
+- The browsers talk through the [BlindSwitch](https://github.com/Ralf1108/Blindswitch) relay; nothing is stored.
+
 ## Menus
 - **Quick start:** your vehicle on a random island.
 - **Fly:** choose the game mode, the mission (with a map you can click to enlarge) and the difficulty. In Career
   every mission brings its own vehicle.
 
 ![Fly: game mode, mission list with map and description, difficulty](docs/fly.png)
+
+- **Multiplayer:** one click and you stand on the runway of the shared world. Details below under
+  [Multiplayer](#multiplayer).
 
 - **Hangar:** your vehicles, weapons, buying vehicles and skill upgrades. The same hangar opens during a flight
   when you stand at the airfield; entering it services your vehicle for free.
@@ -70,9 +90,6 @@ action cam and watch your missile hit. **F1** shows all keys.
   - *Career:* every mission gives you its vehicle (jet, helicopter, star fighter); arm it and complete the mission.
   - *Mercenary:* buy vehicles and weapons, earn a bounty for everything you destroy. Fuel, ammo and repairs are free.
   - *Free play:* unlimited ammo and fuel, all vehicles on loan.
-- **Multiplayer:** one shared world for up to 8 players. Click *Multiplayer* in the main menu and you are in: free play
-  on the first island, together against its defences. Shot down? You are back at the airfield a moment later. The
-  browsers talk through the [BlindSwitch](https://github.com/Ralf1108/Blindswitch) relay.
 - **Difficulty:** Easy, Medium, Hard and Invulnerable (each explained in the menu).
 - **Missions:**
   - *Strike in the north:* tank column, depot halls and fuel tanks.
