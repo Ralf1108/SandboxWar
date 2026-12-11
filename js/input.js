@@ -12,8 +12,8 @@
   let stick = { pitch: 0, roll: 0 }, throttle = 0;
   const tstate = { x: 0, y: 0, fire: false, release: false, launch: false, brake: false, back: false, boost: false };
 
-  const ONCE = { KeyN: 'weapon', Comma: 'missile', KeyC: 'camera', KeyP: 'pause', KeyT: 'sound', F1: 'help', KeyH: 'hangar', Escape: 'pause', KeyU: 'upright', KeyK: 'shotcam' };
-  const USED = ['ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyB', 'KeyM', 'KeyZ', 'KeyX', 'KeyV', 'PageUp', 'PageDown'];
+  const ONCE = { KeyC: 'camera', KeyP: 'pause', KeyT: 'sound', F1: 'help', KeyH: 'hangar', Escape: 'pause', KeyU: 'upright', KeyK: 'shotcam' };
+  const USED = ['ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyB', 'KeyM', 'KeyZ', 'KeyX', 'KeyV'];
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (ONCE[e.code] && !e.repeat && !(e.code === 'Escape' && document.pointerLockElement)) cmds.push(ONCE[e.code]);
@@ -85,9 +85,9 @@
       yaw: rudder || stick.roll * 0.5,           // ohne Seitenruder lenkt der Knueppel am Boden mit
       rudder,                                    // nur das echte Seitenruder (fuer die Schraeglage in der Luft)
       lookBack: I.lookBack(),
-      raw: { ws: ax('KeyS', 'KeyW'), ad: ax('KeyA', 'KeyD'), qe: ax('KeyQ', 'KeyE'), pg: ax('PageDown', 'PageUp') }, // Panzer: W/S fahren, A/D Wanne, Q/E Turm, Bild auf/ab Rohr                    // Rueckblick: Lenkwaffen erfassen Ziele hinter dem Flugzeug
+      raw: { ws: ax('KeyS', 'KeyW'), ad: ax('KeyA', 'KeyD'), qe: ax('KeyQ', 'KeyE') }, // Panzer: W/S fahren, A/D Wanne, Q/E Turm, Bild auf/ab Rohr                    // Rueckblick: Lenkwaffen erfassen Ziele hinter dem Flugzeug
       throttle, brake, airbrake: brake, boost: !!keys.ShiftLeft || !!keys.ShiftRight || tstate.boost,
-      fire: !!keys.Space || tstate.fire || ma.fire, release: !!keys.Enter || !!keys.KeyB || tstate.release || ma.release, // B: Bombe
+      fire: !!keys.Space || tstate.fire || ma.fire, release: !!keys.KeyB || tstate.release || ma.release, // B: Bombe
       launch: !!keys.KeyM || tstate.launch || ma.launch, secondary: !!ma.secondary, zoom: !!keys.KeyZ || (I.mid > 0 && performance.now() - I.mid >= 250),                        // M: Rakete
     };
   };
@@ -98,7 +98,7 @@
   const smallBtns = (keysShown) => {
     const k = (key) => (keysShown ? ' <kbd>' + key + '</kbd>' : '');
     if (keysShown) return '<div id="smallBtns"><button data-c="help">Help' + k('F1') + '</button><button data-c="pause">Pause' + k('Esc') + '</button></div>';
-    return '<div id="smallBtns"><button data-c="weapon">Bomb' + k('N') + '</button><button data-c="missile">Missile' + k(',') + '</button><button data-c="shotcam">Camera' + k('K') + '</button><button data-c="upright" class="upr">Upright' + k('U') + '</button>' +
+    return '<div id="smallBtns"><button data-c="weapon">Bomb' + k('N') + '</button><button data-c="missile">Missile' + k(',') + '</button><button data-c="shotcam">Action cam' + k('K') + '</button><button data-c="upright" class="upr">Upright' + k('U') + '</button>' +
       '<button id="bBrake">Brake' + k('X') + '</button><button id="bBoost">Boost' + k('⇧') + '</button><button data-c="camera">View' + k('C') + '</button><button id="bBack">Back' + k('V') + '</button><button data-c="sound">Sound' + k('T') + '</button>' +
       '<button data-c="help">Help</button><button data-c="pause">Pause</button></div>';
   };

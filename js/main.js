@@ -100,15 +100,15 @@
       ['Left stick', plane ? (invert ? 'push up' : 'pull down') + ' = climb, sideways = roll' : 'steer'], ['Throttle slider', plane ? 'right: throttle' : D.cls === 'hover' ? 'right: climb and speed' : 'right: drive'],
       ['Gun', 'fire main weapon'], HU.missiles && ['Missile', 'fire selected missile'], HU.missiles && ['Missile (top)', 'next missile'], HU.bombs && ['Bomb', 'drop selected bomb'], HU.bombs && ['Bomb (top)', 'next bomb'],
 ['Brake', plane ? 'air brake (hold)' : 'brake (hold)'], ['Boost', 'fire booster (hold)'],
-      ['View', 'outside / cockpit / down / rear'], ['Back', 'look back (hold)'], ['Camera', 'fire a weapon, the camera follows it'], ['Upright', 'after a collision (free play, invulnerable)'],
+      ['View', 'outside / cockpit / down / rear'], ['Back', 'look back (hold)'], ['Action cam', 'fire a weapon, the camera follows it'], ['Upright', 'after a collision (free play, invulnerable)'],
       ['Sound', 'on / off'], ['Help / Pause', 'top right; the pause screen ends the game']]
     : [
       ['Mouse', 'look around and aim: the crosshair shows where the weapons fire (click captures the mouse, Esc releases it)'],
-      ['Mouse buttons', 'left main weapon, right the selected missile' + (HU.bombs ? ' or bomb (yellow frame)' : '') + ' (also Space' + (HU.missiles ? ' / M' : '') + (HU.bombs ? ' / B' : '') + ')'],
+      ['Mouse buttons', 'left main weapon, right the selected missile' + (HU.bombs ? ' or bomb (yellow frame)' : '') + ''],
       HU.missiles && HU.bombs && ['Middle button', 'switch between missiles and bombs'], ['Mouse wheel', 'choose the type of the selected weapon'],
       DRIVE[craft] || DRIVE[D.cls],
       !plane && ['X', 'brake (hold)'], ['Shift', 'booster (hold)'], ['C', 'view: outside / cockpit / down / rear'], ['V', 'look back (hold)'], ['K', 'action cam: fire the selected weapon and follow it (K again: back)'],
-      skills.sniper && ['Hold middle button', 'binoculars: four-times zoom (also Z)'], ['U', 'upright (free play, invulnerable)'], ['T', 'sound on / off'], ['F1', 'this help'], ['H', 'hangar (standing at the airfield)'], ['P / Esc', 'pause']]).filter(Boolean);
+      skills.sniper && ['Hold middle button', 'binoculars: four-times zoom (also Z)'], ['Space / M / B', 'main weapon / missile / bomb on the keyboard'], ['U', 'upright (free play, invulnerable)'], ['T', 'sound on / off'], ['F1', 'this help'], ['H', 'hangar (standing at the airfield)'], ['P / Esc', 'pause']]).filter(Boolean);
     const start = plane ? (t ? 'Take-off: full throttle, ' + (invert ? 'push the stick up' : 'pull the stick down') + ' at about ' + kmh + ' km/h.' : 'Take-off: hold W until 100 % throttle, at about ' + kmh + ' km/h look up with the mouse. Landing: wheels down and not too fast (watch for TOO FAST) and you always touch down safely.')
       : D.cls === 'hover' ? (t ? 'Take-off: push the throttle slider up.' : 'Take-off: hold E. Landing: descend slowly with Q.') : '';
     return '<p class="kcraft">' + D.name + '</p>' + keyRows(rows) + (start ? '<p class="kstart">' + start + '</p>' : '');
@@ -128,12 +128,12 @@
     const P = TF.Art.PORTRAITS[me.face] || TF.Art.PORTRAITS[0], st = me.stats, sl = Object.keys(W.SKILLS).reduce((n, id) => n + W.skillLevel(skills, id), 0);
     forceMission = null;
     screen.innerHTML = `<div class="panel menu main">
-      <div class="hero">${TF.Art.hero()}<div class="herotxt"><h1>Sandbox War</h1><p>One island, ${Object.keys(W.CRAFT).length} vehicles, far too many weapons.</p></div></div>
+      <div class="hero">${TF.Art.hero()}<div class="herotxt"><h1>Sandbox War</h1><p>Three islands, ${Object.keys(W.CRAFT).length} vehicles, far too many weapons.</p></div></div>
       <div class="pcard"><div class="pface">${TF.Art.portrait(me.face)}</div>
         <div class="pinfo"><b>${esc(me.name)}</b><span>${P.role} · ${W.fmt(account)}</span>
           <small>${st.sorties} flights · ${st.won} missions won · ${st.kills} targets destroyed · ${sl} skill levels</small></div>
         <button id="mplayers" class="st">Change player</button></div>
-      <div class="mainbtns"><button id="quick" class="go">Quick start<small>${W.CRAFT[W.craftOf(loadout.craft)].name} with your last loadout on a random island</small></button>
+      <div class="mainbtns"><button id="quick" class="go">Quick start<small>${W.CRAFT[W.craftOf(career() ? 'jet' : owns(loadout.craft) ? loadout.craft : 'jet')].name} on a random island</small></button>
         <button id="fly" class="st">Fly<small>${W.MISSIONS[missionOk()].name} · ${W.MODES[mode].name} · ${diffName(loadout.difficulty)} – choose mission, mode and difficulty</small></button></div>
     </div>`;
     screen.querySelector('#quick').addEventListener('click', () => { TF.Sound.start(); forceMission = 'random'; startGame(); });
@@ -160,7 +160,7 @@
     const close = () => ov.remove();
     ov.querySelector('#askno').addEventListener('click', close);
     ov.querySelector('#askyes').addEventListener('click', () => { close(); const w = frozen || world, p = w && w.players[ME]; if (p) { if (p.money !== null) account = p.money; record(p, w.mission, false); } hangarKeep = null; frozen = null; paused = false; world = null; showMenu(); });
-    ov.querySelector('#askno').focus();
+    ov.querySelector('#askno').focus(); // (H und Esc tun nichts, solange die Frage offen ist: siehe Tastenhandler)
   }
   let hangarKeep = null, frozen = null; // frozen: laufende Welt, solange Hangar oder Waffen im Einsatz offen sind // laufender Einsatz, solange man im Hangar am Platz steht (H: weiterfliegen)
   function showHangar(keep) {
@@ -210,7 +210,8 @@
             <span><i class="k1"></i>Main targets: ${MI.info.toLowerCase()}</span>
             <span><i class="k2"></i>Defences: flak, radar tower, helicopters, fighters, trains, air base</span>${MI.layout === 'isles' ? '<span><i class="k2"></i>Carrier deck: ground vehicles cannot leave it – take something that flies</span>' : ''}
             <span><i class="k3"></i>Civilian towns and stations: do not hit</span>
-            <span><i class="k4"></i>${MI.layout === 'isles' ? 'Take off from and land on the carrier' : 'Then land at the airfield'}. Repair, fuel and ammo in the hangar</span>
+            <span><i class="k4"></i>${MI.layout === 'isles' ? 'Take off from and land on the carrier' : 'Then land at the airfield'}. Repair, fuel and ammo are free in the hangar</span>
+            ${career() ? `<span><i class="k4"></i>Your vehicle in Career: ${W.CRAFT[careerCraft()].name}</span>` : ''}
             <small>Tip: take out the radar tower first. While it stands, enemies see and shoot twice as far.</small></div></div>
         </div>
         <h2>Difficulty</h2>
@@ -235,7 +236,7 @@
   const gear = document.createElement('button'); gear.id = 'gear'; gear.title = 'Settings'; gear.textContent = '⚙'; gear.hidden = true; document.body.appendChild(gear);
   const setov = document.createElement('div'); setov.id = 'setov'; setov.hidden = true; document.body.appendChild(setov);
   const cash = document.createElement('div'); cash.id = 'cash'; cash.hidden = true; document.body.appendChild(cash); // Kontostand: in jedem Menue oben rechts neben dem Zahnrad
-  new MutationObserver(() => { document.documentElement.classList.toggle('touch', !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || params.get('touch') === '1'); gear.hidden = screen.hidden || !!world; if (gear.hidden) setov.hidden = true; cash.hidden = !me || (screen.hidden && !world); if (!cash.hidden) cash.textContent = me.name + ' · ' + W.fmt(world && world.players[ME] && typeof world.players[ME].money === 'number' ? world.players[ME].money : account); }).observe(screen, { attributes: true, childList: true });
+  new MutationObserver(() => { document.documentElement.classList.toggle('touch', !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || params.get('touch') === '1'); gear.hidden = screen.hidden || !!world; if (gear.hidden) setov.hidden = true; cash.hidden = !me || (screen.hidden && !world) || !!screen.querySelector('.pinfo, .fgrid, .pgrid'); /* Hauptmenue und Spielerwahl zeigen Name und Konto schon selbst */ if (!cash.hidden) cash.textContent = me.name + ' · ' + W.fmt(world && world.players[ME] && typeof world.players[ME].money === 'number' ? world.players[ME].money : account); }).observe(screen, { attributes: true, childList: true });
   function showSettings() {
     const render = () => {
       setov.innerHTML = `<div class="panel menu">
@@ -284,7 +285,7 @@
       const carry = first && (isFinite(oldMoney) || (oldSkills && Object.keys(oldSkills).length));
       screen.innerHTML = `<div class="panel menu players">
         <div class="head"><h1>${first ? 'Who are you?' : 'New player'}</h1><span class="tag">Pick a face and a name</span></div>
-        <div class="fgrid">${TF.Art.PORTRAITS.map((P, k) => `<button data-f="${k}" class="fpick ${k === face ? 'sel' : ''}">${TF.Art.portrait(k)}<span>${P.role}</span></button>`).join('')}</div>
+        <div class="fgrid">${TF.Art.PORTRAITS.map((P, k) => `<button data-f="${k}" class="fpick ${k === face ? 'sel' : ''}">${TF.Art.portrait(k)}<span><b>${P.name}</b>${P.role}</span></button>`).join('')}</div>
         <div class="nrow"><input id="pname" maxlength="14" placeholder="${TF.Art.PORTRAITS[face].name}" value="${esc(name)}" autocomplete="off" spellcheck="false"><button id="pcreate" class="go">Create player</button>${first ? '' : '<button id="back" class="st">Cancel</button>'}</div>
         <small class="modeinfo">${carry ? 'Your existing account and skills move to this player.' : 'Starts with ' + W.fmt(W.MONEY.start) + '.'} Everything is stored in this browser only.</small>
       </div>`;
@@ -381,7 +382,7 @@
       const g0 = t.type === 'lok' ? 'Train' + (t.train ? ' ' : '') : t.type === 'panzer' ? 'Tank column' : t.type === 'halle' || t.type === 'tanklager' ? 'Depot' : t.type === 'radar' ? 'Radar' : null;
       if (g0) { const q = (sum[g0] = sum[g0] || { x: 0, z: 0, n: 0, top: 1e9 }); q.x += x; q.z += z; q.n++; q.top = Math.min(q.top, z); } }
     const boxes = [], label = (txt, x, y, col) => { c.font = '700 27px "Segoe UI", system-ui, sans-serif'; c.textAlign = 'center';
-      { const hw = c.measureText(txt).width / 2 + 6; x = Math.max(hw, Math.min(S - hw, x)); for (let n = 0; n < 8 && boxes.some((b) => Math.abs(b.x - x) < b.hw + hw && Math.abs(b.y - y) < 28); n++) y += 28; boxes.push({ x, y, hw }); } /* Beschriftungen ueberlappen nicht */
+      { const hw = c.measureText(txt).width / 2 + 6; x = Math.max(hw, Math.min(S - hw, x)); const y0 = y, hit = (yy) => boxes.some((b) => Math.abs(b.x - x) < b.hw + hw && Math.abs(b.y - yy) < 27); for (const dy of [0, -28, 28, -56, 56]) if (!hit(y0 + dy)) { y = y0 + dy; break; } y = Math.max(26, y); boxes.push({ x, y, hw }); } /* Beschriftungen ueberlappen nicht */
       c.lineWidth = 6; c.lineJoin = 'round'; c.strokeStyle = 'rgba(0,0,0,.85)'; c.strokeText(txt, x, y); c.fillStyle = col; c.fillText(txt, x, y); };
     for (const k in sum) label(k, sum[k].x / sum[k].n, sum[k].top - 12, k === 'Radar' ? '#ffcf5a' : '#ff8a7a');
     for (const tw of Te.TOWNS) { const st = Te.SITES[tw.site], [x, z] = P(st.x, st.z); label(tw.name, x, z - 26, '#e8ecf5'); }
@@ -516,6 +517,7 @@
   const coach = document.createElement('div'); coach.id = 'coach'; coach.hidden = true; document.body.appendChild(coach);
   let coachSt = null;
   function coachSteps(p) {
+    const toK = W.takeoff(Object.assign({}, loadout, { craft: p.craft, skills })), liftKmh = toK ? Math.round(toK.speed * 3.6 / 10) * 10 : 230; // Abhebefahrt mit der aktuellen Beladung
     const t = TF.Input.touch, k = (a, b) => (t ? b : a), c = p.craft, up = invert ? 'Arrow up' : 'Arrow down', fwd = invert ? 'Arrow down' : 'Arrow up';
     const fly = { h: 'Follow the red <b>▲</b> on the compass to the targets in the north. ' + k('<b>Arrow left / right</b> bank and turn.', 'Move the stick sideways to turn.', 'Move the pointer sideways to turn.'), done: (q, s) => s.t > 10 };
     const fire = { h: k('<b>Space</b> fires the main weapon, <b>M</b> a missile, <b>B</b> a bomb. Drop bombs when the circle on the ground turns red.', 'Tap <b>Gun</b>, <b>Missile</b> or <b>Bomb</b>. Drop bombs when the circle on the ground turns red.', '<b>Left mouse button</b> fires the main weapon, <b>right</b> the selected missile or bomb (<b>middle button</b> switches, <b>wheel</b> picks the type). Drop bombs when the circle on the ground turns red.'), done: (q, s) => s.fired || s.t > 16 };
@@ -524,7 +526,7 @@
     const COACH = {
     tank: () => [
       { h: k('<b>W / S</b> drive, <b>A / D</b> turn the hull.', 'Throttle slider drives, the stick steers.'), done: (q) => q.ac.speed > 3 },
-      { h: k('<b>Mouse</b> or <b>Q / E</b> turns the turret. <b>Space</b> fires the 120 mm gun, <b>M</b> a missile.', 'Tap <b>Gun</b> to fire the 120 mm gun, <b>Missile</b> for a missile.', 'The <b>mouse</b> aims turret and gun. <b>Left button</b> fires the 120 mm gun, <b>right</b> a missile.'), done: (q, s) => s.fired || s.t > 14 },
+      { h: k('The <b>mouse</b> aims turret and gun.', 'Tap <b>Gun</b> to fire the 120 mm gun, <b>Missile</b> for a missile.'), done: (q, s) => s.fired || s.t > 14 },
       { h: 'The targets are far to the north: follow the red <b>▲</b> on the compass.', done: (q, s) => s.t > 9 }, end],
     heli: () => [
       { h: k('Hold <b>W</b>: the rotor spins up and the helicopter lifts off.', 'Push the throttle slider up: the rotor spins up and the helicopter lifts off.'), done: (q) => !q.ac.onGround },
@@ -536,7 +538,7 @@
       { h: k('Hold <b>W</b> to accelerate, <b>S</b> brakes. <b>A / D</b> steer.', 'Push the stick forward to ride, sideways to steer.', 'Hold <b>W</b> to accelerate, <b>S</b> brakes. The <b>pointer</b> steers.'), done: (q) => q.ac.speed > 15 },
       { h: k('<b>Space</b> fires the front weapon, <b>M</b> a missile. <b>Shift</b> lights the booster.', 'Tap <b>Gun</b> for the front weapon, <b>Missile</b> for a missile, <b>Boost</b> for the booster.', '<b>Left mouse button</b> fires the front weapon, <b>right</b> a missile. <b>Shift</b> lights the booster.'), done: (q, s) => s.fired || s.t > 14 },
       { h: 'The targets are far to the north: follow the red <b>▲</b> on the compass. Water and steep slopes stop the bike.', done: (q, s) => s.t > 9 }, end],
-    bus: () => plane(250), freighter: () => plane(190), jet: () => plane(230) };
+    jet: () => plane(liftKmh) };
     function plane(kmh) { return [
       { h: k('Hold <b>W</b> for full throttle.', 'Push the throttle slider (right) all the way up.'), done: (q) => q.ac.throttle > 0.9 },
       { h: k('At ' + kmh + ' km/h press <b>' + up + '</b> to lift off.', 'At ' + kmh + ' km/h ' + (invert ? 'push the stick up' : 'pull the stick down') + ' to lift off.', 'At ' + kmh + ' km/h move the pointer <b>up</b> to lift off.') + ' The landing gear retracts by itself.', done: (q) => !q.ac.onGround && q.ac.pos.y - TF.Terrain.surfaceAt(q.ac.pos.x, q.ac.pos.z) > 40 },
@@ -544,7 +546,7 @@
     const steps = (COACH[c] || COACH.jet)();
     if (!t) { // am PC: Texte der Steuerklasse (Maus schaut und zielt, WASD faehrt); null = Text bleibt
       const fireD = '<b>Left mouse button</b> fires the main weapon at the crosshair, <b>right</b> the selected missile or bomb (<b>middle button</b> switches, <b>wheel</b> picks the type). Drop bombs when the circle on the ground turns red.';
-      const kmh = { bus: 250, freighter: 190 }[c] || 230, cls = W.craftDef(c).cls;
+      const kmh = liftKmh, cls = W.craftDef(c).cls;
       const D = c === 'tank' ? ['<b>W / S</b> drive, <b>A / D</b> turn the hull. Let go and the tank rolls to a stop.', 'The turret follows your view. <b>Left mouse button</b> fires the 120 mm gun, <b>right</b> a missile.']
         : c === 'bike' ? ['Hold <b>W</b> to accelerate, <b>S</b> brakes, <b>A / D</b> steer. Let go and the bike slows down.', 'The front weapon follows your view: <b>left mouse button</b> fires, <b>right</b> a missile. <b>Shift</b> lights the booster.']
         : c === 'ship' ? ['Hold <b>E</b> to climb, <b>Q</b> descends; released, the ship holds its height. <b>W / S</b> move, <b>A / D</b> turn.', 'The turrets on the side you look at follow your view: <b>left mouse button</b> fires them and the bow gun. The other turrets aim by themselves. <b>Right button</b> drops bombs.', 'Follow the red <b>▲</b> on the compass to the targets in the north.']
@@ -627,7 +629,7 @@
   }
   hangarBtn.addEventListener('click', openHangar);
   window.addEventListener('keydown', (e) => { // im Hangar des Einsatzes: H nochmal = weiterfliegen
-    if (e.code !== 'KeyH' || !hangarKeep || screen.hidden || e.repeat || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;
+    if (e.code !== 'KeyH' || !hangarKeep || screen.hidden || e.repeat || document.getElementById('askov') || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;
     e.preventDefault(); const k = hangarKeep; hangarKeep = null; resumeRearmed(k); });
   function togglePause() {
     if (!world || endShown) return;

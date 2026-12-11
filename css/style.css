@@ -548,3 +548,7 @@ html.touch #cash.ingame { left: auto; right: 8px; top: 122px; transform: none; f
 html.touch #hangarBtn { left: auto; right: 8px; top: 148px; transform: none; padding: 4px 14px; font-size: 14px; }
 html.touch #hangarBtn small { display: none; }
 @media (min-height: 431px) { html.touch #cash.ingame { top: 226px; } html.touch #hangarBtn { top: 256px; } }
+/* Skills: Zurueck links, Hinweis in der Mitte, Kaufen/Verkaufen rechts (wie die anderen Fusszeilen) */
+#screen .skillshop .foot { display: flex; gap: 12px; align-items: center; } #screen .skillshop .foot .back { margin: 0; flex: 0 0 auto; order: 0; }
+#screen .skillshop .foot .mass { flex: 1; text-align: left; max-width: none; order: 1; } #screen .skillshop .foot .go, #screen .skillshop .foot #srefund { order: 2; margin: 0; flex: 0 0 auto; }
+.fpick span b { display: block; color: #ffcf5a; }
