@@ -169,14 +169,14 @@
   // Waffenfeld: Bild der gewaehlten Waffe, gleich hoch wie die Rundinstrumente
   function gaugeWeapon(x, y, R, type, group, p, small, noFrame) {
     const img = type && TF.Art ? TF.Art.storeImage(type) : null, active = type && p.weapon === type;
-    const bw = 2.5 * R, top = y - R, n = type ? W.count(p, type) : 0, has = n > 0 || (p.infinite && !!type);
-    g.fillStyle = has ? 'rgba(10,14,16,.72)' : 'rgba(150,22,18,.78)'; g.strokeStyle = has ? 'rgba(160,170,165,.85)' : '#ff6a5a'; g.lineWidth = 1.5; // leer: rot hinterlegt
+    const bw = 2.5 * R, top = y - R, n = type ? W.count(p, type) : 0, has = n > 0 || (p.infinite && !!type), none = !type; // none: gar nichts geladen (neutral), !has: verschossen (rot)
+    g.fillStyle = has || none ? 'rgba(10,14,16,.72)' : 'rgba(150,22,18,.78)'; g.strokeStyle = has ? 'rgba(160,170,165,.85)' : none ? 'rgba(160,170,165,.4)' : '#ff6a5a'; g.lineWidth = 1.5; // leer: rot hinterlegt
     g.beginPath(); g.roundRect(x - bw / 2, top, bw, 2 * R, 8); g.fill(); g.stroke();
     if (img && img.complete && img.naturalWidth) { g.globalAlpha = has ? 1 : 0.35; const iw = bw - 8, ih = iw / 2; g.drawImage(img, x - iw / 2, y - ih / 2 - R * 0.12, iw, ih); g.globalAlpha = 1; }
-    text(p.infinite ? '∞' : n + '×', x + bw / 2 - 6, top + 2 * R - 6, has ? AMBER : '#fff', Math.max(10, R * 0.32), 'right');
-    if (!has) text('EMPTY', x, y + R * 0.15, '#fff', Math.max(12, R * 0.42), 'center');
+    if (!none) text(p.infinite ? '∞' : n + '×', x + bw / 2 - 6, top + 2 * R - 6, has ? AMBER : '#fff', Math.max(10, R * 0.32), 'right');
+    if (none) text('–', x, y + R * 0.15, 'rgba(200,210,205,.6)', Math.max(12, R * 0.5), 'center'); else if (!has) text('EMPTY', x, y + R * 0.15, '#fff', Math.max(12, R * 0.42), 'center');
     if (active && !noFrame) { g.strokeStyle = AMBER; g.lineWidth = 2.5; g.beginPath(); g.roundRect(x - bw / 2 - 2, top - 2, bw + 4, 2 * R + 4, 9); g.stroke(); } // zuletzt benutzte Gruppe
-    caption(x, y, R, type ? W.STORES[type].short : (group === 'mis' ? 'no missile' : 'no bomb'), touch() ? (group === 'mis' ? 'Missile' : 'Bomb') : W.groupOf(p.weapon) === group ? 'Right button' : 'Middle: switch', has ? AMBER : RED, small);
+    caption(x, y, R, type ? W.STORES[type].short : (group === 'mis' ? 'no missiles' : 'no bombs'), none ? '' : touch() ? (group === 'mis' ? 'Missile' : 'Bomb') : W.groupOf(p.weapon) === group ? 'Right button' : 'Middle: switch', has ? AMBER : none ? 'rgba(200,210,205,.7)' : RED, small);
   }
 
   const touch = () => !!(TF.Input && TF.Input.touch);
@@ -341,10 +341,9 @@
             g.beginPath(); g.rect(s.x - r, s.y - r, r * 2, r * 2); stroke(col, 2);
             if (!inR) g.setLineDash && (g.setLineDash([5, 4]), g.beginPath(), g.rect(s.x - r - 5, s.y - r - 5, r * 2 + 10, r * 2 + 10), stroke(col, 1), g.setLineDash([]));
             const hi = s.y - r - 24 < top0 + 66 && Math.abs(s.x - w / 2) < Math.min(360, w * 0.5) / 2 + 110; // oben am Kursband: beide Zeilen unter den Rahmen
-            text((inR ? 'LOCKED · ' : '') + W.TYPES[cand.type].name, s.x, hi ? s.y + r + 16 : s.y - r - 8, col, 12, 'center');
-            text((dist / 1000).toFixed(1) + ' km · ' + (inR ? 'IN RANGE' : 'TOO FAR (max ' + (MS.range / 1000).toFixed(0) + ' km)'), s.x, s.y + r + (hi ? 31 : 16), col, 12, 'center');
+            text(inR ? 'LOCKED' : 'TOO FAR', s.x, hi ? s.y + r + 16 : s.y - r - 8, col, 12, 'center'); // Name, Entfernung und Reichweiten stehen unter dem Zielkreis
           }
-        } else if (p.weapon === p.misW && !TF.Render.follow) text('NO TARGET ahead – seeker searches by itself after launch', w / 2, h * (small ? 0.62 : 0.66), AMBER, small ? 11 : 13, 'center');
+        } else if (p.weapon === p.misW && !TF.Render.follow && !ac.onGround && W.count(p, p.misW) > 0) text('NO TARGET ahead – seeker searches by itself after launch', w / 2, h * (small ? 0.62 : 0.66), AMBER, small ? 11 : 13, 'center');
       }
       // Zielmarken; das Ziel, das dem Zielkreuz am naechsten liegt, bekommt Namen und Entfernung
       let nearest = null, named = null; const ch = TF.Render.project(M.add(ac.pos, M.mul(fa, 1200)));
@@ -508,7 +507,7 @@
     const by2 = h - pad - (touch ? (small ? 150 : 170) : 0);
     if (!touch) {
       const stt = (k) => HU.status.includes(k);
-      if (stt('gear')) text('Gear ' + (ac.gear ? 'DOWN' : 'UP'), pad, by2 - 6, ac.gear ? AMBER : GREEN, 12);
+      if (stt('gear') && !ac.crashed) text('Gear ' + (ac.gear ? 'DOWN' : 'UP'), pad, by2 - 6, ac.gear ? AMBER : GREEN, 12);
       if (stt('turrets') && TF.Render.aim && p.turretsOnAim !== undefined) text(p.turretsOnAim ? p.turretsOnAim + ' turrets follow your view' : 'No turret bears on your view', pad, by2 - 6, p.turretsOnAim ? AMBER : GREEN, 12);
       if (stt('rotor') && (ac.rotor === undefined ? 1 : ac.rotor) < 0.97) text('ROTOR ' + Math.round((ac.rotor || 0) * 100) + ' %' + (ac.throttle < TF.Flight.H.rotorIdle ? ' – spinning down, add throttle!' : ' – spinning up'), pad, by2 - 6, ac.rotor < 0.6 ? RED : AMBER, 13);
     } else {

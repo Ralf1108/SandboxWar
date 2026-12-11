@@ -536,3 +536,15 @@ body:has(#screen:not([hidden])) #coach { display: none; }
 .loadout .foot.wide .back { flex: 0 0 auto; }
 /* Hangar: grosses Warnzeichen rechts neben dem Waffentext, wenn Slots leer sind */
 .hangarbtns #toarms .bigwarn { margin-left: auto; display: flex; align-items: center; } .hangarbtns #toarms .bigwarn .icon { width: 34px; height: 34px; }
+/* Hangar: Zurueck links, grosser Startknopf rechts (wie in Fly und Waffen) */
+.hangarfoot { display: flex; gap: 12px; align-items: stretch; margin-top: 10px; }
+.hangarfoot .back { flex: 0 0 auto; margin: 0; }
+.hangarfoot .go { flex: 1; margin: 0; min-height: 58px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 19px; }
+.hangarfoot .go small { display: block; font-size: 12px; font-weight: 400; opacity: .85; }
+* { scrollbar-color: #4a5a6a #16202a; scrollbar-width: thin; }
+/* Handy im Flug: Konto und Hangar-Knopf rechts unter den kleinen Knoepfen (nichts liegt mehr ueber Kompass, Zielmarke oder Knoepfen) */
+html.touch #hangarBtn::after { display: none; }
+html.touch #cash.ingame { left: auto; right: 8px; top: 122px; transform: none; font-size: 11px; padding: 3px 9px; }
+html.touch #hangarBtn { left: auto; right: 8px; top: 148px; transform: none; padding: 4px 14px; font-size: 14px; }
+html.touch #hangarBtn small { display: none; }
+@media (min-height: 431px) { html.touch #cash.ingame { top: 226px; } html.touch #hangarBtn { top: 256px; } }

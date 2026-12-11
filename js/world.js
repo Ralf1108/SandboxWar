@@ -368,7 +368,7 @@
   W.MONEY = {
     start: 70000,
     stores: { none: 0, bomb: 3000, cluster: 2500, rockets: 3000, agm: 12000, arm: 8000, aam: 8000, tank: 1500, boost: 4000, abomb: 60000, hbomb: 150000, fbomb: 400000 },
-    round: 2, fuel: 1, hp: 150, small: 40, // je Schuss, je kg Treibstoff, je Prozent Reparatur, je Kleinbombe im Schacht
+    // (Treibstoff, Munition, Reparatur und Kleinbomben kosten nichts)
     reward: { panzer: 6000, lkw: 2000, flak: 8000, halle: 5000, tanklager: 5000, baracke: 1500, radar: 10000, heli: 9000, jet: 15000,
               wohnhaus: 1000, kirche: 2000, hochhaus: 3000, lok: 8000, waggon: 1500, flakwagen: 8000, kanonenwagen: 15000, bahnhof: 2000, hangar: 8000, jagdpanzer: 6000, bruecke: 10000 }, // Soeldner: alles Zerstoerte bringt Geld, auch zivile Gebaeude
     civil: 0,                             // frueher Abzug je zivilem Gebaeude; Soeldner bekommen jetzt Geld dafuer
@@ -379,14 +379,7 @@
   const gunL = (loadout) => W.GUNS[W.gunFor(loadout.craft, loadout.gunType)]; // Bordwaffe passend zum Fahrzeug
   const roundsOf = (loadout) => (loadout.gunFull ? gunL(loadout).full : gunL(loadout).full / 2);
   // Schon bezahlte Stationen (Kaufen in der Waffenliste): loadout.paid[i] = gekaufter Typ; solange er noch drin ist, kostet er beim Start nichts mehr
-  W.paidValue = (L) => (L.paid || []).reduce((s, t, i) => s + (t && t !== 'none' && L.stations[i] === t ? W.MONEY.stores[t] || 0 : 0), 0);
-  W.loadoutCost = function (loadout) {
-    let c = fuelOf(loadout) * W.MONEY.fuel + roundsOf(loadout) * gunL(loadout).price;
-    if (W.craftDef(loadout.craft).guns === 2) { const G2 = W.GUNS[W.gunFor(loadout.craft, loadout.gunType2 || loadout.gunType)]; c += (loadout.gunFull ? 1 : 0.5) * G2.full * G2.price; }
-    for (const t of loadout.stations) c += W.MONEY.stores[t];
-    // Bombenschacht kostet nichts (Kleinbomben gibt es gratis)
-    return Math.round(c);
-  };
+  // Geld: bezahlt wird nur beim Kauf (Fahrzeug, Waffe im Slot, Skills) im Menue – die Simulation zieht nie Geld ab. Tanken, Munition, Reparatur und Nachladen sind frei.
   // Am Boden auf dem Flugplatz neu bewaffnen (Pause -> Bewaffnung aendern): neue Beladung voll, Kosten wie beim Start
   W.canRearm = (p) => p.ac.onGround && !p.ac.crashed && p.ac.speed < 3 && TF.Terrain.nearAirfield(p.ac.pos.x, p.ac.pos.z); // auch auf dem Gras rund um den Platz
   W.rearm = function (world, id, loadout) {
@@ -395,16 +388,14 @@
       const o = p.ac, n = F.create(o.pos.x, TF.Terrain.surfaceAt(o.pos.x, o.pos.z) + F.of(craft).gearHeight, o.pos.z, M.toEuler(o.q).yaw, craft);
       n.invulnerable = o.invulnerable; n.noCrash = o.noCrash; p.ac = n; p.craft = craft;
     }
-    const old = p.stations, oldLeft = p.left, shop = p.money !== null; // Soeldner: Waffen kauft man im Slot; was nicht neu gekauft ist, bleibt so voll, wie es ist
-    p.stations = loadout.stations.slice(); p.left = p.stations.map((t, i) => (shop && !changed && old[i] === t && !(loadout.refill || [])[i] ? oldLeft[i] : W.STORES[t].n));
+    p.stations = loadout.stations.slice(); p.left = p.stations.map((t) => W.STORES[t].n); // der Hangar laedt alles voll
     p.shipGuns = W.shipGunsOf(loadout);
     setGun2(p, loadout); p.gunType = W.gunFor(p.craft, loadout.gunType); p.gun = roundsOf(loadout); p.bay = W.bayOf(Object.assign({}, loadout, { craft: p.craft }));
     p.boostMax = W.boostCap(p.stations); p.boost = p.boostMax;
     if (loadout.skills !== undefined) p.sk = W.skillSet(loadout.skills);
     skillScale(p);
-    p.fuelMax = W.fuelCap(p.stations, p.craft) * p.sk.fuel; p.fuel = changed ? Math.min(1, fuelFrac) * p.fuelMax : Math.min(p.fuel, p.fuelMax); // Treibstoff bleibt; getankt wird mit "Tanken"
+    p.fuelMax = W.fuelCap(p.stations, p.craft) * p.sk.fuel; p.fuel = p.fuelMax; p.hp = 100; // Hangar: vollgetankt und repariert
     p.full = { left: p.stations.map((t) => W.STORES[t].n), gun: p.gun, gun2: p.gun2, bay: p.bay };
-    if (!shop) pay(p, W.loadoutCost(loadout) - W.paidValue(loadout) - fuelOf(loadout) * W.MONEY.fuel); // Weiterfliegen kostet im Soeldner-Modus nichts (gekauft wird im Slot, Tanken und Reparieren extra)
     p.bombW = p.misW = null; W.fixSel(p); p.weapon = p.misW || p.bombW || 'bomb'; p.selSeen = p.weapon; // Raketen zuerst: eine Bombe am Boden traefe einen selbst
     W.updateMass(p);
   };
@@ -415,17 +406,12 @@
     if (p.pool && p.fullPool) for (const k in p.fullPool) p.pool[k] = p.fullPool[k];
     W.updateMass(p);
   };
-  W.refuelCost = (p) => Math.ceil(Math.max(0, (p.fuelMax || 0) - p.fuel)) * W.MONEY.fuel;
-  W.refuel = function (p) { const n = Math.max(0, p.fuelMax - p.fuel), k = p.money !== null ? Math.min(n, Math.max(0, p.money) / W.MONEY.fuel) : n; pay(p, k * W.MONEY.fuel); p.fuel += k; W.updateMass(p); };
-  W.repairCost = (p) => Math.ceil(100 - p.hp) * W.MONEY.hp;
-  W.repair = function (p) { if (p.money !== null) { const n = Math.min(100 - p.hp, Math.max(0, p.money) / W.MONEY.hp); pay(p, n * W.MONEY.hp); p.hp += n; } else p.hp = 100; };
-  function pay(p, amount) { if (p.money !== null) { p.money -= amount; p.spent += amount; } }
 
   // ---------- Spielmodi ----------
   // karriere: Auftrag, begrenzte Vorraete, kein Geld. soeldner: Auftrag mit Geld. frei: unendlich Munition, zum Spass.
   W.MODES = {
-    karriere: { name: 'Career', info: 'Complete the mission. Supplies are limited, money does not matter.' },
-    soeldner: { name: 'Mercenary', info: 'Mission with money: buy weapons, fuel and service, earn bounties.', money: true },
+    karriere: { name: 'Career', info: 'Each mission gives you its vehicle. Arm it as you like and complete the mission; money does not matter.' },
+    soeldner: { name: 'Mercenary', info: 'Buy vehicles and weapons, earn a bounty for everything you destroy. Fuel, ammo and repairs are free.', money: true },
     frei:     { name: 'Free play', info: 'Just for fun: unlimited ammo and fuel, no money.', infinite: true },
   };
 
@@ -460,10 +446,10 @@
   };
   // Auftraege: welche Zieltypen Hauptziele sind. random: zufaellige Insel mit zufaelliger Besatzung (nur freies Spiel).
   W.MISSIONS = {
-    strike: { name: 'Strike in the north', info: 'Destroy the tank column, the depot halls and the fuel tanks', primary: ['panzer', 'halle', 'tanklager'], seed: 7 },
-    rails:  { name: 'Iron road', info: 'Stop all three trains (locomotives, rail guns and flak cars) and level the hangars of the air base', primary: ['lok', 'kanonenwagen', 'flakwagen', 'hangar'], seed: 31, armoured: true, layout: 'twin' }, // Zwillingsinsel mit Meeresarm, dritter Panzerzug, Flak an den Bahnhoefen
-    carrier: { name: 'Island hopping', info: 'Take off from the carrier, cut the bridges between the islands and destroy the radar, the depot and the outposts', primary: ['bruecke', 'radar', 'halle', 'tanklager'], seed: 53, layout: 'isles' },
-    random: { name: 'Random island', info: 'A new island with unknown defences every time. Scout it and destroy the main targets', primary: null, random: true },
+    strike: { name: 'Strike in the north', info: 'Destroy the tank column, the depot halls and the fuel tanks', primary: ['panzer', 'halle', 'tanklager'], seed: 7, craft: 'jet' },
+    rails:  { craft: 'heli', name: 'Iron road', info: 'Stop all three trains (locomotives, rail guns and flak cars) and level the hangars of the air base', primary: ['lok', 'kanonenwagen', 'flakwagen', 'hangar'], seed: 31, armoured: true, layout: 'twin' }, // Zwillingsinsel mit Meeresarm, dritter Panzerzug, Flak an den Bahnhoefen
+    carrier: { craft: 'star', name: 'Island hopping', info: 'Take off from the carrier, cut the bridges between the islands and destroy the radar, the depot and the outposts', primary: ['bruecke', 'radar', 'halle', 'tanklager'], seed: 53, layout: 'isles' },
+    random: { name: 'Random island', info: 'A new island with unknown defences every time. Scout it and destroy the main targets', primary: null, random: true, craft: 'jet' },
   };
   W.isPrimary = (world, t) => world.mission.primary.includes(t.type);
   W.TRAIN = { speed: 24, accel: 1.2, brake: 2.5, gap: 15, wait: 12 }; // m/s, m/s2, Wagenabstand m, Halt am Bahnhof s
@@ -586,7 +572,7 @@
     const p = { id, ac, craft, stations: loadout.stations.slice(), left: loadout.stations.map((t) => W.STORES[t].n),
       gunType: W.gunFor(craft, loadout.gunType), gun: roundsOf(loadout), weapon: 'bomb', bombW: 'bomb', misW: 'aam', gunTimer: 0, relTimer: 0, kills: 0,
       hp: 100, shipGuns: W.shipGunsOf(loadout), fuel: fuelOf(loadout), fuelMax: W.fuelCap(loadout.stations, craft), boost: W.boostCap(loadout.stations), boostMax: W.boostCap(loadout.stations), service: false, storeTimer: 0, money: null, earned: 0, spent: 0, infinite: !!loadout.infinite, bay: W.noBay(craft) ? 0 : loadout.bay || 0, bayOpen: 0 };
-    if (typeof loadout.money === 'number') { p.money = loadout.money; pay(p, W.loadoutCost(loadout) - W.paidValue(loadout)); }
+    if (typeof loadout.money === 'number') p.money = loadout.money; // der Start kostet nichts
     p.sk = W.skillSet(loadout.skills); setGun2(p, loadout); skillScale(p); p.fuelMax *= p.sk.fuel; p.fuel *= p.sk.fuel;
     p.full = { left: p.left.slice(), gun: p.gun, gun2: p.gun2, bay: p.bay }; // Sollzustand fuer die Wartung
     if (W.DIFFICULTY[world.difficulty].god) ac.invulnerable = true; // Unverwundbar: kein Schaden, kein Absturz
@@ -1303,8 +1289,8 @@
     if (p.service) {
       const S = W.SERVICE, before = p.hp + p.fuel + p.gun + p.bay + p.left.reduce((a, b) => a + b, 0);
       // Jede Leistung kostet; ohne Geld (money null = freies Spiel) ist alles frei. Gekauft wird nur, was das Konto hergibt.
-      const G = W.MONEY, free = p.money === null;
-      const buy = (want, price) => { const n = free ? want : Math.max(0, Math.min(want, p.money / price)); pay(p, n * price); return n; };
+      const G = W.MONEY, free = true; // Wartung auf dem Vorfeld ist frei wie der Hangar
+      const buy = (want) => want;
       p.hp += buy(Math.min(100 - p.hp, S.hp * dt), G.hp);
       p.fuel += buy(Math.min(p.fuelMax - p.fuel, S.fuel * dt), G.fuel);
       p.boost = Math.min(p.boostMax, p.boost + dt * 2); // Schubduesen laden auf dem Vorfeld nach
@@ -1315,15 +1301,14 @@
       p.storeTimer -= dt;
       let broke = !free && p.money < 1 && (p.hp < 100 || p.fuel < p.fuelMax || p.gun < p.full.gun || p.bay < p.full.bay);
       if (p.storeTimer <= 0) {
-        const cost = (k) => G.stores[p.stations[k]] * (p.full.left[k] - p.left[k]) / p.full.left[k];
         const open = p.left.map((n, k) => k).filter((k) => p.left[k] < p.full.left[k]);
-        const i = open.find((k) => free || cost(k) <= p.money);
-        if (i !== undefined) { pay(p, cost(i)); p.left[i] = p.full.left[i]; p.storeTimer = S.store; W.fixSel(p); }
+        const i = open[0];
+        if (i !== undefined) { p.left[i] = p.full.left[i]; p.storeTimer = S.store; W.fixSel(p); }
         else if (open.length) broke = true;
       }
       const after = p.hp + p.fuel + p.gun + p.bay + p.left.reduce((a, b) => a + b, 0);
       if (!was) { p.serviceDone = after === before; if (!p.serviceDone) world.events.push({ type: 'message', owner: p.id, text: 'Service: repairing, refuelling, rearming …' }); }
-      else if (!p.serviceDone && after === before) { p.serviceDone = true; world.events.push({ type: 'message', owner: p.id, text: broke ? 'Service stopped – not enough money for everything' : 'Service complete – ready for take-off' }); }
+      else if (!p.serviceDone && after === before) { p.serviceDone = true; world.events.push({ type: 'message', owner: p.id, text: 'Service complete – ready for take-off' }); }
     }
     return inp;
   }
