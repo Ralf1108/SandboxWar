@@ -381,6 +381,18 @@ require('../js/world.js');
     p.ac.pos.y = TF.Terrain.surfaceAt(p.ac.pos.x, p.ac.pos.z) + 45; W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0.6 } }, DT);
     ok(upHigh && p.ac.gear, 'Fahrwerk faehrt ueber 120 m selbst ein und unter 60 m selbst aus');
   }
+  { // Maus nach hinten: die Sidewinder erfasst ein Luftziel hinter dem Flugzeug in der freien Blickrichtung, kehrt im Bogen um und trifft; die Maverick bleibt im Schwenkbereich
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a'), t = w.targets.find((q) => W.TYPES[q.type].air);
+    for (const q of w.targets) if (q !== t && (W.TYPES[q.type].air || q.speed !== undefined)) q.speed = 0;
+    for (const q of w.targets) if (q.rs !== undefined) q.alive = false;
+    t.speed = 0; airborne(p, t.x, (t.y || 0) + 60, t.z - 1500, 140, 0); p.weapon = 'aam';
+    const rear = Object.assign({}, idle, { aim: { x: 0, y: -0.04, z: 1 } }), ahead = Object.assign({}, idle, { aim: { x: 0, y: 0, z: -1 } });
+    W.step(w, { a: rear }, DT); const lockR = W.findLock(w, p, 'aam'), gnd = w.targets.find((q) => q.alive && !W.TYPES[q.type].air && !W.TYPES[q.type].civil);
+    p.lastInput = ahead; const lockA = W.findLock(w, p, 'aam'); p.lastInput = rear;
+    let turned = false;
+    for (let i = 0; i < 60 * 20 && t.alive; i++) { W.step(w, { a: Object.assign({}, rear, { launch: i === 0 }) }, DT); const m = w.shots.find((s) => s.kind === 'missile'); if (m && m.vel.z > 50) turned = true; }
+    ok(lockR === t && lockA !== t && turned && !t.alive && !!gnd, 'Sidewinder: Blick nach hinten erfasst das Luftziel, die Rakete kehrt um und trifft; Blick nach vorn erfasst es nicht');
+  }
   { // Rueckblick: Sidewinder und Maverick erfassen Ziele hinter dem Flugzeug, starten nach vorn und drehen im Bogen um
     const shootBack = (type, pick, dist, h) => {
       const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a'), t = w.targets.find(pick);

@@ -12,7 +12,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
 
 ## Running and testing
 - Play: open `index.html` in the browser (works directly from disk, no server needed).
-- Test: `node test/sim.test.js` (195 simulation tests: flight, vehicles, weapons, mission, money; no browser).
+- Test: `node test/sim.test.js` (196 simulation tests: flight, vehicles, weapons, mission, money; no browser).
 - Screenshots: Edge headless on the GPU, **one at a time** (parallel software-rendered runs froze the PC):
   `msedge --headless=new --enable-gpu --use-angle=d3d11 --window-size=900,500 --virtual-time-budget=7000 --screenshot=out.png "file:///.../index.html?debug=..."`.
   Phone sizes via a helper page with an `<iframe>` (`&touch=1`); `?screen=hangar|loadout|fly|skills` open the menus. Debug parameters: see IMPLEMENTATION.md, section "Test helpers".
@@ -53,7 +53,8 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   (Sidewinder, Maverick, HARM, Rocket pod, Bombs, Cluster bomb, Atomic, Hydrogen and Fusion bomb, Drop tank, Booster),
   plus the bomb bay (carpet bombing, size per vehicle). Weapons step: vehicle picture, below it one tile per slot with
   the main weapon as a tile in the middle; a click opens the list, hover shows a tooltip. Favourites can be saved;
-  the loadout is remembered per vehicle. Radar (4 km, skill): markers, lock and auto-aim only work inside it.
+  the loadout is remembered per vehicle. Radar (4 km, skill): markers, lock and auto-aim only work inside it. The Sidewinder locks wherever the mouse
+  looks, also behind the aircraft, and turns round in an arc.
 - **Controls (PC):** the mouse always looks around and aims (crosshair = where the weapons fire), W A S D drive, E / Q
   climb and descend; one command set per control class (aircraft: throttle stays, speed is held, S also sets the air
   brake; hover: stops and holds height when released; ground: slows down), see VEHICLES.md. Left button or Space:
@@ -105,7 +106,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 - All user-facing text (game UI, README, docs) is in English.
 
 ## Status
-- Playable with eight vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control; 195 tests green.
+- Playable with eight vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control; 196 tests green.
 - Desktop renders real shadows; sea with waves and shallows; reworked helicopter and battlecruiser models; the tank smashes trees into wood splinters.
 - Checked by screenshot (desktop, phone landscape/portrait) and by simulation; mouse control via browser test helper.
 - Checked with real clicks in a test browser: buying and swapping slot weapons, take-off, buying in the in-flight hangar (account stays consistent).

@@ -749,7 +749,9 @@
     const spec = W.MISSILES[type]; if (!spec) return null;
     // Blickrichtung: Nase, im Rueckblick nach hinten (die Rakete startet nach vorn und dreht dann im Bogen auf das Ziel)
     const back = !from && p.lastInput && p.lastInput.lookBack;
-    const f = from ? from.dir : back ? M.rot(p.ac.q, { x: 0, y: 0, z: 1 }) : W.aimDir(p), pos = from ? from.pos : p.ac.pos, minD = from ? 30 : 150;
+    // Sidewinder (Luftziele): erfasst in der freien Blickrichtung der Maus, auch seitlich und hinter dem Flugzeug; die anderen bleiben im Schwenkbereich der Waffen
+    const look = !from && spec.seek === 'air' && p.lastInput && p.lastInput.aim;
+    const f = from ? from.dir : back ? M.rot(p.ac.q, { x: 0, y: 0, z: 1 }) : look ? M.norm(look) : W.aimDir(p), pos = from ? from.pos : p.ac.pos, minD = from ? 30 : 150;
     let best = null, bestAng = spec.cone * (from ? 1.25 : 1);
     // schon von einer eigenen Rakete verfolgte Ziele ueberspringen: jeder Druck nimmt das naechste Ziel
     const claimed = p ? new Set(world.shots.filter((s) => s.kind === 'missile' && s.owner === p.id && s.target !== null).map((s) => s.target)) : null;

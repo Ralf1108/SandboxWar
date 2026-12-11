@@ -132,7 +132,7 @@ file: no build step, no server. Your pilots are saved in the browser.
   instead of modules, so the game works from `file://`.
 - The simulation (`js/terrain.js`, `js/flight.js`, `js/world.js`) has no dependency on Three.js or the DOM and
   runs in Node.
-- Tests: `node test/sim.test.js` (195 tests: flight, vehicles, weapons, missions and skills; no browser needed).
+- Tests: `node test/sim.test.js` (196 tests: flight, vehicles, weapons, missions and skills; no browser needed).
 - Every push to `main` runs the tests and deploys the game to GitHub Pages.
 - Architecture and technical notes: [CLAUDE.md](CLAUDE.md), [IMPLEMENTATION.md](IMPLEMENTATION.md),
   [VEHICLES.md](VEHICLES.md), [SKILLS.md](SKILLS.md).

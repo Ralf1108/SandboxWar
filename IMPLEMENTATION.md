@@ -291,6 +291,9 @@ The Long barrels skill extends the range (`W.gunOf(p)`).
 
 - **Bomb bay** (`bay` per vehicle, `W.bayMax`, `W.bayOptions` = 0 / half / full, `W.bayOf` caps a stored loadout):
   weapon "Carpet bombing", 12 small bombs per second (radius 14 m, damage 120) while held; the doors open when selected.
+- **Lock direction** (`W.findLock`): Maverick and HARM lock inside the weapon gimbal around the nose (`W.aimDir`).
+  The Sidewinder locks along the free mouse look (`lastInput.aim`), also sideways and behind the aircraft; it leaves
+  the rail forwards and turns round in an arc. With V (rear view) all guided missiles lock backwards.
 - **Weapon groups:** missiles (Sidewinder, Maverick, HARM, rockets) and bombs (bomb, cluster, nuclear, carpet), each
   with its own selection (`p.misW`, `p.bombW`, `W.groupOf`, `W.nextWeapon`). After take-off and after the hangar the
   missile group is selected. An empty type stays selected and shows EMPTY; nothing switches by itself.
