@@ -6,7 +6,7 @@ protected designs** (requests for vehicles from films, series or games are imple
 
 All technical details (values, formulas, function names, test helpers): **[IMPLEMENTATION.md](IMPLEMENTATION.md)**.
 Vehicle registry and the checklist for adding a vehicle: **[VEHICLES.md](VEHICLES.md)**. Skills: **[SKILLS.md](SKILLS.md)**.
-For visitors: [README.md](README.md) with screenshots in `docs/`. GitHub: https://github.com/Ralf1108/SandboxWar,
+For visitors: [README.md](README.md) with the action cam video at the top and screenshots in `docs/` (PNGs reduced to 256 colours; `docs/ingame.png` is the link preview image of `index.html`). GitHub: https://github.com/Ralf1108/SandboxWar,
 playable online via GitHub Pages: https://ralf1108.github.io/SandboxWar/ (workflow `.github/workflows/pages.yml`: on every
 push to `main` it first runs `node test/sim.test.js`, then publishes `index.html`, `css`, `js`, `vendor`).
 
@@ -107,6 +107,6 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 - Desktop renders real shadows; sea with waves and shallows; reworked helicopter and battlecruiser models; the tank smashes trees into wood splinters.
 - Checked by screenshot (desktop, phone landscape/portrait) and by simulation; mouse control via browser test helper.
 - Checked with real clicks in a test browser: buying and swapping slot weapons, take-off, buying in the in-flight hangar (account stays consistent).
-- Not checked: longer manual flying, a real touch device, frame rate on weak phones, favourites in Mercenary mode; the README screenshots of hangar and weapons step are older than the current layout.
+- Not checked: longer manual flying, a real touch device, frame rate on weak phones, favourites in Mercenary mode.
 - Open: stores on the tank and ship models are not visible; damage effects on flight behaviour; enemy
   guided missiles; further missions; multiplayer (prepared, see IMPLEMENTATION.md).

@@ -7,7 +7,9 @@ No download, no install, no account. Click the link, create a pilot and take off
 Three islands, eight vehicles, far too many weapons. **Sandbox War** is a small 3D action game that runs in the
 browser: pick a vehicle, load it up, take off from the airfield (or an aircraft carrier) and blow things up.
 
-![Attack run over the island: a locked tank, target info with weapon ranges, radar and the cockpit bar](docs/ingame.png)
+![Action cam: a Sidewinder locks an enemy helicopter, streaks past the jet in slow motion and hits at full speed](docs/actioncam.gif)
+
+*The action cam (key **K**) follows your missile to the target. [Watch it as MP4](docs/actioncam.mp4).*
 
 ## What is it?
 - An **arcade combat sandbox**: no flight-sim knowledge needed. Point with the mouse, the vehicle follows.
@@ -31,16 +33,7 @@ browser: pick a vehicle, load it up, take off from the airfield (or an aircraft 
 Tips: take out the radar tower first (while it stands, enemies see and shoot twice as far). Press **K** for the
 action cam and watch your missile hit. **F1** shows all keys.
 
-![Action cam: the missile streaks past the jet, with a countdown to impact](docs/actioncam.png)
-
-**Action cam in motion:** a Sidewinder locks an enemy helicopter, streaks past the jet in slow motion and hits at
-full speed ([video as MP4](docs/actioncam.mp4)).
-
-![Action cam video: Sidewinder launch, chase and impact on a helicopter](docs/actioncam.gif)
-
 ## Menus
-![Main menu: your pilot, Quick start and Fly](docs/menu.png)
-
 - **Quick start:** your vehicle on a random island.
 - **Fly:** choose the game mode, the mission (with a map you can click to enlarge) and the difficulty. In Career
   every mission brings its own vehicle.
@@ -50,7 +43,7 @@ full speed ([video as MP4](docs/actioncam.mp4)).
 - **Hangar:** your vehicles, weapons, buying vehicles and skill upgrades. The same hangar opens during a flight
   when you stand at the airfield; entering it services your vehicle for free.
 
-![Hangar in Mercenary mode: owned vehicles, weapons, buy vehicle, skills, take off](docs/hangar.png)
+![Hangar: your vehicles, weapons, skill upgrades, take off](docs/hangar.png)
 
 - **Buy vehicle:** top speed, health, armour, take-off run, slots, bomb bay and price at a glance.
   Vehicles you do not own yet are red; a vehicle is bought once and then belongs to your pilot.
@@ -91,15 +84,14 @@ full speed ([video as MP4](docs/actioncam.mp4)).
   into trunks above 150 km/h, aircraft land forgivingly as long as the gear is down and the speed is sane.
 - **Everything is made in code:** all models, images and sounds are generated at runtime. No asset files.
 
-![Island hopping: small islands seen from the jet](docs/islands.png)
+![Island hopping: attack run on a small island, with target info, radar and the cockpit bar](docs/islands.png)
 
-![Main battle tank with missiles on the turret and a booster on the side](docs/tank.png)
-
-![Combat motorbike with Mavericks, a rocket pod and a booster on the rear rack](docs/bike.png)
-
-![Rocket bus with bombs and rocket pods under the stub wings](docs/bus.png)
-
-![Star freighter: flat lifting body with cargo pods and twin cannons](docs/freighter.png)
+| | |
+|---|---|
+| ![Main battle tank with missiles on the turret and a booster on the side](docs/tank.png) | ![Combat motorbike with Mavericks, a rocket pod and a booster on the rear rack](docs/bike.png) |
+| **Main battle tank** | **Combat motorbike** |
+| ![Rocket bus with bombs and rocket pods under the stub wings](docs/bus.png) | ![Star freighter: flat lifting body with cargo pods and twin cannons](docs/freighter.png) |
+| **Rocket bus** | **Star freighter** |
 
 ## Controls
 On a PC the **mouse always looks around and aims**; the crosshair shows where the weapons fire. The keyboard
