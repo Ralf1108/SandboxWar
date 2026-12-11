@@ -71,6 +71,17 @@
     rotorIdle: 0.12,    // unter diesem Schub laeuft der Rotor aus (freier Fall); darueber dreht er wieder hoch
     spinDown: 0.22, spinUp: 0.4, // Anteil Drehzahl je Sekunde
   };
+  // Fliegende Telefonzelle (eigener Entwurf): Glaszelle auf vier Duesen, Schwebemodell des Hubschraubers, leicht und flink
+  // (150 km/h); die Duesen zuenden schneller als ein Rotor hochdreht.
+  F.PB = {
+    emptyMass: 900, fuelMax: 160,
+    liftMax: 62000, boostThrust: 30000, // beladen 2 bis 3,5 t (Kanone, Munition, Raketen)
+    dragH: 0.45, dragV: 9, damp: 0.9,
+    tiltMax: 0.5, bankMax: 0.55, yawRate: 1.7, attRate: 3.6,
+    gearHeight: 0.62, stall: 6, // Sockel auf den Duesen
+    speedMax: 41.7, backMax: 10, climbMax: 12,
+    rotorIdle: 0.12, spinDown: 0.35, spinUp: 0.9,
+  };
   // Sternenjaeger (eigener Entwurf, nur zum Spass): Flugmodell des Flugzeugs mit viel Schub, wenig Widerstand, spaetem Abriss
   F.S = Object.assign({}, F.P, {
     emptyMass: 6500, fuelMax: 2200, wingArea: 40, thrust: 190000,
@@ -128,7 +139,7 @@
   // Fahrmodelle: je Fahrzeug die Kennwerte und (ausser beim Flugzeugmodell) eine eigene Schrittfunktion.
   // Neues Fahrzeug: F.KINDS.name = { P: Kennwerte, step: (ac, inp, dt, Terrain) => ... } (ohne step: Flugzeugmodell mit P)
   F.LAND_SINK = 20; // m/s: schneller sinkend aufsetzen = Absturz (72 km/h senkrecht); die Anzeige warnt ab 15 m/s
-  F.KINDS = { jet: { P: F.P }, star: { P: F.S }, heli: { P: F.H, step: (...a) => F.stepHeli(...a) }, tank: { P: F.T, step: (...a) => F.stepTank(...a) },
+  F.KINDS = { jet: { P: F.P }, star: { P: F.S }, heli: { P: F.H, step: (...a) => F.stepHeli(...a) }, booth: { P: F.PB, step: (...a) => F.stepHeli(...a) }, tank: { P: F.T, step: (...a) => F.stepTank(...a) },
     ship: { P: F.C, step: (...a) => F.stepShip(...a) }, bike: { P: F.B, step: (...a) => F.stepBike(...a) }, tub: { P: F.TUB, step: (...a) => F.stepBike(...a) }, roadster: { P: F.ROAD, step: (...a) => F.stepBike(...a) }, bus: { P: F.V }, freighter: { P: F.G } };
   F.of = (kind) => (F.KINDS[kind] || F.KINDS.jet).P;
   F.Pof = (ac) => F.of(ac && ac.kind);
@@ -252,8 +263,8 @@
 
   // Hubschrauber: Schubhebel = Rotorschub, Knueppel vor/zurueck = Nase runter/hoch (fliegt dorthin), links/rechts = Querlage
   // (seitwaerts, im Vorwaertsflug auch Kurve), Seitenruder = Drehen auf der Stelle. Ohne Eingabe richtet er sich gerade aus.
-  F.stepHeli = function (ac, inp, dt, Terrain) {
-    const P = F.H;
+  F.stepHeli = function (ac, inp, dt, Terrain) { // Hubschrauber und Telefonzelle: Werte aus der eigenen Tabelle (F.H, F.PB)
+    const P = F.Pof(ac);
     ac.throttle = M.clamp(inp.throttle, 0, 1);
     const e = M.toEuler(ac.q), V = M.len(ac.vel);
     const rho = 1.225 * Math.exp(-Math.max(0, ac.pos.y) / 9000);

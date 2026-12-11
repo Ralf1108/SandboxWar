@@ -862,6 +862,46 @@
     Object.assign(g.userData, { legs: [], flaps: [], nozzles: [], elevators: [], ailerons: [], rudders: [], bayDoors: [], gear: new THREE.Group(), wheels, wheelR: 0.38, pivot: 0.62, bounce: body });
   }
 
+  function boothBody(g, phong) { // Fliegende Telefonzelle (eigener Entwurf): moderne Glaszelle mit lindgruenem Rahmen auf vier Duesen, drinnen ein Buerofahrer am Hoerer
+    const frame = phong({ color: 0x8fd14f, shininess: 60 }), steel = phong({ color: 0x5b6670, shininess: 70, specular: 0x666666 }), dark = phong({ color: 0x1b1e21, shininess: 20 });
+    const glass = phong({ color: 0xbfe4f2, shininess: 120, transparent: true, opacity: 0.28, depthWrite: false }), chrome = phong({ color: 0xc9d1d6, shininess: 120, specular: 0xbbbbbb });
+    const skin = phong({ color: 0xd9a27e, shininess: 15 }), shirt = phong({ color: 0xf4f4ee, shininess: 15 }), tie = phong({ color: 0xd0402a, shininess: 30 }), suit = phong({ color: 0x3a4a6a, shininess: 15 });
+    const B = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); g.add(o); return o; };
+    const S = (r, m, x, y, z, sx, sy, sz) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), m); o.position.set(x, y, z); o.scale.set(sx || 1, sy || 1, sz || 1); g.add(o); return o; };
+    // Sockel mit vier Duesen, darunter das Duesenleuchten
+    B(1.2, 0.2, 1.2, steel, 0, -0.18, 0);
+    const glow = new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.85 });
+    const nozzles = [];
+    for (const [x, z] of [[-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4]]) {
+      const n = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.18, 14), dark); n.position.set(x, -0.36, z); g.add(n);
+      const f = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.5, 12).rotateX(Math.PI).translate(0, -0.25, 0), glow); f.position.set(x, -0.45, z); g.add(f); nozzles.push(f);
+    }
+    // Rahmen: vier Pfosten, Dach mit Leuchtschild, Glasscheiben ringsum (die hintere Wand traegt das Telefon)
+    for (const [x, z] of [[-0.55, -0.55], [0.55, -0.55], [-0.55, 0.55], [0.55, 0.55]]) B(0.09, 2.2, 0.09, frame, x, 1.02, z);
+    B(1.24, 0.12, 1.24, frame, 0, 2.16, 0); B(1.2, 0.06, 1.2, frame, 0, 0.0, 0);
+    for (const [w, d, x, z] of [[1.02, 0.02, 0, -0.55], [0.02, 1.02, -0.55, 0], [0.02, 1.02, 0.55, 0]]) B(w, 2.0, d, glass, x, 1.06, z);
+    B(1.02, 2.0, 0.04, steel, 0, 1.06, 0.55);
+    for (const y of [0.55, 1.55]) for (const [w, d, x, z] of [[1.02, 0.04, 0, -0.55], [0.04, 1.02, -0.55, 0], [0.04, 1.02, 0.55, 0]]) B(w, 0.04, d, frame, x, y, z); // Sprossen
+    const sign = document.createElement('canvas'); sign.width = 256; sign.height = 64; { const c = sign.getContext('2d'); c.fillStyle = '#f7fbef'; c.fillRect(0, 0, 256, 64); c.fillStyle = '#2f5d1a'; c.font = 'bold 44px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('PHONE', 128, 34); }
+    const signMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sign) }), side = phong({ color: 0xf7fbef, shininess: 30 });
+    const box = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.24, 1.0), [side, side, side, side, signMat, signMat]); box.position.set(0, 2.36, 0); box.rotation.y = 0; g.add(box);
+    { const bs = box.clone(); bs.rotation.y = Math.PI / 2; bs.scale.set(0.999, 0.999, 0.999); g.add(bs); } // Schild von allen vier Seiten lesbar
+    // Telefon an der Rueckwand, Hoerer mit Kabel beim Fahrer
+    B(0.32, 0.46, 0.12, steel, 0, 1.25, 0.47); B(0.2, 0.12, 0.02, phong({ color: 0x9fe08a, emissive: 0x204010 }), 0, 1.38, 0.405); B(0.2, 0.18, 0.02, dark, 0, 1.15, 0.405);
+    // Fahrer: Bueroangestellter mit Krawatte und Brille, telefoniert, die andere Hand am Steuerknopf
+    B(0.42, 0.62, 0.28, suit, 0, 0.98, 0.05); B(0.16, 0.5, 0.02, shirt, 0, 1.06, -0.09); B(0.06, 0.4, 0.02, tie, 0, 1.0, -0.1);
+    for (const sx of [-1, 1]) B(0.15, 0.7, 0.18, suit, sx * 0.11, 0.36, 0.05);
+    S(0.15, skin, 0, 1.46, 0.02, 1, 1.1, 1); S(0.155, dark, 0, 1.53, 0.05, 1, 0.6, 1);
+    for (const sx of [-1, 1]) { const l = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.008, 6, 14), dark); l.position.set(sx * 0.055, 1.47, -0.13); g.add(l); }
+    B(0.24, 0.07, 0.07, suit, 0.2, 1.3, 0.0).rotation.z = 0.9; B(0.06, 0.2, 0.06, dark, 0.16, 1.44, -0.02); // Arm, Hoerer am Ohr
+    B(0.24, 0.07, 0.07, suit, -0.2, 1.0, -0.12); S(0.05, phong({ color: 0xd03030, shininess: 50 }), -0.28, 0.98, -0.25); // Hand am roten Knopf
+    // Hauptwaffe unter dem Sockel vorn, Seitentraeger, Dachtraeger fuer den Booster
+    B(0.18, 0.14, 0.3, dark, 0, -0.32, -0.55); const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.6, 10).rotateX(Math.PI / 2), chrome); barrel.position.set(0, -0.32, -0.9); g.add(barrel);
+    for (const sx of [-1, 1]) B(0.22, 0.05, 0.3, steel, sx * 0.68, 0.78, 0);
+    B(0.5, 0.04, 0.32, steel, 0, 2.5, 0.1);
+    Object.assign(g.userData, { legs: [], flaps: [], nozzles: [], elevators: [], ailerons: [], rudders: [], bayDoors: [], gear: new THREE.Group(), jets: nozzles });
+  }
+
   function tankBody(g, phong) {
     const sand = phong({ color: 0xa89a72, shininess: 12, map: skinTexture(1.4, 1) }), dark = phong({ color: 0x2a2a24, shininess: 8 });
     const metal = phong({ color: 0x6d6a5e, shininess: 40 });
@@ -947,7 +987,7 @@
     const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); g.add(m); return m; };
     const lathe = (prof, seg) => new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg || 24).rotateX(Math.PI / 2); // Achse nach z
     // 3D-Modelle je Fahrzeug; ein neues Fahrzeug bekommt hier seinen Eintrag (sonst: Flugzeugzelle des Jets)
-    const BODIES = { tank: tankBody, ship: shipBody, heli: heliBody, star: starBody, bike: bikeBody, tub: tubBody, roadster: roadsterBody, bus: busBody, freighter: freighterBody };
+    const BODIES = { tank: tankBody, ship: shipBody, heli: heliBody, star: starBody, bike: bikeBody, tub: tubBody, roadster: roadsterBody, booth: boothBody, bus: busBody, freighter: freighterBody };
     if (BODIES[craft]) BODIES[craft](g, phong, add, lathe); else {
     // (Flugzeugzelle)
     // Rumpf: gerundete Nase, schlanker Heckkonus, leicht hochoval
@@ -1057,6 +1097,7 @@
       ship: () => ({ wb: -6, scale: 3 }),
       freighter: () => ({ wb: -0.45, pylon: true }), // unter dem Tragrumpf
       bus: (x, si) => (si === 1 || si === 6 ? { wb: 3.25 } : { wb: -0.05, pylon: true }), // Dach: Lasten stehen oben; sonst unter den Stummelfluegeln
+      booth: (x, si) => { const h = new THREE.Group(), roof = si === 1; h.position.set(x, roof ? 2.68 : 0.62, roof ? 0.1 : 0); h.scale.setScalar(roof ? 0.42 : 0.34); g.add(h); return { wb: 1.05, parent: h, x: 0 }; }, // Seiten, Dach
       roadster: (x, si) => { const h = new THREE.Group(), rear = si === 1; h.position.set(x, rear ? 0.72 : -0.24, rear ? 1.55 : 0.2); h.scale.setScalar(rear ? 0.42 : 0.38); g.add(h); return { wb: 1.05, parent: h, x: 0 }; }, // Trittbretter, Gepaecktraeger
       tub: (x, si) => { const h = new THREE.Group(), rear = si === 1; h.position.set(x, rear ? 0.5 : 0.16, rear ? 1.22 : 0.2); h.scale.setScalar(rear ? 0.4 : 0.36); g.add(h); return { wb: 1.05, parent: h, x: 0 }; }, // an den Traegern
       bike: (x, si) => { const h = new THREE.Group(), rear = si === 1; h.position.set(x, rear ? 0.66 : 0.02, rear ? 1.3 : 0.75); h.scale.setScalar(rear ? 0.4 : 0.42); g.add(h); return { wb: 1.05, parent: h, x: 0 }; }, // verkleinert an den Traegern
@@ -1771,6 +1812,8 @@
         u.rudders.forEach((Rd) => { Rd.rotation.y = u.yawK * 0.45; });                 // rechts treten: Hinterkante nach rechts
         u.bayK = step(u.bayK, p.bayOpen > 0 ? 1 : 0, 1 / 0.45); // Schachtklappen
         u.bayDoors.forEach((D, i) => { D.rotation.z = (i ? 1 : -1) * u.bayK * 1.45; });
+        if (u.jets) { const pw = ac.crashed ? 0 : (ac.rotor === undefined ? 1 : ac.rotor) * (0.45 + 0.9 * (ac.throttle || 0)); // Telefonzelle: Duesenflammen mit dem Schub, leicht flackernd
+          for (const f of u.jets) { const k = pw * (0.85 + 0.15 * Math.random()); f.visible = k > 0.05; f.scale.set(0.8 + 0.3 * k, k, 0.8 + 0.3 * k); } }
         if (u.rotor) { u.rotorW = ac.crashed ? Math.max(0, (u.rotorW || 0) - dt) : ac.rotor === undefined ? 1 : ac.rotor; // Rotor dreht mit seiner Drehzahl // Rotor laeuft mit dem Schub hoch
           u.rotor.rotation.y -= u.rotorW * 28 * dt; u.tailRotor.rotation.x += u.rotorW * 60 * dt; u.disc.material.opacity = 0.14 * u.rotorW; }
       }

@@ -34,6 +34,10 @@
     heli: { protect: 5, name: 'Attack helicopter', info: 'Hovers and strikes precisely', hud: { status: ['rotor'], speed: { max: 300, unit: 100 } }, cls: 'hover', gimbal: 0.9, turnToAim: true, armor: 1.25, bay: 50, sel: 2,
       x: [0, 0, -3.0, -2.15, 2.15, 3.0, 0, 0], // Stationen 2..5 an den Stummelfluegeln
       allowed: (i) => (W.HELI_ST.includes(i) ? hung(false) : ['none']) },
+    booth: { protect: 5, name: 'Flying phone booth', info: 'A glass phone booth on four jets', hud: { speed: { max: 200, unit: 50 } }, cls: 'hover', gimbal: 0.9, turnToAim: true, armor: 1.143, bay: false, fuelRate: 0.05, body: 1.0, muzzle: [-0.15, 1.0], railUp: -0.1, twinX: 0.3, sel: 3,
+      x: [0, 0, 0, -0.75, 0.75, 0, 0, 0], slots: ['', 'Roof rack', '', 'Left side', 'Right side'], storesTitle: 'Missiles and booster',
+      allowed: (i) => (i === 3 || i === 4 ? GUIDED : i === 1 ? ['none', 'boost'] : ['none']), view: { far: 12, up: 4, farCrash: 30, eye: [1.55, 0.25] },
+      demo: ['none', 'boost', 'none', 'aam', 'agm', 'none', 'none', 'none'] },
     star: { bay: 200, protect: 5, name: 'Star fighter', info: 'Very fast, short take-off', gunX: [-6.5, 6.5], // Kanonen an den Fluegelspitzen
       x: [0, -5.6, -4.3, -2.5, 2.5, 4.3, 5.6, 0], // 1 und 6 ganz aussen, 2 und 5 oben auf den Fluegeln (nur Raketen), 3 und 4 darunter
       allowed: (i) => (W.STAR_TOP.includes(i) ? GUIDED : W.STAR_ST.includes(i) ? hung(true) : ['none']) },
@@ -68,7 +72,7 @@
   };
   for (const k of Object.keys(W.CRAFT)) W.CRAFT[k] = Object.assign({}, W.CRAFT_BASE, W.CRAFT[k]);
   // Reihenfolge in der Fahrzeugwahl: Boden, Hubschrauber und Bus, Jets, grosse Schiffe (neue Fahrzeuge ohne Eintrag kommen ans Ende)
-  W.CRAFT_ORDER = ['tank', 'bike', 'tub', 'roadster', 'heli', 'bus', 'jet', 'star', 'freighter', 'ship'].filter((k) => W.CRAFT[k]); for (const k of Object.keys(W.CRAFT)) if (!W.CRAFT_ORDER.includes(k)) W.CRAFT_ORDER.push(k);
+  W.CRAFT_ORDER = ['tank', 'bike', 'tub', 'roadster', 'heli', 'booth', 'bus', 'jet', 'star', 'freighter', 'ship'].filter((k) => W.CRAFT[k]); for (const k of Object.keys(W.CRAFT)) if (!W.CRAFT_ORDER.includes(k)) W.CRAFT_ORDER.push(k);
   W.craftDef = (c) => W.CRAFT[c] || W.CRAFT.jet;
   // ---------- Steuerklassen (PC: Maus schaut und zielt, WASD faehrt) ----------
   // aim = { yaw, pitch }: Blickrichtung in Weltwinkeln. inp.raw = { ws, ad, qe }: Tasten als -1 / 0 / 1.
@@ -204,7 +208,7 @@
   W.SHELL = { radius: 12, damage: 120 }; // Sprenggranate der Panzerkanone: Feuerball und Splitter im Umkreis
   W.gunsFor = (craft) => Object.keys(W.GUNS).filter((k) => (W.craftDef(craft).heavyGun ? k !== 'minigun' : !W.GUNS[k].tankOnly)); // Panzer: 120 mm statt Bordkanone
   // Kaufpreise der Fahrzeuge (Soeldner: einmal kaufen, dann gehoert es dem Spieler; der Erdkaempfer ist frei)
-  W.PRICES = { jet: 0, bike: 15000, tub: 10000, roadster: 5000, heli: 30000, tank: 40000, bus: 50000, star: 80000, freighter: 150000, ship: 400000 };
+  W.PRICES = { jet: 0, bike: 15000, tub: 10000, roadster: 5000, booth: 25000, heli: 30000, tank: 40000, bus: 50000, star: 80000, freighter: 150000, ship: 400000 };
   W.priceOf = (craft) => W.PRICES[W.craftOf(craft)] || 0;
   // Zweite Hauptwaffe (Fahrzeuge mit guns: 2, z. B. Sternenfrachter): eigener Typ, eigener Vorrat, eigene Muendung
   function setGun2(p, loadout) {

@@ -246,6 +246,7 @@
     ship: (i) => (i === 3 || i === 4) && [350 + (i === 3 ? -90 : 90), 128],
     freighter: (i) => i >= 1 && i <= 6 && [350 + TF.World.CRAFT.freighter.x[i] * 38, 104],
     bus: (i) => (i === 1 || i === 6 ? [350 + (i === 1 ? -30 : 30), 0] : i >= 2 && i <= 5 ? [350 + TF.World.CRAFT.bus.x[i] * 40, 106] : null), // Dach und Stummelfluegel
+    booth: (i) => (i === 1 ? [350, 0] : i === 3 ? [250, 106] : i === 4 ? [450, 106] : null), // Booster auf dem Dach, Raketen links und rechts
     roadster: (i) => (i === 1 ? [350, 4] : i === 3 ? [196, 110] : i === 4 ? [504, 110] : null), // Booster auf dem Gepaecktraeger, Raketen auf den Trittbrettern
     tub: (i) => (i === 1 ? [350, 2] : i === 3 ? [218, 92] : i === 4 ? [482, 92] : null), // Booster hinten (oben im Bild), Raketen links und rechts
     bike: (i) => (i === 1 ? [350, 4] : i === 3 ? [258, 88] : i === 4 ? [442, 88] : null), // Booster hinten (oben im Bild), Raketen links und rechts
@@ -368,6 +369,19 @@
       `<circle cx="314" cy="138" r="6" fill="#ffe9b0" stroke="#3b3628"/><circle cx="386" cy="138" r="6" fill="#ffe9b0" stroke="#3b3628"/>` +                                // Scheinwerfer
       `<rect x="343" y="132" width="14" height="10" rx="2" fill="#3a4247"/><circle cx="350" cy="137" r="3" fill="#0a0d0f"/>` +                                              // Bordwaffe
       `<rect x="304" y="146" width="92" height="6" rx="2" fill="#8d979c"/>` + stores);
+    if (craft === 'booth') return svg(700, 176, // Fliegende Telefonzelle von vorn (eigener Entwurf); um 10 nach unten, damit der Booster oben frei haengt
+      `<g transform="translate(0 10)">` + `<ellipse cx="350" cy="170" rx="90" ry="5" fill="#000" opacity=".4" filter="url(#fSoft)"/>` +
+      `<path d="M318 150l-6 14h18l-4-14zM382 150l-6 14h18l-4-14z" fill="#ffa040" opacity=".85"/>` +                           // Duesenflammen
+      `<rect x="306" y="142" width="88" height="12" rx="2" fill="#5b6670"/><rect x="312" y="152" width="14" height="6" fill="#1b1e21"/><rect x="374" y="152" width="14" height="6" fill="#1b1e21"/>` + // Sockel, Duesen
+      `<path d="M300 100h-50M400 100h50" stroke="#5b6670" stroke-width="5" stroke-linecap="round"/>` +                       // Seitentraeger
+      `<rect x="310" y="40" width="80" height="104" fill="#bfe4f2" opacity=".35"/>` +                                         // Glas
+      `<rect x="306" y="36" width="8" height="108" fill="#8fd14f"/><rect x="386" y="36" width="8" height="108" fill="#8fd14f"/><rect x="302" y="30" width="96" height="9" fill="#8fd14f"/>` + // Rahmen
+      `<path d="M314 70h72M314 112h72" stroke="#8fd14f" stroke-width="3"/>` +                                                  // Sprossen
+      `<rect x="314" y="14" width="72" height="16" fill="#f7fbef" stroke="#8fd14f"/><text x="350" y="26.5" font-size="12" font-weight="700" fill="#2f5d1a" text-anchor="middle" font-family="sans-serif">PHONE</text>` + // Leuchtschild
+      `<rect x="337" y="84" width="26" height="40" rx="3" fill="#3a4a6a"/><rect x="346" y="84" width="8" height="26" fill="#f4f4ee"/><rect x="348.5" y="86" width="3" height="22" fill="#d0402a"/>` + // Fahrer: Anzug, Krawatte
+      `<circle cx="350" cy="72" r="11" fill="#d9a27e"/><path d="M339 70q11-14 22 0z" fill="#1b1e21"/><circle cx="345.5" cy="73" r="3.2" fill="none" stroke="#1b1e21" stroke-width="1.4"/><circle cx="354.5" cy="73" r="3.2" fill="none" stroke="#1b1e21" stroke-width="1.4"/>` + // Kopf, Brille
+      `<rect x="360" y="64" width="5" height="14" rx="2" fill="#1b1e21"/>` +                                                     // Hoerer am Ohr
+      `<rect x="341" y="154" width="18" height="10" rx="2" fill="#2a3034"/><circle cx="350" cy="159" r="3.5" fill="#0a0d0f" stroke="#c9d1d6" stroke-width="1.5"/></g>` + stores);
     if (craft === 'roadster') return svg(700, 176, // Klapperkiste von vorn (eigener Entwurf)
       `<ellipse cx="350" cy="168" rx="170" ry="6" fill="#000" opacity=".45" filter="url(#fSoft)"/>` +
       `<path d="M350 40v-10" stroke="#9aa3a8" stroke-width="5"/><rect x="326" y="28" width="48" height="5" rx="2" fill="#9aa3a8"/>` + // Gepaecktraeger

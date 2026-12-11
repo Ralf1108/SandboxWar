@@ -207,7 +207,7 @@ bike, bus, freighter. Values of the jet (`F.P`):
   `W.boostGain(craft, n)` simulate and memoise; they are wrapped in `probed()`, which runs them on their own island
   and restores the terrain of a running flight.
 
-Helicopter, battlecruiser, tank, motorbike, bathtub (motorbike driving model with `F.TUB`: slower, leans only a quarter as much), roadster (same model with `F.ROAD`: 110 km/h; the body hops and the scarf flutters, `userData.bounce` in render.js), rocket bus and star freighter: see "Vehicles" below and VEHICLES.md.
+Helicopter, battlecruiser, tank, motorbike, bathtub (motorbike driving model with `F.TUB`: slower, leans only a quarter as much), phone booth (helicopter hover model with `F.PB`: four jets instead of a rotor, light, 150 km/h; the jet flames grow with the throttle, `userData.jets`), roadster (same model with `F.ROAD`: 110 km/h; the body hops and the scarf flutters, `userData.bounce` in render.js), rocket bus and star freighter: see "Vehicles" below and VEHICLES.md.
 
 ## World (`js/terrain.js`)
 - Map 12.8 × 12.8 km, 50 m grid (257 × 257 heights) from value noise; the same seed and layout give the same island.
@@ -236,6 +236,7 @@ Helicopter, battlecruiser, tank, motorbike, bathtub (motorbike driving model wit
 | Battle bathtub (`tub`) | ground | 250 | 10 % | 140 | 3 | – | 10,000 |
 | Rattle roadster (`roadster`) | ground | 150 | 0 % | 110 | 3 | – | 5,000 |
 | Attack helicopter (`heli`) | hover | 160 | 5 % | 250 | 4 | 50 | 30,000 |
+| Flying phone booth (`booth`) | hover | 175 | 5 % | 150 | 3 | – | 25,000 |
 | Rocket bus (`bus`) | plane | 250 | 10 % | 650 | 6 | 100 | 50,000 |
 | Ground-attack jet (`jet`) | plane | 200 | 10 % | 500 | 8 | 150 | free |
 | Star fighter (`star`) | plane | 200 | 5 % | 800 | 6 | 200 | 80,000 |
