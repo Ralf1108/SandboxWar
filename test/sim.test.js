@@ -888,8 +888,15 @@ require('../js/world.js');
     ok(slots[3].includes('aam') && slots[4].includes('agm') && String(slots[1]) === 'none,boost' && slots.filter((x) => x.length > 1).length === 3 && W.noBay('tub') && W.gunFor('tub', 'railgun') === 'railgun',
       'Badewanne: Raketen links und rechts, Booster hinten, Hauptwaffe vorn frei waehlbar, kein Bombenschacht');
   }
+  { // Klapperkiste: langsamstes Radfahrzeug, billig, 150 Health; Raketen auf den Trittbrettern, Booster hinten
+    const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'roadster', stations: ['none', 'none', 'none', 'none', 'none', 'none', 'none', 'none'] }));
+    for (let i = 0; i < 60 * 14; i++) W.step(w, { a: { pitch: -1, roll: 0, yaw: 0, throttle: 1 } }, DT);
+    const slots = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => W.allowed(i, 'roadster'));
+    ok(p.ac.onGround && !p.ac.crashed && Math.abs(p.ac.speed * 3.6 - 110) < 5 && W.energyOf('roadster') === 150 && W.priceOf('roadster') < W.priceOf('tub') && slots[3].includes('aam') && String(slots[1]) === 'none,boost' && W.noBay('roadster'),
+      `Klapperkiste: ${Math.round(p.ac.speed * 3.6)} km/h, ${W.energyOf('roadster')} Health, ${W.priceOf('roadster')} Cr, Raketen auf den Trittbrettern, Booster hinten`);
+  }
   { const k = (c) => Math.round(W.topSpeed(c) * 3.6);
-    ok([['tank', 80], ['bike', 260], ['tub', 140], ['heli', 250], ['bus', 650], ['jet', 500], ['star', 800], ['freighter', 700], ['ship', 350]].every(([c, v]) => Math.abs(k(c) - v) <= 6), `Hoechsttempo fuer die Fahrzeugwahl: Jet ${k('jet')}, Sternenjaeger ${k('star')}, Bus ${k('bus')}, Frachter ${k('freighter')}, Hubschrauber ${k('heli')}, Kreuzer ${k('ship')} km/h`); }
+    ok([['tank', 80], ['bike', 260], ['tub', 140], ['roadster', 110], ['heli', 250], ['bus', 650], ['jet', 500], ['star', 800], ['freighter', 700], ['ship', 350]].every(([c, v]) => Math.abs(k(c) - v) <= 6), `Hoechsttempo fuer die Fahrzeugwahl: Jet ${k('jet')}, Sternenjaeger ${k('star')}, Bus ${k('bus')}, Frachter ${k('freighter')}, Hubschrauber ${k('heli')}, Kreuzer ${k('ship')} km/h`); }
   { // Zuege, Bahnhoefe und Militaerbasis
     const Te = TF.Terrain, mk = (d) => { const w = W.create({ seed: 7, difficulty: d || 'aus' }), p = W.addPlayer(w, 'a'); return { w, p }; };
     const run = (w, secs) => { for (let i = 0; i < 60 * secs; i++) { W.step(w, { a: idle }, DT); w.events.length = 0; } };
@@ -994,7 +1001,7 @@ require('../js/world.js');
     const left0 = c.mission.left; W.damageTarget(c, br[0], 1e6, 'a'); W.step(c, { a: idle }, DT);
     ok(!br[0].alive && c.mission.left === left0 - 1, 'Island hopping: ein zerstoertes Brueckenfeld zaehlt als Hauptziel');
     const s = W.create({ mission: 'strike', seed: 7 }); ok(s.layout === 'classic' && Te.AIRFIELD === A, 'Strike in the north: wieder die klassische Insel');
-    ok(W.CRAFT_ORDER.join() === 'tank,bike,tub,heli,bus,jet,star,freighter,ship' && W.boostGain('bike') > 0.4 && W.boostGain('ship') === 0, 'Fahrzeugreihenfolge und gemessener Booster-Gewinn');
+    ok(W.CRAFT_ORDER.join() === 'tank,bike,tub,roadster,heli,bus,jet,star,freighter,ship' && W.boostGain('bike') > 0.4 && W.boostGain('ship') === 0, 'Fahrzeugreihenfolge und gemessener Booster-Gewinn');
   }
   { // Motorrad steht vor einem Hochhaus: auch flache Schuesse ins Erdgeschoss treffen (Gebaeude sind Saeulen, keine Kugeln)
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'bike', stations: W.DEFAULT_LOADOUT.stations.map(() => 'none'), bay: 0 }));

@@ -808,6 +808,60 @@
     Object.assign(g.userData, { legs: [], flaps: [], nozzles: [], elevators: [], ailerons: [], rudders: [], bayDoors: [], gear: new THREE.Group(), wheels, wheelR: 0.22, pivot: 0.55 });
   }
 
+  function roadsterBody(g, phong) { // Klapperkiste (eigener Entwurf): kanariengelbes Cabrio der 1930er, Fahrer: grimmiger Opa mit Fliegerbrille
+    const paint = phong({ color: 0xf2c230, shininess: 70, specular: 0x666644 }), mint = phong({ color: 0x5cc7a4, shininess: 50 }), dark = phong({ color: 0x1b1e21, shininess: 20 });
+    const chrome = phong({ color: 0xc9d1d6, shininess: 120, specular: 0xbbbbbb }), leather = phong({ color: 0x7a3e22, shininess: 25 }), cream = phong({ color: 0xf3ead2, shininess: 30 });
+    const skin = phong({ color: 0xe0b08f, shininess: 15 }), coat = phong({ color: 0x5a5f4a, shininess: 10 }), scarf = phong({ color: 0xc23b6a, shininess: 20 }), white = phong({ color: 0xf2f2f2, shininess: 20 });
+    const B = (w, h, d, m, x, y, z, rx, p) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); if (rx) o.rotation.x = rx; (p || g).add(o); return o; };
+    const S = (r, m, x, y, z, sx, sy, sz, p) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), m); o.position.set(x, y, z); o.scale.set(sx || 1, sy || 1, sz || 1); (p || g).add(o); return o; };
+    const C = (r1, r2, len, m, x, y, z, rot, p) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, len, 14), m); o.position.set(x, y, z); if (rot) o.rotation.set(rot[0], rot[1], rot[2]); (p || g).add(o); return o; };
+    const body = new THREE.Group(); g.add(body); // springt beim Fahren (userData.bounce)
+    // Raeder mit Speichen; runde Kotfluegel darueber, Trittbretter dazwischen
+    const wheels = [];
+    for (const [x, z] of [[-0.7, -1.05], [0.7, -1.05], [-0.7, 1.05], [0.7, 1.05]]) {
+      const w = new THREE.Group(); w.position.set(x, -0.24, z); g.add(w);
+      w.add(new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.08, 8, 22).rotateY(Math.PI / 2), dark));
+      w.add(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.14, 10).rotateZ(Math.PI / 2), mint));
+      for (let k = 0; k < 4; k++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.56, 0.03), cream); sp.rotation.x = (k * Math.PI) / 4; w.add(sp); }
+      wheels.push(w);
+      const fender = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.26, 18, 1, true, 0, Math.PI).rotateZ(Math.PI / 2), paint); fender.material.side = THREE.DoubleSide;
+      fender.position.set(x, -0.2, z); fender.rotation.x = z < 0 ? -0.2 : 0.2; body.add(fender);
+    }
+    for (const sx of [-1, 1]) B(0.26, 0.04, 1.3, dark, sx * 0.72, -0.34, 0, 0, body); // Trittbretter
+    // Wanne, Motorhaube mit Kuehler, Rundung hinten
+    B(1.1, 0.5, 2.4, paint, 0, 0.0, 0.25, 0, body);
+    B(0.84, 0.44, 1.15, paint, 0, 0.06, -1.3, 0, body); B(0.14, 0.04, 1.1, mint, 0, 0.29, -1.3, 0, body); // Haube mit Mittelstreifen
+    for (let k = 0; k < 4; k++) B(0.02, 0.2, 0.5, dark, -0.43, 0.06, -1.55 + k * 0.17 + 0.3, 0, body), B(0.02, 0.2, 0.5, dark, 0.43, 0.06, -1.55 + k * 0.17 + 0.3, 0, body);
+    B(0.7, 0.56, 0.08, chrome, 0, 0.05, -1.9, 0, body); for (let k = -3; k <= 3; k++) B(0.03, 0.48, 0.03, dark, k * 0.085, 0.05, -1.95, 0, body); // Kuehlergrill
+    S(0.07, chrome, 0, 0.42, -1.86, 1, 1, 1, body); // Kuehlerfigur: eine kleine Kugel
+    S(0.55, paint, 0, 0.0, 1.38, 1.0, 0.48, 0.5, body); // runder Heckbuckel
+    for (const sx of [-1, 1]) { S(0.12, chrome, sx * 0.55, 0.26, -1.78, 1, 1, 0.8, body); S(0.08, phong({ color: 0xfff0b0, shininess: 100, emissive: 0x554420 }), sx * 0.55, 0.26, -1.86, 1, 1, 0.4, body); } // Scheinwerfer
+    B(1.12, 0.08, 0.1, chrome, 0, -0.18, -1.98, 0, body); B(1.12, 0.08, 0.1, chrome, 0, -0.18, 1.88, 0, body); // Stossstangen
+    B(0.9, 0.34, 0.04, phong({ color: 0x9fd0e8, shininess: 100, transparent: true, opacity: 0.55 }), 0, 0.46, -0.6, -0.25, body); B(0.94, 0.04, 0.06, chrome, 0, 0.64, -0.64, 0, body); // Windschutzscheibe
+    // Sitzbank, Lenkrad, Hupe mit Gummiball, Ersatzrad hinten
+    B(0.92, 0.18, 0.5, leather, 0, 0.28, 0.35, 0, body); B(0.92, 0.42, 0.14, leather, 0, 0.48, 0.62, -0.15, body);
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.02, 6, 18), dark); wheel.position.set(-0.22, 0.54, -0.28); wheel.rotation.x = -0.5; body.add(wheel);
+    C(0.02, 0.02, 0.4, dark, -0.22, 0.42, -0.4, [0.9, 0, 0], body);
+    C(0.02, 0.07, 0.3, chrome, 0.47, 0.42, -0.55, [0, 0, -1.3], body); S(0.06, phong({ color: 0xd03030, shininess: 40 }), 0.33, 0.45, -0.55, 1, 1, 1, body); // Hupe
+    const spare = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.07, 8, 20), dark); spare.position.set(0, 0.25, 1.92); body.add(spare);
+    B(0.5, 0.04, 0.32, chrome, 0, 0.56, 1.55, 0, body); // Gepaecktraeger fuer den Booster
+    C(0.05, 0.05, 0.4, chrome, 0.4, -0.25, 1.95, [Math.PI / 2, 0, 0], body); // Auspuff
+    // Fahrer: grimmiger Opa, Mantel, Fliegerbrille auf der Kappe, Schnurrbart, langer Schal
+    B(0.5, 0.42, 0.34, coat, -0.22, 0.62, 0.3, 0, body); S(0.15, skin, -0.22, 0.96, 0.22, 1, 1.05, 1, body);
+    S(0.155, leather, -0.22, 1.03, 0.24, 1, 0.7, 1.05, body); B(0.3, 0.03, 0.16, leather, -0.22, 0.98, 0.08, 0, body);
+    for (const sx of [-1, 1]) S(0.05, phong({ color: 0x7fd8ff, shininess: 110 }), -0.22 + sx * 0.065, 1.08, 0.1, 1, 1, 0.5, body);
+    B(0.2, 0.025, 0.02, dark, -0.22, 1.08, 0.1, 0, body);
+    B(0.16, 0.04, 0.04, white, -0.22, 0.91, 0.08, 0, body); S(0.035, skin, -0.22, 0.95, 0.06, 1, 1, 1, body); // Schnurrbart, Nase
+    B(0.06, 0.03, 0.02, dark, -0.27, 1.0, 0.08, 0.4, body); B(0.06, 0.03, 0.02, dark, -0.17, 1.0, 0.08, -0.4, body); // grimmige Brauen
+    B(0.36, 0.1, 0.2, scarf, -0.22, 0.83, 0.25, 0, body);
+    const tail = B(0.1, 0.04, 0.6, scarf, -0.2, 0.86, 0.6, 0, body); g.userData.scarf = tail; // flattert im Fahrtwind
+    for (const sx of [-1, 1]) B(0.08, 0.08, 0.4, coat, -0.22 + sx * 0.17, 0.6, -0.08, 0.6, body);
+    // Hauptwaffe im Kuehlergrill, Traeger auf den Trittbrettern
+    B(0.14, 0.12, 0.3, dark, 0, -0.1, -1.95, 0, body); C(0.04, 0.04, 0.5, chrome, 0, -0.1, -2.2, [Math.PI / 2, 0, 0], body);
+    for (const sx of [-1, 1]) B(0.04, 0.16, 0.04, chrome, sx * 0.8, -0.24, 0.2, 0, body);
+    Object.assign(g.userData, { legs: [], flaps: [], nozzles: [], elevators: [], ailerons: [], rudders: [], bayDoors: [], gear: new THREE.Group(), wheels, wheelR: 0.38, pivot: 0.62, bounce: body });
+  }
+
   function tankBody(g, phong) {
     const sand = phong({ color: 0xa89a72, shininess: 12, map: skinTexture(1.4, 1) }), dark = phong({ color: 0x2a2a24, shininess: 8 });
     const metal = phong({ color: 0x6d6a5e, shininess: 40 });
@@ -893,7 +947,7 @@
     const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); g.add(m); return m; };
     const lathe = (prof, seg) => new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg || 24).rotateX(Math.PI / 2); // Achse nach z
     // 3D-Modelle je Fahrzeug; ein neues Fahrzeug bekommt hier seinen Eintrag (sonst: Flugzeugzelle des Jets)
-    const BODIES = { tank: tankBody, ship: shipBody, heli: heliBody, star: starBody, bike: bikeBody, tub: tubBody, bus: busBody, freighter: freighterBody };
+    const BODIES = { tank: tankBody, ship: shipBody, heli: heliBody, star: starBody, bike: bikeBody, tub: tubBody, roadster: roadsterBody, bus: busBody, freighter: freighterBody };
     if (BODIES[craft]) BODIES[craft](g, phong, add, lathe); else {
     // (Flugzeugzelle)
     // Rumpf: gerundete Nase, schlanker Heckkonus, leicht hochoval
@@ -1003,6 +1057,7 @@
       ship: () => ({ wb: -6, scale: 3 }),
       freighter: () => ({ wb: -0.45, pylon: true }), // unter dem Tragrumpf
       bus: (x, si) => (si === 1 || si === 6 ? { wb: 3.25 } : { wb: -0.05, pylon: true }), // Dach: Lasten stehen oben; sonst unter den Stummelfluegeln
+      roadster: (x, si) => { const h = new THREE.Group(), rear = si === 1; h.position.set(x, rear ? 0.72 : -0.24, rear ? 1.55 : 0.2); h.scale.setScalar(rear ? 0.42 : 0.38); g.add(h); return { wb: 1.05, parent: h, x: 0 }; }, // Trittbretter, Gepaecktraeger
       tub: (x, si) => { const h = new THREE.Group(), rear = si === 1; h.position.set(x, rear ? 0.5 : 0.16, rear ? 1.22 : 0.2); h.scale.setScalar(rear ? 0.4 : 0.36); g.add(h); return { wb: 1.05, parent: h, x: 0 }; }, // an den Traegern
       bike: (x, si) => { const h = new THREE.Group(), rear = si === 1; h.position.set(x, rear ? 0.66 : 0.02, rear ? 1.3 : 0.75); h.scale.setScalar(rear ? 0.4 : 0.42); g.add(h); return { wb: 1.05, parent: h, x: 0 }; }, // verkleinert an den Traegern
     };
@@ -1687,6 +1742,9 @@
         const h = m.userData.pivot, up = M.rot(ac.q, { x: 0, y: 1, z: 0 });
         m.position.set(ac.pos.x + up.x * h, ac.pos.y - h + up.y * h, ac.pos.z + up.z * h);
         for (const w of m.userData.wheels) w.rotation.x -= ((ac.spd || 0) * dt) / m.userData.wheelR;
+        if (m.userData.bounce) { const u = m.userData, v = Math.min(1, Math.abs(ac.spd || 0) / 12); u.bt = (u.bt || 0) + dt * (8 + 10 * v); // Klapperkiste: hopst beim Fahren, der Schal flattert
+          u.bounce.position.y = 0.012 + v * 0.035 * Math.abs(Math.sin(u.bt)); u.bounce.rotation.x = v * 0.025 * Math.sin(u.bt * 0.7);
+          if (u.scarf) { u.scarf.rotation.y = Math.sin(u.bt * 2.3) * (0.1 + 0.3 * v); u.scarf.rotation.x = -0.15 * v; } }
       }
       { // Fahrwerk und Klappen fahren sichtbar ein und aus
         const u = m.userData, step = (k, want, rate) => (k === undefined || R.snapAnim ? want : k + M.clamp(want - k, -rate * dt, rate * dt));

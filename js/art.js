@@ -246,6 +246,7 @@
     ship: (i) => (i === 3 || i === 4) && [350 + (i === 3 ? -90 : 90), 128],
     freighter: (i) => i >= 1 && i <= 6 && [350 + TF.World.CRAFT.freighter.x[i] * 38, 104],
     bus: (i) => (i === 1 || i === 6 ? [350 + (i === 1 ? -30 : 30), 0] : i >= 2 && i <= 5 ? [350 + TF.World.CRAFT.bus.x[i] * 40, 106] : null), // Dach und Stummelfluegel
+    roadster: (i) => (i === 1 ? [350, 4] : i === 3 ? [196, 110] : i === 4 ? [504, 110] : null), // Booster auf dem Gepaecktraeger, Raketen auf den Trittbrettern
     tub: (i) => (i === 1 ? [350, 2] : i === 3 ? [218, 92] : i === 4 ? [482, 92] : null), // Booster hinten (oben im Bild), Raketen links und rechts
     bike: (i) => (i === 1 ? [350, 4] : i === 3 ? [258, 88] : i === 4 ? [442, 88] : null), // Booster hinten (oben im Bild), Raketen links und rechts
   };
@@ -367,6 +368,22 @@
       `<circle cx="314" cy="138" r="6" fill="#ffe9b0" stroke="#3b3628"/><circle cx="386" cy="138" r="6" fill="#ffe9b0" stroke="#3b3628"/>` +                                // Scheinwerfer
       `<rect x="343" y="132" width="14" height="10" rx="2" fill="#3a4247"/><circle cx="350" cy="137" r="3" fill="#0a0d0f"/>` +                                              // Bordwaffe
       `<rect x="304" y="146" width="92" height="6" rx="2" fill="#8d979c"/>` + stores);
+    if (craft === 'roadster') return svg(700, 176, // Klapperkiste von vorn (eigener Entwurf)
+      `<ellipse cx="350" cy="168" rx="170" ry="6" fill="#000" opacity=".45" filter="url(#fSoft)"/>` +
+      `<path d="M350 40v-10" stroke="#9aa3a8" stroke-width="5"/><rect x="326" y="28" width="48" height="5" rx="2" fill="#9aa3a8"/>` + // Gepaecktraeger
+      `<rect x="200" y="122" width="300" height="8" rx="3" fill="#1b1e21"/>` +                                            // Trittbretter
+      `<rect x="214" y="112" width="34" height="56" rx="12" fill="#15181a"/><rect x="452" y="112" width="34" height="56" rx="12" fill="#15181a"/>` + // Raeder
+      `<path d="M200 128q0-38 32-40h18q14 2 16 40z" fill="#f2c230" stroke="#7a5a10" stroke-width="1.5"/><path d="M500 128q0-38-32-40h-18q-14 2-16 40z" fill="#f2c230" stroke="#7a5a10" stroke-width="1.5"/>` + // Kotfluegel
+      `<path d="M262 72h176l10 58H252z" fill="#f2c230" stroke="#7a5a10" stroke-width="1.5"/>` +                           // Karosserie
+      `<rect x="300" y="78" width="100" height="56" rx="8" fill="#c9d1d6" stroke="#6b7378"/>` +                                // Kuehler
+      `<path d="M312 84v44M324 84v44M336 84v44M348 84v44M360 84v44M372 84v44M384 84v44" stroke="#2a3034" stroke-width="3"/>` +
+      `<rect x="250" y="134" width="200" height="8" rx="4" fill="#c9d1d6" stroke="#6b7378"/>` +                                // Stossstange
+      `<circle cx="276" cy="92" r="15" fill="#c9d1d6" stroke="#6b7378"/><circle cx="276" cy="92" r="10" fill="#fff0b0"/><circle cx="424" cy="92" r="15" fill="#c9d1d6" stroke="#6b7378"/><circle cx="424" cy="92" r="10" fill="#fff0b0"/>` + // Scheinwerfer
+      `<rect x="282" y="46" width="136" height="26" rx="3" fill="#9fd0e8" opacity=".6" stroke="#c9d1d6" stroke-width="3"/>` +   // Windschutzscheibe
+      `<circle cx="318" cy="40" r="17" fill="#e0b08f" stroke="#7a5030"/><path d="M300 38q18-26 36 0z" fill="#7a3e22"/><rect x="304" y="34" width="28" height="7" rx="3" fill="#1b1e21"/><circle cx="311" cy="37" r="3.5" fill="#7fd8ff"/><circle cx="325" cy="37" r="3.5" fill="#7fd8ff"/>` + // Opa mit Fliegerbrille
+      `<path d="M308 48h20" stroke="#f2f2f2" stroke-width="4" stroke-linecap="round"/><path d="M304 58h28l-4 10h-20z" fill="#c23b6a"/>` + // Schnurrbart, Schal
+      `<circle cx="350" cy="72" r="5" fill="#c9d1d6"/>` +                                                                       // Kuehlerfigur
+      `<rect x="343" y="128" width="14" height="10" rx="2" fill="#2a3034"/><circle cx="350" cy="133" r="3.5" fill="#0a0d0f" stroke="#c9d1d6" stroke-width="1.5"/>` + stores);
     if (craft === 'tub') return svg(700, 176, // Kampfbadewanne von vorn (eigener Entwurf)
       `<ellipse cx="350" cy="168" rx="150" ry="6" fill="#000" opacity=".45" filter="url(#fSoft)"/>` +
       `<path d="M350 46v-12" stroke="#9aa3a8" stroke-width="5"/><rect x="330" y="32" width="40" height="5" rx="2" fill="#9aa3a8"/>` + // Hecktraeger fuer den Booster

@@ -4,13 +4,14 @@ Every vehicle is described by one entry per layer. There are no vehicle `if` cha
 an entry falls back to the jet. Vehicle-specific *features* (ship turrets, tank turret, helicopter rotor, automatic
 landing gear of the jet) remain as small named special cases.
 
-## The nine vehicles
+## The ten vehicles
 
 | Vehicle | Class | Health | Armour | Top speed | Slots | Bomb bay | Price | Career mission |
 |---|---|---|---|---|---|---|---|---|
 | Main battle tank (`tank`) | ground | 500 | 30 % | 80 km/h | 4 | – | 40,000 | – |
 | Combat motorbike (`bike`) | ground | 125 | 0 % | 260 | 3 | – | 15,000 | – |
 | Battle bathtub (`tub`) | ground | 250 | 10 % | 140 | 3 | – | 10,000 | – |
+| Rattle roadster (`roadster`) | ground | 150 | 0 % | 110 | 3 | – | 5,000 | – |
 | Attack helicopter (`heli`) | hover | 160 | 5 % | 250 | 4 | 50 | 30,000 | Iron road |
 | Rocket bus (`bus`) | plane | 250 | 10 % | 650 | 6 | 100 | 50,000 | – |
 | Ground-attack jet (`jet`) | plane | 200 | 10 % | 500 | 8 | 150 | free | Strike in the north, Random island |
@@ -49,7 +50,7 @@ drives. The logic lives in `W.CONTROLS` (`js/world.js`) and is covered by simula
 | Aircraft (`plane`) | Jet, Star fighter, Rocket bus, Star freighter | throttle up / down, stays set; S also sets the air brake | rudder | – | keeps its speed | the aircraft flies to where you look |
 | Hover (`hover`) | Attack helicopter | forward / back | sideways | climb / descend | stops and holds its height | the nose turns to your view |
 | Hover (`hover`) | Battlecruiser | forward / back | turn | climb / descend | stops and holds its height | free look; bow gun and the turrets on that side follow the view |
-| Ground (`ground`) | Tank, Motorbike, Bathtub | drive / brake, reverse | steer | – | slows down | tank: turret and gun follow; bike: front weapon follows |
+| Ground (`ground`) | Tank, Motorbike, Bathtub, Roadster | drive / brake, reverse | steer | – | slows down | tank: turret and gun follow; bike: front weapon follows |
 
 - **Aircraft:** the autopilot banks towards the view (up to 72°), pulls, and levels out on the view direction; on the
   ground the nose wheel steers and looking up lifts off. Arrow keys fly by hand; the view then follows the nose.

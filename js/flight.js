@@ -105,6 +105,12 @@
     speedMax: 38.9, backMax: 5, accel: 11, brake: 22, coast: 5,
     latMax: 9, turnMax: 1.3, slopeMax: 0.7, lean: 0.25,
   };
+  // Klapperkiste (eigener Entwurf): altes Cabrio, Fahrmodell des Motorrads, gemuetlich (110 km/h), legt sich kaum
+  F.ROAD = {
+    emptyMass: 700, fuelMax: 45, gearHeight: 0.62, stall: 6,
+    speedMax: 30.6, backMax: 5, accel: 8, brake: 18, coast: 5,
+    latMax: 8, turnMax: 1.2, slopeMax: 0.65, lean: 0.15,
+  };
   // Raketenbus (eigener Entwurf): fliegender Reisebus mit Stummelfluegeln. Flugmodell des Flugzeugs: viel Schub,
   // viel Widerstand, traege um alle Achsen; hebt bei rund 250 km/h ab und schafft etwa 470 km/h.
   F.V = Object.assign({}, F.P, {
@@ -123,7 +129,7 @@
   // Neues Fahrzeug: F.KINDS.name = { P: Kennwerte, step: (ac, inp, dt, Terrain) => ... } (ohne step: Flugzeugmodell mit P)
   F.LAND_SINK = 20; // m/s: schneller sinkend aufsetzen = Absturz (72 km/h senkrecht); die Anzeige warnt ab 15 m/s
   F.KINDS = { jet: { P: F.P }, star: { P: F.S }, heli: { P: F.H, step: (...a) => F.stepHeli(...a) }, tank: { P: F.T, step: (...a) => F.stepTank(...a) },
-    ship: { P: F.C, step: (...a) => F.stepShip(...a) }, bike: { P: F.B, step: (...a) => F.stepBike(...a) }, tub: { P: F.TUB, step: (...a) => F.stepBike(...a) }, bus: { P: F.V }, freighter: { P: F.G } };
+    ship: { P: F.C, step: (...a) => F.stepShip(...a) }, bike: { P: F.B, step: (...a) => F.stepBike(...a) }, tub: { P: F.TUB, step: (...a) => F.stepBike(...a) }, roadster: { P: F.ROAD, step: (...a) => F.stepBike(...a) }, bus: { P: F.V }, freighter: { P: F.G } };
   F.of = (kind) => (F.KINDS[kind] || F.KINDS.jet).P;
   F.Pof = (ac) => F.of(ac && ac.kind);
   const GRAV = 9.81;
@@ -355,7 +361,7 @@
     ac.speed = Math.abs(ac.spd); ac.throttle = Math.abs(ac.spd) / P.speedMax; ac.elev = elevW; ac.w = { x: 0, y: turn, z: 0 };
   };
 
-  F.stepBike = function (ac, inp, dt, Terrain) { // Motorrad und Badewanne: Werte aus der eigenen Tabelle (F.B, F.TUB)
+  F.stepBike = function (ac, inp, dt, Terrain) { // Motorrad, Badewanne, Klapperkiste: Werte aus der eigenen Tabelle (F.B, F.TUB, F.ROAD)
     const P = F.Pof(ac);
     if (ac.hullYaw === undefined) { ac.hullYaw = M.toEuler(ac.q).yaw; ac.spd = 0; ac.lean = 0; }
     const bk = ac.boost ? 1 + 0.6 * ac.boost : 1, top = P.speedMax * (ac.spdK || 1) * bk; // Booster: schneller und kraeftiger
