@@ -77,6 +77,12 @@
   document.body.insertAdjacentHTML('beforeend', TF.Art.DEFS);
   TF.Terrain.init(7);
   TF.Render.init(document.getElementById('view'));
+  // Grafikproblem (verlorener WebGL-Kontext, Shaderfehler) sichtbar melden; ?gl=1 zeigt die Zeile immer
+  { const gn = document.createElement('div'); gn.id = 'glnote'; gn.hidden = true; document.body.appendChild(gn); let seen = -1; const always = params.get('gl') === '1';
+    gn.addEventListener('click', () => { gn.hidden = true; });
+    setInterval(() => { const g = TF.Render.gl; if (!g || (!always && g.note === seen)) return; const bad = g.lost > g.restored || g.errors.length > 0;
+      if (g.note !== seen) { seen = g.note; gn.hidden = false; }
+      gn.className = bad ? 'bad' : ''; gn.textContent = (g.lost > g.restored ? 'The graphics card stopped drawing (WebGL context lost). Reload the page; if it stays blue, try another browser or update the graphics driver. ' : g.note ? 'Graphics problem detected, switched to simple graphics. ' : '') + TF.Render.glInfo() + (always ? '' : ' (click to hide)'); }, 1000); }
   TF.Hud.init(document.getElementById('hud'));
   if (params.get('touch') === '1' || (params.get('touch') !== '0' && window.matchMedia('(pointer: coarse)').matches)) TF.Input.setupTouch(document.getElementById('touch'));
   else TF.Input.setupButtons(document.getElementById('touch'));

@@ -1437,14 +1437,24 @@
   }
   R.init = function (canvas) {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    // Grafikdiagnose: verlorener WebGL-Kontext und Shaderfehler werden gezaehlt und gemeldet (R.gl, R.glInfo); beim ersten
+    // Problem schaltet R.lowGfx auf einfache Grafik (keine Schattenkarte, ein Bildpunkt je Pixel) und merkt sich das.
+    let low = false; try { low = localStorage.getItem('sandboxwar.lowgfx') === '1'; } catch (e) { /* kein Speicher */ }
+    if (/[?&]gfx=high/.test(location.search)) { low = false; try { localStorage.removeItem('sandboxwar.lowgfx'); } catch (e) { /* egal */ } }
+    R.gl = { lost: 0, restored: 0, errors: [], low, gpu: '', note: 0 };
+    try { const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); R.gl.gpu = String((ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || ''); R.gl.v = gl.getParameter(gl.VERSION); R.gl.tex = gl.getParameter(gl.MAX_TEXTURE_SIZE); } catch (e) { /* egal */ }
+    canvas.addEventListener('webglcontextlost', () => { R.gl.lost++; R.gl.note++; R.lowGfx(); });
+    canvas.addEventListener('webglcontextrestored', () => { R.gl.restored++; R.gl.note++; });
+    renderer.debug.onShaderError = (gl, program, vs, fs) => { let log = ''; try { log = [gl.getProgramInfoLog(program), gl.getShaderInfoLog(vs), gl.getShaderInfoLog(fs)].filter(Boolean).join(' | '); } catch (e) { /* egal */ }
+      if (R.gl.errors.length < 5) R.gl.errors.push(log.replace(/\s+/g, ' ').slice(0, 240)); R.gl.note++; R.lowGfx(); };
+    renderer.setPixelRatio(low ? 1 : Math.min(window.devicePixelRatio || 1, 2));
     scene = new THREE.Scene();
     scene.fog = new THREE.Fog(0xc4d9ea, 1500, 15000);
     camera = new THREE.PerspectiveCamera(62, 1, 1.5, 60000);
     scene.add(new THREE.HemisphereLight(0xcfe3f5, 0x6b6a4f, 2.2));
     sun = new THREE.DirectionalLight(0xfff3dc, 2.6); sun.position.copy(SUN_DIR); scene.add(sun);
     // Echte Schatten am Desktop: die Schattenkarte folgt dem eigenen Fahrzeug (840 m Kantenlaenge). Handy: nur der weiche Fleck.
-    R.shadows = !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) && !/[?&](shadows=0|touch=1)/.test(location.search);
+    R.shadows = !low && !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) && !/[?&](shadows=0|touch=1)/.test(location.search);
     if (R.shadows) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
       const sc = sun.shadow.camera; sc.left = sc.bottom = -420; sc.right = sc.top = 420; sc.near = 10; sc.far = 3000; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.7; scene.add(sun.target); }
     nukeLight = new THREE.PointLight(0xffffff, 0, 1, 0); scene.add(nukeLight); // Licht der Kernexplosion (von Anfang an da: kein Ruckeln beim ersten Einsatz)
@@ -1453,6 +1463,16 @@
     shadow = new THREE.Mesh(new THREE.CircleGeometry(1, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
     shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
     R.resize();
+  };
+  R.lowGfx = function () { // einfache Grafik: ohne Schattenkarte, ein Bildpunkt je Pixel; bleibt gespeichert (zurueck mit ?gfx=high)
+    if (R.gl.low) return; R.gl.low = true; try { localStorage.setItem('sandboxwar.lowgfx', '1'); } catch (e) { /* egal */ }
+    R.shadows = false; renderer.shadowMap.enabled = false; sun.castShadow = false; renderer.setPixelRatio(1);
+    scene.traverse((o) => { const m = o.material; if (m) for (const x of Array.isArray(m) ? m : [m]) x.needsUpdate = true; });
+    R.resize();
+  };
+  R.glInfo = function () { // eine Zeile fuer die Anzeige (?gl=1 oder bei einem Problem)
+    const g = R.gl, i = renderer.info.render;
+    return (g.gpu || 'unknown GPU') + ' · ' + (g.v || '') + ' · ' + i.calls + ' draw calls, ' + i.triangles + ' triangles' + (g.low ? ' · simple graphics' : '') + (g.lost ? ' · context lost ' + g.lost + '×, restored ' + g.restored + '×' : '') + (g.errors.length ? ' · shader error: ' + g.errors[0] : '');
   };
   R.resize = function () {
     const w = window.innerWidth, h = window.innerHeight;
