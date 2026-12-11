@@ -81,8 +81,9 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
 - **Displays:** crosshair, bomb circle (red = target inside), target markers, map top left, compass, analogue
   instruments by control class (`W.HUD`), radar scope in the bar (touch: under the map), weapon fields with image and
   count (EMPTY in red), eye tab for the action cam, target name, distance and weapon ranges under the aim ring,
-  release hint for nuclear weapons, hit marker, texts rising from destroyed targets. Desktop has only Help and Pause
-  buttons. Sound is fully generated in the browser.
+  release hint for nuclear weapons, hit marker, texts rising from destroyed targets. Desktop shows the same top right
+  corner in flight as in the menus: name and account, full screen, gear (in flight it opens the pause menu; F1 help,
+  Esc pause). Leaving a game clears the picture behind the main menu. Sound is fully generated in the browser.
 
 ## Structure
 All scripts attach themselves to `globalThis.TF` (classic scripts instead of modules, so `file://` works).

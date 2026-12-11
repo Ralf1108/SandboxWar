@@ -72,6 +72,7 @@
     saveProfile();
   }
   loadout.fuel = 1; // man startet immer vollgetankt (keine Auswahl mehr; nachtanken im Hangar)
+  let played = false; // ein Spiel lief: das Hauptmenue raeumt danach das Bild dahinter auf
   let camMode = 'chase', paused = false, acc = 0, last = 0, endShown = false, crashAt = 0;
 
   document.body.insertAdjacentHTML('beforeend', TF.Art.DEFS);
@@ -129,7 +130,8 @@
   let forceMission = null; // Quick start: Zufallsinsel, egal welcher Auftrag gewaehlt ist
   function showMenu() {
     mpLeave(); // Hauptmenue: raus aus dem Mehrspieler-Raum
-    frozen = null;
+    const wasGame = !!(world || frozen) || played; played = false; frozen = null;
+    if (wasGame) { idle = null; hangarKeep = null; TF.Render.follow = null; camMode = 'chase'; TF.Hud.clear(); TF.Hud.blank(); } // nichts vom Spiel bleibt hinter dem Hauptmenue: frische Insel, keine Anzeigen, keine Rauchfahnen
     TF.Input.active = false; world = null; coach.hidden = true; coachSt = null;
     if (!me) return showNewPlayer();
     if (levelSeed !== menuSeed()) { levelSeed = menuSeed(); idle = null; briefWorld = null; } // Menues zeigen die Insel des gewaehlten Auftrags
@@ -169,7 +171,7 @@
     document.body.appendChild(ov);
     const close = () => ov.remove();
     ov.querySelector('#askno').addEventListener('click', () => { close(); if (resume === true && paused) togglePause(); });
-    ov.querySelector('#askyes').addEventListener('click', () => { close(); const w = frozen || world, p = w && w.players[ME]; if (p) { if (p.money !== null) account = p.money; record(p, w.mission, false); } hangarKeep = null; frozen = null; paused = false; world = null; showMenu(); });
+    ov.querySelector('#askyes').addEventListener('click', () => { close(); const w = frozen || world, p = w && w.players[ME]; if (p) { if (p.money !== null) account = p.money; record(p, w.mission, false); } hangarKeep = null; frozen = null; paused = false; world = null; played = true; showMenu(); });
     ov.querySelector('#askno').focus(); // (H und Esc tun nichts, solange die Frage offen ist: siehe Tastenhandler)
   }
   let hangarKeep = null, frozen = null; // frozen: laufende Welt, solange Hangar oder Waffen im Einsatz offen sind // laufender Einsatz, solange man im Hangar am Platz steht (H: weiterfliegen)
@@ -255,8 +257,8 @@
   fsDraw(); document.addEventListener('fullscreenchange', fsDraw); document.addEventListener('webkitfullscreenchange', fsDraw);
   fsBtn.addEventListener('click', () => { fsDone(); try { if (fsOn()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const r = fsReq.call(fsEl); if (r && r.catch) r.catch(() => {}); } } catch (e) {} });
   fsHint.addEventListener('click', fsDone);
-  const fsShow = () => { const t = document.documentElement.classList.contains('touch'); const fly = !!world && screen.hidden; fsBtn.hidden = !fsReq || (gear.hidden && !(fly && t)); /* Desktop: in den Menues links neben dem Zahnrad */ fsBtn.classList.toggle('ingame', fly); /* im Flug: rechts neben dem Menue-Knopf */ document.documentElement.classList.toggle('hasfs', !fsBtn.hidden && !fly); fsHint.hidden = fsBtn.hidden || !t || fly || fsOn() || fsSeen() || !setov.hidden; };
-  new MutationObserver(() => { document.documentElement.classList.toggle('touch', !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || params.get('touch') === '1'); gear.hidden = screen.hidden || !!world; if (gear.hidden) setov.hidden = true; fsShow(); cash.hidden = !me || (screen.hidden && !world) || !!screen.querySelector('.pinfo, .fgrid, .pgrid'); /* Hauptmenue und Spielerwahl zeigen Name und Konto schon selbst */ if (!cash.hidden) cash.textContent = me.name + ' · ' + W.fmt(world && world.players[ME] && typeof world.players[ME].money === 'number' ? world.players[ME].money : account); }).observe(screen, { attributes: true, childList: true });
+  const fsShow = () => { const t = document.documentElement.classList.contains('touch'); const fly = !!world && screen.hidden; fsBtn.hidden = !fsReq || (gear.hidden && !fly); /* Desktop: immer links neben dem Zahnrad, in den Menues wie im Flug; Touch im Flug: unter der Karte */ fsBtn.classList.toggle('ingame', fly && t); document.documentElement.classList.toggle('hasfs', !fsBtn.hidden && !(fly && t)); fsHint.hidden = fsBtn.hidden || !t || fly || fsOn() || fsSeen() || !setov.hidden; };
+  new MutationObserver(() => { document.documentElement.classList.toggle('touch', !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || params.get('touch') === '1'); { const t = document.documentElement.classList.contains('touch'); gear.hidden = world ? t || !screen.hidden : screen.hidden; } /* Desktop: das Zahnrad bleibt im Flug stehen und oeffnet dort das Pausenmenue */ if (gear.hidden) setov.hidden = true; fsShow(); cash.hidden = !me || (screen.hidden && !world) || !!screen.querySelector('.fgrid, .pgrid'); /* Spielerwahl zeigt Name und Konto schon selbst */ if (!cash.hidden) cash.textContent = me.name + ' · ' + W.fmt(world && world.players[ME] && typeof world.players[ME].money === 'number' ? world.players[ME].money : account); }).observe(screen, { attributes: true, childList: true });
   function showSettings() {
     const render = () => {
       setov.innerHTML = `<div class="panel menu">
@@ -276,7 +278,7 @@
     };
     setov.hidden = false; render();
   }
-  gear.addEventListener('click', () => { if (setov.hidden) showSettings(); else setov.hidden = true; });
+  gear.addEventListener('click', () => { if (world && screen.hidden) { if (!paused && !endShown) togglePause(); return; } if (setov.hidden) showSettings(); else setov.hidden = true; });
   // Spielerwahl: Karte antippen = dieser Spieler spielt. Loeschen braucht zwei Klicks.
   function showPlayers() {
     let del = null;
@@ -890,7 +892,7 @@
     if (paused) TF.Input.takeLook(); // Mausweg waehrend der Pause verwerfen
     hangarBtn.hidden = !(world && !paused && !endShown && screen.hidden && !TF.Render.follow && W.canRearm(world.players[ME])); // am Platz gelandet: Knopf Hangar
     if (!hangarBtn.hidden && TF.Hud.barTop && !(window.matchMedia('(pointer: coarse)').matches || params.get('touch') === '1')) { hangarBtn.style.left = '50%'; hangarBtn.style.transform = 'translateX(-50%)'; hangarBtn.style.textAlign = 'center'; hangarBtn.style.top = Math.max(60, TF.Hud.barTop - hangarBtn.offsetHeight - 10) + 'px'; } // unten mittig ueber den Instrumenten
-    { const pm = world.players[ME]; cash.hidden = !me; cash.classList.toggle('ingame', screen.hidden); // Name und Konto auch im Flug oben rechts
+    { const pm = world.players[ME]; cash.hidden = !me; cash.classList.toggle('ingame', screen.hidden && document.documentElement.classList.contains('touch')); // Desktop: gleiche Stelle und Groesse wie in den Menues // Name und Konto auch im Flug oben rechts
       if (me) cash.textContent = me.name + ' · ' + (pm && pm.money !== null ? W.fmt(Math.round(pm.money)) : W.fmt(account)); }
     if (!paused) {
       const ts = mp ? 1 : TF.Render.timeScale || 1; acc += dt; // Mehrspieler: keine Zeitlupe, sonst liefe die eigene Welt den anderen hinterher // Zeitlupe der Actionkamera (K): je Bild ein kleiner Schritt statt seltener grosser (ruckelfrei)

@@ -605,3 +605,5 @@ html.touch #cash.ingame { top: var(--cashTop, 6px); }
 #glnote { position: fixed; left: 8px; bottom: 8px; z-index: 80; max-width: min(720px, 92vw); padding: 6px 10px; border-radius: 8px; background: rgba(20, 28, 36, .9); border: 1px solid #55697a; color: #e8ecf5; font: 12px/1.35 system-ui, sans-serif; cursor: pointer; }
 #glnote.bad { border-color: #ff8a7a; background: rgba(90, 30, 26, .94); }
 #glnote[hidden] { display: none; }
+/* Desktop im Flug: oben rechts dasselbe wie in den Menues (Name und Konto, Vollbild, Zahnrad = Pausenmenue); Help und Pause als Knoepfe entfallen (F1, Esc) */
+#touch.desk #smallBtns { display: none; }
