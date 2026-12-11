@@ -70,7 +70,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   `D:\Projects\Blindswitch`): free play on the first island, together against its defences (no hits between players), up
   to 8 players. The first one creates the world and is host, others get it from the host; start line on the runway by
   room number (1 at the back). Every other player has a colour by room number (`W.MP_COLORS`): a box of corners
-  with number, name and distance around the vehicle, a coloured arrow on the map and a coloured dot on the radar. Shot down: back at the airfield in the hangar. Leaving to the main menu leaves the room.
+  with number, name and distance around the vehicle, a coloured arrow on the map and a coloured dot on the radar. Shot down, or "Restart at hangar" in the Esc menu (above Resume): back on the own start slot in the hangar. Leaving to the main menu leaves the room.
   The player with the lowest number can spawn a random batch of new enemies and reset the world for everybody (Esc menu). No pause in multiplayer: the world keeps running and the vehicle goes on while a menu is open. Local test: relay
   on `ws://localhost:8090` (used automatically from `file://`), tests in their own room (`&room=`).
   Details and the reasons for the design: IMPLEMENTATION.md, section "Multiplayer".
