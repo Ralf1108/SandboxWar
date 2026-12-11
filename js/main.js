@@ -97,7 +97,7 @@
     const craft = W.craftOf(world && world.players[ME] ? world.players[ME].craft : loadout.craft), D = W.craftDef(craft), HU = W.hudOf(craft), plane = D.cls === 'plane', t = TF.Input.touch;
     const to = plane ? W.takeoff(Object.assign({}, loadout, { craft, skills })) : null, kmh = to ? Math.round(to.speed * 3.6 / 10) * 10 : 230;
     const rows = (t ? [
-      ['Left stick', plane ? (invert ? 'push up' : 'pull down') + ' = climb, sideways = roll' : 'steer'], ['Throttle slider', plane ? 'next to the stick: throttle' : D.cls === 'hover' ? 'next to the stick: climb and speed' : 'next to the stick: drive'],
+      ['Left stick', plane ? (invert ? 'push up' : 'pull down') + ' = climb, sideways = roll' : 'steer'], ['Throttle slider', (plane ? 'next to the stick: throttle' : D.cls === 'hover' ? 'next to the stick: climb and speed' : 'next to the stick: drive') + '; held at the very bottom: ' + (plane ? 'air brake' : 'brake')],
       ['Main weapon', 'bottom right: hold the field to fire'], HU.missiles && ['Missile field', 'tap: fire the selected missile; arrows on its left: other type'], HU.bombs && ['Bomb field', 'tap: drop the selected bomb; arrows on its left: other type'],
       ['Eye tab', 'above a weapon field: fire and follow with the action cam'], ['Boost', 'fire booster (hold)'],
       ['View', 'outside / cockpit / down / rear'], ['Back', 'look back (hold)'], ['Upright', 'after a collision (free play, invulnerable)'],

@@ -143,7 +143,10 @@
 
     const thr = $('#thr'), tk = $('#thrKnob');
     I.setThrottleKnob = (v) => { tk.style.bottom = `calc(${v * 100}% - ${v * 26}px)`; };
-    const moveThr = (e) => { const r = thr.getBoundingClientRect(); throttle = M.clamp(1 - (e.clientY - r.top - 13) / (r.height - 26), 0, 1); I.setThrottleKnob(throttle); };
+    // Regler ganz unten gehalten = Bremse (Flugzeug: Luftbremse); die Beschriftung wechselt dann auf BRAKE
+    const thrLabel = thr.querySelector('span'), setBrake = (on) => { if (tstate.brake === on) return; tstate.brake = on; thr.classList.toggle('brake', on); thrLabel.textContent = on ? 'BRAKE' : 'Throttle'; };
+    const moveThr = (e) => { const r = thr.getBoundingClientRect(), raw = 1 - (e.clientY - r.top - 13) / (r.height - 26); throttle = M.clamp(raw, 0, 1); I.setThrottleKnob(throttle); setBrake(raw <= 0.03); };
+    const endThr = () => setBrake(false); thr.addEventListener('pointerup', endThr); thr.addEventListener('pointercancel', endThr);
     thr.addEventListener('pointerdown', (e) => { thr.setPointerCapture(e.pointerId); moveThr(e); });
     thr.addEventListener('pointermove', (e) => { if (thr.hasPointerCapture(e.pointerId)) moveThr(e); });
 

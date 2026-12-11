@@ -154,7 +154,8 @@ Desktop: the mouse always looks around and aims, the keyboard drives. One comman
 - **Flight tips** (`coachSteps`, `startCoach`, `stepCoach`, element `#coach`): one step at a time, own lists per vehicle
   and own wording for touch; the lift-off speed comes from `W.takeoff` with the current loadout. Shown until completed
   once (`sandboxwar.coach`); test helper `&coach=1`.
-- **Touch:** left hand steers: stick bottom left, the throttle slider right beside it. Right hand fires: the weapon
+- **Touch:** left hand steers: stick bottom left, the throttle slider right beside it. Holding the slider at the very
+  bottom brakes (aircraft: air brake, `tstate.brake`); the slider turns red and its label reads BRAKE. Right hand fires: the weapon
   fields form one column at the right edge (`js/hud.js`, drawn on the canvas): missiles on top, bombs below, the main
   weapon in the corner (hold to fire; its hit area reaches the screen edges). A tap on a missile or bomb field fires.
   Left of each of the two fields are two arrows that step through the loaded types (pale when only one type is
