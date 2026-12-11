@@ -83,6 +83,9 @@ action cam and watch your missile hit. **F1** shows all keys.
 ![Weapons: the vehicle in the centre, one tile per slot below](docs/loadout.png)
 
 - **Skill upgrades:** put levels in the cart and buy them together; Sell all gives 50 % back.
+- **Settings** (gear at the top right): sound, climb direction, **Graphics** (*Auto* switches off the shadows and then
+  lowers the resolution when the picture stutters on a weak laptop; *High*; *Low*) and a diagnosis line with frame rate
+  and the time the game and the drawing take per frame.
 
 ![Skill upgrades: ten base values and four abilities](docs/skills.png)
 
@@ -109,6 +112,8 @@ action cam and watch your missile hit. **F1** shows all keys.
 - **Physics you can see:** the tank tilts with the slope and smashes trees into splinters, the motorbike crashes
   into trunks above 150 km/h, aircraft land forgivingly as long as the gear is down and the speed is sane.
 - **Everything is made in code:** all models, images and sounds are generated at runtime. No asset files.
+- **Runs on modest hardware:** the whole game logic needs well under a millisecond per frame; far targets are drawn as
+  simple boxes, and the *Auto* graphics setting steps down by itself if the graphics chip cannot keep up.
 
 ![Island hopping: attack run on a small island, with target info, radar and the cockpit bar](docs/islands.png)
 
