@@ -20,7 +20,7 @@
   H.pop = function (pos, text, color) { pops.push({ pos: Object.assign({}, pos), text, color: color || AMBER, t0: performance.now() }); if (pops.length > 12) pops.shift(); };
   H.blank = function () { g.clearRect(0, 0, window.innerWidth, window.innerHeight); }; // Abschlussbildschirm: keine Anzeige dahinter
   H.clear = function () { pops = []; message = null; H.hitMark = 0; };
-  H.say = function (text, secs) { message = { text, until: performance.now() + (secs || 5) * 1000 }; };
+  H.say = function (text, secs, top) { message = { text, top: !!top, until: performance.now() + (secs || 5) * 1000 }; }; // top: klein unter der Zielpeilung statt in der Bildmitte
 
   function buildMap() { // Inselkarte einmal vorzeichnen
     const N = 256; mapSeed = Te.key;
@@ -373,11 +373,16 @@
           if (tg) { const c = { x: tg.x, y: tg.y + W.TYPES[tg.type].h * 0.5, z: tg.z }; dist = Math.hypot(c.x - sh.pos.x, c.y - sh.pos.y, c.z - sh.pos.z); eta = dist / Math.max(v, 1); }
           else { for (let k = 1; k <= 400; k++) { const t = k * 0.05, x = sh.pos.x + sh.vel.x * t, z = sh.pos.z + sh.vel.z * t, y = sh.pos.y + sh.vel.y * t - (sh.kind === 'missile' ? 0 : 4.9 * t * t);
             if (y <= TF.Terrain.surfaceAt(x, z)) { eta = t; dist = v * t; break; } } }
-          const bx = w / 2 + Math.min(w * 0.22, 240), by = h * 0.42, big = small ? 30 : 46, hot = eta !== null && eta < 1.5, pulse = hot && Math.floor(performance.now() / 160) % 2;
-          g.save(); g.globalAlpha = 0.55; g.fillStyle = '#000'; g.fillRect(bx - 10, by - big * 1.35, (small ? 150 : 220), big * 2.3); g.restore();
-          text(tg ? 'IMPACT IN · ' + W.TYPES[tg.type].name : 'IMPACT IN', bx, by - big * 0.8, AMBER, small ? 10 : 13, 'left', true);
-          text(eta === null ? '--.-- s' : eta.toFixed(2) + ' s', bx, by + big * 0.25, pulse ? '#ffffff' : hot ? RED : AMBER, big, 'left', true);
-          if (dist !== null) text((dist < 1000 ? Math.round(dist) + ' m' : (dist / 1000).toFixed(2) + ' km') + ' · ' + Math.round(v * 3.6) + ' km/h', bx, by + big * 0.75, 'rgba(230,236,232,.9)', small ? 10 : 12, 'left', true);
+          // Countdown mittig ueber dem Radar (Leiste), so schmal wie sein Text
+          const big = small ? 26 : 40, hot = eta !== null && eta < 1.5, pulse = hot && Math.floor(performance.now() / 160) % 2;
+          const l1 = tg ? 'IMPACT IN · ' + W.TYPES[tg.type].name : 'IMPACT IN', l2 = eta === null ? '--.-- s' : eta.toFixed(2) + ' s';
+          const l3 = dist === null ? '' : (dist < 1000 ? Math.round(dist) + ' m' : (dist / 1000).toFixed(2) + ' km') + ' · ' + Math.round(v * 3.6) + ' km/h';
+          const f1 = small ? 10 : 13, f3 = small ? 10 : 12, mw = (t, px) => { g.font = '700 ' + px + 'px system-ui, sans-serif'; return g.measureText(t).width; };
+          const bw2 = Math.max(mw(l1, f1), mw('00.00 s', big), mw(l3, f3)) + 28, bh = big * 2.15, bx = w / 2, bot = H.barTop ? H.barTop - (small ? 6 : 12) : h * 0.5, by = bot - bh;
+          g.save(); g.globalAlpha = 0.55; g.fillStyle = '#000'; g.fillRect(bx - bw2 / 2, by, bw2, bh); g.restore();
+          text(l1, bx, by + big * 0.5, AMBER, f1, 'center', true);
+          text(l2, bx, by + big * 1.42, pulse ? '#ffffff' : hot ? RED : AMBER, big, 'center', true);
+          if (l3) text(l3, bx, by + big * 1.92, 'rgba(230,236,232,.9)', f3, 'center', true);
         }
       }
       // Zielname und Reichweiten: rechts neben dem gruenen Kreis (Ziel und eigenes Fahrzeug bleiben frei); auf schmalen Bildschirmen darunter
@@ -625,6 +630,6 @@
         g.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3; text(q.text, sp.x, sp.y - 26 - k * 46, q.color, small ? 13 : 16, 'center'); g.globalAlpha = 1; }
       if (!ac.crashed && now - H.hitMark < 160) { const a2 = TF.Render.project(M.add(ac.pos, M.mul(fa, 1200))); // Treffer: vier Striche ums Zielkreuz
         if (a2.front) { g.beginPath(); for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { g.moveTo(a2.x + sx * 9, a2.y + sy * 9); g.lineTo(a2.x + sx * 17, a2.y + sy * 17); } stroke('#fff', 2.5); } } }
-    if (message && performance.now() < message.until) text(message.text, w / 2, h * (small ? 0.42 : 0.22), AMBER, small ? 14 : 19, 'center', true);
+    if (message && performance.now() < message.until) { if (message.top) text(message.text, w / 2, top0 + 6 + 52 + (small ? 20 : 24), AMBER, small ? 11 : 13, 'center', true); else text(message.text, w / 2, h * (small ? 0.42 : 0.22), AMBER, small ? 14 : 19, 'center', true); }
   };
 })();

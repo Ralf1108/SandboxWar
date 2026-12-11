@@ -747,7 +747,7 @@
         W.step(world, { [ME]: myIn }, DT * ts);
         if (shotCam) { // neues eigenes Geschoss suchen und an die Kamera geben
           const s = world.shots.find((q) => q.id >= shotCam.from && q.owner === ME && SHOTCAM_KINDS[q.kind]);
-          if (s) { TF.Render.follow = { id: s.id, kind: s.kind, pos: Object.assign({}, s.pos), vel: Object.assign({}, s.vel), hold: 0 }; shotCam = null; TF.Hud.say('Action cam · ' + SHOTCAM_KINDS[s.kind] + ' – K: back', 2.5); }
+          if (s) { TF.Render.follow = { id: s.id, kind: s.kind, pos: Object.assign({}, s.pos), vel: Object.assign({}, s.vel), hold: 0 }; shotCam = null; TF.Hud.say('Action cam · ' + SHOTCAM_KINDS[s.kind] + ' – K: back', 2.5, true); }
           else if ((shotCam.wait -= DT) <= 0) { shotCam = null; TF.Hud.say('Nothing released – no bomb or missile selected', 2); }
         }
         { const lb = TF.Input.lookBack(); if (TF.Render.follow && lb && !lastLB) TF.Render.follow = null; lastLB = lb; } // neues V beendet die Geschoss-Kamera; mit gehaltenem V und K folgt sie trotzdem der Rakete
