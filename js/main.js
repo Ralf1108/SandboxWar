@@ -631,8 +631,8 @@
   }
   // Tab oder Fenster verlassen: Spiel pausiert wie mit Esc (nur wenn es gerade laeuft)
   const autoPause = () => { if (world && !paused && !endShown) togglePause(); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
-  window.addEventListener('blur', autoPause);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !mp) autoPause(); }); // Mehrspieler: keine Pause, die Welt laeuft weiter
+  window.addEventListener('blur', () => { if (!mp) autoPause(); });
   // Hangar im laufenden Einsatz: steht man am Flugplatz, erscheint der Knopf (Taste H). Dort tanken, reparieren, nachladen,
   // Waffen, Fahrzeug und Skills aendern; der Einsatz geht danach weiter.
   const hangarBtn = document.createElement('button'); hangarBtn.id = 'hangarBtn'; hangarBtn.hidden = true; hangarBtn.innerHTML = 'Hangar<small>free service · weapons · vehicles</small>'; document.body.appendChild(hangarBtn);
@@ -652,7 +652,7 @@
     if (paused) {
       toggleHint(false);
       const atBase = W.canRearm(world.players[ME]); // Hangar nur, wenn man am Platz steht
-      screen.innerHTML = '<div class="panel small wide pausepanel"><h1>Pause</h1>' + (mp ? '<p class="info">Multiplayer · ' + esc(mpWho()) + ' · the world keeps running while this menu is open</p>' : '') + '<h2>Controls</h2><div class="keys help">' + controlsHtml() + '</div><div class="pausebtns"><button id="tomenu" class="st">‹ Main menu</button><button id="rearm" class="st back" ' + (atBase ? '' : 'disabled') + '>‹ Hangar' + (atBase ? '' : '<small>land at the airfield first</small>') + '</button><button id="cont" class="go">Resume</button></div></div>';
+      screen.innerHTML = '<div class="panel small wide pausepanel"><h1>' + (mp ? 'Menu' : 'Pause') + '</h1>' + (mp ? '<p class="info"><b>No pause in multiplayer:</b> the game keeps running and your vehicle flies on while this menu is open.<br>' + esc(mpWho()) + '</p>' : '') + '<h2>Controls</h2><div class="keys help">' + controlsHtml() + '</div><div class="pausebtns"><button id="tomenu" class="st">‹ Main menu</button><button id="rearm" class="st back" ' + (atBase ? '' : 'disabled') + '>‹ Hangar' + (atBase ? '' : '<small>land at the airfield first</small>') + '</button><button id="cont" class="go">Resume</button></div></div>';
       screen.hidden = false;
       screen.querySelector('#cont').addEventListener('click', togglePause);
       screen.querySelector('#tomenu').addEventListener('click', confirmEndGame); // erst nachfragen: das laufende Spiel geht verloren
@@ -740,7 +740,7 @@
   }
   function mpConnect() {
     const s = mp; if (!s) return;
-    s.conn = TF.Net.connect({ url: mpUrl(), room: TF.Net.roomId(MP.room, MP.password), name: me ? me.name : 'Player',
+    s.conn = TF.Net.connect({ url: mpUrl(), room: TF.Net.roomId(params.get('room') || MP.room, MP.password), // Testhilfe &room=: eigener Raum name: me ? me.name : 'Player',
       status: (t) => { if (mp === s && !s.world) mpScreen(t); },
       members: (list, host) => { if (mp === s) mpMembers(list, host); },
       msg: (from, d) => { if (mp === s) mpMsg(from, d); },
@@ -826,8 +826,8 @@
     if (s.dead > 3.5) mpRespawn();
   }
   setInterval(() => { // Tab im Hintergrund: der Browser zeichnet nicht mehr, die Welt (und ein Host) muss trotzdem weiterlaufen
-    if (!mp || !mp.world || !document.hidden) return;
-    const now = performance.now(), dt = Math.min((now - mp.last) / 1000, 2); mp.last = now; mpFrame(dt, 130, true);
+    const now = performance.now(); if (!mp || !mp.world || now - mp.last < 300) return; // auch ein verdecktes Fenster zeichnet nicht mehr
+    const dt = Math.min((now - mp.last) / 1000, 2); mp.last = now; mpFrame(dt, 130, true);
   }, 250);
   window.addEventListener('pagehide', () => { if (mp && mp.conn) mp.conn.close(); });
 
@@ -900,7 +900,7 @@
       }
     }
     TF.Render.lookBack = TF.Input.lookBack();
-    TF.Render.frame(world, ME, paused ? 0 : dt, camMode);
+    TF.Render.frame(world, ME, paused && !mp ? 0 : dt, camMode);
     if (endShown) TF.Hud.blank(); else if (!params.get('nohud')) TF.Hud.draw(world, ME, camMode); // Testhilfe: &nohud=1
     if (params.get('nohud')) document.documentElement.classList.add('nohud'); /* Testhilfe: auch Knoepfe und Konto ausblenden */
     const p = world.players[ME];
