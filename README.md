@@ -6,7 +6,7 @@ No download, no install, no account. Click the link, create a pilot and take off
 
 **New: multiplayer.** Click *Multiplayer* in the main menu and fly with up to 8 players in one shared world.
 
-Three islands, twelve vehicles, far too many weapons. **Sandbox War** is a small 3D action game that runs in the
+Three islands, thirteen vehicles, far too many weapons. **Sandbox War** is a small 3D action game that runs in the
 browser: pick a vehicle, load it up, take off from the airfield (or an aircraft carrier) and blow things up.
 
 ![Action cam: a Sidewinder locks an enemy helicopter, streaks past the jet in slow motion, the impact countdown runs and it hits at full speed](docs/actioncam.webp)
@@ -15,7 +15,7 @@ browser: pick a vehicle, load it up, take off from the airfield (or an aircraft 
 
 ## What is it?
 - An **arcade combat sandbox**: no flight-sim knowledge needed. Point with the mouse, the vehicle follows.
-- **Twelve vehicles**, from a tank, a heavy twin-gun tank, a combat motorbike, a battle bathtub, a rattling old roadster and a flying phone booth to a flying rocket bus and a 280 m hovering battlecruiser.
+- **Thirteen vehicles**, from a tank, a heavy twin-gun tank, a combat motorbike, a battle bathtub, a rattling old roadster, a battle tricycle and a flying phone booth to a flying rocket bus and a 280 m hovering battlecruiser.
 - **Missions** on several islands, a **random island** generator, and three game modes from "anything goes" to
   "every missile has to be bought".
 - **Your own pilot** with a funny portrait, an account, a mission record and permanent skill upgrades, all saved
@@ -73,7 +73,7 @@ action cam and watch your missile hit. **F1** shows all keys.
 - **Buy vehicle:** top speed, health, armour, take-off run, slots, bomb bay and price at a glance.
   Vehicles you do not own yet are red; a vehicle is bought once and then belongs to your pilot.
 
-![Buy vehicle: twelve vehicles in two tabs, ground vehicles and aircraft, with their values](docs/vehicle.png)
+![Buy vehicle: thirteen vehicles in two tabs, ground vehicles and aircraft, with their values](docs/vehicle.png)
 
 - **Choose weapons:** click a slot to open its list (with a tooltip for damage, blast and weight). In Mercenary
   mode you buy each weapon in its slot and it stays yours; swapping it gives half its price back. You can never
@@ -87,7 +87,7 @@ action cam and watch your missile hit. **F1** shows all keys.
 
 ## Features
 - **Vehicles:** ground-attack jet, star fighter, rocket bus, star freighter (aircraft); attack helicopter, flying phone booth and
-  battlecruiser (hover); main battle tank, heavy twin-gun tank, combat motorbike, battle bathtub and rattle roadster (ground). Each has its own top speed, health,
+  battlecruiser (hover); main battle tank, heavy twin-gun tank, combat motorbike, battle bathtub, rattle roadster and battle tricycle (ground). Each has its own top speed, health,
   armour, slots and bomb bay.
 - **Weapons:** autocannon, beam laser, twin laser, railgun, 120 mm tank gun, Sidewinder, Maverick, HARM, rocket
   pods, bombs, cluster bombs, carpet bombing, atomic, hydrogen and fusion bombs, plus drop tanks and boosters.
@@ -128,7 +128,7 @@ weapon, tap missiles or bombs, use the arrows beside them to switch the type.
 | Aircraft | Jet, Star fighter, Rocket bus, Star freighter | throttle up / down (S also air brake) | rudder | – | keeps its speed | the aircraft flies to where you look |
 | Hover | Attack helicopter, Phone booth | forward / back | sideways | climb / descend | stops and holds its height | the nose turns to your view |
 | Hover | Battlecruiser | forward / back | turn | climb / descend | stops and holds its height | free look; the turrets on that side follow |
-| Ground | Tank, Heavy tank, Motorbike, Bathtub, Roadster | drive / brake, reverse | steer | – | slows down | tank: turret and gun follow; bike: front weapon follows |
+| Ground | Tank, Heavy tank, Motorbike, Bathtub, Roadster, Tricycle | drive / brake, reverse | steer | – | slows down | tank: turret and gun follow; bike: front weapon follows |
 
 | Key | Action |
 |---|---|

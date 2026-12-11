@@ -122,6 +122,12 @@
     speedMax: 38.9, backMax: 5, accel: 11, brake: 22, coast: 5,
     latMax: 9, turnMax: 1.3, slopeMax: 0.7, lean: 0.25,
   };
+  // Kampfdreirad (eigener Entwurf): Riesen-Kinderdreirad, Fahrmodell des Motorrads, 70 km/h, kippt nicht in die Kurve
+  F.TRI = {
+    emptyMass: 120, fuelMax: 12, gearHeight: 0.5, stall: 5,
+    speedMax: 19.4, backMax: 3, accel: 9, brake: 20, coast: 6,
+    latMax: 7, turnMax: 1.8, slopeMax: 0.6, lean: 0.1,
+  };
   // Klapperkiste (eigener Entwurf): altes Cabrio, Fahrmodell des Motorrads, gemuetlich (110 km/h), legt sich kaum
   F.ROAD = {
     emptyMass: 700, fuelMax: 45, gearHeight: 0.62, stall: 6,
@@ -146,7 +152,7 @@
   // Neues Fahrzeug: F.KINDS.name = { P: Kennwerte, step: (ac, inp, dt, Terrain) => ... } (ohne step: Flugzeugmodell mit P)
   F.LAND_SINK = 20; // m/s: schneller sinkend aufsetzen = Absturz (72 km/h senkrecht); die Anzeige warnt ab 15 m/s
   F.KINDS = { jet: { P: F.P }, star: { P: F.S }, heli: { P: F.H, step: (...a) => F.stepHeli(...a) }, booth: { P: F.PB, step: (...a) => F.stepHeli(...a) }, tank: { P: F.T, step: (...a) => F.stepTank(...a) }, heavy: { P: F.HT, step: (...a) => F.stepTank(...a) },
-    ship: { P: F.C, step: (...a) => F.stepShip(...a) }, bike: { P: F.B, step: (...a) => F.stepBike(...a) }, tub: { P: F.TUB, step: (...a) => F.stepBike(...a) }, roadster: { P: F.ROAD, step: (...a) => F.stepBike(...a) }, bus: { P: F.V }, freighter: { P: F.G } };
+    ship: { P: F.C, step: (...a) => F.stepShip(...a) }, bike: { P: F.B, step: (...a) => F.stepBike(...a) }, tub: { P: F.TUB, step: (...a) => F.stepBike(...a) }, trike: { P: F.TRI, step: (...a) => F.stepBike(...a) }, roadster: { P: F.ROAD, step: (...a) => F.stepBike(...a) }, bus: { P: F.V }, freighter: { P: F.G } };
   F.of = (kind) => (F.KINDS[kind] || F.KINDS.jet).P;
   F.Pof = (ac) => F.of(ac && ac.kind);
   const GRAV = 9.81;

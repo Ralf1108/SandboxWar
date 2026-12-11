@@ -910,6 +910,39 @@
     Object.assign(g.userData, { legs: [], flaps: [], nozzles: [], elevators: [], ailerons: [], rudders: [], bayDoors: [], gear: new THREE.Group(), jets: nozzles });
   }
 
+  function trikeBody(g, phong) { // Kampfdreirad (eigener Entwurf): uebergrosses Kinderdreirad, grosses Vorderrad mit Pedalen, zwei kleine Hinterraeder, erwachsener Fahrer mit Helm
+    const blue = phong({ color: 0x2f7fd8, shininess: 70, specular: 0x555577 }), white = phong({ color: 0xf2f2ee, shininess: 40 }), dark = phong({ color: 0x1b1e21, shininess: 20 });
+    const chrome = phong({ color: 0xc9d1d6, shininess: 120, specular: 0xbbbbbb }), red = phong({ color: 0xd8382e, shininess: 50 }), yellow = phong({ color: 0xffc62e, shininess: 60 });
+    const skin = phong({ color: 0xe0ac88, shininess: 15 }), shirt = phong({ color: 0x45a35a, shininess: 15 }), jeans = phong({ color: 0x3b4f78, shininess: 10 });
+    const B = (w, h, d, m, x, y, z, rx, p) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); if (rx) o.rotation.x = rx; (p || g).add(o); return o; };
+    const S = (r, m, x, y, z, sx, sy, sz, p) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), m); o.position.set(x, y, z); o.scale.set(sx || 1, sy || 1, sz || 1); (p || g).add(o); return o; };
+    const wheel = (r, x, y, z) => { const w = new THREE.Group(); w.position.set(x, y, z); g.add(w);
+      w.add(new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.16, 8, 22).rotateY(Math.PI / 2), white));
+      w.add(new THREE.Mesh(new THREE.CylinderGeometry(r * 0.25, r * 0.25, 0.08, 12).rotateZ(Math.PI / 2), red));
+      for (let k = 0; k < 3; k++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(0.03, r * 1.8, 0.03), chrome); sp.rotation.x = (k * Math.PI) / 3; w.add(sp); }
+      return w; };
+    const front = wheel(0.42, 0, -0.08, -0.75), wheels = [front, wheel(0.24, -0.42, -0.26, 0.55), wheel(0.24, 0.42, -0.26, 0.55)];
+    // Rahmen: Gabel zum Vorderrad, Rohr zum Sitz, Hinterachse mit Trittbrett
+    for (const sx of [-1, 1]) B(0.04, 0.7, 0.05, blue, sx * 0.09, 0.22, -0.7, 0.2);
+    B(0.08, 0.08, 1.2, blue, 0, 0.12, -0.1, -0.25); B(0.95, 0.06, 0.08, blue, 0, -0.26, 0.55); B(0.5, 0.04, 0.32, white, 0, -0.12, 0.62); // Hinterachse, Trittbrett
+    for (const sx of [-1, 1]) { const ped = B(0.14, 0.04, 0.08, dark, sx * 0.2, -0.08, -0.75); ped.rotation.z = 0; B(0.06, 0.04, 0.04, chrome, sx * 0.12, -0.08, -0.75); } // Pedale
+    B(0.34, 0.08, 0.36, red, 0, 0.32, 0.2); // Sattel
+    B(0.06, 0.45, 0.06, blue, 0, 0.6, -0.62, 0.15); B(0.7, 0.05, 0.05, chrome, 0, 0.82, -0.56); // Lenkerstange, Lenker
+    for (const sx of [-1, 1]) { B(0.1, 0.07, 0.07, white, sx * 0.36, 0.82, -0.56); for (let k = 0; k < 3; k++) { const st = B(0.02, 0.18, 0.01, [red, yellow, blue][k], sx * (0.4 + k * 0.012), 0.73, -0.56 + (k - 1) * 0.02); st.rotation.x = 0.3; } } // Griffe mit Baendern
+    S(0.05, yellow, 0.2, 0.86, -0.56); // Klingel
+    // Fahrer: Erwachsener mit gelbem Helm und Knieschonern, Knie hoch, Haende am Lenker
+    B(0.38, 0.5, 0.26, shirt, 0, 0.62, 0.14, -0.25); S(0.14, skin, 0, 1.02, 0.02);
+    S(0.15, yellow, 0, 1.08, 0.03, 1, 0.75, 1.1); B(0.22, 0.05, 0.03, dark, 0, 1.02, -0.1);
+    for (const sx of [-1, 1]) {
+      B(0.13, 0.13, 0.42, jeans, sx * 0.13, 0.42, -0.05, -0.55); B(0.12, 0.38, 0.12, jeans, sx * 0.17, 0.16, -0.36, 0.45); // Oberschenkel hoch, Unterschenkel zum Pedal
+      S(0.08, red, sx * 0.15, 0.55, -0.24); B(0.12, 0.08, 0.2, dark, sx * 0.19, -0.04, -0.52); // Knieschoner, Schuhe
+      B(0.08, 0.08, 0.5, shirt, sx * 0.25, 0.78, -0.25, 0.35); S(0.05, skin, sx * 0.33, 0.82, -0.53); // Arme, Haende
+    }
+    // Hauptwaffe am Lenker, Booster hinten auf dem Trittbrett
+    B(0.12, 0.12, 0.3, dark, 0, 0.66, -0.75); const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.6, 10).rotateX(Math.PI / 2), chrome); bar.position.set(0, 0.66, -1.08); g.add(bar);
+    Object.assign(g.userData, { legs: [], flaps: [], nozzles: [], elevators: [], ailerons: [], rudders: [], bayDoors: [], gear: new THREE.Group(), wheels, wheelR: 0.3, pivot: 0.5 });
+  }
+
   function tankBody(g, phong) {
     const sand = phong({ color: 0xa89a72, shininess: 12, map: skinTexture(1.4, 1) }), dark = phong({ color: 0x2a2a24, shininess: 8 });
     const metal = phong({ color: 0x6d6a5e, shininess: 40 });
@@ -1033,7 +1066,7 @@
     const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); g.add(m); return m; };
     const lathe = (prof, seg) => new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg || 24).rotateX(Math.PI / 2); // Achse nach z
     // 3D-Modelle je Fahrzeug; ein neues Fahrzeug bekommt hier seinen Eintrag (sonst: Flugzeugzelle des Jets)
-    const BODIES = { tank: tankBody, heavy: heavyBody, ship: shipBody, heli: heliBody, star: starBody, bike: bikeBody, tub: tubBody, roadster: roadsterBody, booth: boothBody, bus: busBody, freighter: freighterBody };
+    const BODIES = { tank: tankBody, heavy: heavyBody, ship: shipBody, heli: heliBody, star: starBody, bike: bikeBody, tub: tubBody, roadster: roadsterBody, trike: trikeBody, booth: boothBody, bus: busBody, freighter: freighterBody };
     if (BODIES[craft]) BODIES[craft](g, phong, add, lathe); else {
     // (Flugzeugzelle)
     // Rumpf: gerundete Nase, schlanker Heckkonus, leicht hochoval
@@ -1146,6 +1179,7 @@
       freighter: () => ({ wb: -0.45, pylon: true }), // unter dem Tragrumpf
       bus: (x, si) => (si === 1 || si === 6 ? { wb: 3.25 } : { wb: -0.05, pylon: true }), // Dach: Lasten stehen oben; sonst unter den Stummelfluegeln
       booth: (x, si) => { const h = new THREE.Group(), roof = si === 1; h.position.set(x, roof ? 2.78 : 0.62, roof ? 0.1 : 0); h.scale.setScalar(roof ? 0.42 : 0.34); g.add(h); return { wb: 1.05, parent: h, x: 0 }; }, // Seiten, Dach
+      trike: (x, si) => { const h = new THREE.Group(); h.position.set(0, -0.02, 0.7); h.scale.setScalar(0.34); g.add(h); return { wb: 1.05, parent: h, x: 0 }; }, // Booster auf dem Trittbrett
       roadster: (x, si) => { const h = new THREE.Group(), rear = si === 1; h.position.set(x, rear ? 0.72 : -0.24, rear ? 1.55 : 0.2); h.scale.setScalar(rear ? 0.42 : 0.38); g.add(h); return { wb: 1.05, parent: h, x: 0 }; }, // Trittbretter, Gepaecktraeger
       tub: (x, si) => { const h = new THREE.Group(), rear = si === 1; h.position.set(x, rear ? 0.5 : 0.16, rear ? 1.22 : 0.2); h.scale.setScalar(rear ? 0.4 : 0.36); g.add(h); return { wb: 1.05, parent: h, x: 0 }; }, // an den Traegern
       bike: (x, si) => { const h = new THREE.Group(), rear = si === 1; h.position.set(x, rear ? 0.66 : 0.02, rear ? 1.3 : 0.75); h.scale.setScalar(rear ? 0.4 : 0.42); g.add(h); return { wb: 1.05, parent: h, x: 0 }; }, // verkleinert an den Traegern

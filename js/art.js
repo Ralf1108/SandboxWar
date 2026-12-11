@@ -248,6 +248,7 @@
     freighter: (i) => i >= 1 && i <= 6 && [350 + TF.World.CRAFT.freighter.x[i] * 38, 104],
     bus: (i) => (i === 1 || i === 6 ? [350 + (i === 1 ? -30 : 30), 0] : i >= 2 && i <= 5 ? [350 + TF.World.CRAFT.bus.x[i] * 40, 106] : null), // Dach und Stummelfluegel
     booth: (i) => (i === 1 ? [350, 0] : i === 3 ? [250, 106] : i === 4 ? [450, 106] : null), // Booster auf dem Dach, Raketen links und rechts
+    trike: (i) => (i === 1 ? [440, 14] : null), // nur der Booster hinten (rechts oben, frei vom Fahrer)
     roadster: (i) => (i === 1 ? [350, 4] : i === 3 ? [196, 110] : i === 4 ? [504, 110] : null), // Booster auf dem Gepaecktraeger, Raketen auf den Trittbrettern
     tub: (i) => (i === 1 ? [350, 2] : i === 3 ? [218, 92] : i === 4 ? [482, 92] : null), // Booster hinten (oben im Bild), Raketen links und rechts
     bike: (i) => (i === 1 ? [350, 4] : i === 3 ? [258, 88] : i === 4 ? [442, 88] : null), // Booster hinten (oben im Bild), Raketen links und rechts
@@ -385,6 +386,20 @@
       `<path d="M338.7 54v76M361.3 54v76" stroke="#c8191e" stroke-width="3"/>` +                                                // senkrechte Sprossen
       `<path d="M316 63.5h68M316 73h68M316 82.5h68M316 92h68M316 101.5h68M316 111h68M316 120.5h68" stroke="#c8191e" stroke-width="2"/>` + // waagerechte Sprossen
       `<rect x="341" y="154" width="18" height="10" rx="2" fill="#2a3034"/><circle cx="350" cy="159" r="3.5" fill="#0a0d0f" stroke="#c9d1d6" stroke-width="1.5"/></g>` + stores);
+    if (craft === 'trike') return svg(700, 176, // Kampfdreirad von vorn (eigener Entwurf)
+      `<ellipse cx="350" cy="168" rx="80" ry="5" fill="#000" opacity=".45" filter="url(#fSoft)"/>` +
+      `<rect x="286" y="138" width="14" height="30" rx="6" fill="#f2f2ee" stroke="#9aa3a8"/><rect x="400" y="138" width="14" height="30" rx="6" fill="#f2f2ee" stroke="#9aa3a8"/>` + // Hinterraeder
+      `<path d="M300 150h100" stroke="#2f7fd8" stroke-width="5"/>` +                                                          // Hinterachse
+      `<rect x="341" y="102" width="18" height="66" rx="8" fill="#f2f2ee" stroke="#9aa3a8"/><circle cx="350" cy="134" r="6" fill="#d8382e"/>` + // grosses Vorderrad
+      `<path d="M338 134h-14M362 134h14" stroke="#1b1e21" stroke-width="5"/>` +                                              // Pedale
+      `<path d="M346 100l-2 34M354 100l2 34" stroke="#2f7fd8" stroke-width="4"/>` +                                          // Gabel
+      `<path d="M314 66h72" stroke="#c9d1d6" stroke-width="5" stroke-linecap="round"/><rect x="306" y="62" width="14" height="9" rx="4" fill="#f2f2ee"/><rect x="380" y="62" width="14" height="9" rx="4" fill="#f2f2ee"/>` + // Lenker
+      `<path d="M309 71l-3 14M313 71l1 14M387 71l-1 14M391 71l3 14" stroke="#d8382e" stroke-width="2"/><path d="M311 71l-1 14M389 71l1 14" stroke="#ffc62e" stroke-width="2"/>` + // Lenkerbaender
+      `<rect x="326" y="58" width="48" height="44" rx="10" fill="#45a35a"/>` +                                                // Fahrer: Shirt
+      `<circle cx="330" cy="104" r="8" fill="#d8382e"/><circle cx="370" cy="104" r="8" fill="#d8382e"/>` +                     // Knieschoner
+      `<circle cx="350" cy="40" r="15" fill="#e0ac88"/><path d="M334 38q16-24 32 0z" fill="#ffc62e" stroke="#a07a10"/><rect x="340" y="38" width="20" height="5" rx="2" fill="#1b1e21"/>` + // Kopf, Helm, Brille
+      `<circle cx="370" cy="62" r="4" fill="#ffc62e"/>` +                                                                      // Klingel
+      `<rect x="342" y="70" width="16" height="12" rx="2" fill="#2a3034"/><circle cx="350" cy="76" r="4" fill="#0a0d0f" stroke="#c9d1d6" stroke-width="1.5"/>` + stores);
     if (craft === 'roadster') return svg(700, 176, // Klapperkiste von vorn (eigener Entwurf)
       `<ellipse cx="350" cy="168" rx="170" ry="6" fill="#000" opacity=".45" filter="url(#fSoft)"/>` +
       `<path d="M350 40v-10" stroke="#9aa3a8" stroke-width="5"/><rect x="326" y="28" width="48" height="5" rx="2" fill="#9aa3a8"/>` + // Gepaecktraeger

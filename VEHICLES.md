@@ -4,7 +4,7 @@ Every vehicle is described by one entry per layer. There are no vehicle `if` cha
 an entry falls back to the jet. Vehicle-specific *features* (ship turrets, tank turret, helicopter rotor, automatic
 landing gear of the jet) remain as small named special cases.
 
-## The twelve vehicles
+## The thirteen vehicles
 
 | Vehicle | Class | Health | Armour | Top speed | Slots | Bomb bay | Price | Career mission |
 |---|---|---|---|---|---|---|---|---|
@@ -13,6 +13,7 @@ landing gear of the jet) remain as small named special cases.
 | Combat motorbike (`bike`) | ground | 125 | 0 % | 260 | 3 | – | 15,000 | – |
 | Battle bathtub (`tub`) | ground | 250 | 10 % | 140 | 3 | – | 10,000 | – |
 | Rattle roadster (`roadster`) | ground | 150 | 0 % | 110 | 3 | – | 5,000 | – |
+| Battle tricycle (`trike`) | ground | 100 | 0 % | 70 | 1 | – | 3,000 | – |
 | Attack helicopter (`heli`) | hover | 160 | 5 % | 250 | 4 | 50 | 30,000 | Iron road |
 | Flying phone booth (`booth`) | hover | 175 | 5 % | 150 | 3 | – | 25,000 | – |
 | Rocket bus (`bus`) | plane | 250 | 10 % | 650 | 6 | 100 | 50,000 | – |
@@ -54,7 +55,7 @@ drives. The logic lives in `W.CONTROLS` (`js/world.js`) and is covered by simula
 | Aircraft (`plane`) | Jet, Star fighter, Rocket bus, Star freighter | throttle up / down, stays set; S also sets the air brake | rudder | – | keeps its speed | the aircraft flies to where you look |
 | Hover (`hover`) | Attack helicopter, Phone booth | forward / back | sideways | climb / descend | stops and holds its height | the nose turns to your view |
 | Hover (`hover`) | Battlecruiser | forward / back | turn | climb / descend | stops and holds its height | free look; bow gun and the turrets on that side follow the view |
-| Ground (`ground`) | Tank, Heavy tank, Motorbike, Bathtub, Roadster | drive / brake, reverse | steer | – | slows down | tank: turret and gun follow; bike: front weapon follows |
+| Ground (`ground`) | Tank, Heavy tank, Motorbike, Bathtub, Roadster, Tricycle | drive / brake, reverse | steer | – | slows down | tank: turret and gun follow; bike: front weapon follows |
 
 - **Aircraft:** the autopilot banks towards the view (up to 72°), pulls, and levels out on the view direction; on the
   ground the nose wheel steers and looking up lifts off. Arrow keys fly by hand; the view then follows the nose.

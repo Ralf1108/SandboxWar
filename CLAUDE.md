@@ -12,7 +12,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
 
 ## Running and testing
 - Play: open `index.html` in the browser (works directly from disk, no server needed).
-- Test: `node test/sim.test.js` (221 simulation tests: flight, vehicles, weapons, mission, money, multiplayer; no browser).
+- Test: `node test/sim.test.js` (222 simulation tests: flight, vehicles, weapons, mission, money, multiplayer; no browser).
 - Screenshots: Edge headless on the GPU, **one at a time** (parallel software-rendered runs froze the PC):
   `msedge --headless=new --enable-gpu --use-angle=d3d11 --window-size=900,500 --virtual-time-budget=7000 --screenshot=out.png "file:///.../index.html?debug=..."`.
   Phone sizes via a helper page with an `<iframe>` (`&touch=1`); `?screen=hangar|loadout|fly|skills` open the menus. Debug parameters: see IMPLEMENTATION.md, section "Test helpers".
@@ -47,7 +47,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   beyond the edge you explode (`W.BOUNDS`, not when invulnerable). No enemy fires at you
   near your airfield below 150 m; two own flak guns there shoot enemy jets.
 - **Vehicles** (health, armour = % less damage per hit, top speed): Main battle tank (500, 30 %, 80 km/h), Heavy twin-gun tank (800, 40 %, 55; two 120 mm guns firing together, missile launchers left and right of the turret, booster on the rear deck), Combat
-  motorbike (125, 0 %, 260), Battle bathtub (250, 10 %, 140; front gun, missiles left and right, booster at the back), Rattle roadster (150, 0 %, 110; old open-top car, gun in the radiator, missiles on the running boards), Attack helicopter (160, 5 %, 250), Flying phone booth (175, 5 %, 150; a classic red phone box hovering on four jets, missiles left and right, booster on the roof), Rocket bus (250, 10 %, 650), Ground-attack jet (200,
+  motorbike (125, 0 %, 260), Battle bathtub (250, 10 %, 140; front gun, missiles left and right, booster at the back), Rattle roadster (150, 0 %, 110; old open-top car, gun in the radiator, missiles on the running boards), Battle tricycle (100, 0 %, 70; oversized kids' trike, gun on the handlebar, one booster), Attack helicopter (160, 5 %, 250), Flying phone booth (175, 5 %, 150; a classic red phone box hovering on four jets, missiles left and right, booster on the roof), Rocket bus (250, 10 %, 650), Ground-attack jet (200,
   10 %, 500, free), Star fighter (200, 5 %, 800), Star freighter (400, 15 %, 700, two main weapons), Battlecruiser
   (1667, 25 %, 350, 280 m, 12 selectable gun turrets). Prices in `W.PRICES`; table in VEHICLES.md.
 - **Weapons:** main weapon (Cannon, Beam laser, Twin laser, Railgun; tank: 120 mm) and stores on the slots
@@ -96,7 +96,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 |---|---|---|
 | `vendor/three.min.js` | Three.js r159 (MIT, last version with a classic script build) | – |
 | `js/terrain.js` | Island layouts (`Te.LAYOUTS`: classic, twin, isles), height map, airfield or carrier, road, rail, towns, trees | yes |
-| `js/flight.js` | Vehicle models (`F.KINDS`): jet, star fighter, helicopter, tank, heavy tank, battlecruiser, motorbike, bathtub, roadster, phone booth, rocket bus, star freighter | yes |
+| `js/flight.js` | Vehicle models (`F.KINDS`): jet, star fighter, helicopter, tank, heavy tank, battlecruiser, motorbike, bathtub, roadster, tricycle, phone booth, rocket bus, star freighter | yes |
 | `js/world.js` | World state and tables: vehicles, weapons, skills, prices, missions, players, targets, projectiles, events, snapshot (charges no money) | yes |
 | `js/net.js` | Multiplayer network: client for the BlindSwitch relay (rooms, proof of work, messages) | yes |
 | `js/render.js` | Three.js scene: terrain, sky, models, effects, cameras | – |
@@ -107,7 +107,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 | `js/main.js` | Menus (main menu, Fly, hangar, weapons, skills), players and money, mouse control, game loop | – |
 | `IMPLEMENTATION.md` | technical reference of the current state (flow, money, controls, flight model, world, weapons, enemies, rendering, HUD, test helpers) | – |
 | `SKILLS.md` | skills: values, prices, where they act | – |
-| `VEHICLES.md` | table of the twelve vehicles, registry and checklist for adding one, control classes, instruments per class | – |
+| `VEHICLES.md` | table of the thirteen vehicles, registry and checklist for adding one, control classes, instruments per class | – |
 | `README.md`, `docs/` | page for visitors with screenshots | – |
 
 ## Working rules
@@ -123,7 +123,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 - All user-facing text (game UI, README, docs) is in English.
 
 ## Status
-- Playable with twelve vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control, multiplayer; 221 tests green.
+- Playable with thirteen vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control, multiplayer; 222 tests green.
 - Far targets (over 1.8 km) are drawn as simple boxes in one draw call (about 340 instead of 1440 draw calls on the runway); the diagnosis line starts with the frame rate (at most the screen refresh rate, via `requestAnimationFrame`).
 - Desktop renders real shadows; sea with waves and shallows; reworked helicopter and battlecruiser models; the tank smashes trees into wood splinters.
 - Checked by screenshot (desktop, phone landscape/portrait) and by simulation; mouse control via browser test helper.

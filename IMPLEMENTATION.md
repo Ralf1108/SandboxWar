@@ -207,7 +207,7 @@ bike, bus, freighter. Values of the jet (`F.P`):
   `W.boostGain(craft, n)` simulate and memoise; they are wrapped in `probed()`, which runs them on their own island
   and restores the terrain of a running flight.
 
-Helicopter, battlecruiser, tank, heavy twin-gun tank (tank driving model with `F.HT`: 55 km/h; `gunX` with `gunF`/`gunU` puts the two 120 mm muzzles left and right, both fire on every shot; launchers ride on the turret), motorbike, bathtub (motorbike driving model with `F.TUB`: slower, leans only a quarter as much), phone booth (helicopter hover model with `F.PB`: four jets instead of a rotor, light, 150 km/h; the jet flames grow with the throttle, `userData.jets`), roadster (same model with `F.ROAD`: 110 km/h; the body hops and the scarf flutters, `userData.bounce` in render.js), rocket bus and star freighter: see "Vehicles" below and VEHICLES.md.
+Helicopter, battlecruiser, tank, heavy twin-gun tank (tank driving model with `F.HT`: 55 km/h; `gunX` with `gunF`/`gunU` puts the two 120 mm muzzles left and right, both fire on every shot; launchers ride on the turret), motorbike, bathtub (motorbike driving model with `F.TUB`: slower, leans only a quarter as much), phone booth (helicopter hover model with `F.PB`: four jets instead of a rotor, light, 150 km/h; the jet flames grow with the throttle, `userData.jets`), tricycle (same model with `F.TRI`: 70 km/h, hardly leans; only the main weapon and one booster slot), roadster (same model with `F.ROAD`: 110 km/h; the body hops and the scarf flutters, `userData.bounce` in render.js), rocket bus and star freighter: see "Vehicles" below and VEHICLES.md.
 
 ## World (`js/terrain.js`)
 - Map 12.8 × 12.8 km, 50 m grid (257 × 257 heights) from value noise; the same seed and layout give the same island.
@@ -236,6 +236,7 @@ Helicopter, battlecruiser, tank, heavy twin-gun tank (tank driving model with `F
 | Combat motorbike (`bike`) | ground | 125 | 0 % | 260 | 3 | – | 15,000 |
 | Battle bathtub (`tub`) | ground | 250 | 10 % | 140 | 3 | – | 10,000 |
 | Rattle roadster (`roadster`) | ground | 150 | 0 % | 110 | 3 | – | 5,000 |
+| Battle tricycle (`trike`) | ground | 100 | 0 % | 70 | 1 | – | 3,000 |
 | Attack helicopter (`heli`) | hover | 160 | 5 % | 250 | 4 | 50 | 30,000 |
 | Flying phone booth (`booth`) | hover | 175 | 5 % | 150 | 3 | – | 25,000 |
 | Rocket bus (`bus`) | plane | 250 | 10 % | 650 | 6 | 100 | 50,000 |
