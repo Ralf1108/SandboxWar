@@ -64,7 +64,8 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   Touch: stick and throttle slider on the left (slider held at the bottom = brake), weapon fields in one column on the right (missiles, bombs, main weapon in
   the corner; arrows beside a field switch the type, the eye tab above the missiles is the action cam); a red Menu button
   next to the map opens the pause menu (Main menu, Hangar, Resume). No other small buttons on phones except Boost.
-  Portrait: map, Menu button and radar at the top, the instruments below them.
+  Under the map sit the Menu button and a full-screen button. Portrait: compass at the very top, instruments right of
+  the map, below them name and account, radar and the mission line.
 - **Multiplayer:** one fixed room for everybody on the BlindSwitch relay (https://github.com/Ralf1108/Blindswitch, source in
   `D:\Projects\Blindswitch`): free play on the first island, together against its defences (no hits between players), up
   to 8 players. The first one creates the world and is host, others get it from the host; start line on the runway by

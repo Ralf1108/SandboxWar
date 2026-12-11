@@ -582,3 +582,8 @@ html.hasfs #cash:not(.ingame) { right: 116px; }
 @media (max-height: 430px) and (min-width: 621px) { .mainbtns:not(.hangarbtns) { grid-template-columns: 1fr 1fr 1fr; } }
 /* Handy: fuer die kleinen Knoepfe ist kein Platz; es bleibt nur Boost. Pause und Hauptmenue liegen auf dem roten Menue-Knopf neben der Karte */
 #touch:not(.desk) #smallBtns > button:not(#bBoost) { display: none !important; }
+/* Vollbild-Knopf im Flug (Touch): rechts neben dem roten Menue-Knopf; Name und Konto im Querformat links der Waffenspalte */
+#fsbtn.ingame { top: var(--fsy, 78px); left: var(--fsx, 72px); right: auto; width: 34px; height: var(--fsh, 30px); border-radius: 7px; background: rgba(20, 28, 36, .7); border-color: rgba(255, 255, 255, .5); }
+#fsbtn.ingame svg { width: 16px; height: 16px; }
+html.touch #cash.ingame { top: var(--cashTop, 6px); }
+@media (min-aspect-ratio: 1/1) { html.touch #cash.ingame { right: 132px; max-width: 140px; } }

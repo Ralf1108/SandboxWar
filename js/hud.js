@@ -206,9 +206,10 @@
     const touch = !!(TF.Input && TF.Input.touch), portrait = touch && h > w * 1.2;
     tiny = portrait;
     const gp = small ? 6 : 10, R = Math.round(Math.min(M.clamp(Math.min(w * 0.032, h * 0.062), 24, 44), (w - (touch && !portrait ? 210 : 16) - gp * 8) / (touch ? (portrait ? 9.8 : 14.6) : 21.7))); // Leiste muss in die Breite passen
-    const mapY = pad, sbBottom = pad + 126; // Hochformat: oben Karte, Menue-Knopf und Radar, darunter die Instrumente
-    const top0 = portrait ? sbBottom + 10 + 2 * R + 24 + (p.boostMax > 0 ? 24 : 0) : pad;
-    const ms = small ? 64 : 104; let rw = small ? 118 : 156, rh = rw * 0.42, rcx = portrait ? pad + ms + 8 + rw / 2 : pad + rw / 2, rcy = portrait ? mapY + 46 + rh / 2 : top0 + ms + (small ? 26 : 32) + rh * 0.9 + rh / 2, radarInBar = false; // darueber, direkt unter der Karte, steht die Auftragszeile // Radar: am Desktop in der Leiste (siehe unten), bei Touch links unter der Karte
+    const top0 = pad, pgy = top0 + 78 + R, prw = 118 * 0.42; // Hochformat: ganz oben der Kompass, links Karte mit Menue- und Vollbild-Knopf darunter, rechts daneben die Instrumente, dann Radar und Auftragszeile
+    const prcy = pgy + R + 36 + (p.boostMax > 0 ? 24 : 0) + prw / 2, btnH = touch ? (small ? 30 : 36) + 8 : 0; // btnH: Knopfzeile unter der Karte
+    const cashTop = portrait ? Math.round(pgy + R + 22 + (p.boostMax > 0 ? 24 : 0)) + 'px' : ''; if (H.cashTop !== cashTop) { H.cashTop = cashTop; document.documentElement.style.setProperty('--cashTop', cashTop || '6px'); } // Name und Konto: im Hochformat unter den Instrumenten
+    const ms = small ? 64 : 104; let rw = small ? 118 : 156, rh = rw * 0.42, rcx = pad + rw / 2, rcy = portrait ? prcy : top0 + ms + (touch ? btnH + 4 : small ? 26 : 32) + rh * 0.9 + rh / 2, radarInBar = false; // darueber, direkt unter der Karte, steht die Auftragszeile // Radar: am Desktop in der Leiste (siehe unten), bei Touch links unter der Karte
 
     if (!ac.crashed) {
       // Horizontlinie in der Cockpitsicht
@@ -406,7 +407,7 @@
       if (H.noTgt && !named) text('NO TARGET ahead – seeker searches by itself after launch', w / 2, h * (small ? 0.62 : 0.66), AMBER, small ? 11 : 13, 'center'); // nur wenn gar kein Ziel benannt ist
       H.noTgt = false;
       // Kursband mit Zielpeilung
-      const bw = Math.min(360, w * 0.5), bx = w / 2, by = top0 + 6;
+      const bw = touch ? Math.max(150, Math.min(360, w * 0.5, portrait ? w - 2 * (pad + ms + 12) : w - 2 * 280)) : Math.min(360, w * 0.5), bx = w / 2, by = top0 + 6; // Touch: zwischen Karte und Kontoanzeige
       g.save(); g.beginPath(); g.rect(bx - bw / 2, by - 22, bw, 58); g.clip();
       for (let d = Math.floor((heading - 50) / 10) * 10; d <= heading + 50; d += 10) {
         const x = bx + ((d - heading) / 50) * (bw / 2), dd = (d + 360) % 360;
@@ -456,7 +457,7 @@
     wl.gun = []; // mehrere Hauptwaffen (Bordwaffe und Geschuetztuerme): je Waffenart eine Zeile mit dem gemeinsamen Vorrat
     if (!touch && !ac.crashed && (p.pool || p.gunType2)) { const am = W.ammoByGun(p); wl.gun = Object.keys(am).map((k) => ({ s: (k === p.gunType ? '▶ ' : '  ') + W.GUNS[k].short, n: p.infinite ? '∞' : String(Math.ceil(am[k])), c: am[k] > 0 || p.infinite ? (k === p.gunType ? AMBER : GREEN) : RED })); }
     const listH = wl.gun.length * wl.lh + (wl.gun.length ? 4 : 0); // nur noch die Zeilen unter der Hauptwaffe (Schlachtkreuzer) brauchen Platz unter der Leiste
-    const gy = portrait ? sbBottom + 10 + R : h - pad - R - (small ? 26 : 32) - listH; // beide Bilder auf gleicher Hoehe
+    const gy = portrait ? pgy : h - pad - R - (small ? 26 : 32) - listH; // beide Bilder auf gleicher Hoehe
     H.barTop = portrait ? null : gy - R - 34; // Oberkante der Leiste samt Waffenlaschen (fuer den Hangar-Knopf)
     const items = []; // Breiten in Pixeln, von links nach rechts
     const GW = { lever: 0.6, fuel: 1.2 }; // Breite in R; alle anderen Instrumente 2 R
@@ -468,6 +469,7 @@
     if (HU.bombs && !touch) items.push({ k: 'weapon2', w: 2.5 * R });
     const total = items.reduce((n, it) => n + it.w, 0) + gp * (items.length - 1);
     let cx = w / 2 - total / 2;
+    if (portrait) cx = Math.max(pad + 112, w - pad - total); // rechts neben Karte und Knoepfen
     // Touch: links Knueppel und Schubregler, rechts die Waffenfelder (unten die Hauptwaffe, darueber Raketen und Bomben)
     const cap = small ? 15 : 19, tbw = 2.5 * R, txB = w - 12 - tbw / 2, txA = txB - tbw - gp, gyG = h - 10 - cap - R, gyW = gyG - 2 * R - cap - 5, gyW2 = gyW - 2 * R - cap - 5; // eine Spalte: oben Raketen, darunter Bomben, unten die Hauptwaffe
     const thrEl = touch && document.getElementById('thr'), leftRes = thrEl ? thrEl.getBoundingClientRect().right + 10 : 190;
@@ -550,7 +552,7 @@
       if (stt('turrets') && TF.Render.aim && p.turretsOnAim !== undefined) text(p.turretsOnAim ? p.turretsOnAim + ' turrets follow your view' : 'No turret bears on your view', pad, by2 - 6, p.turretsOnAim ? AMBER : GREEN, 12);
       if (stt('rotor') && (ac.rotor === undefined ? 1 : ac.rotor) < 0.97) text('ROTOR ' + Math.round((ac.rotor || 0) * 100) + ' %' + (ac.throttle < TF.Flight.H.rotorIdle ? ' – spinning down, add throttle!' : ' – spinning up'), pad, by2 - 6, ac.rotor < 0.6 ? RED : AMBER, 13);
     } else {
-      if (HU.status.includes('gear')) text(ac.gear ? 'GEAR' : '', radarInBar ? pad + ms + 10 : rcx + rw / 2 + 8, radarInBar ? top0 + 14 : rcy + 4, AMBER, 12, 'left');
+      if (HU.status.includes('gear')) text(ac.gear ? 'GEAR' : '', radarInBar ? pad + ms + 10 : rcx + rw / 2 + 8, radarInBar ? top0 + 14 : rcy + (portrait ? -10 : 4), AMBER, 12, 'left');
     }
     // Waffenlisten unter den beiden Waffenfeldern, linksbuendig an deren Kante
     if (wl.gun.length) {
@@ -577,11 +579,12 @@
       if (q.front && q.x > 0 && q.x < w && q.y > 0 && q.y < h) text((o.name || 'Player') + (o.ac.crashed || o.hp <= 0 ? ' ✕' : '') + ' · ' + (d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1) + ' km'), q.x, q.y, '#7fd0ff', small ? 11 : 13, 'center', true); }
     // Karte oben links
     if (!map || mapSeed !== Te.key) buildMap();
-    const mx = pad, my = portrait ? mapY : top0, toMap = (x, z) => [mx + (x / Te.SIZE + 0.5) * ms, my + (z / Te.SIZE + 0.5) * ms];
+    const mx = pad, my = top0, toMap = (x, z) => [mx + (x / Te.SIZE + 0.5) * ms, my + (z / Te.SIZE + 0.5) * ms];
     g.fillStyle = 'rgba(8,16,24,.55)'; g.fillRect(mx, my, ms, ms); g.drawImage(map, mx, my, ms, ms);
     g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.5; g.strokeRect(mx, my, ms, ms);
     if (touch) { // Touch: roter Menue-Knopf rechts neben der Karte (fragt nach und fuehrt ins Hauptmenue)
-      const bw2 = small ? 58 : 70, bh2 = small ? 30 : 36, bx2 = mx + ms + 8, by2 = my;
+      const bw2 = small ? 58 : 70, bh2 = small ? 30 : 36, bx2 = mx, by2 = my + ms + 6; // Touch: Menue- und Vollbild-Knopf links unter der Karte
+      const fx = Math.round(bx2 + bw2 + 6) + 'px', fy = Math.round(by2) + 'px'; if (H.fsPos !== fx + fy) { H.fsPos = fx + fy; const st = document.documentElement.style; st.setProperty('--fsx', fx); st.setProperty('--fsy', fy); st.setProperty('--fsh', bh2 + 'px'); }
       g.fillStyle = 'rgba(150,40,34,.88)'; g.strokeStyle = '#ff8a7a'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(bx2, by2, bw2, bh2, 7); g.fill(); g.stroke();
       text('‹ Menu', bx2 + bw2 / 2, by2 + bh2 / 2 + (small ? 4 : 5), '#fff', small ? 12 : 14, 'center');
       H.hits.push({ a: 'menu', x0: bx2 - 4, x1: bx2 + bw2 + 6, y0: by2 - 4, y1: by2 + bh2 + 6 });
@@ -635,7 +638,7 @@
     const line = (p.infinite ? 'Free play · ' : '') + (m.civil ? 'Civilian buildings destroyed: ' + m.civil + ' · ' : '') + (m.state === 'fly' ? 'Main targets left: ' + m.left : m.state === 'rtb' ? 'Return to the airfield and land' : m.state === 'won' ? 'Mission over' : '');
     { const sz = small ? 12 : 15; g.font = `700 ${sz}px ${FONT}`; const fits = mx + ms + 14 + g.measureText(line).width < w / 2 - Math.min(360, w * 0.5) / 2 - 12; // passt die Zeile links neben das Kursband?
       if (fits && !touch) text(line, mx + ms + 14, my + sz + 3, m.state === 'fly' ? GREEN : AMBER, sz, 'left', true);
-      else text(line, mx + 7, portrait ? sbBottom + 2 : top0 + ms + (small ? 20 : 24), m.state === 'fly' ? GREEN : AMBER, sz, 'left', true); } // sonst direkt unter der Karte (Touch: immer; das Radar steht darunter)
+      else text(line, portrait ? rcx + rw / 2 + 10 : touch ? mx + (small ? 58 : 70) + 50 : mx + 7, portrait ? rcy + 12 : touch ? top0 + ms + 6 + (small ? 20 : 24) : top0 + ms + (small ? 20 : 24), m.state === 'fly' ? GREEN : AMBER, sz, 'left', true); } // sonst direkt unter der Karte (Touch: immer; das Radar steht darunter)
     { const now = performance.now(); pops = pops.filter((q) => now - q.t0 < 2200);
       for (const q of pops) { const k = (now - q.t0) / 2200, sp = TF.Render.project(q.pos); if (!sp.front) continue;
         g.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3; text(q.text, sp.x, sp.y - 26 - k * 46, q.color, small ? 13 : 16, 'center'); g.globalAlpha = 1; }
