@@ -4,7 +4,7 @@
 
 No download, no install, no account. Click the link, create a pilot and take off.
 
-One island, eight vehicles, far too many weapons. **Sandbox War** is a small 3D action game that runs in the
+Three islands, eight vehicles, far too many weapons. **Sandbox War** is a small 3D action game that runs in the
 browser: pick a vehicle, load it up, take off from the airfield (or an aircraft carrier) and blow things up.
 
 ![Attack run over the island: aim ring, target info, radar and the cockpit bar](docs/ingame.png)
@@ -13,19 +13,20 @@ browser: pick a vehicle, load it up, take off from the airfield (or an aircraft 
 - An **arcade combat sandbox**: no flight-sim knowledge needed. Point with the mouse, the vehicle follows.
 - **Eight vehicles**, from a tank and a combat motorbike to a flying rocket bus and a 280 m hovering battlecruiser.
 - **Missions** on several islands, a **random island** generator, and three game modes from "anything goes" to
-  "every missile costs money".
+  "every missile has to be bought".
 - **Your own pilot** with a funny portrait, an account, a mission record and permanent skill upgrades, all saved
   in the browser.
 - Works on **desktop and phones** (touch stick, throttle slider and buttons).
 
 ## Your first flight in 60 seconds
 1. Open the [game](https://ralf1108.github.io/SandboxWar/), type a name and pick a portrait.
-2. Press **Quick start**. You sit in the ground-attack jet on the runway.
+2. Press **Quick start**. You sit in the ground-attack jet on the runway of a random island.
 3. Hold **W** to throttle up. At take-off speed, look up with the mouse and the jet climbs.
 4. Follow the red **TARGET** arrow at the top. Fire the cannon with the **left mouse button**, missiles and bombs
    with the **right mouse button**.
 5. Destroy the main targets, then land on or near the airfield. On the ground press **H** for the hangar:
-   repair, refuel, change weapons or even switch vehicles, then **H** again to continue.
+   everything is repaired, refuelled and reloaded for free, and you can change weapons or even switch vehicles.
+   **H** again continues the flight.
 
 Tips: take out the radar tower first (while it stands, enemies see and shoot twice as far). Press **K** for the
 action cam and watch your missile hit. **F1** shows all keys.
@@ -35,23 +36,25 @@ action cam and watch your missile hit. **F1** shows all keys.
 ## Menus
 ![Main menu: your pilot, Quick start and Fly](docs/menu.png)
 
-- **Quick start:** your last vehicle and loadout on a random island.
-- **Fly:** choose the game mode, the mission (with a map you can click to enlarge) and the difficulty.
+- **Quick start:** your vehicle on a random island.
+- **Fly:** choose the game mode, the mission (with a map you can click to enlarge) and the difficulty. In Career
+  every mission brings its own vehicle.
 
 ![Fly: game mode, mission list with map and description, difficulty](docs/fly.png)
 
 - **Hangar:** your vehicles, weapons, buying vehicles and skill upgrades. The same hangar opens during a flight
-  when you stand at the airfield.
+  when you stand at the airfield; entering it services your vehicle for free.
 
-![Hangar: owned vehicles, weapons, buy vehicle, skills, take off](docs/hangar.png)
+![Hangar in Mercenary mode: owned vehicles, weapons, buy vehicle, skills, take off](docs/hangar.png)
 
-- **Choose your vehicle:** top speed, health, armour, take-off run, slots, bomb bay and price at a glance.
-  Vehicles you do not own yet are red.
+- **Buy vehicle:** top speed, health, armour, take-off run, slots, bomb bay and price at a glance.
+  Vehicles you do not own yet are red; a vehicle is bought once and then belongs to your pilot.
 
-![Choose your vehicle with all values](docs/vehicle.png)
+![Buy vehicle: all eight vehicles with their values](docs/vehicle.png)
 
-- **Weapons:** click a slot to open its list (with a tooltip for damage, blast and weight). In Mercenary mode you
-  buy each weapon in its slot; swapping a paid weapon gives half its price back.
+- **Choose weapons:** click a slot to open its list (with a tooltip for damage, blast and weight). In Mercenary
+  mode you buy each weapon in its slot and it stays yours; swapping it gives half its price back. You can never
+  spend more than you have, and take-off, fuel, ammunition and repairs cost nothing.
 
 ![Weapons: the vehicle in the centre, one tile per slot below](docs/loadout.png)
 
@@ -131,7 +134,7 @@ file: no build step, no server. Your pilots are saved in the browser.
   instead of modules, so the game works from `file://`.
 - The simulation (`js/terrain.js`, `js/flight.js`, `js/world.js`) has no dependency on Three.js or the DOM and
   runs in Node.
-- Tests: `node test/sim.test.js` (flight, vehicles, weapons, missions and money, no browser needed).
+- Tests: `node test/sim.test.js` (195 tests: flight, vehicles, weapons, missions and skills; no browser needed).
 - Every push to `main` runs the tests and deploys the game to GitHub Pages.
 - Architecture and technical notes: [CLAUDE.md](CLAUDE.md), [IMPLEMENTATION.md](IMPLEMENTATION.md),
   [VEHICLES.md](VEHICLES.md), [SKILLS.md](SKILLS.md).

@@ -3,6 +3,8 @@
 Permanent upgrades bought with credits on the Skill upgrades screen (hangar, test helper `?screen=skills`).
 They belong to the player profile (`sandboxwar.players`: `skills`, `{ id: level }`), are paid from the player's account and work
 on every vehicle and in every game mode. Credits are earned in Mercenary mode. "Sell all" gives back 50 % of what was paid.
+The vehicle facts in the hangar show each base value plus the player's upgrades. During a flight the skill screen is
+reached through the hangar (H at the airfield); purchases apply when the flight continues.
 
 Definition: `W.SKILLS` in `js/world.js`. `W.skillSet(skills)` turns the levels into factors on the player (`p.sk`).
 Without a `skills` field in the loadout (tests, old callers) everything is neutral and Auto-aim is on, as before.
@@ -26,7 +28,7 @@ abilities, each with an icon (`A.icon` in `js/art.js`), level pips and price. A 
 | Booster fuel (`booster`) | +10 % burn time | 1,500 | `boostMax` |
 | Negotiator (`bounty`) | +5 % bounty | 2,500 | reward on destruction |
 | Long barrels (`range`) | +4 % range of the main weapon | 2,500 | `W.gunOf(p)`: longer flight time or beam length |
-| Radar (`radar`) | +5 % radar range (base 4 km) | 2,500 | `W.radarRange(p)`: target marks, radar screen, missile lock and Auto-aim |
+| Radar (`radar`) | +5 % radar range (4 km at the start, 6 km at level 10) | 2,500 | `W.radarRange(p)`: target markers, radar scope, missile lock and Auto-aim work only inside it; the map shows everything |
 
 All ten levels of one base value cost 55 × its base price (speed: 165,000 Cr).
 
@@ -36,14 +38,12 @@ All ten levels of one base value cost 55 × its base price (speed: 165,000 Cr).
 |---|---|---|
 | Auto-aim (`autoaim`) | 15,000 | The main weapon aims by itself at the enemy inside the aiming circle (`W.autoAim`); you fire. |
 | Auto-fire (`autofire`) | 25,000 | Fires by itself while an enemy is under the crosshair (`W.underAim`); with Auto-aim the aiming circle is enough. |
-| Binoculars (`sniper`) | 12,000 | Hold Z: four-times zoom (`TF.Render.zoom`), the mouse turns four times slower. |
+| Binoculars (`sniper`) | 12,000 | Hold the middle mouse button (or Z): four-times zoom (`TF.Render.zoom`), the mouse turns four times slower. |
 | Emergency repair (`rescue`) | 20,000 | Once per flight, being shot down is turned into 50 % health. |
 
 The battlecruiser's turrets aim and fire by themselves regardless of skills.
 
 ## Adding a skill
-Add an entry to `W.SKILLS` (`per`/`max`/`cost` or `feature: true`) and use `p.sk.<id>` where it should act. The page,
-prices, storage and refund need no change. Add a simulation test.
-
-## Radar
-Base value, level 1 to 10, 2,500 Cr × level: +5 % radar range per level (4 km at the start, 6 km at level 10). Target markers, missile lock and auto-aim only work inside the radar range; the map shows everything.
+Add an entry to `W.SKILLS` (`per`/`max`/`cost` or `feature: true`), an icon with the same id in `IC` (`js/art.js`,
+otherwise the star icon is shown) and use `p.sk.<id>` where it should act. The page, prices, storage and refund need
+no change. Add a simulation test.
