@@ -637,3 +637,17 @@ html.front #view, html.front #hud { visibility: hidden; }
 #screen .pausebtns #mprestart { grid-column: 3; background: #6b5418; border-color: #ffcf5a; color: #fff; }
 #screen .pausebtns #mprestart:hover { background: #85691f; }
 #screen .pausebtns #mprestart small { display: block; font-size: 11px; font-weight: 400; opacity: .85; }
+/* Mehrspieler: Knopf im Menue und eigene Seite mit Karte, Gegnern, Auto-spawn */
+#screen .mpopts { width: 100%; margin: 8px 0 0; min-height: 44px; background: #3a2a66; border-color: #b9a1ff; color: #efe8ff; font-weight: 700; flex: none; }
+#screen .mpopts small { display: block; font-size: 11px; font-weight: 400; opacity: .85; }
+.mpoptions .mpscroll { overflow-y: auto; flex: 1 1 auto; min-height: 0; padding-right: 4px; }
+.mpoptions h2 { margin: 10px 0 6px; }
+.mpoptions .mpmaps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#screen .mpmap { margin: 0; text-align: left; padding: 8px 10px; min-height: 0; background: #1f2a33; border: 2px solid #3d5566; color: #dbe7ee; }
+#screen .mpmap b { display: block; font-size: 14px; } #screen .mpmap b i { font-style: normal; font-weight: 400; font-size: 11px; color: #9dffb0; margin-left: 6px; }
+#screen .mpmap small { display: block; font-size: 11px; opacity: .8; margin-top: 2px; line-height: 1.3; }
+#screen .mpmap.sel { border-color: #ffcf5a; background: #3a3420; }
+#screen .mpmap:disabled { opacity: .55; }
+.mpoptions .mpreset:disabled, .mpoptions .mpspawn:disabled, .mpoptions .mpauto button:disabled { opacity: .5; }
+@media (max-width: 520px) { .mpoptions .mpmaps { grid-template-columns: 1fr; } }
+.mpoptions .mpspawn { width: 100%; }

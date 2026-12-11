@@ -40,20 +40,21 @@ action cam and watch your missile hit. **F1** shows all keys.
 ![Multiplayer: another player's jet ahead with name and distance above it](docs/multiplayer.png)
 
 - **One click:** *Multiplayer* in the main menu puts you into the one shared world. No lobby, no room code.
-- **Together:** free play on the first island (unlimited ammo and fuel, every vehicle), all players against its
+- **Together:** free play (unlimited ammo and fuel, every vehicle), all players against the island's
   defences. You cannot hit each other.
-- **Join any time:** the first player creates the world, everybody else drops into the running game. Up to 8 players.
+- **Join any time:** the first player creates the world, everybody else drops into the running game and sees it as it is: wrecks, craters, scorched earth, flattened trees. Up to 8 players.
 - **Start line:** everyone gets a number and a fixed place on the runway, number 1 at the back.
 - **Other players** show their name and distance above their vehicle and appear on the map and the radar.
 - **No pause:** the world keeps running while a menu is open, and your vehicle flies on. Land if you need a break.
 - **Hangar as usual:** land or stand at the airfield, press **H** and change vehicle or weapons; the others see it.
 - **Shot down?** A moment later you are back at the airfield with the hangar open.
-- **More enemies on demand:** *Spawn enemies* in the Esc menu throws a random batch onto the island: an outpost,
-  tanks, fighters, helicopters, a train. Press it as often as you like, or switch on *Auto-spawn* for a new batch
-  every 15 s to 5 min (slider).
-- **Play again:** *Reset world* in the same menu (both buttons belong to the player with the lowest number): new enemies, everybody back on the runway.
+- **Multiplayer options** (Esc menu → *Multiplayer options*; the player with the lowest number decides, the others see the settings):
+  - **Map:** one of the mission islands or a new random island. *New world* moves everybody there, onto the runway.
+  - **Spawn enemies:** a random batch onto the island: an outpost, tanks, fighters, helicopters, a train. Press it as often as you like.
+  - **Auto-spawn:** on or off, a new batch every 15 s to 5 min (slider).
+  - **Reset world:** new enemies on the same map, everybody back on the runway.
 - **Leaving:** back to the main menu. When the last player leaves, the world is gone; the next one starts a fresh island.
-- The browsers talk through the [BlindSwitch](https://github.com/Ralf1108/Blindswitch) relay; nothing is stored.
+- The browsers talk through the [BlindSwitch](https://github.com/Ralf1108/Blindswitch) relay; nothing is stored. Every browser simulates the world itself, so little data goes over the wire: about 0.4 KB/s per player, about 1 KB/s for the host under fire.
 
 ## Menus
 - **Quick start:** your vehicle on a random island.

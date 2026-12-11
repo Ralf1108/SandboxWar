@@ -688,6 +688,40 @@
   window.addEventListener('keydown', (e) => { // im Hangar des Einsatzes: H nochmal = weiterfliegen
     if (e.code !== 'KeyH' || !hangarKeep || screen.hidden || e.repeat || document.getElementById('askov') || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;
     e.preventDefault(); const k = hangarKeep; hangarKeep = null; resumeRearmed(k); });
+  function pauseScreen() { // Inhalt des Pausenmenues (im Mehrspieler: "Menu", das Spiel laeuft weiter)
+    const atBase = W.canRearm(world.players[ME]); // Hangar nur, wenn man am Platz steht
+    screen.innerHTML = '<div class="panel small wide pausepanel"><h1>' + (mp ? 'Menu' : 'Pause') + '</h1>' + (mp ? '<p class="info"><b>No pause in multiplayer:</b> the game keeps running and your vehicle flies on while this menu is open.<br>' + esc(mpWho()) + '</p>' : '') + '<h2>Controls</h2><div class="keys help">' + controlsHtml() + '</div>' + (mp ? '<button id="mpopts" class="st mpopts">⚙ Multiplayer options<small>map, new enemies, auto-spawn, reset the world</small></button>' : '') + '<div class="pausebtns">' + (mp ? '<button id="mprestart" class="st restart">↺ Restart at hangar<small>back to your start slot on the runway</small></button>' : '') + '<button id="tomenu" class="st">‹ Main menu</button><button id="rearm" class="st back" ' + (atBase ? '' : 'disabled') + '>‹ Hangar' + (atBase ? '' : '<small>land at the airfield first</small>') + '</button><button id="cont" class="go">Resume</button></div></div>';
+    screen.hidden = false;
+    screen.querySelector('#cont').addEventListener('click', togglePause);
+    { const rs = screen.querySelector('#mprestart'); if (rs) rs.addEventListener('click', () => { TF.Sound.play('click'); mpRespawn(); }); } // Mehrspieler: zurueck auf den Startplatz, in den Hangar
+    { const o = screen.querySelector('#mpopts'); if (o) o.addEventListener('click', () => { TF.Sound.play('click'); mpOptions(); }); }
+    screen.querySelector('#tomenu').addEventListener('click', confirmEndGame); // erst nachfragen: das laufende Spiel geht verloren
+    const ra = screen.querySelector('#rearm'); if (ra) ra.addEventListener('click', () => showHangar(world)); // am Boden: Hangar, Flug geht weiter
+  }
+  // Mehrspieler-Einstellungen: Karte, neue Gegner, Auto-spawn, Welt neu; aendern darf nur die niedrigste Nummer im Raum, die anderen sehen den Stand
+  function mpOptions() {
+    if (!mp || !mp.world || !paused) return;
+    const lead = mpLead() === mp.conn.peer, cur = mp.world.mission.id, pick = mp.pickMap && W.MISSIONS[mp.pickMap] ? mp.pickMap : cur, dis = lead ? '' : ' disabled';
+    const leadName = lead ? 'you' : ((mp.conn.members || []).find((m) => m.peer === mpLead()) || {}).name || 'the lowest number';
+    const maps = Object.keys(W.MISSIONS).map((id) => { const m = W.MISSIONS[id]; return '<button class="mpmap' + (id === pick ? ' sel' : '') + (id === cur ? ' cur' : '') + '" data-map="' + id + '"' + dis + '><b>' + esc(m.name) + (id === cur ? ' <i>playing now</i>' : '') + '</b><small>' + esc(m.random ? 'A new island with random defences every time' : m.info) + '</small></button>'; }).join('');
+    const same = pick === cur && !W.MISSIONS[pick].random;
+    screen.innerHTML = '<div class="panel small wide pausepanel mpoptions"><h1>Multiplayer options</h1><p class="info">' + esc(mpWho()) + '<br>' + (lead ? 'You have the lowest number in the room: your settings count for everybody.' : 'Only ' + esc(leadName) + ' (lowest number in the room) can change these.') + '</p>'
+      + '<div class="mpscroll"><h2>Map</h2><div class="mpmaps">' + maps + '</div>'
+      + '<button id="mpreset" class="st mpreset"' + dis + '>' + (same ? 'Reset world' : 'New world: ' + esc(W.MISSIONS[pick].name)) + '<small>' + (same ? 'new enemies, everybody back on the runway' : 'everybody moves to this map and starts on the runway') + '</small></button>'
+      + '<h2>Enemies</h2><button id="mpspawn" class="st mpspawn"' + dis + '>Spawn enemies<small>a random batch: buildings, tanks, aircraft, a train</small></button>'
+      + '<div class="mpauto' + (mp.autoOn ? ' on' : '') + '"><button id="mpautoon" class="st"' + dis + '>Auto-spawn <b>' + (mp.autoOn ? 'ON' : 'OFF') + '</b></button><input id="mpauto" type="range" min="15" max="300" step="15" value="' + mp.auto + '"' + dis + '><b id="mpautov">' + autoText(mp.auto) + '</b></div></div>'
+      + '<div class="pausebtns"><button id="mpback" class="st back">‹ Menu</button><button id="cont" class="go">Resume</button></div></div>';
+    screen.hidden = false;
+    screen.querySelector('#cont').addEventListener('click', togglePause);
+    screen.querySelector('#mpback').addEventListener('click', () => { mp.pickMap = null; pauseScreen(); });
+    if (!lead) return;
+    screen.querySelectorAll('.mpmap').forEach((b) => b.addEventListener('click', () => { TF.Sound.play('click'); mp.pickMap = b.dataset.map; mpOptions(); }));
+    { const sb = screen.querySelector('#mpspawn'); sb.addEventListener('click', () => { mpSpawn(); sb.querySelector('small').textContent = 'sent · tap again for more'; }); }
+    { const ai = screen.querySelector('#mpauto'), ab = screen.querySelector('#mpautoon');
+      ai.addEventListener('input', () => { const v = +ai.value; screen.querySelector('#mpautov').textContent = autoText(v); mpAuto(v, mp.autoOn); });
+      ab.addEventListener('click', () => { TF.Sound.play('click'); mpAuto(mp.auto, !mp.autoOn); ab.parentNode.classList.toggle('on', mp.autoOn); ab.querySelector('b').textContent = mp.autoOn ? 'ON' : 'OFF'; }); }
+    { const rb = screen.querySelector('#mpreset'); rb.addEventListener('click', () => { if (rb.dataset.sure) { const m = pick; mp.pickMap = null; mpReset(m); } else { rb.dataset.sure = '1'; rb.classList.add('sure'); rb.innerHTML = (same ? 'Really reset the world for everybody?' : 'Really move everybody to ' + esc(W.MISSIONS[pick].name) + '?') + '<small>tap again to confirm</small>'; } }); }
+  }
   function togglePause() {
     if (!world || endShown) return;
     paused = !paused;
@@ -695,18 +729,7 @@
     if (!paused && document.activeElement && document.activeElement.blur) document.activeElement.blur(); // nach Weiter: Fokus nicht auf dem Knopf lassen
     if (paused) {
       toggleHint(false);
-      const atBase = W.canRearm(world.players[ME]); // Hangar nur, wenn man am Platz steht
-      screen.innerHTML = '<div class="panel small wide pausepanel"><h1>' + (mp ? 'Menu' : 'Pause') + '</h1>' + (mp ? '<p class="info"><b>No pause in multiplayer:</b> the game keeps running and your vehicle flies on while this menu is open.<br>' + esc(mpWho()) + '</p>' : '') + '<h2>Controls</h2><div class="keys help">' + controlsHtml() + '</div>' + (mp && mpLead() === mp.conn.peer ? '<div class="mprow"><button id="mpspawn" class="st mpspawn">Spawn enemies<small>a random batch: buildings, tanks, aircraft, a train</small></button><button id="mpreset" class="st mpreset">Reset world<small>new enemies, everybody back on the runway</small></button></div><div class="mpauto' + (mp.autoOn ? ' on' : '') + '"><button id="mpautoon" class="st">Auto-spawn <b>' + (mp.autoOn ? 'ON' : 'OFF') + '</b></button><input id="mpauto" type="range" min="15" max="300" step="15" value="' + mp.auto + '"><b id="mpautov">' + autoText(mp.auto) + '</b></div>' : '') + '<div class="pausebtns">' + (mp ? '<button id="mprestart" class="st restart">↺ Restart at hangar<small>back to your start slot on the runway</small></button>' : '') + '<button id="tomenu" class="st">‹ Main menu</button><button id="rearm" class="st back" ' + (atBase ? '' : 'disabled') + '>‹ Hangar' + (atBase ? '' : '<small>land at the airfield first</small>') + '</button><button id="cont" class="go">Resume</button></div></div>';
-      screen.hidden = false;
-      screen.querySelector('#cont').addEventListener('click', togglePause);
-      { const rs = screen.querySelector('#mprestart'); if (rs) rs.addEventListener('click', () => { TF.Sound.play('click'); mpRespawn(); }); } // Mehrspieler: zurueck auf den Startplatz, in den Hangar
-      { const sb = screen.querySelector('#mpspawn'); if (sb) sb.addEventListener('click', () => { mpSpawn(); sb.querySelector('small').textContent = 'sent · tap again for more'; }); }
-      { const ai = screen.querySelector('#mpauto'), ab = screen.querySelector('#mpautoon'); if (ai) {
-        ai.addEventListener('input', () => { const v = +ai.value; screen.querySelector('#mpautov').textContent = autoText(v); mpAuto(v, mp.autoOn); });
-        ab.addEventListener('click', () => { TF.Sound.play('click'); mpAuto(mp.auto, !mp.autoOn); ab.parentNode.classList.toggle('on', mp.autoOn); ab.querySelector('b').textContent = mp.autoOn ? 'ON' : 'OFF'; }); } }
-      { const rb = screen.querySelector('#mpreset'); if (rb) rb.addEventListener('click', () => { if (rb.dataset.sure) mpReset(); else { rb.dataset.sure = '1'; rb.classList.add('sure'); rb.innerHTML = 'Really reset the world for everybody?<small>tap again to reset</small>'; } }); }
-      screen.querySelector('#tomenu').addEventListener('click', confirmEndGame); // erst nachfragen: das laufende Spiel geht verloren
-      const ra = screen.querySelector('#rearm'); if (ra) ra.addEventListener('click', () => showHangar(world)); // am Boden: Hangar, Flug geht weiter
+      pauseScreen();
     } else { screen.hidden = true; screen.innerHTML = ''; }
   }
 
@@ -763,7 +786,7 @@
   // Der Erste im Raum legt die Welt an und ist Host; wer dazukommt, holt sie von ihm. Jeder simuliert die Welt und sein eigenes
   // Fahrzeug (world.js, Abschnitt Mehrspieler). Zurueck im Hauptmenue ist man draussen; verlaesst der Letzte den Raum, ist die Welt weg.
   // Raumname und Passwort stehen offen im Quelltext: der Raum ist fuer alle Spieler derselbe.
-  const MP = { proto: 2, room: 'SandboxWar', password: 'x123456y', prod: 'wss://blindswitch.calmbush-df741883.swedencentral.azurecontainerapps.io' };
+  const MP = { proto: 3, room: 'SandboxWar', password: 'x123456y', prod: 'wss://blindswitch.calmbush-df741883.swedencentral.azurecontainerapps.io' };
   let mp = null; // laufende Sitzung
   const mpUrl = () => params.get('relay') || (location.protocol === 'file:' || /^(localhost|127\.)/.test(location.hostname) ? 'ws://localhost:8090' : MP.prod); // von der Platte oder lokal: Relay auf diesem Rechner
   const mpLoadout = () => Object.assign({}, loadout, { skills, infinite: true, row: Math.max(0, (mp.conn.num || 1) - 1) }); // Startplatz nach der Nummer im Raum
@@ -826,7 +849,7 @@
     if (d.k === 'hi') { if (s.world && !s.need && s.host) { s.conn.send(W.netSnap(s.world), from); if (s.autoOn) s.conn.send({ k: 'a', s: s.auto, on: true }, from); s.dirty = true; } return; }
     if (d.k === 'w') { if (from === s.conn.host && (!s.world || s.need)) { let w = null; try { w = W.netWorld(d); } catch (e) { /* unbrauchbar */ } if (w) mpBegin(w); } return; }
     if (d.k === 'r') { // der Spieler mit der niedrigsten Nummer setzt die Welt zurueck: neue Gegner, alle zurueck auf die Startbahn
-      if (mpLead() === from && s.world && !s.need) { let w = null; try { w = W.netWorld(d.w); } catch (e) { /* unbrauchbar */ } if (w) { s.world = null; mpBegin(w); TF.Hud.say('World reset by ' + (s.names[from] || 'the lead player') + ' · new enemies, everybody back on the runway', 6); } }
+      if (mpLead() === from && s.world && !s.need) { let w = null; try { w = W.netWorld(d.w); } catch (e) { /* unbrauchbar */ } if (w) { s.world = null; mpBegin(w); TF.Hud.say((W.MISSIONS[w.mission.id] ? W.MISSIONS[w.mission.id].name + ' · ' : '') + 'World reset by ' + (s.names[from] || 'the lead player') + ' · new enemies, everybody back on the runway', 6); } }
       return; }
     if (d.k === 'a') { if (mpLead() === from && typeof d.s === 'number') { const v = Math.max(15, Math.min(300, Math.round(d.s))), on = !!d.on; if (v !== s.auto || on !== s.autoOn) { s.auto = v; s.autoOn = on; s.autoT = 0; TF.Hud.say('Auto-spawn ' + (on ? autoText(v) : 'off'), 3); } } return; } // Takt fuer neue Gegner, stellt der Spieler mit der niedrigsten Nummer ein
     if (d.k === 'x') { if (s.host && mpLead() === from) mpSpawn(true); return; } // der Spieler mit der niedrigsten Nummer bittet den Host um neue Gegner
@@ -835,7 +858,7 @@
     if (!s.world || s.need) return;
     const fromHost = from === s.conn.host;
     for (const m of d.k === 'b' && Array.isArray(d.l) ? d.l : [d]) {
-      if (!m || ((m.k === 'y' || m.k === 't' || (m.k === 's' && m.a && m.a[0] === 'eround')) && !fromHost)) continue; // Gegner fuehrt nur der Host
+      if (!m || ((m.k === 'y' || m.k === 't' || (m.k === 's' && m.a && m.a[0] === 'eround') || (m.k === 'g' && m.n === 'eround')) && !fromHost)) continue; // Gegner fuehrt nur der Host
       try { W.netApply(s.world, from, m); } catch (e) { /* kaputte Nachricht */ }
     }
   }
@@ -853,10 +876,12 @@
     if (on !== s.autoOn) TF.Hud.say('Auto-spawn ' + (on ? autoText(v) : 'off'), 3);
     s.auto = v; s.autoOn = on; s.autoT = 0; s.conn.send({ k: 'a', s: v, on });
   }
-  function mpReset() { // nur Spieler 1: frische Welt fuer alle, ohne dass jemand neu beitreten muss
+  const mpMakeWorld = (id, difficulty, host) => { const m = W.MISSIONS[id] || W.MISSIONS.strike; // Welt auf einer Karte: Auftragsinsel oder neue Zufallsinsel
+    return W.mpStart(W.create({ seed: m.random ? 100 + Math.floor(Math.random() * 9000) : m.seed, difficulty, mission: W.MISSIONS[id] ? id : 'strike' }), host); };
+  function mpReset(id) { // nur die niedrigste Nummer: frische Welt fuer alle (auch auf einer anderen Karte), ohne dass jemand neu beitreten muss
     const s = mp; if (!s || !s.world || s.need || mpLead() !== s.conn.peer) return;
-    const w = W.mpStart(W.create({ seed: W.MISSIONS.strike.seed, difficulty: s.world.difficulty, mission: 'strike' }), s.host);
-    s.conn.send({ k: 'r', w: W.netSnap(w) }); s.world = null; mpBegin(w); TF.Hud.say('World reset · new enemies, everybody back on the runway', 6);
+    const map = W.MISSIONS[id] ? id : s.world.mission.id, moved = map !== s.world.mission.id, w = mpMakeWorld(map, s.world.difficulty, s.host);
+    s.conn.send({ k: 'r', w: W.netSnap(w) }); s.world = null; mpBegin(w); TF.Hud.say(moved ? 'New world: ' + W.MISSIONS[map].name + ' · everybody on the runway' : 'World reset · new enemies, everybody back on the runway', 6);
   }
   function mpBegin(w) { // Welt ist da: beim ersten Mal einsteigen, nach einer Unterbrechung die Welt tauschen und weitermachen
     const s = mp, old = s.world, mine = old && old.players[ME]; clearTimeout(s.timer);
@@ -898,8 +923,8 @@
       for (const m of out) s.pending.push(m);
       if ((s.tU += dt) >= 0.1) { s.tU = 0; const b = W.netPack(W.netState(p)); let same = !!s.lastU && s.lastU.length === b.length; for (let i = 0; same && i < b.length; i++) same = s.lastU[i] === b[i];
         if (!same || (s.tSame += 0.1) >= 1) { s.tSame = 0; s.lastU = b; c.sendBin(b); } } // eigene Lage, 10-mal je Sekunde; wer steht, meldet sich nur einmal je Sekunde
-      if ((s.tB += dt) >= 0.05 && s.pending.length) { s.tB = 0; c.send({ k: 'b', l: s.pending.splice(0) }); } // Geschosse, Schaden, Krater gesammelt
-      if (s.host && (s.tY += dt) >= 0.5) { s.tY = 0; c.send(W.netSync(w, ++s.nY % 10 === 0)); } // Host: Gegner abgleichen
+      if ((s.tB += dt) >= 0.1 && s.pending.length) { s.tB = 0; c.send({ k: 'b', l: W.netRounds(s.pending.splice(0)) }); } // Geschosse (Bordwaffe zusammengefasst), Schaden, Krater: 10-mal je Sekunde gesammelt
+      if (s.host && (s.tY += dt) >= 1) { s.tY = 0; c.send(W.netSync(w, ++s.nY % 5 === 0)); } // Host: bewegte Gegner abgleichen, jede 5. Nachricht alles mit Zustand
       if ((s.tI += dt) >= 0.5 || s.dirty) { s.tI = 0; const i = JSON.stringify(mpInfo()); if (s.dirty || i !== s.info) { s.info = i; s.dirty = false; c.send(JSON.parse(i)); } } // Fahrzeug und Beladung, wenn sie sich aendern
     }
     s.dead = p.ac.crashed || p.hp <= 0 ? s.dead + dt : 0;

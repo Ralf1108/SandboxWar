@@ -8,7 +8,7 @@
   let renderer, scene, camera, sun;
   let fx, shotPools, planes = {}, targetViews = {}, shadow, camPos = null, emitters = [], nukes = [], scars = [], wrecks = {}, orbit = 0;
   // Zerstoerbare Kulisse: Gelaende, Strassen, Baeume, Flugplatzbauten
-  let terrainGeo = null, baseColors = null, strips = [], statics = [], trees = null, craterViews = 0, scorched = false;
+  let terrainGeo = null, baseColors = null, strips = [], statics = [], trees = null, craterViews = 0, scorched = false, burnViews = 0, felledFor = null;
 
   const SUN_DIR = new THREE.Vector3(0.45, 0.8, 0.35).normalize();
   const cast = (o) => { o.traverse((m) => { if (m.isMesh && !m.material.transparent) m.castShadow = true; }); return o; }; // Modell wirft Schatten
@@ -1510,8 +1510,7 @@
     for (let i = 0; i < 46; i++) puff('cap', R0() * Math.PI * 2, 0.3 + 0.7 * Math.sqrt(R0()), R0() * 2 - 1, 0.5 + R0() * 0.5);
     for (let i = 0; i < 16; i++) puff('stem', R0() * Math.PI * 2, R0() * 0.7, i / 16, 0.7 + R0() * 0.5);
     for (let i = 0; i < 26; i++) puff('base', (i / 26) * Math.PI * 2 + R0() * 0.2, 0.75 + R0() * 0.3, R0(), 0.6 + R0() * 0.5);
-    nukes.push({ pos, R, K, sub, t: 0, parts, puffs, core, ball, halo, wilson, ring, fireRing, collars, energy, bolts });
-    scorch(pos, R);
+    nukes.push({ pos, R, K, sub, t: 0, parts, puffs, core, ball, halo, wilson, ring, fireRing, collars, energy, bolts }); // verbrannte Erde: aus world.burns (siehe Zeichnen)
     TF.Render.nukeFlash = performance.now(); TF.Render.nukeTint = K.tint;
   }
   function stepNukes(dt) {
@@ -1760,7 +1759,7 @@
     for (const s of scars) scene.remove(s);
     healScenery();
     for (const r of rails) scene.remove(r.g); rails.length = 0; for (const k in beams) { scene.remove(beams[k]); delete beams[k]; }
-    targetViews = {}; planes = {}; wrecks = {}; orbit = 0; emitters = []; nukes = []; scars = []; camPos = null;
+    targetViews = {}; planes = {}; wrecks = {}; orbit = 0; emitters = []; nukes = []; scars = []; camPos = null; burnViews = 0; felledFor = null;
   };
 
   // Weltpunkt -> Bildschirm (fuer das HUD)
@@ -1830,6 +1829,8 @@
       const k = Math.min(1, (dt || 0.016) * 3); R.rush = (R.rush || 0) + (rush - (R.rush || 0)) * k; R.wide = (R.wide || 0) + (wide - (R.wide || 0)) * k;
       const fov = (62 + R.wide) / (R.zoom || 1); R.fov = fov; if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); } }
     while (world.craters && craterViews < world.craters.length) showCrater(world.craters[craterViews++]);
+    while (world.burns && burnViews < world.burns.length && terrainGeo) { const b = world.burns[burnViews++]; scorch({ x: b.x, y: 0, z: b.z }, b.r); } // verbrannte Erde, auch die einer uebernommenen Welt
+    if (felledFor !== world && trees) { felledFor = world; let n = 0; for (const i in world.felled || {}) if (trees.list[i] && trees.list[i].state !== 5) { setTree(+i, 5); n++; } if (n) { trees.hurt = true; treesDirty(); } } // umgefahrene Baeume einer uebernommenen Welt
     // Ziele
     for (const t of (world.allies || []).concat(world.targets)) { // eigene Flak (world.allies) wie die Ziele zeichnen
       let v = targetViews[t.id];

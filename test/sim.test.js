@@ -1075,6 +1075,35 @@ require('../js/world.js');
     ok(/tree/.test(fast.p.ac.crashed || ''), `Motorrad schnell gegen den Baum: ${fast.p.ac.crashed}`);
     ok(!tank.p.ac.crashed && tank.fell === 1 && tank.w.felled[tr.i] && tank.past > 20, `Panzer faehrt den Baum um und rollt weiter (${tank.past.toFixed(0)} m dahinter)`);
   }
+  { // Mehrspieler, Datenmenge: Bordwaffe zusammengefasst, Abgleich nur fuer bewegte Gegner, Spuren der Welt fuer Spaetkommer
+    const cp = (o) => JSON.parse(JSON.stringify(o)), L = Object.assign({}, W.DEFAULT_LOADOUT, { infinite: true });
+    const h = W.mpStart(W.create({ seed: 7, difficulty: 'mittel', mission: 'strike' }), true), hp = W.addPlayer(h, 'local', L);
+    const tr = TF.Terrain.trees().list; hp.ac.pos = { x: hp.ac.pos.x, y: 400, z: hp.ac.pos.z };
+    const sent = [], made = [], seen = new Set();
+    for (let i = 0; i < 24; i++) { W.step(h, { local: { pitch: 0, roll: 0, yaw: 0, throttle: 1, fire: true } }, DT); sent.push(...h.mp.out.splice(0));
+      for (const q of h.shots) if (q.kind === 'round' && !seen.has(q.id)) { seen.add(q.id); made.push(q); } }
+    ok(made.length >= 4 && !sent.some((m) => m.k === 's' && m.a[0] === 'round') && (W.netState(hp)[12] & 32), `Mehrspieler: Bordwaffe schickt keine Kugeln, nur das Feuer-Bit in der Lage (${made.length} Schuss, 0 Nachrichten)`);
+    { const g2 = W.create({ seed: 7 }); W.netApply(g2, 4, { k: 'p', name: 'M', craft: hp.craft, stations: hp.stations, left: hp.left, gun: hp.gunType });
+      W.netApply(g2, 4, { k: 'u', u: W.netUnpack(W.netPack(W.netState(hp))) }); for (let i = 0; i < 24; i++) W.step(g2, {}, DT);
+      const gh = g2.shots.filter((q) => q.ghost && q.kind === 'round'), d = gh.length && M.norm(gh[gh.length - 1].vel), hd = M.norm(made[made.length - 1].vel);
+      ok(gh.length >= made.length * 0.6 && d && M.dot(d, hd) > 0.99 && gh.every((q) => !q.dmg), `Mehrspieler: der Mitspieler erzeugt die Kugeln selbst (${gh.length} Bilder ohne Schaden, gleiche Richtung)`); }
+    const t1 = (v) => Math.round(v * 10) / 10, list = made.map((q) => ({ k: 's', a: ['round', t1(q.pos.x), t1(q.pos.y), t1(q.pos.z), t1(q.vel.x), t1(q.vel.y), t1(q.vel.z), 2.5], s: { dmg: q.dmg, vis: q.vis } })); // so gehen Kugeln von Geschuetztuermen (Schlachtkreuzer) raus
+    const rounds = list, packed = W.netRounds(cp(list)), plain = JSON.stringify(list).length, small = JSON.stringify(packed).length;
+    const g = W.create({ seed: 7 }); W.netApply(g, 4, cp(W.netRounds(cp(list))).find((m) => m.k === 'g'));
+    const back = g.shots.filter((q) => q.ghost && q.kind === 'round'), last = rounds[rounds.length - 1].a, lb = back[back.length - 1];
+    ok(rounds.length >= 4 && back.length === rounds.length && Math.abs(lb.pos.x - last[1]) <= 1 && Math.abs(lb.vel.z - last[6]) <= 1 && small * 3 < plain,
+      `Mehrspieler: ${rounds.length} Schuss der Bordwaffe als ein Eintrag (${small} statt ${plain} Zeichen), beim Mitspieler wieder ${back.length} Bilder`);
+    { const e = [0, 1, 2].map((i) => ({ k: 's', a: ['eround', -780 + i, 152, -2754, 24, 571, 695, 1.98], s: { dmg: 1.5 } })).concat([{ k: 's', a: ['eround', -700, 150, -2700, 20, 500, 600, 0.6], s: { dmg: 6, blast: 24 } }]);
+      const pk = W.netRounds(cp(e)), g3 = W.create({ seed: 7 }); for (const m of cp(pk)) W.netApply(g3, 1, m);
+      const fl = g3.shots.filter((q) => q.kind === 'eround');
+      ok(pk.length === 2 && fl.length === 4 && fl.every((q) => q.owner === 0 && !q.ghost && q.dmg > 0) && fl.some((q) => q.blast === 24 && q.life === 0.6),
+        `Mehrspieler: Gegnerfeuer des Hosts zusammengefasst (${e.length} Schuss in ${pk.length} Eintraegen), trifft beim Mitspieler mit vollem Schaden`); }
+    const y1 = W.netSync(h, false), y2 = W.netSync(h, false), y3 = W.netSync(h, true);
+    ok(y2.m.length < y1.m.length && y3.m.length >= y1.m.length, `Mehrspieler: Abgleich schickt nur, was sich bewegt hat (${y1.m.length}, gleich danach ${y2.m.length}, voll ${y3.m.length})`);
+    h.burns.push({ x: 100, z: -2000, r: 600 }); h.felled[5] = true;
+    const j = W.netWorld(cp(W.netSnap(h)));
+    ok(j.burns.length === 1 && j.burns[0].r === 600 && Object.keys(j.felled).length === Object.keys(h.felled).length, 'Mehrspieler: verbrannte Erde und umgefahrene Baeume kommen beim Beitretenden an');
+  }
   { // Mehrspieler: zwei (und drei) Welten tauschen nur Daten aus, wie ueber das Netz
     const cp = (o) => JSON.parse(JSON.stringify(o)), IN = { pitch: 0, roll: 0, yaw: 0, throttle: 0 };
     const L = (row) => Object.assign({}, W.DEFAULT_LOADOUT, { infinite: true, row });
@@ -1169,7 +1198,7 @@ require('../js/world.js');
         for (let i = 0; i < 60; i++) F.step(tk.ac, { pitch: 0, roll: 0, yaw: 0, throttle: 1, drive: 1, steer: 0.3, turret: 0.5, elev: 0.2 }, DT, Te);
         const u = W.netState(tk), b = W.netPack(u), v = W.netUnpack(b), j = W.netPack(W.netState(host.players.local));
         const err = Math.max(...u.map((x, i) => Math.abs(x - v[i]) / (i < 3 ? 1 : i === 11 ? 1 : 1)));
-        ok(b.length === 43 && j.length === 35 && err < 0.51 && Math.abs(u[0] - v[0]) < 0.01 && Math.abs(u[13] - v[13]) < 0.001 && Math.abs(u[6] - v[6]) < 0.0001 && v[11] >= u[11],
+        ok(b.length === 47 && j.length === 39 && err < 0.51 && Math.abs(u[0] - v[0]) < 0.01 && Math.abs(u[13] - v[13]) < 0.001 && Math.abs(u[6] - v[6]) < 0.0001 && v[11] >= u[11],
           `Mehrspieler: Lage binaer in ${j.length} Bytes (Panzer ${b.length}) statt 80, Ort und Lage bleiben genau`); }
       W.netLeave(host, 2); ok(!host.players.n2, 'Mehrspieler: wer geht, verschwindet aus der Welt');
     }

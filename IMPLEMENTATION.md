@@ -441,15 +441,15 @@ when the last player leaves, it is gone.
 - **Messages** (all plain data; the simulation fills `world.mp.out`, `W.netApply(world, peer, msg)` applies them):
   | Kind | Content | Sender |
   |---|---|---|
-  | binary, 35 bytes (tank 43) | own position (float32), velocity, attitude, turret (int16), throttle, health, flags (bytes): `W.netPack(W.netState(p))`; 10 per second, once per second while nothing changes | everyone |
+  | binary, 39 bytes (tank 47) | own position (float32), velocity, attitude, turret (int16), throttle, health, flags (bytes; 32 = main gun firing), aim direction of the main gun (yaw, pitch, int16): `W.netPack(W.netState(p))`; 10 per second, once per second while nothing changes. The receiver makes the main-gun rounds itself (`remoteGun`, pictures without damage); no round of the main gun goes over the wire | everyone |
   | `p` | name, number, vehicle, stores, what is left | everyone, when it changes |
   | `s` | a new projectile (`a`: kind, position, velocity, life; `s`: only the fields that are set); the receiver flies it as a picture only (`ghost`: explosions, no damage) | owner; enemy rounds: host |
   | `d` | damage to a target (id, amount, whether by the sender's player) | whoever caused it |
   | `c`, `f` | nuclear crater, tree run over | whoever caused it |
   | `t` | a new enemy (reinforcement) | host |
-  | `y` | moving enemies, trains, base timer every 0.5 s; every 5 s the health of all damaged targets (`W.netSync`) | host |
+  | `y` | moving enemies (only those that moved more than 1.5 m since the last report; positions in whole metres), trains, base timer once per second; every 5th message everything plus the health of all damaged targets (`W.netSync`) | host |
   | `hi`, `w`, `q` | ask for the world, the world, "who is here" | joiner, host, joiner |
-  `s`, `d`, `c`, `f` are collected and sent 20 times per second as `{ k: 'b', l: [...] }`.
+  `s`, `d`, `c`, `f` are collected and sent 10 times per second as `{ k: 'b', l: [...] }`; rounds in it (turrets of the battlecruiser: `round`, enemy fire of the host: `eround`) with the same look and flight time become one entry `g` (`W.netRounds`: whole numbers, each round as the difference to the previous one).
 - **Hits:** damage to targets counts once, on the computer of the player who fired, and is sent on; enemy rounds hit
   only on the computer of the player they hit (the host's copy of another player is never hurt).
 - **Other players** are entries in `world.players` with `remote: true` (id `n<peer>`): no physics, they follow the
@@ -463,20 +463,30 @@ when the last player leaves, it is gone.
 - **Hangar:** standing at the airfield, H opens the same hangar as in single player: other vehicle, other weapons,
   skills. The others see the new vehicle and stores (`p` message; checked with two windows: jet → helicopter).
 - **Action cam:** works, but without the slow motion at launch (the own world would fall behind the others).
-- **Spawn enemies** (`W.spawnWave`, limits in `W.SPAWN`): a button left of "Reset world" in the Esc menu, for the player
-  with the lowest number; every press throws one random batch: an outpost on a free spot on land (hall or barracks,
-  fuel tanks, flak, tanks, trucks, sometimes a radar, helicopters above it), one to three fighters from the sea, hunter
-  tanks, and a train if the rail ring has room. **Auto-spawn** row below the buttons (same player): the "Auto-spawn ON/OFF"
-  button switches it (off by default), the slider sets 15 to 300 s in 15 s steps (default 60 s). Message
-  `{k:'a', s, on}` to everybody (`mp.auto`, `mp.autoOn`; newcomers get it from the host after `hi`); the host counts
-  `mp.autoT` in `mpFrame` and throws a batch each time it reaches the interval. Only the host's world throws
-  (`t` messages for the new targets; a new train forms on the guest from its wagons); if the lowest number is not the
-  host, it asks the host (`x`). The host tells everybody what came (`n`). Limits for what lives at once: 420 targets,
-  12 fighters, 16 hunter tanks, 10 helicopters, 5 running trains; then the button answers "The island is full".
-  New main targets put a finished mission back to "fly".
-- **Reset world:** the player with the lowest number in the room (`mpLead`; number 1 while it is there) has a yellow "Reset world" button in the Esc menu (asks once). It creates
-  a fresh world and sends it to all (`r` with `W.netSnap`); everybody gets it with a new vehicle on the own start
-  place, nobody has to join again (`mpReset`). Others accept `r` only from that player.
+- **Multiplayer options** (Esc menu → "Multiplayer options", `mpOptions` in `js/main.js`): its own screen, open to
+  everybody; only the player with the lowest number in the room (`mpLead`) can change anything, the others see the state
+  greyed out. Back ("‹ Menu") returns to the Esc menu, Resume closes both.
+  - **Map:** the mission islands (`W.MISSIONS`) and the random island; the current one says "playing now". Picking
+    another one turns the yellow button into "New world: <map>" (asks once): `mpReset(map)` creates the world on that
+    map (`mpMakeWorld`; random island: a new seed) and sends it to all (`r` with `W.netSnap`); everybody gets it with a new
+    vehicle on the own start place (the carrier deck is long enough for 8 rows). The first player of an empty room starts
+    on "Strike in the north".
+  - **Reset world:** the same button with the current map: new enemies, everybody back on the runway. Others accept
+    `r` only from that player.
+  - **Spawn enemies** (`W.spawnWave`, limits in `W.SPAWN`): every press throws one random batch: an outpost on a free
+    spot on land (hall or barracks, fuel tanks, flak, tanks, trucks, sometimes a radar, helicopters above it), one to
+    three fighters from the sea, hunter tanks, and a train if the rail ring has room. Only the host's world throws
+    (`t` messages for the new targets; a new train forms on the guest from its wagons); if the lowest number is not the
+    host, it asks the host (`x`). The host tells everybody what came (`n`). Limits for what lives at once: 420 targets,
+    12 fighters, 16 hunter tanks, 10 helicopters, 5 running trains; then the button answers "The island is full". New
+    main targets put a finished mission back to "fly".
+  - **Auto-spawn:** the "Auto-spawn ON/OFF" button switches it (off by default), the slider sets 15 to 300 s in 15 s
+    steps (default 60 s). Message `{k:'a', s, on}` to everybody (`mp.auto`, `mp.autoOn`; newcomers get it from the host
+    after `hi`); the host counts `mp.autoT` in `mpFrame` and throws a batch each time it reaches the interval.
+- **Joining a running world:** the snapshot carries the targets with their health and wrecks, trains, base, own flak,
+  nuclear craters, scorched earth (`world.burns`: every nuclear explosion, also of other players; the renderer burns the
+  ground from it, `burnViews`) and the trees run over (`world.felled`; the renderer splinters them when it takes over a
+  world, `felledFor`). Not carried: fire and smoke of fresh wrecks (they die out after 40 s anyway).
 - **Shot down or crashed:** after 3.5 s back on the own start place with the hangar open (`mpRespawn`). No debrief,
   no mission end: when all main targets are gone, the world stays as it is until everybody has left.
 - **Connection lost:** the player flies on alone (as host of the own world) and the client enters again every 5 s
@@ -491,7 +501,10 @@ when the last player leaves, it is gone.
   with Deflate (`CompressionStream('deflate-raw')`, in browsers and Node), 3 = part of a long packed message. JSON under
   90 characters, or JSON that does not get smaller, goes as text. Packing is asynchronous, so one promise chain per
   direction keeps the order. Numbers are rounded before sending (positions to 0.1 m). Measured with two players on
-  the local relay: joining 6 KB instead of 28 KB, host about 0.9 KB/s instead of 2.1, guest about 0.4 instead of 0.8.
+  the local relay: joining 6 KB instead of 28 KB. With the main gun as a flag in the position packet (protocol 3), measured
+  over 30 s, two players flying at the enemies, one of them firing all the time and under flak fire: the firing host
+  about 1 KB/s (before: the main gun alone about 1.5 KB/s, 30 rounds per second as single messages), the guest about
+  0.4 KB/s (only its position).
 - **Protocol number:** `MP.proto` is part of the room ID, so an old version from a browser cache lands in another room
   instead of sending data the new one cannot read. Raise it with every change of the message format.
 
@@ -505,6 +518,8 @@ when the last player leaves, it is gone.
 | The host only adds enemy fire, reinforcements and own flak | everything else moves the same on all computers; the host corrects positions twice a second and the health of damaged targets every 5 s, which also repairs lost messages |
 | Host = the member longest in the room (BlindSwitch decides) | no election needed; everybody has the whole world, so a hand-over is one flag |
 | Position in a binary packet, 10 per second, rest as JSON (packed with Deflate) | measured with two players: host about 2 KB/s, guest under 1 KB/s. The relay counts traffic per recipient and has 1 GB per day, so 8 players can use it up in a few hours (estimated, not measured) |
+| Main gun as "firing" plus aim direction, rounds made by every receiver | 30 rounds per second were the largest part of the traffic (with three players about 18 MB in 30 minutes). Rounds of other players are pictures without damage anyway, so slightly different spread or missing aim assist on the receiver does not matter. Missiles and bombs still go as one message each (start point, start velocity, type, target id): they are few, and the start velocity decides the flight path |
+| Scorched earth and felled trees are world data, not only pictures | a player joining later saw the island green again: the renderer had drawn them only from the explosion event |
 | Own compact formats first, Deflate second | most messages are under 200 bytes, where a general compressor gains little; fixed-point numbers and leaving out empty fields gain more. Deflate is the only compressor every browser brings along, and it shrinks the snapshot from 16 KB to about 3 KB |
 | Own SHA-256 in `js/net.js` | the proof of work needs about 2^18 hashes; `crypto.subtle` is asynchronous per hash and far too slow for that, and it is missing on `file://` in some browsers |
 | No pause, and the vehicle goes on | a paused host would stop the enemies for everybody. First version braked the vehicle when a menu opened and froze the picture: both looked like a pause |
