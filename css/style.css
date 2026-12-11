@@ -565,3 +565,15 @@ html.nohud #cash, html.nohud #hangarBtn, html.nohud #smallBtns, html.nohud #coac
 /* Pause: alle drei Knoepfe gleich hoch */
 #screen .pausebtns { align-items: stretch; } #screen .pausebtns > button { margin: 0; min-height: 48px; height: auto; align-self: stretch; font-size: 16px; font-weight: 700; }
 @media (max-height: 430px), (max-width: 520px) { #screen .pausebtns > button { min-height: 40px; font-size: 14px; } }
+/* Vollbild-Knopf (Touch) links neben dem Zahnrad, mit Hinweis-Sprechblase beim ersten Besuch */
+#fsbtn { position: fixed; top: 10px; right: 62px; z-index: 60; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #55697a; background: rgba(27, 37, 46, .9); color: #e8ecf5; cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; }
+#fsbtn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#fsbtn[hidden], #fshint[hidden] { display: none; }
+#fshint { position: fixed; top: 64px; right: 40px; z-index: 61; background: #ffcf5a; color: #1b252e; border-radius: 10px; padding: 8px 12px; font-size: 13px; line-height: 1.25; box-shadow: 0 4px 14px rgba(0, 0, 0, .5); cursor: pointer; animation: fsbob 1.2s ease-in-out infinite; }
+#fshint b, #fshint span { display: block; } #fshint span { font-size: 11px; opacity: .8; }
+#fshint::before { content: ''; position: absolute; top: -8px; right: 36px; border: 8px solid transparent; border-top: 0; border-bottom-color: #ffcf5a; }
+@keyframes fsbob { 50% { transform: translateY(5px); } }
+html.hasfs #cash:not(.ingame) { right: 116px; }
+@media (max-height: 430px) { #fsbtn { width: 36px; height: 36px; top: 4px; right: 46px; } #fsbtn svg { width: 18px; height: 18px; } #fshint { top: 48px; right: 22px; padding: 6px 10px; } }
+@media (max-height: 430px), (max-width: 520px) { html.hasfs #cash:not(.ingame) { right: 100px; } }
+@media (max-width: 520px) and (min-height: 431px) { html.hasfs #cash:not(.ingame) { right: 116px; max-width: 46vw; } }
