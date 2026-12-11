@@ -545,6 +545,18 @@ screen refresh (60 Hz screen: at most 60 frames, 144 Hz: at most 144). There is 
 `TF.Render.fps` (averaged every 0.5 s) is the first value of the diagnosis line; `TF.Render.debug()` returns scene,
 renderer and camera for measurement scripts.
 
+
+Effect particles (smoke, fire, sparks, glow, missile trails) are not sprites: `makeFx()` keeps a ring of `FX_MAX` (1600)
+particles and writes the live ones each frame into two instanced quads (`InstancedBufferGeometry` with a small
+`ShaderMaterial` that turns them to the camera): one for smoke (normal blending, fog), one for glow (additive). That is
+two draw calls for all particles; before, every particle was its own sprite and draw call (a rocket salvo added about
+230 calls). Missile and rocket trails emit smoke at most 45 times per second per missile, independent of the screen's
+refresh rate. The clouds are one `InstancedMesh` (104 balls, one call) and a rocket pod with its 11 tube openings is one
+merged mesh (`podGeo()`, via `ordMerge`).
+
+Measured on the first island (desktop 1100 × 700, headless): runway 262 calls; rocket salvo of 16 rockets +2 calls for
+the smoke (before about +230). Flying towards the targets adds calls because more targets come closer than the far
+distance; that is the far level of detail above, not the effects.
 ## Other players on screen (multiplayer)
 The `p` message carries the room number; `W.netApply` stores it as `p.num`. `W.playerColor(p)` picks from `W.MP_COLORS`
 (eight colours, number 1 blue, 2 pink, 3 green …). The HUD draws a box of four corners around the vehicle (size from the

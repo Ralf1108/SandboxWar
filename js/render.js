@@ -108,15 +108,16 @@
 
     // Wolken: flache helle Ballen
     const r = rng(11), cm = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.86, emissive: 0x666666 });
-    const cg = new THREE.SphereGeometry(1, 8, 6);
+    const cg = new THREE.SphereGeometry(1, 8, 6), clouds = new THREE.InstancedMesh(cg, cm, 26 * 4), cloudM = new THREE.Matrix4(); // alle Wolkenballen in einem Zeichenaufruf
     for (let i = 0; i < 26; i++) {
       const cx = (r() - 0.5) * 26000, cz = (r() - 0.5) * 26000, cy = 1500 + r() * 900;
       for (let k = 0; k < 4; k++) {
-        const m = new THREE.Mesh(cg, cm), s = 260 + r() * 320;
-        m.scale.set(s * 1.5, s * 0.32, s); m.position.set(cx + (r() - 0.5) * 700, cy + (r() - 0.5) * 60, cz + (r() - 0.5) * 500);
-        scene.add(m);
+        const s = 260 + r() * 320;
+        cloudM.compose(new THREE.Vector3(cx + (r() - 0.5) * 700, cy + (r() - 0.5) * 60, cz + (r() - 0.5) * 500), new THREE.Quaternion(), new THREE.Vector3(s * 1.5, s * 0.32, s));
+        clouds.setMatrixAt(i * 4 + k, cloudM);
       }
     }
+    clouds.instanceMatrix.needsUpdate = true; clouds.computeBoundingSphere(); scene.add(clouds);
   }
 
   // Band, das dem Gelaende folgt (Strasse)
@@ -963,9 +964,7 @@
       const mt = (MOUNTS[craft] || MOUNTS.jet)(x0, si), x = mt.x === undefined ? x0 : mt.x, parent = mt.parent || g, wb = mt.wb;
       if (mt.pylon) box(0.14, 0.35, 1.2, pyl, x, -0.55 + wb, -0.6, g); // Pylon
       if (mt.bracket) box(0.5, 0.12, 1.6, pyl, x * 0.92, -1.25 + wb, -0.6, parent); // Halterung am Panzer
-      const pod = new THREE.Group(); { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 2.3, 14), lambert(0xa9aca4)); c.rotation.x = Math.PI / 2; pod.add(c);
-        const holeGeo = new THREE.CircleGeometry(0.055, 8).rotateY(Math.PI), holeMat = lambert(0x0a0d0f); // 11 Rohre an der Stirnseite
-        for (let k = 0; k < 11; k++) { const a = (k * Math.PI) / 5, r = k === 10 ? 0 : 0.21; const hm = new THREE.Mesh(holeGeo, holeMat); hm.position.set(Math.cos(a) * r, Math.sin(a) * r, -1.152); pod.add(hm); } }
+      const pod = new THREE.Group(); pod.add(new THREE.Mesh(podGeo(), ordMat)); // Behaelter und 11 Rohroeffnungen in einem Netz (ein Zeichenaufruf)
       // Scharf-Licht: roter Punkt hinten an der gewaehlten Last (Bombe, Raketenbehaelter, Lenkwaffe)
       const armed = (grp, z) => { const a = new THREE.Group(); a.name = 'armed'; a.position.z = z; a.visible = false;
         a.add(new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), armedCore)); a.add(new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), armedGlow)); grp.add(a); };
@@ -996,30 +995,62 @@
   }
 
   // ---------- Effekte: Teilchen aus einem festen Vorrat ----------
+  // Effekt-Teilchen (Rauch, Feuer, Funken, Leuchten): alle in zwei instanzierten Flaechen, die im Shader zur Kamera zeigen.
+  // Eine Flaeche fuer normalen Rauch (mit Nebel), eine fuer Leuchten (additiv): zwei Zeichenaufrufe fuer bis zu FX_MAX Teilchen.
+  // Vorher war jedes Teilchen ein eigenes Sprite mit eigenem Material, also ein Zeichenaufruf je Teilchen.
+  const FX_MAX = 1600; const puffT = new WeakMap(); // Geschoss -> Zeit seit dem letzten Rauchwoelkchen
+  const FX_VS = `attribute vec3 iPos; attribute vec4 iCol; attribute float iSize; varying vec2 vUv; varying vec4 vCol;
+    #include <fog_pars_vertex>
+    void main() { vUv = uv; vCol = iCol; vec4 mvPosition = modelViewMatrix * vec4(iPos, 1.0); mvPosition.xy += position.xy * iSize; gl_Position = projectionMatrix * mvPosition;
+    #include <fog_vertex>
+    }`;
+  const FX_FS = `uniform sampler2D map; varying vec2 vUv; varying vec4 vCol;
+    #include <fog_pars_fragment>
+    void main() { vec4 t = texture2D(map, vUv); gl_FragColor = vec4(vCol.rgb * t.rgb, vCol.a * t.a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    #include <fog_fragment>
+    }`;
   function makeFx() {
-    const tex = softDot(), pool = [];
-    for (let i = 0; i < 420; i++) {
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); s.visible = false; scene.add(s);
-      pool.push({ s, life: 0 });
-    }
+    const tex = softDot(), pool = [], col = new THREE.Color();
+    for (let i = 0; i < FX_MAX; i++) pool.push({ life: 0, x: 0, y: 0, z: 0, vel: null, max: 1, s0: 1, s1: 1, alpha: 1, r: 1, g: 1, b: 1, glow: false });
+    const layer = (glow) => {
+      const base = new THREE.PlaneGeometry(1, 1), geo = new THREE.InstancedBufferGeometry();
+      geo.index = base.index; geo.setAttribute('position', base.attributes.position); geo.setAttribute('uv', base.attributes.uv);
+      const P = new THREE.InstancedBufferAttribute(new Float32Array(FX_MAX * 3), 3), C = new THREE.InstancedBufferAttribute(new Float32Array(FX_MAX * 4), 4), S = new THREE.InstancedBufferAttribute(new Float32Array(FX_MAX), 1);
+      for (const a of [P, C, S]) a.setUsage(THREE.DynamicDrawUsage);
+      geo.setAttribute('iPos', P); geo.setAttribute('iCol', C); geo.setAttribute('iSize', S); geo.instanceCount = 0;
+      const mat = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { map: { value: null } }]), vertexShader: FX_VS, fragmentShader: FX_FS,
+        transparent: true, depthWrite: false, fog: !glow, blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending });
+      mat.uniforms.map.value = tex;
+      const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = glow ? 3 : 2; scene.add(m);
+      return { m, geo, P, C, S };
+    };
+    const L = [layer(false), layer(true)];
     let next = 0;
     const emit = (pos, vel, life, s0, s1, hex, alpha, glow) => {
-      const p = pool[next]; next = (next + 1) % pool.length;
-      p.s.position.set(pos.x, pos.y, pos.z); p.vel = vel; p.life = p.max = life; p.s0 = s0; p.s1 = s1; p.alpha = alpha;
-      p.s.material.color.setHex(hex); p.s.material.blending = glow ? THREE.AdditiveBlending : THREE.NormalBlending; p.s.material.fog = !glow; p.s.visible = true;
+      const p = pool[next]; next = (next + 1) % FX_MAX;
+      p.x = pos.x; p.y = pos.y; p.z = pos.z; p.vel = { x: vel.x, y: vel.y, z: vel.z }; p.life = p.max = life; p.s0 = s0; p.s1 = s1; p.alpha = alpha; p.glow = !!glow;
+      col.setHex(hex); p.r = col.r; p.g = col.g; p.b = col.b;
     };
     const update = (dt) => {
+      const n = [0, 0];
       for (const p of pool) {
         if (p.life <= 0) continue;
-        p.life -= dt;
-        if (p.life <= 0) { p.s.visible = false; continue; }
+        p.life -= dt; if (p.life <= 0) continue;
         const t = 1 - p.life / p.max, sc = p.s0 + (p.s1 - p.s0) * Math.sqrt(t);
-        p.s.position.x += p.vel.x * dt; p.s.position.y += p.vel.y * dt; p.s.position.z += p.vel.z * dt;
+        p.x += p.vel.x * dt; p.y += p.vel.y * dt; p.z += p.vel.z * dt;
         p.vel.x *= 1 - 1.5 * dt; p.vel.z *= 1 - 1.5 * dt;
-        p.s.scale.set(sc, sc, 1); p.s.material.opacity = p.alpha * (1 - t * t);
+        const k = p.glow ? 1 : 0, l = L[k], i = n[k]++;
+        l.P.array[i * 3] = p.x; l.P.array[i * 3 + 1] = p.y; l.P.array[i * 3 + 2] = p.z; l.S.array[i] = sc;
+        l.C.array[i * 4] = p.r; l.C.array[i * 4 + 1] = p.g; l.C.array[i * 4 + 2] = p.b; l.C.array[i * 4 + 3] = p.alpha * (1 - t * t);
       }
+      for (let k = 0; k < 2; k++) { const l = L[k]; l.geo.instanceCount = n[k]; l.m.visible = n[k] > 0;
+        if (n[k]) { for (const a of [l.P, l.C, l.S]) { a.needsUpdate = true; a.clearUpdateRanges ? a.clearUpdateRanges() : 0; } } }
     };
-    const clear = () => { for (const p of pool) { p.life = 0; p.s.visible = false; } };
+    const clear = () => { for (const p of pool) p.life = 0; for (const l of L) { l.geo.instanceCount = 0; l.m.visible = false; } };
+    const count = () => L[0].geo.instanceCount + L[1].geo.instanceCount;
+    L[0].m.userData.fxCount = count; // Messhilfe
     return { emit, update, clear };
   }
   const rr = Math.random;
@@ -1341,6 +1372,13 @@
   // Spitze zeigt nach +Z (lookAt). Dieselben Modelle haengen, um 180 Grad gedreht, an den Stationen der Fahrzeuge.
   const ordMat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 26, specular: 0x2a2a2a, side: THREE.DoubleSide });
   const ordGeos = {}, ORD_LEN = { aam: 2.6, agm: 2.7, arm: 3.9, rocket: 1.5, bomb: 2.6, cluster: 2.5, bomblet: 0.5, small: 1.05, abomb: 3.4, hbomb: 4.0, fbomb: 4.6 };
+  let podGeoC = null;
+  function podGeo() { // Raketenbehaelter: Rohr mit 11 dunklen Oeffnungen an der Stirnseite
+    if (podGeoC) return podGeoC;
+    const parts = [[new THREE.CylinderGeometry(0.33, 0.33, 2.3, 14).rotateX(Math.PI / 2), 0xa9aca4]];
+    for (let k = 0; k < 11; k++) { const a = (k * Math.PI) / 5, r = k === 10 ? 0 : 0.21; parts.push([new THREE.CircleGeometry(0.055, 8).rotateY(Math.PI).translate(Math.cos(a) * r, Math.sin(a) * r, -1.152), 0x0a0d0f]); }
+    return (podGeoC = ordMerge(parts));
+  }
   function ordMerge(parts) {
     const pos = [], nor = [], col = [], c = new THREE.Color();
     for (const [g0, hex] of parts) { const g = g0.index ? g0.toNonIndexed() : g0, P = g.attributes.position, N = g.attributes.normal; c.setHex(hex);
@@ -1677,7 +1715,9 @@
       if (m.userData.flame) { m.userData.flame.visible = s.kind !== 'rocket' || s.burn > 0; m.userData.flame.scale.z = 0.8 + 0.4 * rr(); }
       if (s.kind === 'missile' || (s.kind === 'rocket' && s.burn > 0)) { // Rauchspur und Gluehen am Heck (nicht in der Mitte, sonst verdeckt das Gluehen das Modell)
         const sp = Math.hypot(s.vel.x, s.vel.y, s.vel.z) || 1, back = (ORD_LEN[pk] || 2) * 0.5 * m.scale.x + 0.9, tail = { x: s.pos.x - s.vel.x / sp * back, y: s.pos.y - s.vel.y / sp * back, z: s.pos.z - s.vel.z / sp * back }, big = s.kind === 'missile';
-        fx.emit(tail, { x: 0, y: big ? 1.5 : 1, z: 0 }, big ? 2.2 : 1.1, big ? 1.6 : 1.2, big ? 8 : 5, big ? 0xe4e4e4 : 0xd8d8d8, big ? 0.55 : 0.5, false);
+        const pt = (puffT.get(s) || 0) + (dt || 0.016); // Rauch hoechstens 45-mal je Sekunde, egal wie schnell der Bildschirm ist
+        if (pt >= 1 / 45 || !puffT.has(s)) { puffT.set(s, Math.min(pt - 1 / 45, 1 / 45) > 0 ? pt - 1 / 45 : 0); fx.emit(tail, { x: 0, y: big ? 1.5 : 1, z: 0 }, big ? 2.2 : 1.1, big ? 1.6 : 1.2, big ? 8 : 5, big ? 0xe4e4e4 : 0xd8d8d8, big ? 0.55 : 0.5, false); }
+        else puffT.set(s, pt);
         fx.emit(tail, { x: 0, y: 0, z: 0 }, 0.08, big ? 2.2 : 1.5, big ? 2.2 : 1.5, 0xffc060, 1, true);
       }
     }
