@@ -34,7 +34,7 @@
     heli: { protect: 5, name: 'Attack helicopter', info: 'Hovers and strikes precisely', hud: { status: ['rotor'], speed: { max: 300, unit: 100 } }, cls: 'hover', gimbal: 0.9, turnToAim: true, armor: 1.25, bay: 50, sel: 2,
       x: [0, 0, -3.0, -2.15, 2.15, 3.0, 0, 0], // Stationen 2..5 an den Stummelfluegeln
       allowed: (i) => (W.HELI_ST.includes(i) ? hung(false) : ['none']) },
-    booth: { protect: 5, name: 'Flying phone booth', info: 'A glass phone booth on four jets', hud: { speed: { max: 200, unit: 50 } }, cls: 'hover', gimbal: 0.9, turnToAim: true, armor: 1.143, bay: false, fuelRate: 0.05, body: 1.0, muzzle: [-0.15, 1.0], railUp: -0.1, twinX: 0.3, sel: 3,
+    booth: { protect: 5, name: 'Flying phone booth', info: 'A classic red phone box on four jets', hud: { speed: { max: 200, unit: 50 } }, cls: 'hover', gimbal: 0.9, turnToAim: true, armor: 1.143, bay: false, fuelRate: 0.05, body: 1.0, muzzle: [-0.15, 1.0], railUp: -0.1, twinX: 0.3, sel: 3,
       x: [0, 0, 0, -0.75, 0.75, 0, 0, 0], slots: ['', 'Roof rack', '', 'Left side', 'Right side'], storesTitle: 'Missiles and booster',
       allowed: (i) => (i === 3 || i === 4 ? GUIDED : i === 1 ? ['none', 'boost'] : ['none']), view: { far: 12, up: 4, farCrash: 30, eye: [1.55, 0.25] },
       demo: ['none', 'boost', 'none', 'aam', 'agm', 'none', 'none', 'none'] },

@@ -862,30 +862,38 @@
     Object.assign(g.userData, { legs: [], flaps: [], nozzles: [], elevators: [], ailerons: [], rudders: [], bayDoors: [], gear: new THREE.Group(), wheels, wheelR: 0.38, pivot: 0.62, bounce: body });
   }
 
-  function boothBody(g, phong) { // Fliegende Telefonzelle (eigener Entwurf): moderne Glaszelle mit lindgruenem Rahmen auf vier Duesen, drinnen ein Buerofahrer am Hoerer
-    const frame = phong({ color: 0x8fd14f, shininess: 60 }), steel = phong({ color: 0x5b6670, shininess: 70, specular: 0x666666 }), dark = phong({ color: 0x1b1e21, shininess: 20 });
-    const glass = phong({ color: 0xbfe4f2, shininess: 120, transparent: true, opacity: 0.28, depthWrite: false }), chrome = phong({ color: 0xc9d1d6, shininess: 120, specular: 0xbbbbbb });
-    const skin = phong({ color: 0xd9a27e, shininess: 15 }), shirt = phong({ color: 0xf4f4ee, shininess: 15 }), tie = phong({ color: 0xd0402a, shininess: 30 }), suit = phong({ color: 0x3a4a6a, shininess: 15 });
+  function boothBody(g, phong) { // Fliegende Telefonzelle (eigener Entwurf im klassischen englischen Stil): rote Zelle mit Sprossenfenstern und gewoelbtem Dach auf vier Duesen, drinnen ein Buerofahrer am Hoerer
+    const red = phong({ color: 0xc8191e, shininess: 70, specular: 0x553333 }), steel = phong({ color: 0x4a4f55, shininess: 60, specular: 0x555555 }), dark = phong({ color: 0x1b1e21, shininess: 20 });
+    const glass = phong({ color: 0xd8ecf2, shininess: 120, transparent: true, opacity: 0.3, depthWrite: false }), chrome = phong({ color: 0xc9d1d6, shininess: 120, specular: 0xbbbbbb });
+    const skin = phong({ color: 0xd9a27e, shininess: 15 }), shirt = phong({ color: 0xf4f4ee, shininess: 15 }), tie = phong({ color: 0x2a6ad0, shininess: 30 }), suit = phong({ color: 0x3a3f46, shininess: 15 });
     const B = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); g.add(o); return o; };
     const S = (r, m, x, y, z, sx, sy, sz) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), m); o.position.set(x, y, z); o.scale.set(sx || 1, sy || 1, sz || 1); g.add(o); return o; };
     // Sockel mit vier Duesen, darunter das Duesenleuchten
-    B(1.2, 0.2, 1.2, steel, 0, -0.18, 0);
+    B(1.24, 0.2, 1.24, steel, 0, -0.18, 0);
     const glow = new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.85 });
     const nozzles = [];
     for (const [x, z] of [[-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4]]) {
       const n = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.18, 14), dark); n.position.set(x, -0.36, z); g.add(n);
       const f = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.5, 12).rotateX(Math.PI).translate(0, -0.25, 0), glow); f.position.set(x, -0.45, z); g.add(f); nozzles.push(f);
     }
-    // Rahmen: vier Pfosten, Dach mit Leuchtschild, Glasscheiben ringsum (die hintere Wand traegt das Telefon)
-    for (const [x, z] of [[-0.55, -0.55], [0.55, -0.55], [-0.55, 0.55], [0.55, 0.55]]) B(0.09, 2.2, 0.09, frame, x, 1.02, z);
-    B(1.24, 0.12, 1.24, frame, 0, 2.16, 0); B(1.2, 0.06, 1.2, frame, 0, 0.0, 0);
-    for (const [w, d, x, z] of [[1.02, 0.02, 0, -0.55], [0.02, 1.02, -0.55, 0], [0.02, 1.02, 0.55, 0]]) B(w, 2.0, d, glass, x, 1.06, z);
-    B(1.02, 2.0, 0.04, steel, 0, 1.06, 0.55);
-    for (const y of [0.55, 1.55]) for (const [w, d, x, z] of [[1.02, 0.04, 0, -0.55], [0.04, 1.02, -0.55, 0], [0.04, 1.02, 0.55, 0]]) B(w, 0.04, d, frame, x, y, z); // Sprossen
-    const sign = document.createElement('canvas'); sign.width = 256; sign.height = 64; { const c = sign.getContext('2d'); c.fillStyle = '#f7fbef'; c.fillRect(0, 0, 256, 64); c.fillStyle = '#2f5d1a'; c.font = 'bold 44px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('PHONE', 128, 34); }
-    const signMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sign) }), side = phong({ color: 0xf7fbef, shininess: 30 });
-    const box = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.24, 1.0), [side, side, side, side, signMat, signMat]); box.position.set(0, 2.36, 0); box.rotation.y = 0; g.add(box);
+    // Rote Zelle: Bodenplatte, vier kraeftige Eckpfosten, Fenster mit vielen kleinen Scheiben (drei breit, acht hoch), Rueckwand geschlossen
+    B(1.22, 0.14, 1.22, red, 0, 0.0, 0);
+    for (const [x, z] of [[-0.55, -0.55], [0.55, -0.55], [-0.55, 0.55], [0.55, 0.55]]) B(0.14, 2.3, 0.14, red, x, 1.15, z);
+    const pane = (w, d, x, z, vert) => { // eine Seite: Rahmen unten und oben, Glas, Sprossen
+      B(w, 0.28, d, red, x, 0.2, z); B(w, 0.16, d, red, x, 1.98, z); B(vert ? 0.02 : w * 0.92, 1.62, vert ? d * 0.92 : 0.02, glass, x, 1.15, z);
+      for (let k = 1; k < 3; k++) { const o = -0.46 + k * 0.307; B(vert ? 0.05 : 0.035, 1.62, vert ? 0.035 : 0.05, red, x + (vert ? 0 : o), 1.15, z + (vert ? o : 0)); }
+      for (let k = 1; k < 8; k++) B(vert ? 0.05 : w, 0.03, vert ? d : 0.05, red, x, 0.34 + k * 0.2, z);
+    };
+    pane(0.96, 0.05, 0, -0.55, false); pane(0.05, 0.96, -0.55, 0, true); pane(0.05, 0.96, 0.55, 0, true);
+    B(0.96, 2.0, 0.06, red, 0, 1.1, 0.55);
+    // Kopf: Schildkasten mit TELEPHONE auf allen vier Seiten, darueber ein gestuftes, gewoelbtes Dach
+    const sign = document.createElement('canvas'); sign.width = 256; sign.height = 48; { const c = sign.getContext('2d'); c.fillStyle = '#16181b'; c.fillRect(0, 0, 256, 48); c.fillStyle = '#f6f2e4'; c.font = 'bold 30px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('TELEPHONE', 128, 26); }
+    const signMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sign) });
+    const box = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.2, 1.06), [red, red, red, red, signMat, signMat]); box.position.set(0, 2.18, 0); g.add(box);
     { const bs = box.clone(); bs.rotation.y = Math.PI / 2; bs.scale.set(0.999, 0.999, 0.999); g.add(bs); } // Schild von allen vier Seiten lesbar
+    B(1.3, 0.08, 1.3, red, 0, 2.32, 0); B(1.18, 0.06, 1.18, red, 0, 2.39, 0);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.85, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), red); dome.scale.set(0.76, 0.22, 0.76); dome.position.y = 2.41; g.add(dome);
+    for (const [x, z] of [[-0.55, -0.55], [0.55, -0.55], [-0.55, 0.55], [0.55, 0.55]]) S(0.07, red, x, 2.36, z, 1, 0.8, 1); // Eckknaeufe
     // Telefon an der Rueckwand, Hoerer mit Kabel beim Fahrer
     B(0.32, 0.46, 0.12, steel, 0, 1.25, 0.47); B(0.2, 0.12, 0.02, phong({ color: 0x9fe08a, emissive: 0x204010 }), 0, 1.38, 0.405); B(0.2, 0.18, 0.02, dark, 0, 1.15, 0.405);
     // Fahrer: Bueroangestellter mit Krawatte und Brille, telefoniert, die andere Hand am Steuerknopf
@@ -897,8 +905,8 @@
     B(0.24, 0.07, 0.07, suit, -0.2, 1.0, -0.12); S(0.05, phong({ color: 0xd03030, shininess: 50 }), -0.28, 0.98, -0.25); // Hand am roten Knopf
     // Hauptwaffe unter dem Sockel vorn, Seitentraeger, Dachtraeger fuer den Booster
     B(0.18, 0.14, 0.3, dark, 0, -0.32, -0.55); const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.6, 10).rotateX(Math.PI / 2), chrome); barrel.position.set(0, -0.32, -0.9); g.add(barrel);
-    for (const sx of [-1, 1]) B(0.22, 0.05, 0.3, steel, sx * 0.68, 0.78, 0);
-    B(0.5, 0.04, 0.32, steel, 0, 2.5, 0.1);
+    for (const sx of [-1, 1]) B(0.2, 0.05, 0.3, steel, sx * 0.72, 0.78, 0);
+    B(0.5, 0.04, 0.32, steel, 0, 2.6, 0.1);
     Object.assign(g.userData, { legs: [], flaps: [], nozzles: [], elevators: [], ailerons: [], rudders: [], bayDoors: [], gear: new THREE.Group(), jets: nozzles });
   }
 
@@ -1097,7 +1105,7 @@
       ship: () => ({ wb: -6, scale: 3 }),
       freighter: () => ({ wb: -0.45, pylon: true }), // unter dem Tragrumpf
       bus: (x, si) => (si === 1 || si === 6 ? { wb: 3.25 } : { wb: -0.05, pylon: true }), // Dach: Lasten stehen oben; sonst unter den Stummelfluegeln
-      booth: (x, si) => { const h = new THREE.Group(), roof = si === 1; h.position.set(x, roof ? 2.68 : 0.62, roof ? 0.1 : 0); h.scale.setScalar(roof ? 0.42 : 0.34); g.add(h); return { wb: 1.05, parent: h, x: 0 }; }, // Seiten, Dach
+      booth: (x, si) => { const h = new THREE.Group(), roof = si === 1; h.position.set(x, roof ? 2.78 : 0.62, roof ? 0.1 : 0); h.scale.setScalar(roof ? 0.42 : 0.34); g.add(h); return { wb: 1.05, parent: h, x: 0 }; }, // Seiten, Dach
       roadster: (x, si) => { const h = new THREE.Group(), rear = si === 1; h.position.set(x, rear ? 0.72 : -0.24, rear ? 1.55 : 0.2); h.scale.setScalar(rear ? 0.42 : 0.38); g.add(h); return { wb: 1.05, parent: h, x: 0 }; }, // Trittbretter, Gepaecktraeger
       tub: (x, si) => { const h = new THREE.Group(), rear = si === 1; h.position.set(x, rear ? 0.5 : 0.16, rear ? 1.22 : 0.2); h.scale.setScalar(rear ? 0.4 : 0.36); g.add(h); return { wb: 1.05, parent: h, x: 0 }; }, // an den Traegern
       bike: (x, si) => { const h = new THREE.Group(), rear = si === 1; h.position.set(x, rear ? 0.66 : 0.02, rear ? 1.3 : 0.75); h.scale.setScalar(rear ? 0.4 : 0.42); g.add(h); return { wb: 1.05, parent: h, x: 0 }; }, // verkleinert an den Traegern

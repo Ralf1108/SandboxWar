@@ -369,18 +369,19 @@
       `<circle cx="314" cy="138" r="6" fill="#ffe9b0" stroke="#3b3628"/><circle cx="386" cy="138" r="6" fill="#ffe9b0" stroke="#3b3628"/>` +                                // Scheinwerfer
       `<rect x="343" y="132" width="14" height="10" rx="2" fill="#3a4247"/><circle cx="350" cy="137" r="3" fill="#0a0d0f"/>` +                                              // Bordwaffe
       `<rect x="304" y="146" width="92" height="6" rx="2" fill="#8d979c"/>` + stores);
-    if (craft === 'booth') return svg(700, 176, // Fliegende Telefonzelle von vorn (eigener Entwurf); um 10 nach unten, damit der Booster oben frei haengt
+    if (craft === 'booth') return svg(700, 176, // Fliegende Telefonzelle von vorn (eigener Entwurf, klassische rote Zelle); um 10 nach unten, damit der Booster oben frei haengt
       `<g transform="translate(0 10)">` + `<ellipse cx="350" cy="170" rx="90" ry="5" fill="#000" opacity=".4" filter="url(#fSoft)"/>` +
       `<path d="M318 150l-6 14h18l-4-14zM382 150l-6 14h18l-4-14z" fill="#ffa040" opacity=".85"/>` +                           // Duesenflammen
-      `<rect x="306" y="142" width="88" height="12" rx="2" fill="#5b6670"/><rect x="312" y="152" width="14" height="6" fill="#1b1e21"/><rect x="374" y="152" width="14" height="6" fill="#1b1e21"/>` + // Sockel, Duesen
-      `<path d="M300 100h-50M400 100h50" stroke="#5b6670" stroke-width="5" stroke-linecap="round"/>` +                       // Seitentraeger
-      `<rect x="310" y="40" width="80" height="104" fill="#bfe4f2" opacity=".35"/>` +                                         // Glas
-      `<rect x="306" y="36" width="8" height="108" fill="#8fd14f"/><rect x="386" y="36" width="8" height="108" fill="#8fd14f"/><rect x="302" y="30" width="96" height="9" fill="#8fd14f"/>` + // Rahmen
-      `<path d="M314 70h72M314 112h72" stroke="#8fd14f" stroke-width="3"/>` +                                                  // Sprossen
-      `<rect x="314" y="14" width="72" height="16" fill="#f7fbef" stroke="#8fd14f"/><text x="350" y="26.5" font-size="12" font-weight="700" fill="#2f5d1a" text-anchor="middle" font-family="sans-serif">PHONE</text>` + // Leuchtschild
-      `<rect x="337" y="84" width="26" height="40" rx="3" fill="#3a4a6a"/><rect x="346" y="84" width="8" height="26" fill="#f4f4ee"/><rect x="348.5" y="86" width="3" height="22" fill="#d0402a"/>` + // Fahrer: Anzug, Krawatte
-      `<circle cx="350" cy="72" r="11" fill="#d9a27e"/><path d="M339 70q11-14 22 0z" fill="#1b1e21"/><circle cx="345.5" cy="73" r="3.2" fill="none" stroke="#1b1e21" stroke-width="1.4"/><circle cx="354.5" cy="73" r="3.2" fill="none" stroke="#1b1e21" stroke-width="1.4"/>` + // Kopf, Brille
-      `<rect x="360" y="64" width="5" height="14" rx="2" fill="#1b1e21"/>` +                                                     // Hoerer am Ohr
+      `<rect x="304" y="142" width="92" height="12" rx="2" fill="#4a4f55"/><rect x="312" y="152" width="14" height="6" fill="#1b1e21"/><rect x="374" y="152" width="14" height="6" fill="#1b1e21"/>` + // Sockel, Duesen
+      `<path d="M300 100h-50M400 100h50" stroke="#4a4f55" stroke-width="5" stroke-linecap="round"/>` +                       // Seitentraeger
+      `<path d="M300 30q50-20 100 0z" fill="#c8191e" stroke="#7a0c10"/><rect x="298" y="28" width="104" height="6" fill="#c8191e" stroke="#7a0c10"/>` + // gewoelbtes Dach
+      `<rect x="304" y="34" width="92" height="110" fill="#c8191e" stroke="#7a0c10"/>` +                                       // Zelle
+      `<rect x="318" y="36" width="64" height="11" fill="#16181b"/><text x="350" y="44.5" font-size="8.5" font-weight="700" fill="#f6f2e4" text-anchor="middle" font-family="serif">TELEPHONE</text>` + // Schild
+      `<rect x="316" y="54" width="68" height="76" fill="#d8ecf2" opacity=".45"/>` +                                           // Glas
+      `<rect x="337" y="88" width="26" height="40" rx="3" fill="#3a3f46"/><rect x="346" y="88" width="8" height="26" fill="#f4f4ee"/><rect x="348.5" y="90" width="3" height="22" fill="#2a6ad0"/>` + // Fahrer
+      `<circle cx="350" cy="76" r="11" fill="#d9a27e"/><path d="M339 74q11-14 22 0z" fill="#1b1e21"/><circle cx="345.5" cy="77" r="3.2" fill="none" stroke="#1b1e21" stroke-width="1.4"/><circle cx="354.5" cy="77" r="3.2" fill="none" stroke="#1b1e21" stroke-width="1.4"/><rect x="360" y="68" width="5" height="14" rx="2" fill="#1b1e21"/>` +
+      `<path d="M338.7 54v76M361.3 54v76" stroke="#c8191e" stroke-width="3"/>` +                                                // senkrechte Sprossen
+      `<path d="M316 63.5h68M316 73h68M316 82.5h68M316 92h68M316 101.5h68M316 111h68M316 120.5h68" stroke="#c8191e" stroke-width="2"/>` + // waagerechte Sprossen
       `<rect x="341" y="154" width="18" height="10" rx="2" fill="#2a3034"/><circle cx="350" cy="159" r="3.5" fill="#0a0d0f" stroke="#c9d1d6" stroke-width="1.5"/></g>` + stores);
     if (craft === 'roadster') return svg(700, 176, // Klapperkiste von vorn (eigener Entwurf)
       `<ellipse cx="350" cy="168" rx="170" ry="6" fill="#000" opacity=".45" filter="url(#fSoft)"/>` +

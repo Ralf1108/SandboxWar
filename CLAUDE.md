@@ -47,7 +47,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   beyond the edge you explode (`W.BOUNDS`, not when invulnerable). No enemy fires at you
   near your airfield below 150 m; two own flak guns there shoot enemy jets.
 - **Vehicles** (health, armour = % less damage per hit, top speed): Main battle tank (500, 30 %, 80 km/h), Combat
-  motorbike (125, 0 %, 260), Battle bathtub (250, 10 %, 140; front gun, missiles left and right, booster at the back), Rattle roadster (150, 0 %, 110; old open-top car, gun in the radiator, missiles on the running boards), Attack helicopter (160, 5 %, 250), Flying phone booth (175, 5 %, 150; hovers on four jets, missiles left and right, booster on the roof), Rocket bus (250, 10 %, 650), Ground-attack jet (200,
+  motorbike (125, 0 %, 260), Battle bathtub (250, 10 %, 140; front gun, missiles left and right, booster at the back), Rattle roadster (150, 0 %, 110; old open-top car, gun in the radiator, missiles on the running boards), Attack helicopter (160, 5 %, 250), Flying phone booth (175, 5 %, 150; a classic red phone box hovering on four jets, missiles left and right, booster on the roof), Rocket bus (250, 10 %, 650), Ground-attack jet (200,
   10 %, 500, free), Star fighter (200, 5 %, 800), Star freighter (400, 15 %, 700, two main weapons), Battlecruiser
   (1667, 25 %, 350, 280 m, 12 selectable gun turrets). Prices in `W.PRICES`; table in VEHICLES.md.
 - **Weapons:** main weapon (Cannon, Beam laser, Twin laser, Railgun; tank: 120 mm) and stores on the slots
