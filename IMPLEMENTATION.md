@@ -359,7 +359,11 @@ Enemy fire (`W.ENEMY_GUNS`, bursts of 1.2 s with 2.4 s pause, with lead):
   and shallows, sky dome with sun, clouds. Desktop: a 2048 shadow map follows the own vehicle; touch devices keep a
   soft blob (`R.shadows`, off with `?shadows=0`). `R.reset` rebuilds terrain, airfield and trees when `Te.key` changed.
 - **Models** are built in code: `BODIES` and `MOUNTS` per vehicle (see VEHICLES.md), enemy models, trains, buildings,
-  `missileModel` per missile type. Stores are visible on the model (not yet on tank and battlecruiser).
+  and ordnance. `ordGeo(type)` builds one merged vertex-coloured geometry per missile, rocket and bomb type (`aam`, `agm`,
+  `arm`, `rocket`, `bomb`, `cluster`, `bomblet`, `small`, `abomb`, `hbomb`, `fbomb`; nose towards +Z, lengths in `ORD_LEN`).
+  The same geometry is used for shots in flight (`makeShotPools`, with engine flame or parachute) and, turned by 180°, for the
+  stores on the pylons (`ordGet` per station, created on demand). Test picture of all of them: `?debug=ord` (`&d=` distance,
+  `&tilt=1`). Stores are visible on the model (not yet on tank and battlecruiser).
 - **Cameras:** chase, cockpit, down, rear (C, V). `R.rush` (0..1 from speed) widens the field of view (`R.fov`),
   moves the chase camera of ground vehicles closer and draws streaks at the screen edge. Binoculars: `TF.Render.zoom`.
 - **Action cam** (K or the eye tab above a weapon field; `TF.Render.follow`): at launch the camera stands ahead of the
