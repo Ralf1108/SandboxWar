@@ -109,6 +109,18 @@
     noise({ f0: 1800 * a.lp, f1: 60, a: 0.005, d: 0.9 + big * 0.5, vol: 0.9 * a.vol, delay: a.delay });
     tone({ f0: 110, f1: 32, a: 0.005, d: 0.6 + big * 0.3, vol: 0.7 * a.vol, delay: a.delay });
   };
+  // Abschuss eines Ziels: harter Knall, Druckwelle, tiefer Schlag, Nachgrollen und prasselnde Truemmer (alles erzeugt, keine Datei)
+  S.blast = function (dist, big) {
+    if (!ctx || !every('bl', 0.08)) return;
+    const a = far(dist), k = big ? 1.35 : 1, v = a.vol, d0 = a.delay;
+    noise({ type: 'highpass', f0: 2500, f1: 900, q: 0.7, a: 0.001, d: 0.09, vol: 1.1 * v * a.lp, delay: d0 });                 // Knall
+    noise({ f0: 4200 * a.lp, f1: 140, a: 0.002, d: 0.55 * k, vol: 1.2 * v, delay: d0 });                                         // Druckwelle
+    noise({ f0: 600, f1: 45, a: 0.01, d: 2.0 * k, vol: 0.9 * v, delay: d0 + 0.03 });                                             // Nachgrollen
+    tone({ f0: 150, f1: 26, a: 0.004, d: 0.9 * k, vol: 1.0 * v, delay: d0 });                                                    // tiefer Schlag
+    tone({ wave: 'triangle', f0: 62, f1: 24, a: 0.02, d: 1.5 * k, vol: 0.7 * v, delay: d0 + 0.05 });                            // Bassnachhall
+    noise({ f0: 900, f1: 80, a: 0.01, d: 0.7 * k, vol: 0.45 * v, delay: d0 + 0.16 }); noise({ f0: 500, f1: 60, a: 0.01, d: 0.9 * k, vol: 0.3 * v, delay: d0 + 0.34 }); // Echo der Explosion
+    for (let i = 0; i < (big ? 9 : 6); i++) noise({ type: 'bandpass', f0: 1200 + Math.random() * 2600, f1: 700, q: 2, a: 0.002, d: 0.05 + Math.random() * 0.08, vol: (0.28 - i * 0.02) * v * a.lp, delay: d0 + 0.22 + i * 0.11 + Math.random() * 0.08 }); // Truemmer
+  };
   S.nuke = function (dist) {
     if (!ctx) return;
     const d = Math.min(6, dist / 340);
@@ -150,7 +162,7 @@
     else if (name === 'crash') { noise({ f0: 3000, f1: 80, a: 0.005, d: 2.2, vol: 1 }); tone({ f0: 90, f1: 28, a: 0.005, d: 1.5, vol: 0.9 }); }
     else if (name === 'gear') { tone({ wave: 'sawtooth', f0: 85, f1: 110, a: 0.05, d: 0.9, vol: 0.12 }); tone({ wave: 'square', f0: 120, f1: 60, a: 0.002, d: 0.09, vol: 0.25, delay: 0.95 }); }
     else if (name === 'weapon' || name === 'click') tone({ wave: 'square', f0: 900, a: 0.001, d: 0.04, vol: 0.08 });
-    else if (name === 'reward') { tone({ wave: 'triangle', f0: 880, a: 0.005, d: 0.12, vol: 0.14 }); tone({ wave: 'triangle', f0: 1320, a: 0.005, d: 0.22, vol: 0.14, delay: 0.1 }); }
+    else if (name === 'reward') { tone({ wave: 'triangle', f0: 880, a: 0.005, d: 0.12, vol: 0.07, delay: 1.1 }); tone({ wave: 'triangle', f0: 1320, a: 0.005, d: 0.22, vol: 0.07, delay: 1.2 }); } // leise und erst nach der Explosion
     else if (name === 'fine') { tone({ wave: 'sawtooth', f0: 220, f1: 150, a: 0.005, d: 0.35, vol: 0.14 }); }
     else if (name === 'won') [523, 659, 784, 1047].forEach((f, i) => tone({ wave: 'triangle', f0: f, a: 0.01, d: 0.35, vol: 0.16, delay: i * 0.16 }));
     else if (name === 'service') { if (every('sv', 0.5)) { noise({ type: 'bandpass', f0: 1500, q: 2, a: 0.01, d: 0.25, vol: 0.12 }); tone({ wave: 'square', f0: 300, a: 0.002, d: 0.03, vol: 0.06, delay: 0.3 }); } }

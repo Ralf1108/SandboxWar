@@ -660,9 +660,11 @@
   // ---------- Ton zu den Ereignissen der Simulation ----------
   function sound(e) {
     const S = TF.Sound, me = world.players[ME], mine = e.owner === ME;
-    const dist = e.pos ? Math.hypot(e.pos.x - me.ac.pos.x, e.pos.y - me.ac.pos.y, e.pos.z - me.ac.pos.z) : 0;
+    const ear = TF.Render.follow && TF.Render.follow.pos ? TF.Render.follow.pos : me.ac.pos; // Action cam: man hoert vom Geschoss aus
+    let dist = e.pos ? Math.hypot(e.pos.x - ear.x, e.pos.y - ear.y, e.pos.z - ear.z) : 0;
+    if (e.type === 'destroyed' && mine) dist = Math.min(dist, 60); // eigener Abschuss: kracht immer deutlich und fast ohne Verzoegerung
     if (e.type === 'explosion') S.explosion(dist, e.size);
-    else if (e.type === 'destroyed') { S.explosion(dist, e.big ? 40 : 22); if (mine && e.reward) S.play('reward'); }
+    else if (e.type === 'destroyed') { S.blast(dist, !!e.big); if (mine && e.reward) S.play('reward'); }
     else if (e.type === 'nuke') S.nuke(dist);
     else if (e.type === 'boost' && e.id === ME) S.play('boost');
     else if (e.type === 'burst' || e.type === 'flakburst') S.play('flak', dist);
