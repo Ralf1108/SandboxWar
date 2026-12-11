@@ -763,6 +763,51 @@
     Object.assign(g.userData, { legs: [], flaps: [], nozzles: [], elevators: [], ailerons: [], rudders: [], bayDoors: [], gear: new THREE.Group(), wheels, wheelR: 0.4, pivot: 0.62 });
   }
 
+  function tubBody(g, phong) { // Kampfbadewanne (eigener Entwurf): Emaillewanne auf vier Raedern, Fahrer mit Badekappe, Quietscheente vorn
+    const enamel = phong({ color: 0xf2f0ea, shininess: 90, specular: 0x999999 }), inner = phong({ color: 0xe3e6e4, shininess: 60, side: THREE.BackSide });
+    const chrome = phong({ color: 0xc9d1d6, shininess: 120, specular: 0xbbbbbb }), gold = phong({ color: 0xc9a043, shininess: 80, specular: 0x886622 });
+    const dark = phong({ color: 0x1b1e21, shininess: 20 }), skin = phong({ color: 0xe2a882, shininess: 20 }), cap = phong({ color: 0xf06fa0, shininess: 50 });
+    const water = phong({ color: 0x5fb6d9, shininess: 110, transparent: true, opacity: 0.85 }), foam = phong({ color: 0xffffff, shininess: 30 });
+    const duck = phong({ color: 0xffd23a, shininess: 60 }), beak = phong({ color: 0xff8a1e, shininess: 40 });
+    const B = (w, h, d, m, x, y, z, rx, p) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); if (rx) o.rotation.x = rx; (p || g).add(o); return o; };
+    const S = (r, m, x, y, z, sx, sy, sz) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), m); o.position.set(x, y, z); o.scale.set(sx || 1, sy || 1, sz || 1); g.add(o); return o; };
+    // Wanne: ovaler Mantel (unten schmaler), Boden, gerollter Rand
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(1, 0.86, 0.56, 32, 1, true), enamel); wall.scale.set(0.5, 1, 1.02); wall.position.y = 0.02; g.add(wall);
+    const inWall = new THREE.Mesh(new THREE.CylinderGeometry(0.93, 0.8, 0.5, 32, 1, true), inner); inWall.scale.set(0.5, 1, 1.02); inWall.position.y = 0.05; g.add(inWall);
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(0.86, 32).rotateX(-Math.PI / 2), enamel); floor.scale.set(0.5, 1, 1.02); floor.position.y = -0.26; floor.rotation.y = 0; g.add(floor);
+    const under = floor.clone(); under.rotation.x = Math.PI; under.position.y = -0.255; g.add(under);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.965, 0.045, 8, 40).rotateX(Math.PI / 2), enamel); rim.scale.set(0.5, 1, 1.02); rim.position.y = 0.3; g.add(rim);
+    const surf = new THREE.Mesh(new THREE.CircleGeometry(0.92, 32).rotateX(-Math.PI / 2), water); surf.scale.set(0.5, 1, 1.02); surf.position.y = 0.16; g.add(surf); // Badewasser
+    for (const [x, z, r] of [[-0.25, -0.55, 0.09], [0.2, -0.62, 0.07], [0.28, 0.3, 0.08], [-0.3, 0.42, 0.1], [0.05, 0.62, 0.07], [-0.12, -0.75, 0.06]]) S(r, foam, x, 0.17, z, 1, 0.45, 1); // Schaum
+    // Klauenfuesse als Radtraeger, darunter vier Raeder
+    const wheels = [];
+    for (const [x, z] of [[-0.36, -0.68], [0.36, -0.68], [-0.36, 0.68], [0.36, 0.68]]) {
+      B(0.1, 0.22, 0.12, gold, x, -0.32, z); S(0.07, gold, x, -0.42, z, 1.2, 0.7, 1.5);
+      const w = new THREE.Group(); w.position.set(x * 1.18, -0.33, z); g.add(w);
+      w.add(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.12, 16).rotateZ(Math.PI / 2), dark));
+      w.add(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.13, 12).rotateZ(Math.PI / 2), chrome));
+      const sp = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.3, 0.05), gold); w.add(sp); // Speiche: man sieht das Rad drehen
+      wheels.push(w);
+    }
+    // Armatur hinten: Wasserhahn, Griffe und eine Brausestange
+    B(0.08, 0.2, 0.08, chrome, 0, 0.4, 0.95); const spout = B(0.06, 0.06, 0.2, chrome, 0, 0.48, 0.87); spout.rotation.x = 0.2;
+    for (const sx of [-1, 1]) { B(0.04, 0.1, 0.04, chrome, sx * 0.13, 0.39, 0.95); S(0.04, sx < 0 ? phong({ color: 0xd84a3a }) : phong({ color: 0x3a7ad8 }), sx * 0.13, 0.45, 0.95); }
+    B(0.035, 0.75, 0.035, chrome, 0.32, 0.62, 0.92); B(0.035, 0.035, 0.22, chrome, 0.32, 0.99, 0.83);
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.05, 0.05, 14), chrome); head.position.set(0.32, 0.96, 0.73); g.add(head);
+    // Fahrer: sitzt im Wasser, Badekappe, Taucherbrille, Haende am Rand
+    S(0.2, skin, 0, 0.3, 0.25, 1.15, 1, 0.8); S(0.15, skin, 0, 0.62, 0.18);
+    S(0.155, cap, 0, 0.68, 0.18, 1, 0.75, 1); for (const [x, y, z] of [[-0.09, 0.76, 0.12], [0.1, 0.74, 0.24], [0, 0.79, 0.24]]) S(0.03, foam, x, y, z);
+    B(0.24, 0.06, 0.05, dark, 0, 0.63, 0.04); for (const sx of [-1, 1]) S(0.045, phong({ color: 0x6fd0ff, shininess: 100 }), sx * 0.06, 0.63, 0.02, 1, 1, 0.5);
+    for (const sx of [-1, 1]) { const arm = B(0.08, 0.08, 0.4, skin, sx * 0.24, 0.3, -0.02); arm.rotation.y = sx * 0.35; S(0.055, skin, sx * 0.4, 0.33, -0.2); }
+    // Quietscheente auf dem vorderen Rand, Hauptwaffe darunter, seitliche Traeger
+    S(0.11, duck, 0, 0.4, -0.9, 1, 0.85, 1.2); S(0.075, duck, 0, 0.53, -0.97); B(0.06, 0.03, 0.08, beak, 0, 0.52, -1.06);
+    for (const sx of [-1, 1]) S(0.014, dark, sx * 0.035, 0.56, -1.03);
+    B(0.16, 0.14, 0.36, dark, 0, -0.05, -0.95); const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.6, 10).rotateX(Math.PI / 2), chrome); barrel.position.set(0, -0.05, -1.3); g.add(barrel);
+    for (const sx of [-1, 1]) { B(0.3, 0.04, 0.36, chrome, sx * 0.6, 0.2, 0.2); B(0.04, 0.14, 0.04, chrome, sx * 0.74, 0.14, 0.2); } // Seitentraeger
+    B(0.36, 0.04, 0.3, chrome, 0, 0.34, 1.12); // Hecktraeger fuer den Booster
+    Object.assign(g.userData, { legs: [], flaps: [], nozzles: [], elevators: [], ailerons: [], rudders: [], bayDoors: [], gear: new THREE.Group(), wheels, wheelR: 0.22, pivot: 0.55 });
+  }
+
   function tankBody(g, phong) {
     const sand = phong({ color: 0xa89a72, shininess: 12, map: skinTexture(1.4, 1) }), dark = phong({ color: 0x2a2a24, shininess: 8 });
     const metal = phong({ color: 0x6d6a5e, shininess: 40 });
@@ -848,7 +893,7 @@
     const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); g.add(m); return m; };
     const lathe = (prof, seg) => new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg || 24).rotateX(Math.PI / 2); // Achse nach z
     // 3D-Modelle je Fahrzeug; ein neues Fahrzeug bekommt hier seinen Eintrag (sonst: Flugzeugzelle des Jets)
-    const BODIES = { tank: tankBody, ship: shipBody, heli: heliBody, star: starBody, bike: bikeBody, bus: busBody, freighter: freighterBody };
+    const BODIES = { tank: tankBody, ship: shipBody, heli: heliBody, star: starBody, bike: bikeBody, tub: tubBody, bus: busBody, freighter: freighterBody };
     if (BODIES[craft]) BODIES[craft](g, phong, add, lathe); else {
     // (Flugzeugzelle)
     // Rumpf: gerundete Nase, schlanker Heckkonus, leicht hochoval
@@ -958,6 +1003,7 @@
       ship: () => ({ wb: -6, scale: 3 }),
       freighter: () => ({ wb: -0.45, pylon: true }), // unter dem Tragrumpf
       bus: (x, si) => (si === 1 || si === 6 ? { wb: 3.25 } : { wb: -0.05, pylon: true }), // Dach: Lasten stehen oben; sonst unter den Stummelfluegeln
+      tub: (x, si) => { const h = new THREE.Group(), rear = si === 1; h.position.set(x, rear ? 0.5 : 0.16, rear ? 1.22 : 0.2); h.scale.setScalar(rear ? 0.4 : 0.36); g.add(h); return { wb: 1.05, parent: h, x: 0 }; }, // an den Traegern
       bike: (x, si) => { const h = new THREE.Group(), rear = si === 1; h.position.set(x, rear ? 0.66 : 0.02, rear ? 1.3 : 0.75); h.scale.setScalar(rear ? 0.4 : 0.42); g.add(h); return { wb: 1.05, parent: h, x: 0 }; }, // verkleinert an den Traegern
     };
     WS.craftDef(craft).x.forEach((x0, si) => {

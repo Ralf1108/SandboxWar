@@ -246,6 +246,7 @@
     ship: (i) => (i === 3 || i === 4) && [350 + (i === 3 ? -90 : 90), 128],
     freighter: (i) => i >= 1 && i <= 6 && [350 + TF.World.CRAFT.freighter.x[i] * 38, 104],
     bus: (i) => (i === 1 || i === 6 ? [350 + (i === 1 ? -30 : 30), 0] : i >= 2 && i <= 5 ? [350 + TF.World.CRAFT.bus.x[i] * 40, 106] : null), // Dach und Stummelfluegel
+    tub: (i) => (i === 1 ? [350, 2] : i === 3 ? [218, 92] : i === 4 ? [482, 92] : null), // Booster hinten (oben im Bild), Raketen links und rechts
     bike: (i) => (i === 1 ? [350, 4] : i === 3 ? [258, 88] : i === 4 ? [442, 88] : null), // Booster hinten (oben im Bild), Raketen links und rechts
   };
   // ---------- Portraets fuer die Spielerprofile: sechs Figuren, drei Berufe (eigene Entwuerfe, absichtlich albern) ----------
@@ -366,6 +367,22 @@
       `<circle cx="314" cy="138" r="6" fill="#ffe9b0" stroke="#3b3628"/><circle cx="386" cy="138" r="6" fill="#ffe9b0" stroke="#3b3628"/>` +                                // Scheinwerfer
       `<rect x="343" y="132" width="14" height="10" rx="2" fill="#3a4247"/><circle cx="350" cy="137" r="3" fill="#0a0d0f"/>` +                                              // Bordwaffe
       `<rect x="304" y="146" width="92" height="6" rx="2" fill="#8d979c"/>` + stores);
+    if (craft === 'tub') return svg(700, 176, // Kampfbadewanne von vorn (eigener Entwurf)
+      `<ellipse cx="350" cy="168" rx="150" ry="6" fill="#000" opacity=".45" filter="url(#fSoft)"/>` +
+      `<path d="M350 46v-12" stroke="#9aa3a8" stroke-width="5"/><rect x="330" y="32" width="40" height="5" rx="2" fill="#9aa3a8"/>` + // Hecktraeger fuer den Booster
+      `<path d="M240 112h-22M460 112h22" stroke="#9aa3a8" stroke-width="5" stroke-linecap="round"/>` +                     // seitliche Traeger
+      `<rect x="232" y="128" width="30" height="40" rx="9" fill="#15181a"/><rect x="438" y="128" width="30" height="40" rx="9" fill="#15181a"/>` + // Raeder
+      `<path d="M262 132l14-10M438 132l-14-10" stroke="#c9a043" stroke-width="9" stroke-linecap="round"/>` +               // Klauenfuesse
+      `<path d="M240 84h220l-14 50q-96 14-192 0z" fill="#f2f0ea" stroke="#8b8f93" stroke-width="1.5"/>` +                   // Wanne
+      `<path d="M250 92h200" stroke="#ffffff" stroke-width="4" opacity=".8"/><path d="M262 128q88 10 176 0" stroke="#c8ccd0" stroke-width="2" fill="none"/>` +
+      `<rect x="234" y="78" width="232" height="10" rx="5" fill="#ffffff" stroke="#8b8f93" stroke-width="1.5"/>` +            // Rand
+      `<circle cx="350" cy="48" r="20" fill="#e2a882" stroke="#7a4a30"/><path d="M329 46q21-30 42 0z" fill="#f06fa0" stroke="#8a2a50"/>` + // Kopf mit Badekappe
+      `<circle cx="338" cy="30" r="3" fill="#fff"/><circle cx="360" cy="34" r="2.5" fill="#fff"/>` +
+      `<rect x="334" y="47" width="32" height="8" rx="4" fill="#1b1e21"/><circle cx="342" cy="51" r="3" fill="#6fd0ff"/><circle cx="358" cy="51" r="3" fill="#6fd0ff"/>` + // Taucherbrille
+      `<path d="M320 78q4-12 14-10M380 78q-4-12-14-10" stroke="#e2a882" stroke-width="7" stroke-linecap="round" fill="none"/>` + // Haende am Rand
+      `<ellipse cx="300" cy="70" rx="13" ry="9" fill="#ffd23a" stroke="#a07a10"/><circle cx="302" cy="58" r="7" fill="#ffd23a" stroke="#a07a10"/><path d="M294 59l-7 2 7 2z" fill="#ff8a1e"/><circle cx="300" cy="56" r="1.4" fill="#111"/>` + // Quietscheente
+      `<rect x="340" y="106" width="20" height="12" rx="3" fill="#2a3034"/><circle cx="350" cy="112" r="4" fill="#0a0d0f" stroke="#c9d1d6" stroke-width="1.5"/>` + // Hauptwaffe
+      `<circle cx="276" cy="100" r="4" fill="#fff" opacity=".8"/><circle cx="424" cy="104" r="3" fill="#fff" opacity=".8"/>` + stores);
     if (craft === 'bike') return svg(700, 176, // Motorrad von vorn (eigener Entwurf)
       `<ellipse cx="350" cy="168" rx="120" ry="6" fill="#000" opacity=".45" filter="url(#fSoft)"/>` +
       `<path d="M350 52v-10" stroke="#3a4247" stroke-width="5"/><rect x="330" y="40" width="40" height="5" rx="2" fill="#3a4247"/>` +  // Traeger fuer den Booster hinten

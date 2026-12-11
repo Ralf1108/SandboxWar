@@ -98,6 +98,13 @@
     speedMax: 72.3, backMax: 6, accel: 17, brake: 28, coast: 4, // bis 260 km/h
     latMax: 13, turnMax: 1.6, slopeMax: 0.8,                  // Querbeschleunigung m/s2 begrenzt die Kurve, hoechste Drehrate rad/s
   };
+  // Kampfbadewanne (eigener Entwurf): Wanne auf vier Raedern, Fahrmodell des Motorrads, aber schwerer, langsamer
+  // (140 km/h), traeger in der Kurve und sie legt sich kaum hinein, sie schaukelt nur ein wenig.
+  F.TUB = {
+    emptyMass: 520, fuelMax: 40, gearHeight: 0.55, stall: 7,
+    speedMax: 38.9, backMax: 5, accel: 11, brake: 22, coast: 5,
+    latMax: 9, turnMax: 1.3, slopeMax: 0.7, lean: 0.25,
+  };
   // Raketenbus (eigener Entwurf): fliegender Reisebus mit Stummelfluegeln. Flugmodell des Flugzeugs: viel Schub,
   // viel Widerstand, traege um alle Achsen; hebt bei rund 250 km/h ab und schafft etwa 470 km/h.
   F.V = Object.assign({}, F.P, {
@@ -116,7 +123,7 @@
   // Neues Fahrzeug: F.KINDS.name = { P: Kennwerte, step: (ac, inp, dt, Terrain) => ... } (ohne step: Flugzeugmodell mit P)
   F.LAND_SINK = 20; // m/s: schneller sinkend aufsetzen = Absturz (72 km/h senkrecht); die Anzeige warnt ab 15 m/s
   F.KINDS = { jet: { P: F.P }, star: { P: F.S }, heli: { P: F.H, step: (...a) => F.stepHeli(...a) }, tank: { P: F.T, step: (...a) => F.stepTank(...a) },
-    ship: { P: F.C, step: (...a) => F.stepShip(...a) }, bike: { P: F.B, step: (...a) => F.stepBike(...a) }, bus: { P: F.V }, freighter: { P: F.G } };
+    ship: { P: F.C, step: (...a) => F.stepShip(...a) }, bike: { P: F.B, step: (...a) => F.stepBike(...a) }, tub: { P: F.TUB, step: (...a) => F.stepBike(...a) }, bus: { P: F.V }, freighter: { P: F.G } };
   F.of = (kind) => (F.KINDS[kind] || F.KINDS.jet).P;
   F.Pof = (ac) => F.of(ac && ac.kind);
   const GRAV = 9.81;
@@ -348,8 +355,8 @@
     ac.speed = Math.abs(ac.spd); ac.throttle = Math.abs(ac.spd) / P.speedMax; ac.elev = elevW; ac.w = { x: 0, y: turn, z: 0 };
   };
 
-  F.stepBike = function (ac, inp, dt, Terrain) {
-    const P = F.B;
+  F.stepBike = function (ac, inp, dt, Terrain) { // Motorrad und Badewanne: Werte aus der eigenen Tabelle (F.B, F.TUB)
+    const P = F.Pof(ac);
     if (ac.hullYaw === undefined) { ac.hullYaw = M.toEuler(ac.q).yaw; ac.spd = 0; ac.lean = 0; }
     const bk = ac.boost ? 1 + 0.6 * ac.boost : 1, top = P.speedMax * (ac.spdK || 1) * bk; // Booster: schneller und kraeftiger
     const st = M.clamp(-inp.pitch + (inp.drive || 0), -1, 1), vCmd = st >= 0 ? st * top : st * P.backMax;
@@ -359,7 +366,7 @@
     const sIn = M.clamp(inp.roll + (inp.steer || 0), -1, 1), v = Math.abs(ac.spd);
     const turn = -sIn * Math.min(P.turnMax, P.latMax / Math.max(v, 1)) * Math.min(1, v / 3) * (ac.spd < 0 ? -1 : 1); // im Stand dreht es nicht
     ac.hullYaw += turn * dt;
-    ac.lean += (Math.atan(ac.spd * turn / GRAV) - ac.lean) * Math.min(1, 6 * dt); // legt sich in die Kurve
+    ac.lean += (Math.atan(ac.spd * turn / GRAV) * (P.lean === undefined ? 1 : P.lean) - ac.lean) * Math.min(1, 6 * dt); // legt sich in die Kurve (die Wanne kaum)
     const hf = { x: -Math.sin(ac.hullYaw), z: -Math.cos(ac.hullYaw) };
     ac.prevPos = { x: ac.pos.x, y: ac.pos.y, z: ac.pos.z };
     const nx = ac.pos.x + hf.x * ac.spd * dt, nz = ac.pos.z + hf.z * ac.spd * dt;

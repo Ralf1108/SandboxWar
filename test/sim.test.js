@@ -872,8 +872,24 @@ require('../js/world.js');
     const hit = (craft) => { const w = W.create({ seed: 7, difficulty: 'mittel' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft })); const before = p.hp; W._hurt(w, p, 10); return before - p.hp; };
     ok(W.protectOf('tank') === 30 && W.protectOf('bike') === 0 && Math.abs(hit('tank') - 7) < 1e-9 && Math.abs(hit('bike') - 10) < 1e-9, `Panzerung: Panzer verliert ${hit('tank')} statt 10, Motorrad ${hit('bike')}`);
   }
+  { // Kampfbadewanne: faehrt wie das Motorrad, aber langsamer, legt sich kaum in die Kurve; Raketen links und rechts, Booster hinten
+    const ride = (stations, secs, inp) => {
+      const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'tub', stations }));
+      for (let i = 0; i < 60 * secs; i++) W.step(w, { a: inp(i / 60) }, DT);
+      return p;
+    };
+    const none = ['none', 'none', 'none', 'none', 'none', 'none', 'none', 'none'], go = { pitch: -1, roll: 0, yaw: 0, throttle: 1 };
+    const a = ride(none, 12, () => go), b = ride(['none', 'boost', 'none', 'none', 'none', 'none', 'none', 'none'], 8, () => Object.assign({ boost: true }, go));
+    const c = ride(none, 8, (t) => Object.assign({}, go, { roll: t > 5 ? 1 : 0 }));
+    ok(a.craft === 'tub' && a.ac.onGround && !a.ac.crashed && Math.abs(a.ac.speed * 3.6 - 140) < 6 && b.ac.speed > a.ac.speed + 15 && W.energyOf('tub') === 250,
+      `Badewanne: ${Math.round(a.ac.speed * 3.6)} km/h, mit Booster ${Math.round(b.ac.speed * 3.6)} km/h, ${W.energyOf('tub')} Health`);
+    ok(c.ac.lean < 0 && c.ac.lean > -0.2 && Math.abs(c.ac.hullYaw) > 0.3, `Badewanne legt sich kaum in die Kurve (${Math.round(-c.ac.lean * 57.3)} Grad)`);
+    const slots = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => W.allowed(i, 'tub'));
+    ok(slots[3].includes('aam') && slots[4].includes('agm') && String(slots[1]) === 'none,boost' && slots.filter((x) => x.length > 1).length === 3 && W.noBay('tub') && W.gunFor('tub', 'railgun') === 'railgun',
+      'Badewanne: Raketen links und rechts, Booster hinten, Hauptwaffe vorn frei waehlbar, kein Bombenschacht');
+  }
   { const k = (c) => Math.round(W.topSpeed(c) * 3.6);
-    ok([['tank', 80], ['bike', 260], ['heli', 250], ['bus', 650], ['jet', 500], ['star', 800], ['freighter', 700], ['ship', 350]].every(([c, v]) => Math.abs(k(c) - v) <= 6), `Hoechsttempo fuer die Fahrzeugwahl: Jet ${k('jet')}, Sternenjaeger ${k('star')}, Bus ${k('bus')}, Frachter ${k('freighter')}, Hubschrauber ${k('heli')}, Kreuzer ${k('ship')} km/h`); }
+    ok([['tank', 80], ['bike', 260], ['tub', 140], ['heli', 250], ['bus', 650], ['jet', 500], ['star', 800], ['freighter', 700], ['ship', 350]].every(([c, v]) => Math.abs(k(c) - v) <= 6), `Hoechsttempo fuer die Fahrzeugwahl: Jet ${k('jet')}, Sternenjaeger ${k('star')}, Bus ${k('bus')}, Frachter ${k('freighter')}, Hubschrauber ${k('heli')}, Kreuzer ${k('ship')} km/h`); }
   { // Zuege, Bahnhoefe und Militaerbasis
     const Te = TF.Terrain, mk = (d) => { const w = W.create({ seed: 7, difficulty: d || 'aus' }), p = W.addPlayer(w, 'a'); return { w, p }; };
     const run = (w, secs) => { for (let i = 0; i < 60 * secs; i++) { W.step(w, { a: idle }, DT); w.events.length = 0; } };
@@ -978,7 +994,7 @@ require('../js/world.js');
     const left0 = c.mission.left; W.damageTarget(c, br[0], 1e6, 'a'); W.step(c, { a: idle }, DT);
     ok(!br[0].alive && c.mission.left === left0 - 1, 'Island hopping: ein zerstoertes Brueckenfeld zaehlt als Hauptziel');
     const s = W.create({ mission: 'strike', seed: 7 }); ok(s.layout === 'classic' && Te.AIRFIELD === A, 'Strike in the north: wieder die klassische Insel');
-    ok(W.CRAFT_ORDER.join() === 'tank,bike,heli,bus,jet,star,freighter,ship' && W.boostGain('bike') > 0.4 && W.boostGain('ship') === 0, 'Fahrzeugreihenfolge und gemessener Booster-Gewinn');
+    ok(W.CRAFT_ORDER.join() === 'tank,bike,tub,heli,bus,jet,star,freighter,ship' && W.boostGain('bike') > 0.4 && W.boostGain('ship') === 0, 'Fahrzeugreihenfolge und gemessener Booster-Gewinn');
   }
   { // Motorrad steht vor einem Hochhaus: auch flache Schuesse ins Erdgeschoss treffen (Gebaeude sind Saeulen, keine Kugeln)
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft: 'bike', stations: W.DEFAULT_LOADOUT.stations.map(() => 'none'), bay: 0 }));
