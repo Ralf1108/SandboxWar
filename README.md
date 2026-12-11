@@ -48,8 +48,9 @@ action cam and watch your missile hit. **F1** shows all keys.
 - **No pause:** the world keeps running while a menu is open, and your vehicle flies on. Land if you need a break.
 - **Hangar as usual:** land or stand at the airfield, press **H** and change vehicle or weapons; the others see it.
 - **Shot down?** A moment later you are back at the airfield with the hangar open.
-- **It never gets quiet:** every two minutes more enemies arrive: fighters from the sea, hunter tanks and another train.
-- **Play again:** the player with the lowest number has *Reset world* in the Esc menu: new enemies, everybody back on the runway.
+- **More enemies on demand:** *Spawn enemies* in the Esc menu throws a random batch onto the island: an outpost,
+  tanks, fighters, helicopters, a train. Press it as often as you like.
+- **Play again:** *Reset world* in the same menu (both buttons belong to the player with the lowest number): new enemies, everybody back on the runway.
 - **Leaving:** back to the main menu. When the last player leaves, the world is gone; the next one starts a fresh island.
 - The browsers talk through the [BlindSwitch](https://github.com/Ralf1108/Blindswitch) relay; nothing is stored.
 

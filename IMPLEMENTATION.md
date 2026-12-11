@@ -458,11 +458,14 @@ when the last player leaves, it is gone.
 - **Hangar:** standing at the airfield, H opens the same hangar as in single player: other vehicle, other weapons,
   skills. The others see the new vehicle and stores (`p` message; checked with two windows: jet → helicopter).
 - **Action cam:** works, but without the slow motion at launch (the own world would fall behind the others).
-- **Reinforcements over time** (`W.SPAWN`, `world.spawn`, `stepSpawn`): every 120 s two fighters come in from the sea,
-  two hunter tanks appear somewhere on land (away from the airfield) and one more train is put on a free stretch of
-  the rail ring; limits for what lives at the same time: 6 fighters, 8 hunter tanks, 5 running trains. On in
-  multiplayer (`W.mpStart`), elsewhere with `W.create({ spawn: true })`. Only the host spawns; the new targets go out
-  as `t`, a new train forms on the guest from its wagons (`train` index). Independent of the air base.
+- **Spawn enemies** (`W.spawnWave`, limits in `W.SPAWN`): a button left of "Reset world" in the Esc menu, for the player
+  with the lowest number; every press throws one random batch: an outpost on a free spot on land (hall or barracks,
+  fuel tanks, flak, tanks, trucks, sometimes a radar, helicopters above it), one to three fighters from the sea, hunter
+  tanks, and a train if the rail ring has room. No timer: nothing spawns by itself. Only the host's world throws
+  (`t` messages for the new targets; a new train forms on the guest from its wagons); if the lowest number is not the
+  host, it asks the host (`x`). The host tells everybody what came (`n`). Limits for what lives at once: 420 targets,
+  12 fighters, 16 hunter tanks, 10 helicopters, 5 running trains; then the button answers "The island is full".
+  New main targets put a finished mission back to "fly".
 - **Reset world:** the player with the lowest number in the room (`mpLead`; number 1 while it is there) has a yellow "Reset world" button in the Esc menu (asks once). It creates
   a fresh world and sends it to all (`r` with `W.netSnap`); everybody gets it with a new vehicle on the own start
   place, nobody has to join again (`mpReset`). Others accept `r` only from that player.

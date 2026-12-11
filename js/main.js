@@ -652,9 +652,10 @@
     if (paused) {
       toggleHint(false);
       const atBase = W.canRearm(world.players[ME]); // Hangar nur, wenn man am Platz steht
-      screen.innerHTML = '<div class="panel small wide pausepanel"><h1>' + (mp ? 'Menu' : 'Pause') + '</h1>' + (mp ? '<p class="info"><b>No pause in multiplayer:</b> the game keeps running and your vehicle flies on while this menu is open.<br>' + esc(mpWho()) + '</p>' : '') + '<h2>Controls</h2><div class="keys help">' + controlsHtml() + '</div>' + (mp && mpLead() === mp.conn.peer ? '<button id="mpreset" class="st mpreset">Reset world<small>new enemies, everybody back on the runway</small></button>' : '') + '<div class="pausebtns"><button id="tomenu" class="st">‹ Main menu</button><button id="rearm" class="st back" ' + (atBase ? '' : 'disabled') + '>‹ Hangar' + (atBase ? '' : '<small>land at the airfield first</small>') + '</button><button id="cont" class="go">Resume</button></div></div>';
+      screen.innerHTML = '<div class="panel small wide pausepanel"><h1>' + (mp ? 'Menu' : 'Pause') + '</h1>' + (mp ? '<p class="info"><b>No pause in multiplayer:</b> the game keeps running and your vehicle flies on while this menu is open.<br>' + esc(mpWho()) + '</p>' : '') + '<h2>Controls</h2><div class="keys help">' + controlsHtml() + '</div>' + (mp && mpLead() === mp.conn.peer ? '<div class="mprow"><button id="mpspawn" class="st mpspawn">Spawn enemies<small>a random batch: buildings, tanks, aircraft, a train</small></button><button id="mpreset" class="st mpreset">Reset world<small>new enemies, everybody back on the runway</small></button></div>' : '') + '<div class="pausebtns"><button id="tomenu" class="st">‹ Main menu</button><button id="rearm" class="st back" ' + (atBase ? '' : 'disabled') + '>‹ Hangar' + (atBase ? '' : '<small>land at the airfield first</small>') + '</button><button id="cont" class="go">Resume</button></div></div>';
       screen.hidden = false;
       screen.querySelector('#cont').addEventListener('click', togglePause);
+      { const sb = screen.querySelector('#mpspawn'); if (sb) sb.addEventListener('click', () => { mpSpawn(); sb.querySelector('small').textContent = 'sent · tap again for more'; }); }
       { const rb = screen.querySelector('#mpreset'); if (rb) rb.addEventListener('click', () => { if (rb.dataset.sure) mpReset(); else { rb.dataset.sure = '1'; rb.classList.add('sure'); rb.innerHTML = 'Really reset the world for everybody?<small>tap again to reset</small>'; } }); }
       screen.querySelector('#tomenu').addEventListener('click', confirmEndGame); // erst nachfragen: das laufende Spiel geht verloren
       const ra = screen.querySelector('#rearm'); if (ra) ra.addEventListener('click', () => showHangar(world)); // am Boden: Hangar, Flug geht weiter
@@ -779,6 +780,8 @@
     if (d.k === 'r') { // der Spieler mit der niedrigsten Nummer setzt die Welt zurueck: neue Gegner, alle zurueck auf die Startbahn
       if (mpLead() === from && s.world && !s.need) { let w = null; try { w = W.netWorld(d.w); } catch (e) { /* unbrauchbar */ } if (w) { s.world = null; mpBegin(w); TF.Hud.say('World reset by ' + (s.names[from] || 'the lead player') + ' · new enemies, everybody back on the runway', 6); } }
       return; }
+    if (d.k === 'x') { if (s.host && mpLead() === from) mpSpawn(true); return; } // der Spieler mit der niedrigsten Nummer bittet den Host um neue Gegner
+    if (d.k === 'n') { if (from === s.conn.host && typeof d.text === 'string') TF.Hud.say(d.text.slice(0, 160), 6); return; }
     if (d.k === 'q') { s.dirty = true; return; } // ein Neuer fragt, wer da ist
     if (!s.world || s.need) return;
     const fromHost = from === s.conn.host;
@@ -788,6 +791,13 @@
     }
   }
   const mpLead = () => { let n = 0, peer = 0; for (const m of (mp && mp.conn.members) || []) if (!n || m.num < n) { n = m.num; peer = m.peer; } return peer; }; // wer zuruecksetzen darf: die niedrigste Nummer im Raum
+  function mpSpawn(asked) { // ein Wurf neuer Gegner; wirft immer der Host (nur seine neuen Ziele gelten bei allen)
+    const s = mp; if (!s || !s.world || s.need) return;
+    if (!s.host) { if (mpLead() === s.conn.peer) s.conn.send({ k: 'x' }, s.conn.host); return; }
+    if (!asked && mpLead() !== s.conn.peer) return;
+    const r = W.spawnWave(s.world), text = r ? 'New enemies: ' + r.text : 'The island is full – destroy some enemies first';
+    s.conn.send({ k: 'n', text }); if (!r) TF.Hud.say(text, 5);
+  }
   function mpReset() { // nur Spieler 1: frische Welt fuer alle, ohne dass jemand neu beitreten muss
     const s = mp; if (!s || !s.world || s.need || mpLead() !== s.conn.peer) return;
     const w = W.mpStart(W.create({ seed: W.MISSIONS.strike.seed, difficulty: s.world.difficulty, mission: 'strike' }), s.host);
