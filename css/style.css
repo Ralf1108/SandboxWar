@@ -601,6 +601,9 @@ html.touch #cash.ingame { top: var(--cashTop, 6px); }
 #screen .mprow .mpreset { margin: 0; }
 #screen .mpspawn { margin: 0; min-height: 42px; background: #3a2a66; border-color: #b9a1ff; color: #efe8ff; font-weight: 700; }
 #screen .mpspawn small { display: block; font-size: 11px; font-weight: 400; opacity: .85; }
+#screen .mpauto { display: grid; grid-template-columns: auto 1fr 7.5em; align-items: center; gap: 10px; margin-top: 8px; padding: 6px 10px; border: 1px solid #b9a1ff; border-radius: 6px; background: #241a42; color: #efe8ff; font-weight: 700; flex: none; }
+#screen .mpauto input { width: 100%; accent-color: #b9a1ff; }
+#screen .mpauto b { text-align: right; font-variant-numeric: tabular-nums; }
 /* Grafikdiagnose: Meldung unten links (Grafikproblem oder ?gl=1) */
 #glnote { position: fixed; left: 8px; bottom: 8px; z-index: 80; max-width: min(720px, 92vw); padding: 6px 10px; border-radius: 8px; background: rgba(20, 28, 36, .9); border: 1px solid #55697a; color: #e8ecf5; font: 12px/1.35 system-ui, sans-serif; cursor: pointer; }
 #glnote.bad { border-color: #ff8a7a; background: rgba(90, 30, 26, .94); }

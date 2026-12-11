@@ -49,7 +49,8 @@ action cam and watch your missile hit. **F1** shows all keys.
 - **Hangar as usual:** land or stand at the airfield, press **H** and change vehicle or weapons; the others see it.
 - **Shot down?** A moment later you are back at the airfield with the hangar open.
 - **More enemies on demand:** *Spawn enemies* in the Esc menu throws a random batch onto the island: an outpost,
-  tanks, fighters, helicopters, a train. Press it as often as you like.
+  tanks, fighters, helicopters, a train. Press it as often as you like, or set the *Auto-spawn* slider to get a new
+  batch every 15 s to 5 min.
 - **Play again:** *Reset world* in the same menu (both buttons belong to the player with the lowest number): new enemies, everybody back on the runway.
 - **Leaving:** back to the main menu. When the last player leaves, the world is gone; the next one starts a fresh island.
 - The browsers talk through the [BlindSwitch](https://github.com/Ralf1108/Blindswitch) relay; nothing is stored.
