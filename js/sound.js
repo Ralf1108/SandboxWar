@@ -151,9 +151,17 @@
     if (name === 'rail') { tone({ wave: 'sine', f0: 180, f1: 2600, a: 0.01, d: 0.12, vol: 0.25 }); noise({ type: 'bandpass', f0: 3000, f1: 400, q: 0.8, a: 0.004, d: 0.5, vol: 0.6, delay: 0.1 }); tone({ wave: 'sine', f0: 70, f1: 30, a: 0.005, d: 0.6, vol: 0.5, delay: 0.1 }); }
     if (name === 'bay') { noise({ type: 'lowpass', f0: 500, a: 0.02, d: 0.25, vol: 0.25 }); }
     if (name === 'release') { tone({ wave: 'square', f0: 170, f1: 90, a: 0.002, d: 0.08, vol: 0.25 }); noise({ type: 'highpass', f0: 1800, a: 0.002, d: 0.06, vol: 0.2 }); }
-    else if (name === 'rocket') { if (every('rk', 0.06)) noise({ type: 'bandpass', f0: 2600, f1: 500, q: 0.8, a: 0.02, d: 0.7, vol: 0.5 }); }
+    else if (name === 'rocket') { if (every('rk', 0.06)) { noise({ type: 'bandpass', f0: 900, f1: 4200, q: 1, a: 0.015, d: 0.3, vol: 0.55 }); noise({ type: 'bandpass', f0: 3600, f1: 700, q: 0.8, a: 0.1, d: 0.6, vol: 0.3, delay: 0.15 }); } } // kurzes Zischen, das hochzieht und verklingt
     else if (name === 'boost') { noise({ type: 'lowpass', f0: 300, f1: 1400, a: 0.08, d: 1.3, vol: 0.7 }); tone({ wave: 'sawtooth', f0: 55, f1: 95, a: 0.05, d: 1.1, vol: 0.25 }); }
-    else if (name === 'missile') { noise({ type: 'bandpass', f0: 900, f1: 3200, q: 0.7, a: 0.05, d: 1.4, vol: 0.6 }); tone({ f0: 90, f1: 50, a: 0.01, d: 0.3, vol: 0.35 }); }
+    else if (name === 'missile') { // Start einer Lenkwaffe: Zuendknall, dann ein scharfes Zischen, das schnell hochzieht und sich entfernt (wie eine Silvesterrakete)
+      noise({ type: 'highpass', f0: 1800, f1: 700, q: 0.7, a: 0.001, d: 0.07, vol: 0.9 });                    // Zuendknall
+      tone({ f0: 130, f1: 40, a: 0.004, d: 0.35, vol: 0.6 });                                                  // Stoss
+      noise({ type: 'bandpass', f0: 700, f1: 5200, q: 1.1, a: 0.03, d: 0.55, vol: 1.0, delay: 0.02 });         // Zischen zieht hoch
+      noise({ type: 'highpass', f0: 3000, f1: 6500, q: 0.7, a: 0.05, d: 0.9, vol: 0.45, delay: 0.03 });        // Fauchen des Triebwerks
+      noise({ type: 'bandpass', f0: 4200, f1: 900, q: 0.9, a: 0.25, d: 1.3, vol: 0.4, delay: 0.3 });           // entfernt sich: wird dumpfer und leiser
+      tone({ wave: 'sawtooth', f0: 520, f1: 2600, a: 0.02, d: 0.4, vol: 0.05, delay: 0.02 });                  // Pfeifen im Zischen
+      noise({ f0: 400, f1: 70, a: 0.05, d: 1.1, vol: 0.35, delay: 0.05 });                                     // Grollen
+    }
     else if (name === 'nolock') { tone({ wave: 'square', f0: 220, a: 0.005, d: 0.12, vol: 0.12 }); tone({ wave: 'square', f0: 180, a: 0.005, d: 0.16, vol: 0.12, delay: 0.14 }); }
     else if (name === 'hit') { if (every('hit', 0.07)) { noise({ type: 'bandpass', f0: 2200, q: 3, a: 0.001, d: 0.12, vol: 0.6 }); tone({ wave: 'triangle', f0: 620, f1: 240, a: 0.001, d: 0.18, vol: 0.3 }); } }
     else if (name === 'spark') { if (every('sp', 0.05)) noise({ type: 'bandpass', f0: 3200, q: 4, a: 0.001, d: 0.07, vol: 0.25 * a.vol, delay: a.delay }); }
