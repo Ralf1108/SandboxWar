@@ -373,7 +373,7 @@
           if (tg) { const c = { x: tg.x, y: tg.y + W.TYPES[tg.type].h * 0.5, z: tg.z }; dist = Math.hypot(c.x - sh.pos.x, c.y - sh.pos.y, c.z - sh.pos.z); eta = dist / Math.max(v, 1); }
           else { for (let k = 1; k <= 400; k++) { const t = k * 0.05, x = sh.pos.x + sh.vel.x * t, z = sh.pos.z + sh.vel.z * t, y = sh.pos.y + sh.vel.y * t - (sh.kind === 'missile' ? 0 : 4.9 * t * t);
             if (y <= TF.Terrain.surfaceAt(x, z)) { eta = t; dist = v * t; break; } } }
-          H.eta = eta; H.etaKind = sh.kind; // fuer den Suchkopfton
+          H.eta = tg ? eta : null; H.etaKind = sh.kind; // fuer den Suchkopfton: nur mit erfasstem Ziel
           // Countdown unten mittig, so schmal wie sein Text
           const big = small ? 26 : 40, hot = eta !== null && eta < 1.5, pulse = hot && Math.floor(performance.now() / 160) % 2;
           const l1 = tg ? 'IMPACT IN · ' + W.TYPES[tg.type].name : 'IMPACT IN', l2 = eta === null ? '--.-- s' : eta.toFixed(2) + ' s';
