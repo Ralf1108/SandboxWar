@@ -61,7 +61,8 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   missiles / bombs, held it is the binoculars (skill). Wheel: type. K action cam, C view, V rear view, H hangar, X
   brake (ground, hover), Shift booster, arrow keys fly aircraft by hand, F1 help. No landing flaps, automatic gear.
   Touch: stick and throttle slider on the left, weapon fields in one column on the right (missiles, bombs, main weapon in
-  the corner; arrows beside a field switch the type, the eye tab above the missiles is the action cam).
+  the corner; arrows beside a field switch the type, the eye tab above the missiles is the action cam); a red Menu button
+  next to the map ends the game after a question.
 - **Players:** profiles in the browser (`sandboxwar.players`): account, skills, record (flights, missions won,
   targets), bought vehicles and weapons, completed missions. The loadout per vehicle and the favourites are shared.
 - **Skills:** permanent upgrades on a tile screen: ten base values in levels 1 to 10 (speed, armour, ammunition, fuel,

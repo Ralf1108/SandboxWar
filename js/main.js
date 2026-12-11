@@ -101,7 +101,7 @@
       ['Main weapon', 'bottom right: hold the field to fire'], HU.missiles && ['Missile field', 'tap: fire the selected missile; arrows on its left: other type'], HU.bombs && ['Bomb field', 'tap: drop the selected bomb; arrows on its left: other type'],
       ['Eye tab', 'above a weapon field: fire and follow with the action cam'], ['Boost', 'fire booster (hold)'],
       ['View', 'outside / cockpit / down / rear'], ['Back', 'look back (hold)'], ['Upright', 'after a collision (free play, invulnerable)'],
-      ['Help / Pause', 'top right; the pause screen ends the game']]
+      ['Menu', 'red, next to the map: end the game (asks first)'], ['Help / Pause', 'top right']]
     : [
       ['Mouse', 'look around and aim: the crosshair shows where the weapons fire (click captures the mouse, Esc releases it)'],
       ['Mouse buttons', 'left main weapon, right the selected missile' + (HU.bombs ? ' or bomb (yellow frame)' : '') + ''],
@@ -152,13 +152,13 @@
     loadout.stations = loadout.stations.map((t, i) => (W.allowed(i, loadout.craft).includes(t) ? t : 'none'));
   }
   // Eigene Nachfrage-Box (ueber allem): Spiel wirklich beenden? Nur Frage und zwei Knoepfe
-  function confirmEndGame() {
+  function confirmEndGame(resume) { // resume: bei "No" gleich weiterspielen (Menue-Knopf im Flug)
     if (document.getElementById('askov')) return;
     const ov = document.createElement('div'); ov.id = 'askov';
     ov.innerHTML = '<div class="askbox"><h2>End the current game?</h2><p>The flight ends here and counts in your record. Bounties you earned stay in your account.</p><div class="askbtns"><button id="askno" class="st">No, keep playing</button><button id="askyes" class="go bad">Yes, end game</button></div></div>';
     document.body.appendChild(ov);
     const close = () => ov.remove();
-    ov.querySelector('#askno').addEventListener('click', close);
+    ov.querySelector('#askno').addEventListener('click', () => { close(); if (resume === true && paused) togglePause(); });
     ov.querySelector('#askyes').addEventListener('click', () => { close(); const w = frozen || world, p = w && w.players[ME]; if (p) { if (p.money !== null) account = p.money; record(p, w.mission, false); } hangarKeep = null; frozen = null; paused = false; world = null; showMenu(); });
     ov.querySelector('#askno').focus(); // (H und Esc tun nichts, solange die Frage offen ist: siehe Tastenhandler)
   }
@@ -700,6 +700,7 @@
     const dt = Math.min((now - last) / 1000 || 0, 0.1); last = now;
     for (const c of TF.Input.takeCommands()) {
       if (c === 'pause') togglePause();
+      if (c === 'menu' && world && !endShown) { if (!paused) togglePause(); confirmEndGame(true); }
       if (c === 'hangar') openHangar();
       else if (c === 'sound') TF.Hud.say(TF.Sound.toggle() ? 'Sound on' : 'Sound off', 1.5);
       else if (world && !paused && ['weapon', 'missile', 'weaponPrev', 'missilePrev', 'wnext', 'wprev', 'swapgroup'].includes(c)) { TF.Sound.play('weapon'); W.command(world, ME, c); }

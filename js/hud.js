@@ -192,7 +192,7 @@
   H.hits = [];
   H.hitTest = (x, y) => { for (const r of H.hits) if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) return r.a; return null; };
   H.draw = function (world, id, camMode) {
-    H.ring = null;
+    H.ring = null; H.hits = [];
     let nukeLine = null; // Abwurfhinweis fuer Kernwaffen
     const w = window.innerWidth, h = window.innerHeight, p = world.players[id];
     g.clearRect(0, 0, w, h);
@@ -472,7 +472,7 @@
     if (!ac.crashed) {
       const agl = ac.pos.y - Te.surfaceAt(ac.pos.x, ac.pos.z);
       gaugeGun(cockpit.gun, ggy, R, p, small);
-      H.hits = [['fire', cockpit.gun, ggy], ['launch', cockpit.weapon, wyM], ['release', cockpit.weapon2, wyB]].filter((q) => q[1] !== undefined).map(([a, x, y]) => ({ a, x0: x - 1.25 * R, x1: x + 1.25 * R, y0: y - 1.1 * R, y1: y + 1.1 * R }));
+      const hits0 = [['fire', cockpit.gun, ggy], ['launch', cockpit.weapon, wyM], ['release', cockpit.weapon2, wyB]].filter((q) => q[1] !== undefined).map(([a, x, y]) => ({ a, x0: x - 1.25 * R, x1: x + 1.25 * R, y0: y - 1.1 * R, y1: y + 1.1 * R })); H.hits = hits0;
       if (touch) { // Touch: Hauptwaffe bis in die Bildschirmecke tippbar; links neben Raketen und Bomben zwei Pfeile, die den Typ durchschalten
         H.hits[0] = { a: 'fire', x0: txB - tbw / 2 - 3, x1: w, y0: gyG - R - 2, y1: h };
         for (const q of H.hits) if (q.a !== 'fire') { q.x1 = w; q.y0 = q.y0 + 0.1 * R - 2; q.y1 = q.y1 - 0.1 * R + cap; }
@@ -555,6 +555,12 @@
     const mx = pad, my = top0, toMap = (x, z) => [mx + (x / Te.SIZE + 0.5) * ms, my + (z / Te.SIZE + 0.5) * ms];
     g.fillStyle = 'rgba(8,16,24,.55)'; g.fillRect(mx, my, ms, ms); g.drawImage(map, mx, my, ms, ms);
     g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.5; g.strokeRect(mx, my, ms, ms);
+    if (touch) { // Touch: roter Menue-Knopf rechts neben der Karte (fragt nach und fuehrt ins Hauptmenue)
+      const bw2 = small ? 58 : 70, bh2 = small ? 30 : 36, bx2 = mx + ms + 8, by2 = portrait ? my + ms - bh2 : my;
+      g.fillStyle = 'rgba(150,40,34,.88)'; g.strokeStyle = '#ff8a7a'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(bx2, by2, bw2, bh2, 7); g.fill(); g.stroke();
+      text('‹ Menu', bx2 + bw2 / 2, by2 + bh2 / 2 + (small ? 4 : 5), '#fff', small ? 12 : 14, 'center');
+      H.hits.push({ a: 'menu', x0: bx2 - 4, x1: bx2 + bw2 + 6, y0: by2 - 4, y1: by2 + bh2 + 6 });
+    }
     const A = Te.AIRFIELD, [ax, az] = toMap(A.x, A.z - A.halfLen), [bx2, bz2] = toMap(A.x, A.z + A.halfLen);
     g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(ax, az); g.lineTo(bx2, bz2); g.stroke();
     g.fillStyle = '#f2c230'; { const [hx, hz] = toMap(A.x - 200, A.z + 150); g.fillRect(hx - 2, hz - 2, 4, 4); } // Wartungsflaeche

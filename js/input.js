@@ -46,11 +46,12 @@
   window.addEventListener('pointerdown', (e) => {
     if (!I.active || (e.target.closest && e.target.closest('button, input, #screen, .stick, .slider'))) return;
     if (e.pointerType === 'mouse' && I.mouse.on && !I.mouse.locked && !I.touch && !(TF.Hud && TF.Hud.hitTest && TF.Hud.hitTest(e.clientX, e.clientY))) I.lock(); // Maus fangen; der Klick wirkt trotzdem sofort (verweigert der Browser den Lock, bleiben alle Tasten benutzbar)
+    const ARW = { mNext: 'missile', mPrev: 'missilePrev', bNext: 'weapon', bPrev: 'weaponPrev' };
     const hit = !I.mouse.locked && TF.Hud && TF.Hud.hitTest ? TF.Hud.hitTest(e.clientX, e.clientY) : null;
     const a = hit || (e.pointerType === 'mouse' ? ['fire', 'swap', 'secondary'][e.button] : null); // links Hauptwaffe, Mitte Rakete/Bombe wechseln, rechts Sekundaerwaffe
-    const ARW = { mNext: 'missile', mPrev: 'missilePrev', bNext: 'weapon', bPrev: 'weaponPrev' };
-    if (ARW[a]) { cmds.push(ARW[a]); e.preventDefault(); } // Touch: Pfeile links neben dem Raketen- und dem Bombenfeld schalten den Typ durch
-    else if (a === 'camM' || a === 'camB') { cmds.push(a === 'camM' ? 'shotcamM' : 'shotcamB'); e.preventDefault(); } // Lasche ueber dem Waffenfeld: ausloesen und hinterherfliegen
+    if (a === 'menu') { cmds.push('menu'); e.preventDefault(); }
+    else if (ARW[a]) { cmds.push(ARW[a]); e.preventDefault(); } // Touch: Pfeile links neben dem Raketen- und dem Bombenfeld schalten den Typ durch
+    if (a === 'menu' || ARW[a]) { /* erledigt */ } else if (a === 'camM' || a === 'camB') { cmds.push(a === 'camM' ? 'shotcamM' : 'shotcamB'); e.preventDefault(); } // Lasche ueber dem Waffenfeld: ausloesen und hinterherfliegen
     else if (a === 'swap') { I.mid = performance.now(); e.preventDefault(); } else if (a) { held[e.pointerId] = a; e.preventDefault(); }
   });
   I.mid = 0; // Mitteltaste: kurz gedrueckt wechselt Raketen/Bomben, gehalten (ab 0,25 s) ist sie das Fernglas

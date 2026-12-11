@@ -159,8 +159,9 @@ Desktop: the mouse always looks around and aims, the keyboard drives. One comman
   weapon in the corner (hold to fire; its hit area reaches the screen edges). A tap on a missile or bomb field fires.
   Left of each of the two fields are two arrows that step through the loaded types (pale when only one type is
   loaded). An eye tab above the missile field fires with the action cam (none above the bombs). Tap targets are
-  `TF.Hud.hits` (`fire`, `launch`, `release`, `mPrev`, `mNext`, `bPrev`, `bNext`, `camM`), resolved by
+  `TF.Hud.hits` (`fire`, `launch`, `release`, `mPrev`, `mNext`, `bPrev`, `bNext`, `camM`, `menu`), resolved by
   `TF.Hud.hitTest` in `js/input.js`; the arrows send the commands `missile`, `missilePrev`, `weapon`, `weaponPrev`.
+  A red Menu button right of the map (command `menu`) pauses and opens the end-game question; "No" resumes at once.
   There are no DOM fire buttons and no second caption line under the fields. Small buttons top right: Upright, Boost
   (both only when usable), View, Back, Help, Pause. The instruments stand between throttle and weapon fields
   (portrait: at the top); the booster bar is left of the main weapon; the mission line is directly under the map with
