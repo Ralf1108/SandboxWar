@@ -7,7 +7,7 @@ No download, no install, no account. Click the link, create a pilot and take off
 Three islands, eight vehicles, far too many weapons. **Sandbox War** is a small 3D action game that runs in the
 browser: pick a vehicle, load it up, take off from the airfield (or an aircraft carrier) and blow things up.
 
-![Attack run over the island: aim ring, target info, radar and the cockpit bar](docs/ingame.png)
+![Attack run over the island: a locked tank, target info with weapon ranges, radar and the cockpit bar](docs/ingame.png)
 
 ## What is it?
 - An **arcade combat sandbox**: no flight-sim knowledge needed. Point with the mouse, the vehicle follows.

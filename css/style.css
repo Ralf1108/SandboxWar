@@ -550,3 +550,4 @@ html.touch #hangarBtn small { display: none; }
 #screen .skillshop .foot { display: flex; gap: 12px; align-items: center; } #screen .skillshop .foot .back { margin: 0; flex: 0 0 auto; order: 0; }
 #screen .skillshop .foot .mass { flex: 1; text-align: left; max-width: none; order: 1; } #screen .skillshop .foot .go, #screen .skillshop .foot #srefund { order: 2; margin: 0; flex: 0 0 auto; }
 .fpick span b { display: block; color: #ffcf5a; }
+html.nohud #cash, html.nohud #hangarBtn, html.nohud #smallBtns, html.nohud #coach { display: none !important; } /* Testhilfe &nohud=1: reine Modellbilder */

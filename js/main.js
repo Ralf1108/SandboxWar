@@ -622,7 +622,7 @@
   window.addEventListener('blur', autoPause);
   // Hangar im laufenden Einsatz: steht man am Flugplatz, erscheint der Knopf (Taste H). Dort tanken, reparieren, nachladen,
   // Waffen, Fahrzeug und Skills aendern; der Einsatz geht danach weiter.
-  const hangarBtn = document.createElement('button'); hangarBtn.id = 'hangarBtn'; hangarBtn.hidden = true; hangarBtn.innerHTML = 'Hangar<small>refuel · repair · rearm · change vehicle</small>'; document.body.appendChild(hangarBtn);
+  const hangarBtn = document.createElement('button'); hangarBtn.id = 'hangarBtn'; hangarBtn.hidden = true; hangarBtn.innerHTML = 'Hangar<small>free service · weapons · vehicles</small>'; document.body.appendChild(hangarBtn);
   function openHangar() {
     if (!world || paused || endShown || !W.canRearm(world.players[ME])) return;
     paused = true; TF.Input.unlock(); toggleHint(false); hangarBtn.hidden = true; TF.Sound.play('click'); showHangar(world);
@@ -763,6 +763,7 @@
     TF.Render.lookBack = TF.Input.lookBack();
     TF.Render.frame(world, ME, paused ? 0 : dt, camMode);
     if (endShown) TF.Hud.blank(); else if (!params.get('nohud')) TF.Hud.draw(world, ME, camMode); // Testhilfe: &nohud=1
+    if (params.get('nohud')) document.documentElement.classList.add('nohud'); /* Testhilfe: auch Knoepfe und Konto ausblenden */
     const p = world.players[ME];
     { const inp = TF.Input.read(0), guided = W.MISSILES[p.misW] && W.count(p, p.misW) > 0 && !p.ac.onGround;
       TF.Sound.update(p, inp, guided && !!W.findLock(world, p, p.misW), paused || endShown);
