@@ -1480,7 +1480,7 @@
   };
   R.glInfo = function () { // eine Zeile fuer die Anzeige (?gl=1 oder bei einem Problem)
     const g = R.gl, i = renderer.info.render;
-    return (g.gpu || 'unknown GPU') + ' · ' + (g.v || '') + ' · ' + i.calls + ' draw calls, ' + i.triangles + ' triangles' + (g.level > 1 ? ' · safe graphics' : g.low ? ' · simple graphics' : '') + (g.lost ? ' · context lost ' + g.lost + '×, restored ' + g.restored + '×' : '') + (g.errors.length ? ' · shader error: ' + g.errors[0] : '');
+    return Math.round(R.fps) + ' fps · ' + (g.gpu || 'unknown GPU') + ' · ' + (g.v || '') + ' · ' + i.calls + ' draw calls, ' + i.triangles + ' triangles' + (g.level > 1 ? ' · safe graphics' : g.low ? ' · simple graphics' : '') + (g.lost ? ' · context lost ' + g.lost + '×, restored ' + g.restored + '×' : '') + (g.errors.length ? ' · shader error: ' + g.errors[0] : '');
   };
   R.resize = function () {
     const w = window.innerWidth, h = window.innerHeight;
@@ -1537,7 +1537,30 @@
     if (R.shadows) { const k = 840 / 2048 * 8; sun.target.position.set(Math.round(pos.x / k) * k, Math.round(pos.y / k) * k, Math.round(pos.z / k) * k); sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 1500); }
     if (R.seaTex) { R.seaTex.offset.x += dt * 0.0012; R.seaTex.offset.y += dt * 0.0007; }
   }
+  // Fernstufe der Ziele: Modelle aus vielen Einzelteilen (Panzer, Flak, Waggons ...) zeigen ab LOD_FAR nur noch einen
+  // Quader in Groesse und Hauptfarbe des Modells. Alle Quader zusammen sind ein InstancedMesh: ein Zeichenaufruf statt hunderter.
+  const LOD_FAR = 1800, LOD_MIN_PARTS = 2, lodTypes = {};
+  let lodMesh = null, lodN = 0; const lQ = new THREE.Quaternion(), lE = new THREE.Euler(), lP = new THREE.Vector3(), lS = new THREE.Vector3(), lC = new THREE.Color(), lM = new THREE.Matrix4();
+  function lodOf(type, g) {
+    if (type in lodTypes) return lodTypes[type];
+    let parts = 0, best = null, bestV = 0; g.updateMatrixWorld(true);
+    g.traverse((o) => { if (!o.isMesh || !o.geometry) return; parts++; const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), vol = sz.x * sz.y * sz.z; if (vol > bestV && o.material && o.material.color) { bestV = vol; best = o.material.color.getHex(); } });
+    if (parts < LOD_MIN_PARTS) return (lodTypes[type] = null);
+    const box = new THREE.Box3().setFromObject(g); // Modell steht beim Bau noch im Ursprung, ungedreht
+    return (lodTypes[type] = { size: box.getSize(new THREE.Vector3()).multiplyScalar(0.85), center: box.getCenter(new THREE.Vector3()), color: best === null ? 0x555a50 : best });
+  }
+  function lodAdd(v, alive) {
+    if (!lodMesh) { lodMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), 600); lodMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); lodMesh.frustumCulled = false; lodMesh.count = 0; scene.add(lodMesh); }
+    if (lodN >= 600) return;
+    const L = v.lod, g = v.g; lE.set(g.rotation.x, g.rotation.y, g.rotation.z, g.rotation.order); lQ.setFromEuler(lE);
+    lP.copy(L.center).applyQuaternion(lQ).add(g.position); lS.copy(L.size);
+    lodMesh.setMatrixAt(lodN, lM.compose(lP, lQ, lS)); lodMesh.setColorAt(lodN, lC.setHex(alive ? L.color : 0x1c1a18)); lodN++;
+  }
+  function lodFlush() { if (!lodMesh) return; lodMesh.count = lodN; lodMesh.instanceMatrix.needsUpdate = true; if (lodMesh.instanceColor) lodMesh.instanceColor.needsUpdate = true; lodN = 0; }
+  let fpsT = 0, fpsN = 0; R.fps = 0; // Bilder pro Sekunde, jede halbe Sekunde neu gemittelt (Diagnosezeile)
+  R.debug = () => ({ scene, renderer, camera }); // Testhilfe: Messung der Zeichenaufrufe
   R.frame = function (world, localId, dt, camMode) {
+    { const now = performance.now(); if (!fpsT) fpsT = now; fpsN++; if (now - fpsT >= 500) { R.fps = fpsN * 1000 / (now - fpsT); fpsT = now; fpsN = 0; } }
     { // Tempoeffekt: der Bildwinkel weitet sich mit der Fahrt (Bodenfahrzeuge stark, Flugzeuge leicht, Booster extra); Fernglas (Skill) verengt ihn
       const me = world.players && world.players[localId], a = me && me.ac; let rush = 0, wide = 0;
       if (a && !a.crashed) { const D = TF.World.craftDef(a.kind), P = TF.Flight.of(a.kind), ground = D.cls === 'ground', v = Math.hypot(a.vel.x, a.vel.y, a.vel.z);
@@ -1548,19 +1571,22 @@
     // Ziele
     for (const t of (world.allies || []).concat(world.targets)) { // eigene Flak (world.allies) wie die Ziele zeichnen
       let v = targetViews[t.id];
-      if (!v) { v = targetViews[t.id] = { g: cast(targetModel(t.type, t.id)), alive: true }; scene.add(v.g); }
+      if (!v) { v = targetViews[t.id] = { g: cast(targetModel(t.type, t.id)), alive: true }; v.g.name = 'T:' + t.type; v.lod = lodOf(t.type, v.g); scene.add(v.g); }
       v.g.position.set(t.x, t.y, t.z); v.g.rotation.y = t.heading;
       if ((t.type === 'radar' || t.type === 'flak' || t.type === 'flakwagen' || t.type === 'radarcar') && t.alive) { const d = v.g.getObjectByName('dish'); if (d) d.rotation.y = world.time * (t.type === 'flak' ? 4 : t.type === 'radarcar' ? 2.2 : 1.5); }
       if (t.type === 'heli') { const r = v.g.getObjectByName('rotor'), tr = v.g.getObjectByName('tailrotor'); if (tr && t.alive) tr.rotation.x = world.time * 40; if (r && t.alive) r.rotation.y = world.time * 25; if (t.alive) v.g.rotation.z = 0.12; }
       if (t.type === 'jet' && t.alive) v.g.rotation.z = 0.35;
       if (v.alive && !t.alive) { // Wrack: Fahrzeuge verkohlt und schief, Gebaeude als Truemmerhaufen
         v.alive = false;
-        if (W_AIR(t)) { v.g.rotation.z = 0.7; v.g.traverse((o) => { if (o.material) o.material = lambert(0x1c1a18); }); if (t.y - Te.surfaceAt(t.x, t.z) > 20) v.g.visible = false; } // in der Luft zerplatzt: kein Wrack, das schwebt
+        if (W_AIR(t)) { v.g.rotation.z = 0.7; v.g.traverse((o) => { if (o.material) o.material = lambert(0x1c1a18); }); if (t.y - Te.surfaceAt(t.x, t.z) > 20) v.airGone = true; } // in der Luft zerplatzt: kein Wrack, das schwebt
         else if (['panzer', 'lkw', 'flak', 'radarcar', 'jagdpanzer', 'lok', 'waggon', 'flakwagen', 'kanonenwagen'].includes(t.type)) { v.g.rotation.z = 0.12; v.g.rotation.x = -0.06; v.g.traverse((o) => { if (o.material) o.material = lambert(0x1c1a18); }); const tur = v.g.getObjectByName('dish'); if (tur) tur.rotation.z = 0.5; }
         else { scene.remove(v.g); v.g = cast(rubbleModel(t.type, t.id)); scene.add(v.g); v.g.position.set(t.x, t.y, t.z); v.g.rotation.y = t.heading; }
       }
-      if (!t.alive && !W_AIR(t)) v.g.visible = !Te.inCrater(t.x, t.z, 0.9);
+      const shown = t.alive || (W_AIR(t) ? !v.airGone : !Te.inCrater(t.x, t.z, 0.9)); // Wrack im Krater oder in der Luft zerplatzt: weg
+      const far = !!v.lod && shown && (t.x - camera.position.x) ** 2 + (t.y - camera.position.y) ** 2 + (t.z - camera.position.z) ** 2 > (LOD_FAR * (R.zoom || 1)) ** 2;
+      v.g.visible = shown && !far; if (far) lodAdd(v, t.alive); // Fernstufe: weit weg ein einfacher Koerper statt des Modells aus vielen Teilen
     }
+    lodFlush();
     // Flugzeuge
     for (const k in planes) if (!world.players[k]) { scene.remove(planes[k]); delete planes[k]; } // Mitspieler gegangen
     for (const id in world.players) {

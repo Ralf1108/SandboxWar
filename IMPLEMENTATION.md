@@ -515,6 +515,19 @@ when the last player leaves, it is gone.
   here: the network runs in real time.
 - **Not checked:** the Azure relay, more than two players, a lost connection with re-entry, a covered window, phones.
 
+## Draw calls and far level of detail
+Measured on the runway of the first island (desktop, 1100 × 700): 1438 draw calls, 619 000 triangles, 6.0 ms CPU per
+`renderer.render`. Triangles come almost all from terrain and sea (578 000 in 174 meshes) and are cheap for any GPU.
+The draw calls came from target models built from many small parts (a tank has 55, a flak gun 26, a wagon 17, a house 3),
+over 1100 of them for targets farther than 2.5 km that are only a few pixels tall.
+Far level of detail (`js/render.js`, `lodOf`, `lodAdd`, `lodFlush`): every target model with at least `LOD_MIN_PARTS` (2)
+meshes gets a box of its size (85 %) and main colour (material of its largest part). Beyond `LOD_FAR` (1800 m, times
+the binocular zoom) the model is hidden and the box drawn instead; all boxes are one `InstancedMesh` (one draw call,
+up to 600 boxes). Wrecks get a dark box. Result on the same spot: 336 draw calls, 1.65 ms CPU per frame, no visible
+difference in the screenshot comparison. Target groups are named `T:<type>` in the scene for measurements.
+`TF.Render.fps` (averaged every 0.5 s) is the first value of the diagnosis line; `TF.Render.debug()` returns scene,
+renderer and camera for measurement scripts.
+
 ## Other players on screen (multiplayer)
 The `p` message carries the room number; `W.netApply` stores it as `p.num`. `W.playerColor(p)` picks from `W.MP_COLORS`
 (eight colours, number 1 blue, 2 pink, 3 green …). The HUD draws a box of four corners around the vehicle (size from the
