@@ -294,6 +294,9 @@ The Long barrels skill extends the range (`W.gunOf(p)`).
 - **Lock direction** (`W.findLock`): Maverick and HARM lock inside the weapon gimbal around the nose (`W.aimDir`).
   The Sidewinder locks along the free mouse look (`lastInput.aim`), also sideways and behind the aircraft; it leaves
   the rail forwards and turns round in an arc. With V (rear view) all guided missiles lock backwards.
+- **Turning round** (`W.MIS_TURN_SPEED` = 280 m/s): while the target lies more than about 50° off the flight path a
+  guided missile stays at turn speed and only accelerates once it points at the target. Otherwise the turn circle at
+  full speed is larger than the distance and the missile orbits a close target.
 - **Weapon groups:** missiles (Sidewinder, Maverick, HARM, rockets) and bombs (bomb, cluster, nuclear, carpet), each
   with its own selection (`p.misW`, `p.bombW`, `W.groupOf`, `W.nextWeapon`). After take-off and after the hangar the
   missile group is selected. An empty type stays selected and shows EMPTY; nothing switches by itself.

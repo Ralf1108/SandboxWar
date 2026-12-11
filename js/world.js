@@ -273,6 +273,7 @@
     }
     return out.sort((a, b) => a.ang - b.ang);
   };
+  W.MIS_TURN_SPEED = 280; // m/s: schneller fliegt keine Lenkwaffe, solange sie noch umkehrt
   W.MIS_ARC = 0.3; // Anteil der Wendigkeit auf Entfernung (ueber 2 km): Lenkwaffen fliegen weite Boegen
   // Lenkwaffen: seek = welche Ziele, cone = Erfassungswinkel (rad), turn = Wendigkeit (rad/s)
   W.MISSILES = {
@@ -857,7 +858,7 @@
           const found = W.findLock(world, null, s.sub, { pos: s.pos, dir });
           if (found) { t = found; s.target = found.id; world.events.push({ type: 'seekerlock', owner: s.owner, missile: s.sub, target: found.id }); } else s.target = null;
         }
-        v = Math.min(spec.speed, v + spec.accel * dt);
+        const v0 = v; v = Math.min(spec.speed, v + spec.accel * dt);
         if (t) { // Richtung mit begrenzter Drehrate auf das Ziel nachfuehren
           gravity = 0;
           const aim = targetCenter(t);
@@ -872,6 +873,9 @@
           const want = M.norm(M.sub(aim, s.pos));
           const togo = M.len(M.sub(aim, s.pos)), near = M.clamp(1 - (togo - 300) / 1700, 0, 1); // weit weg traege (grosser Bogen), nah am Ziel volle Wendigkeit (trifft trotzdem)
           const ang = Math.acos(M.clamp(M.dot(dir, want), -1, 1)), max = spec.turn * (W.MIS_ARC + (1 - W.MIS_ARC) * near) * dt;
+          // Kehre: solange das Ziel weit neben oder hinter der Flugrichtung liegt, bleibt die Rakete langsam (enger Bogen statt Kreisel ums Ziel) und beschleunigt erst, wenn sie darauf zeigt
+          const vTurn = Math.min(spec.speed, W.MIS_TURN_SPEED), cap = ang > 0.9 ? vTurn : ang > 0.4 ? vTurn + (spec.speed - vTurn) * (0.9 - ang) / 0.5 : spec.speed;
+          v = v0 > cap ? Math.max(cap, v0 - 900 * dt) : Math.min(cap, v);
           if (ang <= max) dir = want;
           else { // echte Drehung um die Achse dir x want (Ziel hinten: waagerechte Kehre, nicht in den Boden)
             let ax = M.cross(dir, want);

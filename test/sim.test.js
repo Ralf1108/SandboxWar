@@ -381,6 +381,18 @@ require('../js/world.js');
     p.ac.pos.y = TF.Terrain.surfaceAt(p.ac.pos.x, p.ac.pos.z) + 45; W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0.6 } }, DT);
     ok(upHigh && p.ac.gear, 'Fahrwerk faehrt ueber 120 m selbst ein und unter 60 m selbst aus');
   }
+  { // Sidewinder auf einen Jaeger dicht hinter dem Spieler: eine Kehre und Treffer, kein Kreiseln ums Ziel (frueher zwei bis drei Runden)
+    const shot = (dist, side) => { const w = W.create({ seed: 7, difficulty: 'unverwundbar' }), p = W.addPlayer(w, 'a'), t = w.targets.find((q) => q.type === 'jet');
+      for (const q of w.targets) if (q !== t) { if (W.TYPES[q.type].air || q.speed !== undefined) q.speed = 0; if (W.TYPES[q.type].air) q.alive = false; }
+      w.allies = []; airborne(p, 0, 600, 0, 140, 0); p.weapon = 'aam'; t.x = side; t.z = dist; t.y = 600; t.a = -Math.PI / 2; // der Jaeger fliegt dem Spieler nach
+      let turned = 0, prev = null, secs = 0;
+      for (let i = 0; i < 60 * 9 && t.alive; i++) { const aim = M.norm({ x: t.x - p.ac.pos.x, y: t.y - p.ac.pos.y, z: t.z - p.ac.pos.z });
+        W.step(w, { a: Object.assign({}, idle, { aim, launch: i === 0 }) }, DT); const m = w.shots.find((s) => s.kind === 'missile');
+        if (m) { secs += DT; const h = Math.atan2(m.vel.x, -m.vel.z); if (prev !== null) turned += Math.abs(Math.atan2(Math.sin(h - prev), Math.cos(h - prev))); prev = h; } }
+      return { hit: !t.alive, deg: turned * 180 / Math.PI, secs }; };
+    const r = [shot(300, 0), shot(600, 0), shot(1000, 200), shot(3000, 0)];
+    ok(r.every((q) => q.hit && q.deg < 330) && r[0].secs < 3.5 && r[3].secs < 8.5, 'Sidewinder nach hinten: trifft auf 300 m bis 3 km mit einer Kehre (' + r.map((q) => q.deg.toFixed(0) + '° ' + q.secs.toFixed(1) + ' s').join(', ') + ')');
+  }
   { // Abgeschossener Jaeger: schlaegt genau einmal auf und bleibt liegen, auch am Hang (rutschte frueher bergab und explodierte in jedem Schritt)
     const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a'), t = w.targets.find((q) => q.type === 'jet');
     let best = null; // Stelle mit starkem Gefaelle suchen und den Jaeger hangabwaerts fallen lassen
