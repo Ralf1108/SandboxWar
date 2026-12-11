@@ -76,11 +76,12 @@
 
   document.body.insertAdjacentHTML('beforeend', TF.Art.DEFS);
   TF.Terrain.init(7);
+  let glShow = params.get('gl') === '1' || store.get('sandboxwar.gl', '0') === '1'; // Grafikdiagnose unten links
   TF.Render.init(document.getElementById('view'));
   // Grafikproblem (verlorener WebGL-Kontext, Shaderfehler) sichtbar melden; ?gl=1 zeigt die Zeile immer
-  { const gn = document.createElement('div'); gn.id = 'glnote'; gn.hidden = true; document.body.appendChild(gn); let seen = 0; const always = params.get('gl') === '1'; // ohne Problem (note 0) bleibt die Zeile weg
+  { const gn = document.createElement('div'); gn.id = 'glnote'; gn.hidden = true; document.body.appendChild(gn); let seen = 0, was = false; // ohne Problem (note 0) bleibt die Zeile weg; glShow: Schalter in den Einstellungen oder ?gl=1
     gn.addEventListener('click', () => { gn.hidden = true; });
-    setInterval(() => { const g = TF.Render.gl; if (!g || (!always && g.note === seen)) return; const bad = g.lost > g.restored || g.errors.length > 0;
+    setInterval(() => { const g = TF.Render.gl, always = glShow; if (always !== was) { was = always; gn.hidden = !always; } if (!g || (!always && g.note === seen)) return; const bad = g.lost > g.restored || g.errors.length > 0;
       if (g.note !== seen) { seen = g.note; gn.hidden = false; }
       gn.className = bad ? 'bad' : ''; gn.textContent = (g.lost > g.restored ? (g.reload ? 'The graphics card stopped drawing (WebGL context lost). Trying again with simpler graphics … ' : 'The graphics card stopped drawing (WebGL context lost), also with the simplest graphics. Update the graphics driver, try another browser, or let the browser use the faster graphics card of this computer (Windows: Settings › Display › Graphics). ') : g.note ? 'Graphics problem detected, switched to simple graphics. ' : '') + TF.Render.glInfo() + (always ? '' : ' (click to hide)'); }, 1000); }
   TF.Hud.init(document.getElementById('hud'));
@@ -254,7 +255,7 @@
   fsDraw(); document.addEventListener('fullscreenchange', fsDraw); document.addEventListener('webkitfullscreenchange', fsDraw);
   fsBtn.addEventListener('click', () => { fsDone(); try { if (fsOn()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const r = fsReq.call(fsEl); if (r && r.catch) r.catch(() => {}); } } catch (e) {} });
   fsHint.addEventListener('click', fsDone);
-  const fsShow = () => { const t = document.documentElement.classList.contains('touch'); const fly = !!world && screen.hidden; fsBtn.hidden = !t || !fsReq || (gear.hidden && !fly); fsBtn.classList.toggle('ingame', fly); /* im Flug: rechts neben dem Menue-Knopf */ document.documentElement.classList.toggle('hasfs', !fsBtn.hidden && !fly); fsHint.hidden = fsBtn.hidden || fly || fsOn() || fsSeen() || !setov.hidden; };
+  const fsShow = () => { const t = document.documentElement.classList.contains('touch'); const fly = !!world && screen.hidden; fsBtn.hidden = !fsReq || (gear.hidden && !(fly && t)); /* Desktop: in den Menues links neben dem Zahnrad */ fsBtn.classList.toggle('ingame', fly); /* im Flug: rechts neben dem Menue-Knopf */ document.documentElement.classList.toggle('hasfs', !fsBtn.hidden && !fly); fsHint.hidden = fsBtn.hidden || !t || fly || fsOn() || fsSeen() || !setov.hidden; };
   new MutationObserver(() => { document.documentElement.classList.toggle('touch', !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || params.get('touch') === '1'); gear.hidden = screen.hidden || !!world; if (gear.hidden) setov.hidden = true; fsShow(); cash.hidden = !me || (screen.hidden && !world) || !!screen.querySelector('.pinfo, .fgrid, .pgrid'); /* Hauptmenue und Spielerwahl zeigen Name und Konto schon selbst */ if (!cash.hidden) cash.textContent = me.name + ' · ' + W.fmt(world && world.players[ME] && typeof world.players[ME].money === 'number' ? world.players[ME].money : account); }).observe(screen, { attributes: true, childList: true });
   function showSettings() {
     const render = () => {
@@ -263,11 +264,13 @@
         <div class="opts">
           <div><h2>Sound</h2><div class="diff two"><button data-s="1" class="st ${TF.Sound.on ? 'sel' : ''}">On</button><button data-s="0" class="st ${TF.Sound.on ? '' : 'sel'}">Off</button></div></div>
           <div><h2>Climb with</h2><div class="diff two"><button data-inv="0" class="st ${invert ? '' : 'sel'}">${TF.Input.touch ? 'Stick down' : 'Arrow down'}</button><button data-inv="1" class="st ${invert ? 'sel' : ''}">${TF.Input.touch ? 'Stick up' : 'Arrow up'}</button></div></div>
+          <div><h2>Graphics diagnosis</h2><div class="diff two"><button data-gl="1" class="st ${glShow ? 'sel' : ''}">On</button><button data-gl="0" class="st ${glShow ? '' : 'sel'}">Off</button></div></div>
         </div>
         ${TF.Input.touch ? '' : `<small class="modeinfo">The mouse looks and aims, W A S D drive, E / Q climb and descend. H shows all controls in the game.</small>`}
         <div class="menubtns"><button id="setclose" class="st wide">Close</button></div>
       </div>`;
       setov.querySelectorAll('[data-inv]').forEach((b) => b.addEventListener('click', () => { invert = b.dataset.inv === '1'; store.set('sandboxwar.invert', invert ? '1' : '0'); render(); }));
+      setov.querySelectorAll('[data-gl]').forEach((b) => b.addEventListener('click', () => { glShow = b.dataset.gl === '1'; store.set('sandboxwar.gl', glShow ? '1' : '0'); render(); }));
       setov.querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => { TF.Sound.start(); TF.Sound.set(b.dataset.s === '1'); TF.Sound.play('click'); render(); }));
       setov.querySelector('#setclose').addEventListener('click', () => { setov.hidden = true; });
     };

@@ -28,7 +28,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   the same hangar; entering it repairs, refuels and reloads everything for free (the reward for landing). Continue
   flight or H again resumes. Back buttons of the sub-screens lead to this hangar.
 - **Pause** (Esc / P, also when the tab loses focus): Main menu (asks first; the flight counts in the record), Hangar
-  (at the airfield) and Resume. Settings: gear at the top right of every menu. On touch devices a full-screen button sits left of the gear (a bubble points at it on the first visit). Name and account stand next to it and
+  (at the airfield) and Resume. Settings: gear at the top right of every menu. A full-screen button sits left of the gear (desktop and touch; on touch a bubble points at it on the first visit); Settings can switch on a graphics diagnosis line. Name and account stand next to it and
   in flight. Back buttons are red everywhere.
 - **Money:** only purchases cost: a vehicle (once per player), a weapon per slot (Buy button in the slot list, half
   the price of the replaced weapon back) and skills (cart, Sell all gives 50 % back). A purchase is refused if the
