@@ -266,12 +266,14 @@
         <div class="opts">
           <div><h2>Sound</h2><div class="diff two"><button data-s="1" class="st ${TF.Sound.on ? 'sel' : ''}">On</button><button data-s="0" class="st ${TF.Sound.on ? '' : 'sel'}">Off</button></div></div>
           <div><h2>Climb with</h2><div class="diff two"><button data-inv="0" class="st ${invert ? '' : 'sel'}">${TF.Input.touch ? 'Stick down' : 'Arrow down'}</button><button data-inv="1" class="st ${invert ? 'sel' : ''}">${TF.Input.touch ? 'Stick up' : 'Arrow up'}</button></div></div>
+          <div><h2>Graphics</h2><div class="diff three">${['auto', 'high', 'low'].map((m) => `<button data-gfx="${m}" class="st ${TF.Render.gfx.mode === m ? 'sel' : ''}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}</div><small class="modeinfo">${{ auto: 'Starts with full graphics and switches off shadows, then lowers the resolution while the picture stutters.', high: 'Shadows and full resolution all the time.', low: 'No shadows, one pixel per screen pixel: for weak graphics chips.' }[TF.Render.gfx.mode]}</small></div>
           <div><h2>Graphics diagnosis</h2><div class="diff two"><button data-gl="1" class="st ${glShow ? 'sel' : ''}">On</button><button data-gl="0" class="st ${glShow ? '' : 'sel'}">Off</button></div></div>
         </div>
         ${TF.Input.touch ? '' : `<small class="modeinfo">The mouse looks and aims, W A S D drive, E / Q climb and descend. H shows all controls in the game.</small>`}
         <div class="menubtns"><button id="setclose" class="st wide">Close</button></div>
       </div>`;
       setov.querySelectorAll('[data-inv]').forEach((b) => b.addEventListener('click', () => { invert = b.dataset.inv === '1'; store.set('sandboxwar.invert', invert ? '1' : '0'); render(); }));
+      setov.querySelectorAll('[data-gfx]').forEach((b) => b.addEventListener('click', () => { TF.Render.setGfx(b.dataset.gfx); render(); }));
       setov.querySelectorAll('[data-gl]').forEach((b) => b.addEventListener('click', () => { glShow = b.dataset.gl === '1'; store.set('sandboxwar.gl', glShow ? '1' : '0'); render(); }));
       setov.querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => { TF.Sound.start(); TF.Sound.set(b.dataset.s === '1'); TF.Sound.play('click'); render(); }));
       setov.querySelector('#setclose').addEventListener('click', () => { setov.hidden = true; });
@@ -937,6 +939,7 @@
   window.addEventListener('pagehide', () => { if (mp && mp.conn) mp.conn.close(); });
 
   // ---------- Schleife ----------
+  const perfAdd = (k, ms) => { const P = TF.Render.perf || (TF.Render.perf = { sim: 0, draw: 0 }); P[k] += (ms - P[k]) * 0.05; }; // Rechenzeit je Bild (Diagnosezeile), gleitend gemittelt
   function frame(now) { // laeuft einmal je Bildschirmaktualisierung (requestAnimationFrame): mehr Bilder als die Wiederholfrequenz gibt es nie
     requestAnimationFrame(frame);
     const dt = Math.min((now - last) / 1000 || 0, 0.1); last = now;
@@ -966,6 +969,7 @@
       if (me) cash.textContent = me.name + ' · ' + (pm && pm.money !== null ? W.fmt(Math.round(pm.money)) : W.fmt(account)); }
     if (!paused) {
       const ts = mp ? 1 : TF.Render.timeScale || 1; acc += dt; // Mehrspieler: keine Zeitlupe, sonst liefe die eigene Welt den anderen hinterher // Zeitlupe der Actionkamera (K): je Bild ein kleiner Schritt statt seltener grosser (ruckelfrei)
+      const t0 = performance.now();
       while (acc >= DT) {
         const myIn = TF.Input.read(DT); if (invert) myIn.pitch = -myIn.pitch;
         if (mp) mp.keep = { throttle: myIn.throttle, raw: Object.assign({}, myIn.raw) }; // Mehrspieler: Schub und Fahrtasten gelten weiter, wenn ein Menue aufgeht
@@ -1004,10 +1008,14 @@
         TF.Render.handleEvents(world.events);
         world.events.length = 0;
       }
+      perfAdd('sim', performance.now() - t0);
     }
     TF.Render.lookBack = TF.Input.lookBack();
+    { const t1 = performance.now();
     TF.Render.frame(world, ME, paused && !mp ? 0 : dt, camMode);
     if (endShown) TF.Hud.blank(); else if (!params.get('nohud')) TF.Hud.draw(world, ME, camMode); // Testhilfe: &nohud=1
+    perfAdd('draw', performance.now() - t1); }
+    if (TF.Render.gfx.msg) { TF.Hud.say(TF.Render.gfx.msg, 4); TF.Render.gfx.msg = ''; } // Auto-Grafik hat heruntergeschaltet
     if (params.get('nohud')) document.documentElement.classList.add('nohud'); /* Testhilfe: auch Knoepfe und Konto ausblenden */
     const p = world.players[ME];
     { const inp = TF.Input.read(0), guided = W.MISSILES[p.misW] && W.count(p, p.misW) > 0 && !p.ac.onGround;

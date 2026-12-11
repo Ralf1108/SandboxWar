@@ -958,10 +958,12 @@
         continue;
       }
       let hit = null;
+      const seg = Math.abs(next.x - s.pos.x) + Math.abs(next.z - s.pos.z), prox = s.kind === 'missile' ? specOf(s).prox || 0 : 0;
       for (const t of world.targets) {
-        const fuse = s.kind === 'missile' && W.TYPES[t.type].air ? Math.max(W.TYPES[t.type].r, specOf(s).prox || 0) : W.TYPES[t.type].r; // Annaeherungszuender gegen Luftziele
         if (!t.alive) continue;
-        let c = targetCenter(t); const T = W.TYPES[t.type];
+        const T = W.TYPES[t.type], fuse = prox && T.air ? Math.max(T.r, prox) : T.r; // Annaeherungszuender gegen Luftziele
+        const lim = seg + fuse + 2; if (Math.abs(t.x - next.x) > lim || Math.abs(t.z - next.z) > lim) continue; // weit weg: ohne genaue Rechnung weiter (spart die meiste Zeit)
+        let c = targetCenter(t);
         if (T.building || T.civil) { // Gebaeude sind Saeulen, keine Kugeln: die Trefferkugel gleitet auf die Hoehe des Geschosses (Erdgeschoss bis Dach)
           const lo = t.y + Math.min(T.h, T.r * 0.5), hi = t.y + Math.max(T.h, (T.top || 0) - T.r * 0.5);
           c = { x: c.x, y: M.clamp((s.pos.y + next.y) / 2, lo, hi), z: c.z }; }

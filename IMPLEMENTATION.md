@@ -567,8 +567,20 @@ up to 600 boxes). Wrecks get a dark box. Result on the same spot: 336 draw calls
 difference in the screenshot comparison. Target groups are named `T:<type>` in the scene for measurements.
 The frame rate is limited by the screen: the loop runs on `requestAnimationFrame`, which the browser calls once per
 screen refresh (60 Hz screen: at most 60 frames, 144 Hz: at most 144). There is no extra cap.
-`TF.Render.fps` (averaged every 0.5 s) is the first value of the diagnosis line; `TF.Render.debug()` returns scene,
-renderer and camera for measurement scripts.
+`TF.Render.fps` (averaged every 0.5 s) is the first value of the diagnosis line, followed by the CPU time per frame
+of the game (`TF.Render.perf.sim`: all simulation steps of the frame) and of drawing (`perf.draw`: `TF.Render.frame` and
+the HUD; the GPU works after that and is not counted). If the frame rate is low while both numbers are small, the
+graphics chip is the limit. `TF.Render.debug()` returns scene, renderer and camera for measurement scripts.
+
+- **Graphics setting** (Settings → Graphics, `TF.Render.setGfx`, stored in `sandboxwar.gfx`): *Auto* (default) starts with
+  full graphics; when the frame rate stays below 50 per second for 3 s (six half-second measurements, not while the tab
+  is hidden, not on test pages with `debug=`), it steps down once each time: 1 shadow map off, 2 pixel ratio 1 (only if
+  it was higher), 3 pixel ratio 0.8; the HUD says what it did, the step lasts until the page is reloaded. *High*: shadows
+  (desktop) and full pixel ratio all the time. *Low*: no shadows, pixel ratio 1. `R.applyGfx` switches at runtime
+  (materials are recompiled when the shadow map changes).
+- **Simulation cost** (`node --cpu-prof`): every projectile tested every target exactly each step. A cheap box test
+  first (`stepShots`: skip targets farther away than the flight distance of the step plus the hit radius) made a step 3×
+  faster: 148 targets with the gun firing 0.94 → 0.32 ms, 383 targets 2.1 → 0.67 ms (desktop CPU, Node).
 
 
 Effect particles (smoke, fire, sparks, glow, missile trails) are not sprites: `makeFx()` keeps a ring of `FX_MAX` (1600)

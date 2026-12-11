@@ -1723,7 +1723,8 @@
     scene.add(new THREE.HemisphereLight(0xcfe3f5, 0x6b6a4f, 2.2));
     sun = new THREE.DirectionalLight(0xfff3dc, 2.6); sun.position.copy(SUN_DIR); scene.add(sun);
     // Echte Schatten am Desktop: die Schattenkarte folgt dem eigenen Fahrzeug (840 m Kantenlaenge). Handy: nur der weiche Fleck.
-    R.shadows = !low && !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) && !/[?&](shadows=0|touch=1)/.test(location.search);
+    R.shadowsOK = !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) && !/[?&](shadows=0|touch=1)/.test(location.search); // Handy: nie
+    R.shadows = !low && R.shadowsOK;
     if (R.shadows) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
       const sc = sun.shadow.camera; sc.left = sc.bottom = -420; sc.right = sc.top = 420; sc.near = 10; sc.far = 3000; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.7; scene.add(sun.target); }
     nukeLight = new THREE.PointLight(0xffffff, 0, 1, 0); scene.add(nukeLight); // Licht der Kernexplosion (von Anfang an da: kein Ruckeln beim ersten Einsatz)
@@ -1731,8 +1732,29 @@
     fx = makeFx(); shotPools = makeShotPools();
     shadow = new THREE.Mesh(new THREE.CircleGeometry(1, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
     shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
-    R.resize();
+    R.resize(); R.applyGfx(); // gespeicherte Grafikstufe (Einstellungen)
   };
+  // Grafikstufe im Spiel (Einstellungen: Auto, High, Low; gespeichert in sandboxwar.gfx). Auto beginnt voll und schaltet herunter,
+  // wenn die Bildrate laenger als 3 s unter 50 Bildern/s bleibt (darunter ruckelt es auf jedem Bildschirm sichtbar): 1 Schatten aus,
+  // 2 ein Bildpunkt je Pixel, 3 Aufloesung 80 %. Die Stufe gilt bis zum Neuladen.
+  R.gfx = { mode: 'auto', step: 0, slow: 0, msg: '', test: /[?&]debug=/.test(location.search) }; // Testseiten (debug=): kein Herunterschalten, Bilder bleiben vergleichbar
+  try { const m = localStorage.getItem('sandboxwar.gfx'); if (m === 'high' || m === 'low') R.gfx.mode = m; } catch (e) { /* egal */ }
+  R.applyGfx = function () {
+    if (!renderer) return;
+    const g = R.gfx, low = g.mode === 'low' || R.gl.low, sh = R.shadowsOK && !low && !(g.mode === 'auto' && g.step >= 1);
+    const ratio = low || (g.mode === 'auto' && g.step >= 2) ? (g.mode === 'auto' && g.step >= 3 ? 0.8 : 1) : Math.min(window.devicePixelRatio || 1, 2);
+    if (sh !== R.shadows) { R.shadows = sh; renderer.shadowMap.enabled = sh; sun.castShadow = sh; scene.traverse((o) => { const m = o.material; if (m) for (const x of Array.isArray(m) ? m : [m]) x.needsUpdate = true; }); }
+    if (renderer.getPixelRatio() !== ratio) { renderer.setPixelRatio(ratio); R.resize(); }
+  };
+  R.setGfx = function (mode) { R.gfx.mode = mode; R.gfx.step = 0; R.gfx.slow = 0; try { localStorage.setItem('sandboxwar.gfx', mode); } catch (e) { /* egal */ } R.applyGfx(); };
+  function autoGfx(gap) { // alle halbe Sekunde mit der neuen Bildrate
+    const g = R.gfx; if (g.mode !== 'auto' || g.test || R.gl.low || g.step >= 3 || gap > 1500 || document.hidden) { g.slow = 0; return; }
+    g.slow = R.fps < 50 ? g.slow + 1 : 0;
+    if (g.slow < 6) return;
+    g.slow = 0; g.step++; if (g.step === 2 && renderer.getPixelRatio() <= 1) g.step = 3; // schon ein Bildpunkt je Pixel: gleich weiter
+    if (g.step === 1 && !R.shadows) g.step = renderer.getPixelRatio() > 1 ? 2 : 3;
+    R.applyGfx(); g.msg = g.step === 1 ? 'Graphics: shadows off for a smoother picture' : g.step === 2 ? 'Graphics: one pixel per screen pixel for a smoother picture' : 'Graphics: lower resolution for a smoother picture';
+  }
   R.lowGfx = function () { // einfache Grafik: ohne Schattenkarte, ein Bildpunkt je Pixel; bleibt gespeichert (zurueck mit ?gfx=high)
     if (R.gl.low) return; R.gl.low = true; if (!R.gl.level) { R.gl.level = 1; R.gl.store(1); }
     R.shadows = false; renderer.shadowMap.enabled = false; sun.castShadow = false; renderer.setPixelRatio(1);
@@ -1741,7 +1763,8 @@
   };
   R.glInfo = function () { // eine Zeile fuer die Anzeige (?gl=1 oder bei einem Problem)
     const g = R.gl, i = renderer.info.render;
-    return Math.round(R.fps) + ' fps · ' + (g.gpu || 'unknown GPU') + ' · ' + (g.v || '') + ' · ' + i.calls + ' draw calls, ' + i.triangles + ' triangles' + (g.level > 1 ? ' · safe graphics' : g.low ? ' · simple graphics' : '') + (g.lost ? ' · context lost ' + g.lost + '×, restored ' + g.restored + '×' : '') + (g.errors.length ? ' · shader error: ' + g.errors[0] : '');
+    const P = R.perf || {}, q = R.gfx, px = renderer.getPixelRatio();
+    return Math.round(R.fps) + ' fps · game ' + (P.sim || 0).toFixed(1) + ' ms, drawing ' + (P.draw || 0).toFixed(1) + ' ms per frame · graphics ' + q.mode + (q.mode === 'auto' && q.step ? ' (step ' + q.step + ')' : '') + ', shadows ' + (R.shadows ? 'on' : 'off') + ', pixel ratio ' + +px.toFixed(2) + ' · ' + (g.gpu || 'unknown GPU') + ' · ' + (g.v || '') + ' · ' + i.calls + ' draw calls, ' + i.triangles + ' triangles' + (g.level > 1 ? ' · safe graphics' : g.low ? ' · simple graphics' : '') + (g.lost ? ' · context lost ' + g.lost + '×, restored ' + g.restored + '×' : '') + (g.errors.length ? ' · shader error: ' + g.errors[0] : '');
   };
   R.resize = function () {
     const w = window.innerWidth, h = window.innerHeight;
@@ -1821,7 +1844,7 @@
   let fpsT = 0, fpsN = 0; R.fps = 0; // Bilder pro Sekunde, jede halbe Sekunde neu gemittelt (Diagnosezeile)
   R.debug = () => ({ scene, renderer, camera }); // Testhilfe: Messung der Zeichenaufrufe
   R.frame = function (world, localId, dt, camMode) {
-    { const now = performance.now(); if (!fpsT) fpsT = now; fpsN++; if (now - fpsT >= 500) { R.fps = fpsN * 1000 / (now - fpsT); fpsT = now; fpsN = 0; } }
+    { const now = performance.now(); if (!fpsT) fpsT = now; fpsN++; if (now - fpsT >= 500) { const gap = now - fpsT; R.fps = fpsN * 1000 / gap; fpsT = now; fpsN = 0; autoGfx(gap); } }
     { // Tempoeffekt: der Bildwinkel weitet sich mit der Fahrt (Bodenfahrzeuge stark, Flugzeuge leicht, Booster extra); Fernglas (Skill) verengt ihn
       const me = world.players && world.players[localId], a = me && me.ac; let rush = 0, wide = 0;
       if (a && !a.crashed) { const D = TF.World.craftDef(a.kind), P = TF.Flight.of(a.kind), ground = D.cls === 'ground', v = Math.hypot(a.vel.x, a.vel.y, a.vel.z);

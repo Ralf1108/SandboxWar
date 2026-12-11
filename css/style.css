@@ -651,3 +651,4 @@ html.front #view, html.front #hud { visibility: hidden; }
 .mpoptions .mpreset:disabled, .mpoptions .mpspawn:disabled, .mpoptions .mpauto button:disabled { opacity: .5; }
 @media (max-width: 520px) { .mpoptions .mpmaps { grid-template-columns: 1fr; } }
 .mpoptions .mpspawn { width: 100%; }
+.diff.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
