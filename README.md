@@ -7,9 +7,9 @@ No download, no install, no account. Click the link, create a pilot and take off
 Three islands, eight vehicles, far too many weapons. **Sandbox War** is a small 3D action game that runs in the
 browser: pick a vehicle, load it up, take off from the airfield (or an aircraft carrier) and blow things up.
 
-![Action cam: a Sidewinder locks an enemy helicopter, streaks past the jet in slow motion and hits at full speed](docs/actioncam.gif)
+![Action cam: a Sidewinder locks an enemy helicopter, streaks past the jet in slow motion and hits at full speed](docs/actioncam.webp)
 
-*The action cam (key **K**) follows your missile to the target. [Watch it as MP4](docs/actioncam.mp4).*
+*The action cam (key **K**) follows your missile to the target.*
 
 ## What is it?
 - An **arcade combat sandbox**: no flight-sim knowledge needed. Point with the mouse, the vehicle follows.

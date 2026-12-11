@@ -6,7 +6,7 @@ protected designs** (requests for vehicles from films, series or games are imple
 
 All technical details (values, formulas, function names, test helpers): **[IMPLEMENTATION.md](IMPLEMENTATION.md)**.
 Vehicle registry and the checklist for adding a vehicle: **[VEHICLES.md](VEHICLES.md)**. Skills: **[SKILLS.md](SKILLS.md)**.
-For visitors: [README.md](README.md) with the action cam video at the top and screenshots in `docs/` (PNGs reduced to 256 colours; `docs/ingame.png` is the link preview image of `index.html`). GitHub: https://github.com/Ralf1108/SandboxWar,
+For visitors: [README.md](README.md) with the action cam video at the top (animated WebP, `docs/actioncam.webp`; GitHub does not play an MP4 from the repo inline) and screenshots in `docs/` (PNGs reduced to 256 colours; `docs/ingame.png` is the link preview image of `index.html`). GitHub: https://github.com/Ralf1108/SandboxWar,
 playable online via GitHub Pages: https://ralf1108.github.io/SandboxWar/ (workflow `.github/workflows/pages.yml`: on every
 push to `main` it first runs `node test/sim.test.js`, then publishes `index.html`, `css`, `js`, `vendor`).
 
