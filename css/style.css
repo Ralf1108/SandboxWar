@@ -562,3 +562,6 @@ html.nohud #cash, html.nohud #hangarBtn, html.nohud #smallBtns, html.nohud #coac
 #thr::after { content: 'brake'; position: absolute; left: 0; right: 0; bottom: 0; height: 13px; border-radius: 0 0 6px 6px; background: rgba(200,50,40,.45); color: #fff; font-size: 9px; line-height: 13px; text-align: center; pointer-events: none; }
 #thr.brake { border-color: #ff6a5a; background: rgba(190,40,30,.4); } #thr.brake #thrKnob { background: rgba(255,90,70,.9); } #thr.brake span { color: #ff8a7a; font-weight: 700; font-size: 13px; }
 #thr.brake::after { background: rgba(255,70,50,.95); }
+/* Pause: alle drei Knoepfe gleich hoch */
+#screen .pausebtns { align-items: stretch; } #screen .pausebtns > button { margin: 0; min-height: 48px; height: auto; align-self: stretch; font-size: 16px; font-weight: 700; }
+@media (max-height: 430px), (max-width: 520px) { #screen .pausebtns > button { min-height: 40px; font-size: 14px; } }
