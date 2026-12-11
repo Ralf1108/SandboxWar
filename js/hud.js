@@ -206,9 +206,9 @@
     const touch = !!(TF.Input && TF.Input.touch), portrait = touch && h > w * 1.2;
     tiny = portrait;
     const gp = small ? 6 : 10, R = Math.round(Math.min(M.clamp(Math.min(w * 0.032, h * 0.062), 24, 44), (w - (touch && !portrait ? 210 : 16) - gp * 8) / (touch ? (portrait ? 9.8 : 14.6) : 21.7))); // Leiste muss in die Breite passen
-    const sbEl = portrait && document.getElementById('smallBtns'), sbBottom = sbEl ? sbEl.getBoundingClientRect().bottom : 80; // Hochformat: unter der Knopfleiste
+    const mapY = pad, sbBottom = pad + 126; // Hochformat: oben Karte, Menue-Knopf und Radar, darunter die Instrumente
     const top0 = portrait ? sbBottom + 10 + 2 * R + 24 + (p.boostMax > 0 ? 24 : 0) : pad;
-    const ms = small ? 64 : 104; let rw = small ? 118 : 156, rh = rw * 0.42, rcx = pad + rw / 2, rcy = top0 + ms + (small ? 26 : 32) + rh * 0.9 + rh / 2, radarInBar = false; // darueber, direkt unter der Karte, steht die Auftragszeile // Radar: am Desktop in der Leiste (siehe unten), bei Touch links unter der Karte
+    const ms = small ? 64 : 104; let rw = small ? 118 : 156, rh = rw * 0.42, rcx = portrait ? pad + ms + 8 + rw / 2 : pad + rw / 2, rcy = portrait ? mapY + 46 + rh / 2 : top0 + ms + (small ? 26 : 32) + rh * 0.9 + rh / 2, radarInBar = false; // darueber, direkt unter der Karte, steht die Auftragszeile // Radar: am Desktop in der Leiste (siehe unten), bei Touch links unter der Karte
 
     if (!ac.crashed) {
       // Horizontlinie in der Cockpitsicht
@@ -550,7 +550,7 @@
       if (stt('turrets') && TF.Render.aim && p.turretsOnAim !== undefined) text(p.turretsOnAim ? p.turretsOnAim + ' turrets follow your view' : 'No turret bears on your view', pad, by2 - 6, p.turretsOnAim ? AMBER : GREEN, 12);
       if (stt('rotor') && (ac.rotor === undefined ? 1 : ac.rotor) < 0.97) text('ROTOR ' + Math.round((ac.rotor || 0) * 100) + ' %' + (ac.throttle < TF.Flight.H.rotorIdle ? ' – spinning down, add throttle!' : ' – spinning up'), pad, by2 - 6, ac.rotor < 0.6 ? RED : AMBER, 13);
     } else {
-      if (HU.status.includes('gear')) text(ac.gear ? 'GEAR' : '', radarInBar ? pad + ms + 10 : pad + rw + 8, radarInBar ? top0 + 14 : rcy + 4, AMBER, 12, 'left');
+      if (HU.status.includes('gear')) text(ac.gear ? 'GEAR' : '', radarInBar ? pad + ms + 10 : rcx + rw / 2 + 8, radarInBar ? top0 + 14 : rcy + 4, AMBER, 12, 'left');
     }
     // Waffenlisten unter den beiden Waffenfeldern, linksbuendig an deren Kante
     if (wl.gun.length) {
@@ -577,11 +577,11 @@
       if (q.front && q.x > 0 && q.x < w && q.y > 0 && q.y < h) text((o.name || 'Player') + (o.ac.crashed || o.hp <= 0 ? ' ✕' : '') + ' · ' + (d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1) + ' km'), q.x, q.y, '#7fd0ff', small ? 11 : 13, 'center', true); }
     // Karte oben links
     if (!map || mapSeed !== Te.key) buildMap();
-    const mx = pad, my = top0, toMap = (x, z) => [mx + (x / Te.SIZE + 0.5) * ms, my + (z / Te.SIZE + 0.5) * ms];
+    const mx = pad, my = portrait ? mapY : top0, toMap = (x, z) => [mx + (x / Te.SIZE + 0.5) * ms, my + (z / Te.SIZE + 0.5) * ms];
     g.fillStyle = 'rgba(8,16,24,.55)'; g.fillRect(mx, my, ms, ms); g.drawImage(map, mx, my, ms, ms);
     g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.5; g.strokeRect(mx, my, ms, ms);
     if (touch) { // Touch: roter Menue-Knopf rechts neben der Karte (fragt nach und fuehrt ins Hauptmenue)
-      const bw2 = small ? 58 : 70, bh2 = small ? 30 : 36, bx2 = mx + ms + 8, by2 = portrait ? my + ms - bh2 : my;
+      const bw2 = small ? 58 : 70, bh2 = small ? 30 : 36, bx2 = mx + ms + 8, by2 = my;
       g.fillStyle = 'rgba(150,40,34,.88)'; g.strokeStyle = '#ff8a7a'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(bx2, by2, bw2, bh2, 7); g.fill(); g.stroke();
       text('‹ Menu', bx2 + bw2 / 2, by2 + bh2 / 2 + (small ? 4 : 5), '#fff', small ? 12 : 14, 'center');
       H.hits.push({ a: 'menu', x0: bx2 - 4, x1: bx2 + bw2 + 6, y0: by2 - 4, y1: by2 + bh2 + 6 });
@@ -635,7 +635,7 @@
     const line = (p.infinite ? 'Free play · ' : '') + (m.civil ? 'Civilian buildings destroyed: ' + m.civil + ' · ' : '') + (m.state === 'fly' ? 'Main targets left: ' + m.left : m.state === 'rtb' ? 'Return to the airfield and land' : m.state === 'won' ? 'Mission over' : '');
     { const sz = small ? 12 : 15; g.font = `700 ${sz}px ${FONT}`; const fits = mx + ms + 14 + g.measureText(line).width < w / 2 - Math.min(360, w * 0.5) / 2 - 12; // passt die Zeile links neben das Kursband?
       if (fits && !touch) text(line, mx + ms + 14, my + sz + 3, m.state === 'fly' ? GREEN : AMBER, sz, 'left', true);
-      else text(line, mx + 7, top0 + ms + (small ? 20 : 24), m.state === 'fly' ? GREEN : AMBER, sz, 'left', true); } // sonst direkt unter der Karte (Touch: immer; das Radar steht darunter)
+      else text(line, mx + 7, portrait ? sbBottom + 2 : top0 + ms + (small ? 20 : 24), m.state === 'fly' ? GREEN : AMBER, sz, 'left', true); } // sonst direkt unter der Karte (Touch: immer; das Radar steht darunter)
     { const now = performance.now(); pops = pops.filter((q) => now - q.t0 < 2200);
       for (const q of pops) { const k = (now - q.t0) / 2200, sp = TF.Render.project(q.pos); if (!sp.front) continue;
         g.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3; text(q.text, sp.x, sp.y - 26 - k * 46, q.color, small ? 13 : 16, 'center'); g.globalAlpha = 1; }

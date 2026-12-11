@@ -580,3 +580,5 @@ html.hasfs #cash:not(.ingame) { right: 116px; }
 /* Hauptmenue: dritter Knopf Mehrspieler (Handy hoch: ueber die ganze Breite unter Quick start und Fly; Handy quer: drei Spalten) */
 @media (max-width: 620px) { .mainbtns:not(.hangarbtns) #multi { grid-column: 1 / -1; min-height: 46px; } }
 @media (max-height: 430px) and (min-width: 621px) { .mainbtns:not(.hangarbtns) { grid-template-columns: 1fr 1fr 1fr; } }
+/* Handy: fuer die kleinen Knoepfe ist kein Platz; es bleibt nur Boost. Pause und Hauptmenue liegen auf dem roten Menue-Knopf neben der Karte */
+#touch:not(.desk) #smallBtns > button:not(#bBoost) { display: none !important; }

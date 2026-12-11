@@ -841,7 +841,7 @@
     const dt = Math.min((now - last) / 1000 || 0, 0.1); last = now;
     for (const c of TF.Input.takeCommands()) {
       if (c === 'pause') togglePause();
-      if (c === 'menu' && world && !endShown) { if (!paused) togglePause(); confirmEndGame(true); }
+      if (c === 'menu' && world && !endShown && !paused) togglePause(); // Touch: der rote Menue-Knopf oeffnet das Pausenmenue (Hauptmenue, Hangar, Resume)
       if (c === 'hangar') openHangar();
       else if (c === 'sound') TF.Hud.say(TF.Sound.toggle() ? 'Sound on' : 'Sound off', 1.5);
       else if (world && !paused && ['weapon', 'missile', 'weaponPrev', 'missilePrev', 'wnext', 'wprev', 'swapgroup'].includes(c)) { TF.Sound.play('weapon'); W.command(world, ME, c); }
