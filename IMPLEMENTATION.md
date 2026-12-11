@@ -515,6 +515,14 @@ when the last player leaves, it is gone.
   here: the network runs in real time.
 - **Not checked:** the Azure relay, more than two players, a lost connection with re-entry, a covered window, phones.
 
+## Combat area
+The map square (`Te.SIZE`, centred on 0) is the combat area. `W.outside(pos)` gives the metres beyond its edge (larger of
+|x| and |z| minus half the size); `stepPlayerState` stores it as `p.outside`. The HUD shows a blinking red banner
+"RETURN TO THE COMBAT AREA" with "destroyed in N m" (desktop and phone landscape at 20 % height, phone portrait in the
+middle). More than `W.BOUNDS.kill` (1500 m) outside: explosion, health 0, `ac.crashed = 'Left the combat area'`
+(multiplayer: respawn in the hangar as after being shot down). Invulnerable players only get the banner.
+`W.create({ noBounds: true })` switches the limit off for test flights over long distances (nuclear bomb tests).
+
 ## Esc, pause and mouse capture
 Esc while the mouse is captured: the browser releases the capture, `pointerlockchange` sends `lockpause`, the game
 pauses. Esc in the pause menu resumes; `TF.Input.lock()` then waits until Esc is released (`lockWait`), because the

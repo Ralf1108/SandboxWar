@@ -204,7 +204,7 @@ require('../js/world.js');
     ok(W.allowed(3).includes('fbomb') && W.allowed(1).includes('abomb') && W.allowed(6).includes('hbomb') && !W.allowed(0).includes('hbomb') && W.STORES.fbomb.n === 1, 'Kernwaffen an jeder Station unter dem Fluegel, je 1 Stueck, nicht an den Spitzen');
     const drop = (type, runSecs, alt) => {
       alt = alt || 1500;
-      const w = W.create({ seed: 7, difficulty: 'aus' }); const p = W.addPlayer(w, 'a', { stations: ['none', 'none', 'none', type, 'none', 'none', 'none', 'none'], gunFull: false });
+      const w = W.create({ seed: 7, difficulty: 'aus', noBounds: true }); const p = W.addPlayer(w, 'a', { stations: ['none', 'none', 'none', type, 'none', 'none', 'none', 'none'], gunFull: false });
       const t = w.targets.find((q) => q.type === 'halle');
       airborne(p, t.x, t.y + alt, t.z + 3000, 150);
       let dropped = false, boom = null, dist = 0;
@@ -1002,6 +1002,17 @@ require('../js/world.js');
     const a = mk({}), b = mk({ radar: 10 });
     ok(W.radarRange(a.p) === 4000 && W.radarRange(b.p) === 6000, 'Radar: 4 km Grundreichweite, Stufe 10 bringt 6 km');
     ok(!!a.at(3500) && !a.at(5000) && !!b.at(5000) && !b.at(6500), 'Radar: die Maverick (8 km) erfasst nur innerhalb der Radarreichweite');
+  }
+  { // Kampfgebiet: ausserhalb der Karte nur eine Warnung, mehr als W.BOUNDS.kill m draussen explodiert man (unverwundbar nicht)
+    const fly = (difficulty) => { const w = W.create({ seed: 7, difficulty }), p = W.addPlayer(w, 'a', W.DEFAULT_LOADOUT), a = p.ac;
+      a.pos = { x: 0, y: 900, z: -(Te.SIZE / 2 + 1000) }; a.vel = { x: 0, y: 0, z: -150 }; a.onGround = false; a.gear = false; a.throttle = 0.8;
+      let warned = 0, at = null;
+      for (let i = 0; i < 60 * 8 && !a.crashed; i++) { W.step(w, { a: { pitch: 0, roll: 0, yaw: 0, throttle: 0.8 } }, DT); if (p.outside > 0 && !warned) warned = p.outside; }
+      if (a.crashed) at = W.outside(a.pos); return { p, a, warned, at }; };
+    const r = fly('aus'), g = fly(Object.keys(W.DIFFICULTY).find((k) => W.DIFFICULTY[k].god));
+    ok(r.warned > 900 && r.warned < 1100 && r.a.crashed === 'Left the combat area' && r.at > W.BOUNDS.kill && r.at < W.BOUNDS.kill + 30 && r.p.hp === 0,
+      `Kampfgebiet: Warnung ab dem Kartenrand (${Math.round(r.warned)} m draussen), Explosion bei ${Math.round(r.at)} m`);
+    ok(!g.a.crashed && g.p.outside > W.BOUNDS.kill, `Kampfgebiet: unverwundbar fliegt weiter (${Math.round(g.p.outside)} m draussen)`);
   }
   { // Baum frontal: das Motorrad explodiert ueber 150 km/h, der Panzer faehrt ihn um und rollt weiter
     const tr = Te.trees().list.filter((t) => t.s > 1.2 && Math.abs(Te.heightAt(t.x, t.z + 150) - t.y) < 6 && Te.treesNear(t.x, t.z).filter((q) => Math.hypot(q.x - t.x, q.z - t.z) < 45).length === 1)[0];

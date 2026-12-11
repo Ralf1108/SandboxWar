@@ -12,7 +12,7 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
 
 ## Running and testing
 - Play: open `index.html` in the browser (works directly from disk, no server needed).
-- Test: `node test/sim.test.js` (213 simulation tests: flight, vehicles, weapons, mission, money, multiplayer; no browser).
+- Test: `node test/sim.test.js` (215 simulation tests: flight, vehicles, weapons, mission, money, multiplayer; no browser).
 - Screenshots: Edge headless on the GPU, **one at a time** (parallel software-rendered runs froze the PC):
   `msedge --headless=new --enable-gpu --use-angle=d3d11 --window-size=900,500 --virtual-time-budget=7000 --screenshot=out.png "file:///.../index.html?debug=..."`.
   Phone sizes via a helper page with an `<iframe>` (`&touch=1`); `?screen=hangar|loadout|fly|skills` open the menus. Debug parameters: see IMPLEMENTATION.md, section "Test helpers".
@@ -43,7 +43,8 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   star fighter) and a "Random island" (new terrain seed and random defences, in every mode). Then land at or around
   the airfield (grass counts). While the radar tower stands, enemies see and shoot twice as far. Towns are civilian.
 - **World:** a railway ring with trains (locomotive, rail gun, flak cars, wagons) runs from station to station; the
-  air base sends two or three fighters and two hunter tanks every minute while a hangar stands. No enemy fires at you
+  air base sends two or three fighters and two hunter tanks every minute while a hangar stands. The combat area is the map: outside it a red banner says "Return to the combat area" with the metres left; 1500 m
+  beyond the edge you explode (`W.BOUNDS`, not when invulnerable). No enemy fires at you
   near your airfield below 150 m; two own flak guns there shoot enemy jets.
 - **Vehicles** (health, armour = % less damage per hit, top speed): Main battle tank (500, 30 %, 80 km/h), Combat
   motorbike (125, 0 %, 260), Attack helicopter (160, 5 %, 250), Rocket bus (250, 10 %, 650), Ground-attack jet (200,
@@ -122,7 +123,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 - All user-facing text (game UI, README, docs) is in English.
 
 ## Status
-- Playable with eight vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control, multiplayer; 213 tests green.
+- Playable with eight vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control, multiplayer; 215 tests green.
 - Far targets (over 1.8 km) are drawn as simple boxes in one draw call (about 340 instead of 1440 draw calls on the runway); the diagnosis line starts with the frame rate (at most the screen refresh rate, via `requestAnimationFrame`).
 - Desktop renders real shadows; sea with waves and shallows; reworked helicopter and battlecruiser models; the tank smashes trees into wood splinters.
 - Checked by screenshot (desktop, phone landscape/portrait) and by simulation; mouse control via browser test helper.

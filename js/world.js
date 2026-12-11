@@ -485,7 +485,7 @@
     const layout = opts.layout || MI0.layout || (MI0.random ? ['classic', 'twin'][seed % 2] : 'classic'); // Zufallsinsel: Grundriss aus dem Startwert
     if (Te.key !== seed + ':' + layout) Te.init(seed, layout);
     Te.resetCraters();
-    const world = { craters: [], felled: {}, seed: Te.seed, layout, difficulty: W.DIFFICULTY[opts.difficulty] ? opts.difficulty : 'mittel', time: 0, rng: Te.seed * 7919, nextId: 1, players: {}, targets: [], shots: [], events: [], mission: { state: 'fly', left: 0, civil: 0, id: W.MISSIONS[opts.mission] ? opts.mission : 'strike', primary: [] } };
+    const world = { noBounds: !!opts.noBounds, craters: [], felled: {}, seed: Te.seed, layout, difficulty: W.DIFFICULTY[opts.difficulty] ? opts.difficulty : 'mittel', time: 0, rng: Te.seed * 7919, nextId: 1, players: {}, targets: [], shots: [], events: [], mission: { state: 'fly', left: 0, civil: 0, id: W.MISSIONS[opts.mission] ? opts.mission : 'strike', primary: [] } };
     const MI = W.MISSIONS[world.mission.id];
     const add = (type, x, z, heading, extra) => {
       const T = W.TYPES[type];
@@ -1328,9 +1328,18 @@
     }
   }
   // Treibstoff, Abschuss, Wartung auf dem Vorfeld
+  // Kampfgebiet = die Karte (Te.SIZE im Quadrat). Ausserhalb: Warnung im HUD; mehr als W.BOUNDS.kill m draussen: Explosion
+  // (unverwundbar: nur die Warnung).
+  W.BOUNDS = { kill: 1500 };
+  W.outside = (pos) => Math.max(0, Math.max(Math.abs(pos.x), Math.abs(pos.z)) - TF.Terrain.SIZE / 2);
   function stepPlayerState(world, p, inp, dt) {
     const ac = p.ac;
-    if (ac.crashed) return inp;
+    if (ac.crashed) { p.outside = 0; return inp; }
+    p.outside = W.outside(ac.pos);
+    if (p.outside > W.BOUNDS.kill && !ac.invulnerable && !world.noBounds) { // world.noBounds: nur Testfluege ueber weite Strecken
+      world.events.push({ type: 'explosion', pos: Object.assign({}, ac.pos), size: 14 });
+      p.hp = 0; p.shotDown = 'Left the combat area'; ac.crashed = 'Left the combat area'; ac.vel = { x: 0, y: 0, z: 0 }; ac.throttle = 0; return inp;
+    }
     if (p.hp > 0 && p.hp < 100 && p.sk.regen) p.hp = Math.min(100, p.hp + p.sk.regen * 0.1 * dt); // Selbstreparatur: je Stufe 1 % in 10 s
     if (p.hp <= 0) { // abgeschossen: steuerlos
       if (ac.onGround) { F.crash(ac, p.shotDown || 'Shot down', ac.pos.y - F.Pof(ac).gearHeight); return inp; }

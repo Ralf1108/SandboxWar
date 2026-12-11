@@ -460,6 +460,13 @@
       if (warn && Math.floor(performance.now() / 250) % 2) text(warn, w / 2, h * 0.3, RED, fs + 6, 'center');
     }
 
+    // Ausserhalb des Kampfgebiets (der Karte): blinkende Warnung mit dem Abstand bis zur Explosion
+    if (p.outside > 0 && !ac.crashed) {
+      const left = W.BOUNDS.kill - p.outside, big = small ? 15 : 22, y0 = touch && h > w ? h * 0.5 : h * 0.2; // Handy hoch: oben stehen die Instrumente
+      g.fillStyle = 'rgba(120,10,8,.72)'; g.beginPath(); g.roundRect(w / 2 - (small ? 170 : 250), y0 - big - 8, small ? 340 : 500, big * 2 + 22, 8); g.fill();
+      if (Math.floor(performance.now() / 300) % 2) text('RETURN TO THE COMBAT AREA', w / 2, y0, '#fff', big, 'center');
+      text(ac.invulnerable ? 'outside the map · invulnerable' : 'turn back – destroyed in ' + Math.max(0, Math.round(left)) + ' m', w / 2, y0 + big + 6, '#ffd2c8', small ? 12 : 15, 'center');
+    }
     // Action cam: die ganze Leiste unten (Instrumente, Waffenfelder, Radar am Desktop) wird ausserhalb des Bildes gezeichnet und nimmt keine Klicks an
     const camOff = !!TF.Render.follow, hits0 = H.hits.length; if (camOff) { g.save(); g.translate(0, 99999); }
     // ---------- Cockpitleiste: Schubhebel, Fahrt, Zustand, Treibstoff, Hoehe, Steigen, Waffe ----------
