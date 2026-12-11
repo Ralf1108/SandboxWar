@@ -1019,7 +1019,8 @@
         p.s.scale.set(sc, sc, 1); p.s.material.opacity = p.alpha * (1 - t * t);
       }
     };
-    return { emit, update };
+    const clear = () => { for (const p of pool) { p.life = 0; p.s.visible = false; } };
+    return { emit, update, clear };
   }
   const rr = Math.random;
   // Truemmer: kleine dunkle Brocken fliegen im Bogen weg, ziehen Rauch und bleiben kurz liegen
@@ -1488,7 +1489,8 @@
   // Neue Welt: alte Zielmodelle und Flugzeuge verwerfen
   R.reset = function () {
     if (R.builtSeed !== Te.key) buildWorld();
-    debrisList.length = 0;
+    debrisList.length = 0; splinterList.length = 0; if (debris) debris.count = 0; if (splinters) splinters.count = 0; // nichts vom letzten Spiel bleibt liegen
+    if (fx) fx.clear(); for (const r of shockRings) { scene.remove(r.m); r.m.geometry.dispose(); r.m.material.dispose(); } shockRings.length = 0;
     for (const k in targetViews) scene.remove(targetViews[k].g);
     for (const k in planes) scene.remove(planes[k]);
     for (const k in wrecks) scene.remove(wrecks[k]);

@@ -84,7 +84,8 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   phones and on the hangar tiles, `TF.Art.SEEK`), eye tab for the action cam, target name, distance and weapon ranges under the aim ring,
   release hint for nuclear weapons, hit marker, texts rising from destroyed targets. Desktop shows the same top right
   corner in flight as in the menus: name and account, full screen, gear (in flight it opens the pause menu; F1 help,
-  Esc pause). Leaving a game clears the picture behind the main menu. Sound is fully generated in the browser.
+  Esc pause). Main menu and player choice show no game behind them (dark background,
+  `html.front`, no 3D frame drawn); the pause menu keeps the running game visible; leaving a game also clears all effects. Sound is fully generated in the browser.
 
 ## Structure
 All scripts attach themselves to `globalThis.TF` (classic scripts instead of modules, so `file://` works).

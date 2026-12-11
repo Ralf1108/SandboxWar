@@ -612,3 +612,6 @@ html.touch #cash.ingame { top: var(--cashTop, 6px); }
 .stations.slots .vs .seekico { width: 15px; height: 15px; filter: brightness(0); opacity: .85; }
 @media (max-height: 430px) { .stations.slots .vs { width: 18px; height: 18px; left: 3px; top: 3px; } .stations.slots .vs .seekico { width: 12px; height: 12px; } }
 .stations.slots .vs-air { background: #5fbfff; } .stations.slots .vs-ground { background: #d6a94e; } .stations.slots .vs-radar { background: #d08cff; }
+/* Hauptmenue und Spielerwahl: kein Spiel dahinter, nur ein dunkler Hintergrund (Pausenmenue zeigt weiter das Spiel) */
+html.front #screen { background: radial-gradient(ellipse at 50% 30%, #1d2a3a 0%, #0f1620 55%, #06090d 100%); }
+html.front #view, html.front #hud { visibility: hidden; }
