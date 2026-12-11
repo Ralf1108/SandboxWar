@@ -1436,16 +1436,23 @@
     worldObjs = scene.children.filter((o) => !before.has(o)); R.builtSeed = Te.key;
   }
   R.init = function (canvas) {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    // Grafikdiagnose: verlorener WebGL-Kontext und Shaderfehler werden gezaehlt und gemeldet (R.gl, R.glInfo); beim ersten
-    // Problem schaltet R.lowGfx auf einfache Grafik (keine Schattenkarte, ein Bildpunkt je Pixel) und merkt sich das.
-    let low = false; try { low = localStorage.getItem('sandboxwar.lowgfx') === '1'; } catch (e) { /* kein Speicher */ }
-    if (/[?&]gfx=high/.test(location.search)) { low = false; try { localStorage.removeItem('sandboxwar.lowgfx'); } catch (e) { /* egal */ } }
-    R.gl = { lost: 0, restored: 0, errors: [], low, gpu: '', note: 0 };
+    // Grafikstufen (gespeichert in sandboxwar.lowgfx, gewaehlt mit ?gfx=high|low|safe): 0 volle Grafik, 1 einfach (keine
+    // Schattenkarte, ein Bildpunkt je Pixel), 2 sicher (dazu WebGL 1, keine Kantenglaettung). Verliert der Browser den
+    // WebGL-Kontext oder scheitert ein Shader, geht es eine Stufe herunter; kommt der Kontext nicht zurueck, laedt die Seite
+    // einmal je Stufe neu (R.gl, R.glInfo melden, was los ist).
+    let lvl = 0; try { lvl = +localStorage.getItem('sandboxwar.lowgfx') || 0; } catch (e) { /* kein Speicher */ }
+    const store = (v) => { try { if (v) localStorage.setItem('sandboxwar.lowgfx', String(v)); else localStorage.removeItem('sandboxwar.lowgfx'); } catch (e) { /* egal */ } };
+    { const m = /[?&]gfx=(high|low|safe)/.exec(location.search); if (m) { lvl = { high: 0, low: 1, safe: 2 }[m[1]]; store(lvl); } }
+    const low = lvl > 0, safe = lvl > 1 && !!THREE.WebGL1Renderer;
+    renderer = safe ? new THREE.WebGL1Renderer({ canvas, antialias: false }) : new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    R.gl = { lost: 0, restored: 0, errors: [], low, level: lvl, gpu: '', note: 0, reload: false, store };
     try { const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); R.gl.gpu = String((ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || ''); R.gl.v = gl.getParameter(gl.VERSION); R.gl.tex = gl.getParameter(gl.MAX_TEXTURE_SIZE); } catch (e) { /* egal */ }
-    canvas.addEventListener('webglcontextlost', () => { R.gl.lost++; R.gl.note++; R.lowGfx(); });
+    canvas.addEventListener('webglcontextlost', () => { R.gl.lost++; R.gl.note++; R.lowGfx();
+      if (R.gl.level < 2) store(R.gl.level + 1); // naechster Versuch eine Stufe tiefer
+      let n = 0; try { n = +sessionStorage.getItem('sandboxwar.gfxReload') || 0; } catch (e) { n = 9; }
+      if (n < 2) { R.gl.reload = true; setTimeout(() => { if (R.gl.restored >= R.gl.lost) { R.gl.reload = false; return; } try { sessionStorage.setItem('sandboxwar.gfxReload', String(n + 1)); } catch (e) { return; } location.reload(); }, 2500); } });
     canvas.addEventListener('webglcontextrestored', () => { R.gl.restored++; R.gl.note++; });
-    renderer.debug.onShaderError = (gl, program, vs, fs) => { let log = ''; try { log = [gl.getProgramInfoLog(program), gl.getShaderInfoLog(vs), gl.getShaderInfoLog(fs)].filter(Boolean).join(' | '); } catch (e) { /* egal */ }
+    renderer.debug.onShaderError = (gl, program, vs, fs) => { if (gl.isContextLost()) return; let log = ''; try { log = [gl.getProgramInfoLog(program), gl.getShaderInfoLog(vs), gl.getShaderInfoLog(fs)].filter(Boolean).join(' | '); } catch (e) { /* egal */ }
       if (R.gl.errors.length < 5) R.gl.errors.push(log.replace(/\s+/g, ' ').slice(0, 240)); R.gl.note++; R.lowGfx(); };
     renderer.setPixelRatio(low ? 1 : Math.min(window.devicePixelRatio || 1, 2));
     scene = new THREE.Scene();
@@ -1465,14 +1472,14 @@
     R.resize();
   };
   R.lowGfx = function () { // einfache Grafik: ohne Schattenkarte, ein Bildpunkt je Pixel; bleibt gespeichert (zurueck mit ?gfx=high)
-    if (R.gl.low) return; R.gl.low = true; try { localStorage.setItem('sandboxwar.lowgfx', '1'); } catch (e) { /* egal */ }
+    if (R.gl.low) return; R.gl.low = true; if (!R.gl.level) { R.gl.level = 1; R.gl.store(1); }
     R.shadows = false; renderer.shadowMap.enabled = false; sun.castShadow = false; renderer.setPixelRatio(1);
     scene.traverse((o) => { const m = o.material; if (m) for (const x of Array.isArray(m) ? m : [m]) x.needsUpdate = true; });
     R.resize();
   };
   R.glInfo = function () { // eine Zeile fuer die Anzeige (?gl=1 oder bei einem Problem)
     const g = R.gl, i = renderer.info.render;
-    return (g.gpu || 'unknown GPU') + ' · ' + (g.v || '') + ' · ' + i.calls + ' draw calls, ' + i.triangles + ' triangles' + (g.low ? ' · simple graphics' : '') + (g.lost ? ' · context lost ' + g.lost + '×, restored ' + g.restored + '×' : '') + (g.errors.length ? ' · shader error: ' + g.errors[0] : '');
+    return (g.gpu || 'unknown GPU') + ' · ' + (g.v || '') + ' · ' + i.calls + ' draw calls, ' + i.triangles + ' triangles' + (g.level > 1 ? ' · safe graphics' : g.low ? ' · simple graphics' : '') + (g.lost ? ' · context lost ' + g.lost + '×, restored ' + g.restored + '×' : '') + (g.errors.length ? ' · shader error: ' + g.errors[0] : '');
   };
   R.resize = function () {
     const w = window.innerWidth, h = window.innerHeight;

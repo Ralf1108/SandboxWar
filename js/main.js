@@ -82,7 +82,7 @@
     gn.addEventListener('click', () => { gn.hidden = true; });
     setInterval(() => { const g = TF.Render.gl; if (!g || (!always && g.note === seen)) return; const bad = g.lost > g.restored || g.errors.length > 0;
       if (g.note !== seen) { seen = g.note; gn.hidden = false; }
-      gn.className = bad ? 'bad' : ''; gn.textContent = (g.lost > g.restored ? 'The graphics card stopped drawing (WebGL context lost). Reload the page; if it stays blue, try another browser or update the graphics driver. ' : g.note ? 'Graphics problem detected, switched to simple graphics. ' : '') + TF.Render.glInfo() + (always ? '' : ' (click to hide)'); }, 1000); }
+      gn.className = bad ? 'bad' : ''; gn.textContent = (g.lost > g.restored ? (g.reload ? 'The graphics card stopped drawing (WebGL context lost). Trying again with simpler graphics … ' : 'The graphics card stopped drawing (WebGL context lost), also with the simplest graphics. Update the graphics driver, try another browser, or let the browser use the faster graphics card of this computer (Windows: Settings › Display › Graphics). ') : g.note ? 'Graphics problem detected, switched to simple graphics. ' : '') + TF.Render.glInfo() + (always ? '' : ' (click to hide)'); }, 1000); }
   TF.Hud.init(document.getElementById('hud'));
   if (params.get('touch') === '1' || (params.get('touch') !== '0' && window.matchMedia('(pointer: coarse)').matches)) TF.Input.setupTouch(document.getElementById('touch'));
   else TF.Input.setupButtons(document.getElementById('touch'));
