@@ -33,6 +33,11 @@ action cam and watch your missile hit. **F1** shows all keys.
 
 ![Action cam: the missile streaks past the jet, with a countdown to impact](docs/actioncam.png)
 
+**Action cam in motion:** a Sidewinder locks an enemy helicopter, streaks past the jet in slow motion and hits at
+full speed ([video as MP4](docs/actioncam.mp4)).
+
+![Action cam video: Sidewinder launch, chase and impact on a helicopter](docs/actioncam.gif)
+
 ## Menus
 ![Main menu: your pilot, Quick start and Fly](docs/menu.png)
 

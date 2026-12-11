@@ -312,7 +312,7 @@
       if (l >= topOf(sel)) note = 'Already at the top.'; else { cart[sel] = (cart[sel] || 0) + 1; note = ''; TF.Sound.play('click'); } render(); };
     const leave = () => { if (shopKeys) { window.removeEventListener('keydown', shopKeys); shopKeys = null; } back(); };
     const buy = () => { const c = cartCost(); if (!c) return;
-      if (c > account) { note = 'Not enough cash: ' + W.fmt(c - account) + ' short.'; }
+      if (c > account) { note = 'Not enough credits: ' + W.fmt(c - account) + ' short.'; }
       else { for (const id of Object.keys(cart)) skills[id] = W.skillLevel(skills, id) + cart[id]; account -= c; cart = {}; saveProfile(); TF.Sound.play('click'); note = 'Bought. Your upgrades are active.'; }
       render(); };
     const render = () => {
@@ -329,7 +329,7 @@
         <div class="stations slots skills">${ids.filter((id) => !W.SKILLS[id].feature).map(tile).join('')}</div>
         <h3 class="step">Abilities · buy once</h3>
         <div class="stations slots skills">${ids.filter((id) => W.SKILLS[id].feature).map(tile).join('')}</div>
-        <p class="info slothint"><b>${S.name}:</b> ${note || (S.feature ? S.text : (l ? 'now +' + l * S.per + ' ' + S.text : 'not upgraded yet') + (l >= S.max ? ' (maximum)' : ' · next level ' + W.fmt(W.skillCost(sel, l + 1))))}</p>
+        <p class="info slothint"><b>${S.name}:</b> ${note || (S.feature ? S.text : (l ? 'now +' + l * S.per + ' ' + S.text : 'not upgraded yet') + ((cart[sel] || 0) ? ' · in cart: level ' + (l + cart[sel]) + ' (+' + (l + cart[sel]) * S.per + ' ' + S.text + ')' : '') + (l + (cart[sel] || 0) >= S.max ? ' (maximum)' : ' · next level ' + W.fmt(W.skillCost(sel, l + (cart[sel] || 0) + 1))))}</p>
         <div class="foot">
           <button id="sback" class="st back">‹ Back</button>
           <span class="mass">${nCart ? nCart + ' level' + (nCart > 1 ? 's' : '') + ' in your cart · <a href="#" id="sclear">clear</a>' : 'Skills stay for good and work on every vehicle and in every mode. Selling gives back only 50 %.'}</span>
@@ -852,7 +852,7 @@
   } else if (params.get('screen') === 'settings') { showMenu(); showSettings();
   } else if (params.get('screen') === 'skills') { skills = me.skills = { speed: 3, armor: 5, regen: 1, autoaim: 1 }; showSkills(showHangar); // Testhilfe: ?screen=skills
   } else if (params.get('screen') === 'loadout') { const dc = params.get('craft'); if (W.CRAFT[dc]) { loadout.craft = dc; loadout.gunType = W.gunFor(dc, loadout.gunType); loadout.stations = W.CRAFT[dc].demo.slice(); } showLoadout(); } else showMenu(); // Testhilfe: ?screen=loadout
-  TF.Main = { get world() { return world; }, get paused() { return paused; }, ME }; // Testhilfe: Zugriff auf die laufende Welt
+  TF.Main = { get world() { return world; }, get paused() { return paused; }, get aim() { return aim; }, ME }; // Testhilfe: Zugriff auf die laufende Welt
   requestAnimationFrame(frame);
   if (params.get('pause') && params.get('debug')) setTimeout(() => { if (!paused) togglePause(); }, 1500); // Testhilfe: Pausenmenue zeigen
   if (params.get('hangar') && params.get('debug')) setTimeout(() => { if (world) { paused = true; showHangar(world); } }, +params.get('hangar')); // Testhilfe: Hangar im Einsatz oeffnen

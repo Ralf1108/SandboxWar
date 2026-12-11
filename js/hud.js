@@ -232,7 +232,7 @@
       if (aim.front && !TF.Render.follow) { // Action cam: kein Zielkreis
         // Zielhilfe-Kreis: so gross wie der Kegel der Zielhilfe; liegt ein Gegner darin, wird er rot und die Waffe zielt selbst
         const fu = M.rot(ac.q, { x: 0, y: 1, z: 0 }), ce = TF.Render.project(M.add(ac.pos, M.mul(M.add(M.mul(fa, Math.cos(W.AUTOAIM.cone)), M.mul(fu, Math.sin(W.AUTOAIM.cone))), 1200)));
-        const rad = ce.front ? M.clamp(Math.hypot(ce.x - aim.x, ce.y - aim.y), 22, 90) : 36; H.ring = { x: aim.x, y: aim.y + rad }; // Unterkante des Kreises: dort stehen Zielname und Reichweiten
+        const rad = ce.front ? M.clamp(Math.hypot(ce.x - aim.x, ce.y - aim.y), 22, 90) : 36; H.ring = { x: aim.x, y: aim.y + rad, cy: aim.y, rad }; // Unterkante des Kreises: dort stehen Zielname und Reichweiten
         const muzzle = M.add(ac.pos, M.add(M.mul(f, 9), M.mul(fu, -0.6))), lockT = p.gun > 0 ? W.autoAimTarget(world, p, muzzle, fa) : null;
         const col = lockT ? RED : GREEN;
         g.beginPath(); g.arc(aim.x, aim.y, rad, 0, 7); stroke(col, lockT ? 2.2 : 1.4);
@@ -343,7 +343,7 @@
             const hi = s.y - r - 24 < top0 + 66 && Math.abs(s.x - w / 2) < Math.min(360, w * 0.5) / 2 + 110; // oben am Kursband: beide Zeilen unter den Rahmen
             text(inR ? 'LOCKED' : 'TOO FAR', s.x, hi ? s.y + r + 16 : s.y - r - 8, col, 12, 'center'); // Name, Entfernung und Reichweiten stehen unter dem Zielkreis
           }
-        } else if (p.weapon === p.misW && !TF.Render.follow && !ac.onGround && W.count(p, p.misW) > 0) text('NO TARGET ahead – seeker searches by itself after launch', w / 2, h * (small ? 0.62 : 0.66), AMBER, small ? 11 : 13, 'center');
+        } else if (p.weapon === p.misW && !TF.Render.follow && !ac.onGround && W.count(p, p.misW) > 0) H.noTgt = true;
       }
       // Zielmarken; das Ziel, das dem Zielkreuz am naechsten liegt, bekommt Namen und Entfernung
       let nearest = null, named = null; const ch = TF.Render.project(M.add(ac.pos, M.mul(fa, 1200)));
@@ -380,8 +380,10 @@
           if (dist !== null) text((dist < 1000 ? Math.round(dist) + ' m' : (dist / 1000).toFixed(2) + ' km') + ' · ' + Math.round(v * 3.6) + ' km/h', bx, by + big * 0.75, 'rgba(230,236,232,.9)', small ? 10 : 12, 'left', true);
         }
       }
-      const lx = H.ring && ch.front ? H.ring.x : named && named.s.x, ly = H.ring && ch.front ? H.ring.y + 4 : named && named.s.y + named.r; // unter dem gruenen Kreis, damit das Ziel frei bleibt
-      if (named) text(named.T.name + (named.prim ? ' ★' : '') + ' · ' + (named.d < 1000 ? Math.round(named.d / 10) * 10 + ' m' : (named.d / 1000).toFixed(1) + ' km'), lx, ly + 16, named.prim ? RED : AMBER, small ? 11 : 13, 'center', true);
+      // Zielname und Reichweiten: rechts neben dem gruenen Kreis (Ziel und eigenes Fahrzeug bleiben frei); auf schmalen Bildschirmen darunter
+      const side = !!(H.ring && ch.front) && w >= 560, al = side ? 'left' : 'center';
+      const lx = side ? H.ring.x + H.ring.rad + 12 : H.ring && ch.front ? H.ring.x : named && named.s.x, ly = side ? H.ring.cy - 34 : H.ring && ch.front ? H.ring.y + 4 : named && named.s.y + named.r;
+      if (named) text(named.T.name + (named.prim ? ' ★' : '') + ' · ' + (named.d < 1000 ? Math.round(named.d / 10) * 10 + ' m' : (named.d / 1000).toFixed(1) + ' km'), lx, ly + 16, named.prim ? RED : AMBER, small ? 11 : 13, al, true);
       if (named) { // darunter: ab welcher Entfernung Hauptwaffe und gewaehlte Waffe das Ziel erreichen
         const km = (m) => (m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km'), rows = [], T = named.T, d = named.d;
         const add = (name, range, wrong) => rows.push(wrong ? { s: name + ': ' + wrong, c: 'rgba(220,228,224,.75)' } : d <= range ? { s: name + ': in range (' + km(range) + ')', c: GREEN } : { s: name + ': ' + km(d - range) + ' closer (range ' + km(range) + ')', c: AMBER });
@@ -392,8 +394,10 @@
           else if (wt === 'rockets') add('Rockets', W.ROCKET.seek.range);
           else rows.push({ s: (wt === 'carpet' ? 'Carpet' : W.STORES[wt].short) + ': use the bomb circle', c: 'rgba(220,228,224,.75)' });
         }
-        rows.forEach((r, k) => text(r.s, lx, ly + 16 + (k + 1) * (small ? 13 : 15), r.c, small ? 10 : 12, 'center', true));
+        rows.forEach((r, k) => text(r.s, lx, ly + 16 + (k + 1) * (small ? 13 : 15), r.c, small ? 10 : 12, al, true));
       }
+      if (H.noTgt && !named) text('NO TARGET ahead – seeker searches by itself after launch', w / 2, h * (small ? 0.62 : 0.66), AMBER, small ? 11 : 13, 'center'); // nur wenn gar kein Ziel benannt ist
+      H.noTgt = false;
       // Kursband mit Zielpeilung
       const bw = Math.min(360, w * 0.5), bx = w / 2, by = top0 + 6;
       g.save(); g.beginPath(); g.rect(bx - bw / 2, by - 22, bw, 58); g.clip();
