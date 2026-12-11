@@ -205,7 +205,7 @@
     // Aufteilung: Karte oben links, Radar darunter, Kursband oben mittig; Hochformat: alles unter Knopfleiste und Instrumenten
     const touch = !!(TF.Input && TF.Input.touch), portrait = touch && h > w * 1.2;
     tiny = portrait;
-    const gp = small ? 6 : 10, R = Math.round(Math.min(M.clamp(Math.min(w * 0.032, h * 0.062), 24, 44), (w - (touch && !portrait ? 210 : 16) - gp * 8) / (touch ? (portrait ? 9.8 : 14.6) : 17.3))); // Leiste muss in die Breite passen
+    const gp = small ? 6 : 10, R = Math.round(Math.min(M.clamp(Math.min(w * 0.032, h * 0.062), 24, 44), (w - (touch && !portrait ? 210 : 16) - gp * 8) / (touch ? (portrait ? 9.8 : 14.6) : 21.7))); // Leiste muss in die Breite passen
     const sbEl = portrait && document.getElementById('smallBtns'), sbBottom = sbEl ? sbEl.getBoundingClientRect().bottom : 80; // Hochformat: unter der Knopfleiste
     const top0 = portrait ? sbBottom + 10 + 2 * R + 24 + (p.boostMax > 0 ? 24 : 0) : pad;
     const ms = small ? 64 : 104; let rw = small ? 118 : 156, rh = rw * 0.42, rcx = pad + rw / 2, rcy = top0 + ms + (small ? 26 : 32) + rh * 0.9 + rh / 2, radarInBar = false; // darueber, direkt unter der Karte, steht die Auftragszeile // Radar: am Desktop in der Leiste (siehe unten), bei Touch links unter der Karte
@@ -465,6 +465,11 @@
     if (touch && !portrait) cx = M.clamp(cx, leftRes, Math.max(leftRes, txA - tbw / 2 - 10 - total)); // Instrumente zwischen Schubregler und Waffenfeldern
     const cockpit = {};
     for (const it of items) { cockpit[it.k] = cx + it.w / 2; cx += it.w + gp; }
+    if (!touch && cockpit.radar !== undefined) { // Desktop: Radar genau in der Bildmitte; links davon Zustand, Fahrt, Tank, Schubhebel, Hauptwaffe; rechts Hoehe, Steigen, Raketen, Bomben
+      const wd = {}; for (const it of items) wd[it.k] = it.w;
+      const place = (keys, dir) => { let x = w / 2 + dir * (wd.radar / 2 + gp); for (const k of keys) if (wd[k] !== undefined) { cockpit[k] = x + dir * wd[k] / 2; x += dir * (wd[k] + gp); } };
+      cockpit.radar = w / 2; place(['hp', 'speed', 'fuel', 'lever', 'gun'], -1); place(['alt', 'vario', 'weapon', 'weapon2'], 1);
+    }
     if (touch && !portrait) { // Handy quer: Zustand genau in der Mitte (unter dem Hangar-Knopf), links davon die Fahrt, rechts Hoehe und Steigen; der Tank steht rechts neben dem Schubregler
       const c0 = w / 2, st = 2 * R + gp;
       if (cockpit.hp !== undefined) cockpit.hp = c0; if (cockpit.speed !== undefined) cockpit.speed = c0 - st;

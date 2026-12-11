@@ -368,9 +368,11 @@ Enemy fire (`W.ENEMY_GUNS`, bursts of 1.2 s with 2.4 s pause, with lead):
 - **Crash:** `wreckModel` leaves a wreck with debris and a burnt patch; the camera circles it until the debrief.
 
 ## HUD (`js/hud.js`)
-- **Bar at the bottom** (desktop and phone landscape; phone portrait: at the top): main weapon panel, then the gauges
-  of the control class (`W.HUD`, `W.hudOf(craft)`, table in VEHICLES.md), radar scope between altimeter and climb
-  gauge (ground vehicles: after the fuel gauge; touch: under the map), missile field and bomb field.
+- **Bar at the bottom** (desktop and phone landscape; phone portrait: at the top): the gauges of the control class
+  (`W.HUD`, `W.hudOf(craft)`, table in VEHICLES.md). Desktop: the radar scope sits exactly in the screen centre; to
+  its left health, speed, fuel, throttle lever and the main weapon (outermost); to its right altimeter, climb, missile
+  field and bomb field. Gauges a class does not have are skipped, the rest closes up towards the radar. Touch: see
+  "Touch" above (radar under the map).
 - **Weapon fields:** image of the selected type with the count ("8×"); the active field has an amber frame. Red with
   EMPTY when a loaded type is spent, neutral with "–" when the vehicle carries no such store. Above each field an eye
   tab fires that group with the action cam. Captions: "Left button", "Right button", "Middle: switch".
