@@ -609,7 +609,7 @@
       if (!q.front || q.x < -40 || q.x > w + 40 || q.y < -40 || q.y > h + 40) continue;
       const cd = W.craftDef(o.craft), len = Math.max(8, 2 * Math.max(...cd.x.map(Math.abs)), 2 * (cd.hitR || 0)), half = M.clamp(len * 0.6 * h / Math.max(1, d), 9, 90), c = half * 0.45;
       g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 4; corners(q.x, q.y, half, c); g.strokeStyle = col; g.lineWidth = 2; corners(q.x, q.y, half, c);
-      text((o.num ? o.num + ' ' : '') + (o.name || 'Player') + (o.ac.crashed || o.hp <= 0 ? ' ✕' : '') + ' · ' + (d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1) + ' km'), q.x, q.y - half - 8, col, small ? 11 : 13, 'center', true); }
+      text((o.num ? o.num + ' ' : '') + (o.name || 'Player') + (o.ac.crashed || o.hp <= 0 ? ' ✕' : '') + ' · ' + (o.kills || 0) + ' kills · ' + (d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1) + ' km'), q.x, q.y - half - 8, col, small ? 11 : 13, 'center', true); }
     // Karte oben links
     if (!map || mapSeed !== Te.key) buildMap();
     const mx = pad, my = top0, toMap = (x, z) => [mx + (x / Te.SIZE + 0.5) * ms, my + (z / Te.SIZE + 0.5) * ms];
@@ -668,7 +668,7 @@
     if (camOff && !touch) g.restore();
     // Auftrag und Meldungen
     const m = world.mission;
-    const line = (p.infinite ? 'Free play · ' : '') + (m.civil ? 'Civilian buildings destroyed: ' + m.civil + ' · ' : '') + (m.state === 'fly' ? 'Main targets left: ' + m.left : m.state === 'rtb' ? 'Return to the airfield and land' : m.state === 'won' ? 'Mission over' : '');
+    const line = (p.infinite ? 'Free play · ' : '') + (m.civil ? 'Civilian buildings destroyed: ' + m.civil + ' · ' : '') + (m.state === 'fly' ? 'Main targets left: ' + m.left : m.state === 'rtb' ? 'Return to the airfield and land' : m.state === 'won' ? 'Mission over' : '') + ' · Kills: ' + (p.kills || 0);
     { const sz = small ? 12 : 15; g.font = `700 ${sz}px ${FONT}`; const fits = mx + ms + 14 + g.measureText(line).width < w / 2 - Math.min(360, w * 0.5) / 2 - 12; // passt die Zeile links neben das Kursband?
       if (fits && !touch) text(line, mx + ms + 14, my + sz + 3, m.state === 'fly' ? GREEN : AMBER, sz, 'left', true);
       else text(line, portrait ? rcx + rw / 2 + 10 : touch ? mx + (small ? 58 : 70) + 50 : mx + 7, portrait ? rcy + 12 : touch ? top0 + ms + 6 + (small ? 20 : 24) : top0 + ms + (small ? 20 : 24), m.state === 'fly' ? GREEN : AMBER, sz, 'left', true); } // sonst direkt unter der Karte (Touch: immer; das Radar steht darunter)

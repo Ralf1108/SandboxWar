@@ -1209,8 +1209,14 @@ require('../js/world.js');
         for (let i = 0; i < 60; i++) F.step(tk.ac, { pitch: 0, roll: 0, yaw: 0, throttle: 1, drive: 1, steer: 0.3, turret: 0.5, elev: 0.2 }, DT, Te);
         const u = W.netState(tk), b = W.netPack(u), v = W.netUnpack(b), j = W.netPack(W.netState(host.players.local));
         const err = Math.max(...u.map((x, i) => Math.abs(x - v[i]) / (i < 3 ? 1 : i === 11 ? 1 : 1)));
-        ok(b.length === 47 && j.length === 39 && err < 0.51 && Math.abs(u[0] - v[0]) < 0.01 && Math.abs(u[13] - v[13]) < 0.001 && Math.abs(u[6] - v[6]) < 0.0001 && v[11] >= u[11],
+        ok(b.length === 49 && j.length === 41 && err < 0.51 && Math.abs(u[0] - v[0]) < 0.01 && Math.abs(u[13] - v[13]) < 0.001 && Math.abs(u[6] - v[6]) < 0.0001 && v[11] >= u[11],
           `Mehrspieler: Lage binaer in ${j.length} Bytes (Panzer ${b.length}) statt 80, Ort und Lage bleiben genau`); }
+      { const g = host.players.n2, me0 = host.players.local; me0.kills = 7; // Abschusszaehler: jeder zaehlt selbst, das Lagepaket traegt die Zahl
+        const v = W.netUnpack(W.netPack(W.netState(me0))); W.netApply(cl, 1, { k: 'u', u: v });
+        const tgt = host.targets.find((t) => t.alive && !W.TYPES[t.type].civil), k0 = g ? g.kills : 0;
+        if (g) W.netApply(host, 2, { k: 'd', i: tgt.id, a: 1e6, o: 1 });
+        const seen = Object.values(cl.players).find((q) => q.remote && q.kills === 7);
+        ok(v[22] === 7 && !!seen && (!g || (g.kills === k0 && !tgt.alive)), `Mehrspieler: Abschuesse gehen im Lagepaket mit (7 kommen an), ein Abschuss des Mitspielers zaehlt nur bei ihm selbst`); }
       W.netLeave(host, 2); ok(!host.players.n2, 'Mehrspieler: wer geht, verschwindet aus der Welt');
     }
   }

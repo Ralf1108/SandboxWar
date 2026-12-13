@@ -652,3 +652,9 @@ html.front #view, html.front #hud { visibility: hidden; }
 @media (max-width: 520px) { .mpoptions .mpmaps { grid-template-columns: 1fr; } }
 .mpoptions .mpspawn { width: 100%; }
 .diff.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Mehrspieler: Rangliste der Abschuesse im Menue */
+.scores { border-collapse: collapse; margin: 2px 0 8px; min-width: 240px; font-size: 14px; }
+.scores th, .scores td { padding: 3px 10px; text-align: left; border-bottom: 1px solid rgba(255,255,255,.12); }
+.scores th { color: #9fb3c2; font-weight: 600; font-size: 12px; text-transform: uppercase; }
+.scores td:first-child { font-weight: 800; } .scores td:last-child, .scores th:last-child { text-align: right; font-weight: 800; }
+.scores tr.you td { background: rgba(255,255,255,.07); }

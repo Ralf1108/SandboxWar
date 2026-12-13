@@ -44,7 +44,8 @@ action cam and watch your missile hit. **F1** shows all keys.
   defences. You cannot hit each other.
 - **Join any time:** the first player creates the world, everybody else drops into the running game and sees it as it is: wrecks, craters, scorched earth, flattened trees. Up to 8 players.
 - **Start line:** everyone gets a number and a fixed place on the runway, number 1 at the back.
-- **Other players** show their name and distance above their vehicle and appear on the map and the radar.
+- **Other players** show their name, kills and distance above their vehicle and appear on the map and the radar.
+- **Kill counter:** your kills stand next to the mission line; the Esc menu ranks everybody in the room by kills.
 - **No pause:** the world keeps running while a menu is open, and your vehicle flies on. Land if you need a break.
 - **Hangar as usual:** land or stand at the airfield, press **H** and change vehicle or weapons; the others see it.
 - **Shot down?** A moment later you are back at the airfield with the hangar open.

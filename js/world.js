@@ -815,7 +815,7 @@
         else if (!world.mission.civil) world.events.push({ type: 'message', text: 'Civilian buildings hit!' });
         world.mission.civil++;
       } else if (world.players[owner]) {
-        const o = world.players[owner], r = Math.round((W.MONEY.reward[t.type] || 0) * o.sk.bounty); o.kills++;
+        const o = world.players[owner], r = Math.round((W.MONEY.reward[t.type] || 0) * o.sk.bounty); if (!o.remote) o.kills++; // Mitspieler melden ihre Abschuesse selbst (Lagepaket)
         if (o.money !== null) { o.money += r; o.earned += r; rew = r; }
       }
       world.events.push({ type: 'destroyed', id: t.id, owner, name: W.TYPES[t.type].name, civil: !!W.TYPES[t.type].civil, reward: rew, pos: targetCenter(t), big: W.TYPES[t.type].r > 6, dir: hitVel ? M.norm(hitVel) : null });
@@ -1495,21 +1495,22 @@
   // Lage binaer: Ort 3 x float32, Geschwindigkeit 3 x int16 (2 cm/s), Lage 4 x int16, Schub, Zustand, Merker je 1 Byte,
   // Turm, Rohr, Fahrt je int16; Panzer dazu die Wanne (4 x int16). 35 Bytes (Panzer 43) statt 80.
   W.netPack = function (u) {
-    const hull = u[12] & 16, b = new Uint8Array(hull ? 47 : 39), d = new DataView(b.buffer), i16 = (o, v, k) => d.setInt16(o, Math.max(-32767, Math.min(32767, Math.round(v * k))));
+    const hull = u[12] & 16, b = new Uint8Array(hull ? 49 : 41), d = new DataView(b.buffer), i16 = (o, v, k) => d.setInt16(o, Math.max(-32767, Math.min(32767, Math.round(v * k))));
     d.setFloat32(0, u[0]); d.setFloat32(4, u[1]); d.setFloat32(8, u[2]);
     i16(12, u[3], 50); i16(14, u[4], 50); i16(16, u[5], 50);
     i16(18, u[6], 32767); i16(20, u[7], 32767); i16(22, u[8], 32767); i16(24, u[9], 32767);
     b[26] = Math.round(Math.max(0, Math.min(1, u[10])) * 255); b[27] = Math.max(0, Math.min(200, Math.ceil(u[11] * 2))); b[28] = u[12];
     i16(29, u[13], 10000); i16(31, u[14], 10000); i16(33, u[15], 50);
     i16(35, u[20] || 0, 10000); i16(37, u[21] || 0, 10000); // Zielrichtung der Bordwaffe (Gier, Nick)
-    if (hull) { i16(39, u[16], 32767); i16(41, u[17], 32767); i16(43, u[18], 32767); i16(45, u[19], 32767); }
+    d.setUint16(39, Math.max(0, Math.min(65535, Math.round(u[22] || 0)))); // Abschuesse des Spielers
+    if (hull) { i16(41, u[16], 32767); i16(43, u[17], 32767); i16(45, u[18], 32767); i16(47, u[19], 32767); }
     return b;
   };
   W.netUnpack = function (b) {
-    if (!b || (b.length !== 39 && b.length !== 47)) return null;
-    const d = new DataView(b.buffer, b.byteOffset, b.length), g = (o, k) => d.getInt16(o) / k, hull = b.length === 47;
+    if (!b || (b.length !== 41 && b.length !== 49)) return null;
+    const d = new DataView(b.buffer, b.byteOffset, b.length), g = (o, k) => d.getInt16(o) / k, hull = b.length === 49;
     return [d.getFloat32(0), d.getFloat32(4), d.getFloat32(8), g(12, 50), g(14, 50), g(16, 50), g(18, 32767), g(20, 32767), g(22, 32767), g(24, 32767), b[26] / 255, b[27] / 2, b[28],
-      g(29, 10000), g(31, 10000), g(33, 50), hull ? g(39, 32767) : 0, hull ? g(41, 32767) : 0, hull ? g(43, 32767) : 0, hull ? g(45, 32767) : 1, g(35, 10000), g(37, 10000)];
+      g(29, 10000), g(31, 10000), g(33, 50), hull ? g(41, 32767) : 0, hull ? g(43, 32767) : 0, hull ? g(45, 32767) : 0, hull ? g(47, 32767) : 1, g(35, 10000), g(37, 10000), d.getUint16(39)];
   };
   const wire = (o) => JSON.parse(JSON.stringify(o, (k, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)));
   W.mpStart = function (world, host) { world.mp = { me: 'local', host: !!host, out: [] }; return world; };
@@ -1543,7 +1544,7 @@
     const a = p.ac, h = a.hull || { x: 0, y: 0, z: 0, w: 1 }, fire = p.gunHot > 0 && !a.crashed, gd = p.gunDir || { x: 0, y: 0, z: -1 };
     return [a.pos.x, a.pos.y, a.pos.z, a.vel.x, a.vel.y, a.vel.z, a.q.x, a.q.y, a.q.z, a.q.w, a.throttle, p.hp,
       (a.gear ? 1 : 0) + (a.onGround ? 2 : 0) + (a.crashed ? 4 : 0) + (a.boost > 0 ? 8 : 0) + (a.hull ? 16 : 0) + (fire ? 32 : 0), a.turret || 0, a.elev || 0, a.spd || 0, h.x, h.y, h.z, h.w,
-      Math.atan2(gd.x, -gd.z), Math.asin(Math.max(-1, Math.min(1, gd.y)))];
+      Math.atan2(gd.x, -gd.z), Math.asin(Math.max(-1, Math.min(1, gd.y))), p.kills || 0];
   };
   W.netSync = function (world, full) { // Host: bewegliche Gegner, Zuege, Basis; full: dazu der Zustand aller beschaedigten Ziele
     const m = [], y = { k: 'y', time: r1(world.time), m }, seen = (world.mp && (world.mp.ySeen || (world.mp.ySeen = {}))) || {};
@@ -1606,6 +1607,7 @@
       p.net = { pos: { x: u[0], y: u[1], z: u[2] }, vel: { x: u[3], y: u[4], z: u[5] }, q: { x: u[6], y: u[7], z: u[8], w: u[9] }, age: 0, fresh: !p.net };
       ac.throttle = u[10]; p.hp = u[11]; ac.gear = !!(f & 1); ac.onGround = !!(f & 2); ac.crashed = f & 4 ? 'Crashed' : null; ac.boost = f & 8 ? 1 : 0;
       ac.turret = u[13]; ac.elev = u[14]; ac.spd = u[15]; if (f & 16) ac.hull = { x: u[16], y: u[17], z: u[18], w: u[19] };
+      if (u.length > 22) p.kills = Math.max(0, Math.round(u[22])); // Abschuesse zaehlt jeder Spieler selbst
       p.netFire = !!(f & 32); const cp = Math.cos(u[21] || 0); p.netDir = { x: Math.sin(u[20] || 0) * cp, y: Math.sin(u[21] || 0), z: -Math.cos(u[20] || 0) * cp };
     } else if (msg.k === 's') { // Geschoss: fliegt hier nur als Bild mit (Gegnerfeuer des Hosts trifft den eigenen Spieler)
       const a = msg.a; if (!Array.isArray(a) || a.length < 8 || typeof a[0] !== 'string' || a.slice(1).some((v) => typeof v !== 'number' || !isFinite(v))) return;

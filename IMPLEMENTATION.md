@@ -441,7 +441,7 @@ when the last player leaves, it is gone.
 - **Messages** (all plain data; the simulation fills `world.mp.out`, `W.netApply(world, peer, msg)` applies them):
   | Kind | Content | Sender |
   |---|---|---|
-  | binary, 39 bytes (tank 47) | own position (float32), velocity, attitude, turret (int16), throttle, health, flags (bytes; 32 = main gun firing), aim direction of the main gun (yaw, pitch, int16): `W.netPack(W.netState(p))`; 10 per second, once per second while nothing changes. The receiver makes the main-gun rounds itself (`remoteGun`, pictures without damage); no round of the main gun goes over the wire | everyone |
+  | binary, 41 bytes (tank 49) | own position (float32), velocity, attitude, turret (int16), throttle, health, flags (bytes; 32 = main gun firing), kill count (uint16 at offset 39; every player counts their own kills, the others take the number from this packet and never count a mate's kill themselves), aim direction of the main gun (yaw, pitch, int16): `W.netPack(W.netState(p))`; 10 per second, once per second while nothing changes. The receiver makes the main-gun rounds itself (`remoteGun`, pictures without damage); no round of the main gun goes over the wire | everyone |
   | `p` | name, number, vehicle, stores, what is left | everyone, when it changes |
   | `s` | a new projectile (`a`: kind, position, velocity, life; `s`: only the fields that are set); the receiver flies it as a picture only (`ghost`: explosions, no damage) | owner |
   | `e` | an enemy shot: shooter id, room number of the player it aims at, dice value `r` (0–65535). Every computer computes the same round with `W.enemyShot` (lead on the player, spread and time fuse from a small random generator seeded with `r`) | host |
@@ -502,7 +502,7 @@ when the last player leaves, it is gone.
   with Deflate (`CompressionStream('deflate-raw')`, in browsers and Node), 3 = part of a long packed message. JSON under
   90 characters, or JSON that does not get smaller, goes as text. Packing is asynchronous, so one promise chain per
   direction keeps the order. Numbers are rounded before sending (positions to 0.1 m). Measured with two players on
-  the local relay: joining 6 KB instead of 28 KB. With the main gun as a flag in the position packet (protocol 3; enemy shots as dice values since protocol 4), measured
+  the local relay: joining 6 KB instead of 28 KB. With the main gun as a flag in the position packet (protocol 3; enemy shots as dice values since protocol 4; kill count in the position packet since protocol 5), measured
   over 30 s, two players flying at the enemies, one of them firing all the time and under flak fire: the firing host
   about 1 KB/s (before: the main gun alone about 1.5 KB/s, 30 rounds per second as single messages), the guest about
   0.4 KB/s (only its position).

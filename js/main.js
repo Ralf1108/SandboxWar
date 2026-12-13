@@ -692,7 +692,7 @@
     e.preventDefault(); const k = hangarKeep; hangarKeep = null; resumeRearmed(k); });
   function pauseScreen() { // Inhalt des Pausenmenues (im Mehrspieler: "Menu", das Spiel laeuft weiter)
     const atBase = W.canRearm(world.players[ME]); // Hangar nur, wenn man am Platz steht
-    screen.innerHTML = '<div class="panel small wide pausepanel"><h1>' + (mp ? 'Menu' : 'Pause') + '</h1>' + (mp ? '<p class="info"><b>No pause in multiplayer:</b> the game keeps running and your vehicle flies on while this menu is open.<br>' + esc(mpWho()) + '</p>' : '') + '<h2>Controls</h2><div class="keys help">' + controlsHtml() + '</div>' + (mp ? '<button id="mpopts" class="st mpopts">⚙ Multiplayer options<small>map, new enemies, auto-spawn, reset the world</small></button>' : '') + '<div class="pausebtns">' + (mp ? '<button id="mprestart" class="st restart">↺ Restart at hangar<small>back to your start slot on the runway</small></button>' : '') + '<button id="tomenu" class="st">‹ Main menu</button><button id="rearm" class="st back" ' + (atBase ? '' : 'disabled') + '>‹ Hangar' + (atBase ? '' : '<small>land at the airfield first</small>') + '</button><button id="cont" class="go">Resume</button></div></div>';
+    screen.innerHTML = '<div class="panel small wide pausepanel"><h1>' + (mp ? 'Menu' : 'Pause') + '</h1>' + (mp ? '<p class="info"><b>No pause in multiplayer:</b> the game keeps running and your vehicle flies on while this menu is open.</p>' + mpScores() : '') + '<h2>Controls</h2><div class="keys help">' + controlsHtml() + '</div>' + (mp ? '<button id="mpopts" class="st mpopts">⚙ Multiplayer options<small>map, new enemies, auto-spawn, reset the world</small></button>' : '') + '<div class="pausebtns">' + (mp ? '<button id="mprestart" class="st restart">↺ Restart at hangar<small>back to your start slot on the runway</small></button>' : '') + '<button id="tomenu" class="st">‹ Main menu</button><button id="rearm" class="st back" ' + (atBase ? '' : 'disabled') + '>‹ Hangar' + (atBase ? '' : '<small>land at the airfield first</small>') + '</button><button id="cont" class="go">Resume</button></div></div>';
     screen.hidden = false;
     screen.querySelector('#cont').addEventListener('click', togglePause);
     { const rs = screen.querySelector('#mprestart'); if (rs) rs.addEventListener('click', () => { TF.Sound.play('click'); mpRespawn(); }); } // Mehrspieler: zurueck auf den Startplatz, in den Hangar
@@ -788,11 +788,18 @@
   // Der Erste im Raum legt die Welt an und ist Host; wer dazukommt, holt sie von ihm. Jeder simuliert die Welt und sein eigenes
   // Fahrzeug (world.js, Abschnitt Mehrspieler). Zurueck im Hauptmenue ist man draussen; verlaesst der Letzte den Raum, ist die Welt weg.
   // Raumname und Passwort stehen offen im Quelltext: der Raum ist fuer alle Spieler derselbe.
-  const MP = { proto: 4, room: 'SandboxWar', password: 'x123456y', prod: 'wss://blindswitch.calmbush-df741883.swedencentral.azurecontainerapps.io' };
+  const MP = { proto: 5, room: 'SandboxWar', password: 'x123456y', prod: 'wss://blindswitch.calmbush-df741883.swedencentral.azurecontainerapps.io' };
   let mp = null; // laufende Sitzung
   const mpUrl = () => params.get('relay') || (location.protocol === 'file:' || /^(localhost|127\.)/.test(location.hostname) ? 'ws://localhost:8090' : MP.prod); // von der Platte oder lokal: Relay auf diesem Rechner
   const mpLoadout = () => Object.assign({}, loadout, { skills, infinite: true, row: Math.max(0, (mp.conn.num || 1) - 1) }); // Startplatz nach der Nummer im Raum
   const mpInfo = () => { const p = mp.world.players[ME]; return { k: 'p', name: me ? me.name : 'Player', num: mp.conn.num, craft: p.craft, stations: p.stations, left: p.left, gun: p.gunType, ship: p.shipGuns }; };
+  function mpScores() { // Rangliste: Abschuesse aller Spieler im Raum, Farbe nach Nummer
+    const w = mp.world, rows = w ? Object.values(w.players).filter((p) => p === w.players[ME] || p.remote) : [];
+    rows.sort((a, b) => (b.kills || 0) - (a.kills || 0) || (a.num || 99) - (b.num || 99));
+    if (!rows.length) return '<p class="info">' + esc(mpWho()) + '</p>';
+    return '<table class="scores"><tr><th>#</th><th>Player</th><th>Kills</th></tr>' + rows.map((p) => { const you = p === w.players[ME], n = you ? mp.conn.num : p.num;
+      return '<tr' + (you ? ' class="you"' : '') + '><td style="color:' + W.playerColor(you ? { num: n } : p) + '">' + (n || '–') + '</td><td>' + esc(you ? me.name + ' (you)' : p.name || 'Player') + '</td><td>' + (p.kills || 0) + '</td></tr>'; }).join('') + '</table>';
+  }
   const mpWho = () => { const c = mp.conn, l = (c.members || []).map((m) => '#' + m.num + ' ' + m.name + (m.peer === c.peer ? ' (you)' : '') + (m.host ? ' · host' : '')); return l.length ? l.join(', ') : 'connecting …'; };
   function mpScreen(text, failed) {
     screen.innerHTML = `<div class="panel small"><h1>Multiplayer</h1><p class="lead">${esc(text)}</p>
@@ -902,7 +909,7 @@
   }
   function mpRespawn() { // abgeschossen: zurueck auf den eigenen Startplatz und in den Hangar
     const s = mp, w = s.world; s.dead = 0;
-    delete w.players[ME]; W.addPlayer(w, ME, mpLoadout()); aim.of = null; s.keep = null; TF.Render.follow = null; shotCam = null; crashAt = 0; s.dirty = true;
+    const kills = (w.players[ME] && w.players[ME].kills) || 0; delete w.players[ME]; W.addPlayer(w, ME, mpLoadout()).kills = kills; // Abschuesse bleiben aim.of = null; s.keep = null; TF.Render.follow = null; shotCam = null; crashAt = 0; s.dirty = true;
     if (world === w) { paused = true; TF.Input.unlock(); toggleHint(false); showHangar(w); }
   }
   function mpFrame(dt, maxSteps, force) {
