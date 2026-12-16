@@ -37,6 +37,14 @@ jobs:
         run: |
           mkdir -p _site
           cp -r index.html css js vendor _site/
+          # New version: browsers keep Pages files up to 10 minutes. ?v=<commit> on every script and style sheet keeps old and
+          # new files from mixing; <meta name="build"> and version.txt let js/update.js reload in the main menu.
+          V="${GITHUB_SHA::12}"
+          sed -i -E "s#(src|href)=\"((js|css|vendor)/[^\"?]+)\"#\\1=\"\\2?v=$V\"#g" _site/index.html
+          sed -i "s#<meta charset=\"utf-8\">#<meta charset=\"utf-8\">\n<meta name=\"build\" content=\"$V\">#" _site/index.html
+          grep -q "js/main.js?v=$V" _site/index.html
+          grep -q "name=\"build\" content=\"$V\"" _site/index.html
+          echo "$V" > _site/version.txt
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

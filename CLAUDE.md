@@ -8,7 +8,9 @@ All technical details (values, formulas, function names, test helpers): **[IMPLE
 Vehicle registry and the checklist for adding a vehicle: **[VEHICLES.md](VEHICLES.md)**. Skills: **[SKILLS.md](SKILLS.md)**.
 For visitors: [README.md](README.md) with the action cam video at the top and a multiplayer picture (`docs/multiplayer.png`) (animated WebP, `docs/actioncam.webp`; GitHub does not play an MP4 from the repo inline) and screenshots in `docs/` (PNGs reduced to 256 colours; `docs/ingame.png` is the link preview image of `index.html`). GitHub: https://github.com/Ralf1108/SandboxWar,
 playable online via GitHub Pages: https://ralf1108.github.io/SandboxWar/ (visits counted with GoatCounter, script in the `<head>` of `index.html`, dashboard https://ralf1108.goatcounter.com) (workflow `.github/workflows/pages.yml`: on every
-push to `main` it first runs `node test/sim.test.js`, then publishes `index.html`, `css`, `js`, `vendor`).
+push to `main` it first runs `node test/sim.test.js`, then publishes `index.html`, `css`, `js`, `vendor`; it appends `?v=<commit>` to every
+script and style sheet, writes the commit into `<meta name="build">` and into `version.txt`, and `js/update.js` reloads the page in the
+main menu when `version.txt` names a newer commit: visitors get a new version without reloading by hand, a running game is never interrupted).
 
 ## Running and testing
 - Play: open `index.html` in the browser (works directly from disk, no server needed).
@@ -102,6 +104,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 | `js/terrain.js` | Island layouts (`Te.LAYOUTS`: classic, twin, isles), height map, airfield or carrier, road, rail, towns, trees | yes |
 | `js/flight.js` | Vehicle models (`F.KINDS`): jet, star fighter, helicopter, tank, heavy tank, battlecruiser, motorbike, bathtub, roadster, tricycle, phone booth, rocket bus, star freighter | yes |
 | `js/world.js` | World state and tables: vehicles, weapons, skills, prices, missions, players, targets, projectiles, events, snapshot (charges no money) | yes |
+| `js/update.js` | new version on the server: compares `<meta name="build">` with `version.txt` (at start, every 5 min, when the tab comes back) and reloads in the main menu; does nothing from `file://` or a local server | – |
 | `js/blindswitch.js` | copy of `blindswitch.classic.js` from BlindSwitchClient (`D:\Projects\BlindSwitchClient`): the whole multiplayer network (relay client with packing, rooms, proof of work, direct WebRTC links). Never edit here: change the library, run its tests, copy the file over | yes |
 | `js/render.js` | Three.js scene: terrain, sky, models, effects, cameras | – |
 | `js/hud.js` | Displays on a 2D canvas, hit areas of the weapon panels | – |

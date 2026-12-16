@@ -1149,6 +1149,8 @@
   } else if (params.get('screen') === 'skills') { skills = me.skills = { speed: 3, armor: 5, regen: 1, autoaim: 1 }; showSkills(showHangar); // Testhilfe: ?screen=skills
   } else if (params.get('screen') === 'loadout') { const dc = params.get('craft'); if (W.CRAFT[dc]) { loadout.craft = dc; loadout.gunType = W.gunFor(dc, loadout.gunType); loadout.stations = W.CRAFT[dc].demo.slice(); } showLoadout(null, null, params.get('step') === 'arms' ? 'arms' : undefined); } else showMenu(); // Testhilfe: ?screen=loadout, &step=arms: gleich die Waffenauswahl
   TF.Main = { get world() { return world; }, get paused() { return paused; }, get aim() { return aim; }, get mp() { return mp; }, ME }; // Testhilfe: Zugriff auf die laufende Welt
+  // New version on the server: reload in the main menu only (js/update.js; nothing happens from file:// or a local server)
+  if (TF.watchUpdates) TF.watchUpdates(() => !world && !mp && !screen.hidden && !!screen.querySelector('.panel.main') && setov.hidden);
   requestAnimationFrame(frame);
   if (params.get('pause') && params.get('debug')) setTimeout(() => { if (!paused) togglePause(); }, 1500); // Testhilfe: Pausenmenue zeigen
   if (params.get('hangar') && params.get('debug')) setTimeout(() => { if (world) { paused = true; showHangar(world); } }, +params.get('hangar')); // Testhilfe: Hangar im Einsatz oeffnen
