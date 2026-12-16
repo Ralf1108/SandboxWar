@@ -428,15 +428,15 @@ each other. Main menu → Multiplayer; back in the main menu the player has left
 when the last player leaves, it is gone.
 
 - **Relay:** [BlindSwitch](https://github.com/Ralf1108/Blindswitch) passes messages between the members of a room
-  (`js/net.js`, `TF.Net`; no DOM, runs in Node). Room ID = first 32 hex digits of SHA-256(room name, newline, password)
+  (client: the BlindSwitchClient library, `js/blindswitch.js`, global `BlindSwitch`). Room ID = first 32 hex digits of SHA-256(room name, newline, password)
   (`MP` in `js/main.js`; both are public in the source, so the room is open to every player). A new room costs a proof
-  of work (`N.solve`, own SHA-256). Address: the Azure relay; from `file://` or localhost `ws://localhost:8090`;
+  of work (`BlindSwitch.solveProof`, own SHA-256). Address: the Azure relay; from `file://` or localhost `ws://localhost:8090`;
   `&relay=ws://…` overrides. The Azure relay only accepts the origin `ralf1108.github.io`.
-- **Direct links:** `mpOpen()` in `js/main.js` puts the BlindSwitchClient library (`js/blindswitch.js`, global `BlindSwitch`,
-  a classic script so the game still runs from `file://`) on top of `TF.Net.connect`: `BlindSwitch.connect({ …, connect: TF.Net.connect })`.
-  Every pair in the room opens one WebRTC data channel; messages switch over to it without overtaking older ones and fall back to
-  the relay if a link fails. On the relay `js/net.js` keeps packing and splitting as before; over a direct link long messages
-  (the world) go in parts of 16 000 characters. `c.paths()` (direct, relay, lan) feeds `mpConnText()` in the Esc menu; with
+- **Library and direct links:** `mpOpen()` in `js/main.js` calls `BlindSwitch.connect()` from the BlindSwitchClient library
+  (`js/blindswitch.js`, a copy of its `blindswitch.classic.js`, a classic script so the game still runs from `file://`; never edit it
+  here). Every pair in the room opens one WebRTC data channel; messages switch over to it without overtaking older ones and fall
+  back to the relay if a link fails. On the relay the library packs (Deflate, parts over 15 kB, text and binary in one queue, so
+  in order); over a direct link nothing is packed and long messages (the world) go in parts of 16 000 characters. `c.paths()` (direct, relay, lan) feeds `mpConnText()` in the Esc menu; with
   `&netinfo=1` `c.info(peer)` adds the candidate types and the pair in use. Without WebRTC (Node tests) it is the plain relay client.
 - **Limits of the relay that matter:** 8 members per room, 16 KB per message (longer packed messages go in parts of 15000 bytes), 64 KB/s per member counted per recipient, a room with one member closes after
   15 minutes (the client enters again and keeps its world), 1 GB per day for the whole relay.
@@ -504,10 +504,10 @@ when the last player leaves, it is gone.
 - **Not synchronised:** projectiles in flight when somebody joins, wrecks of players, sounds of other players' guns,
   collisions between players (they roll and fly through each other).
 
-- **Size on the wire** (`js/net.js`): every binary payload starts with a kind byte: 1 = vehicle state, 2 = JSON packed
-  with Deflate (`CompressionStream('deflate-raw')`, in browsers and Node), 3 = part of a long packed message. JSON under
-  90 characters, or JSON that does not get smaller, goes as text. Packing is asynchronous, so one promise chain per
-  direction keeps the order. Numbers are rounded before sending (positions to 0.1 m). Measured with two players on
+- **Size on the wire** (BlindSwitchClient on the relay, since protocol 6): every binary payload starts with a tag byte: 1 = binary
+  (vehicle state), 2 = JSON packed with Deflate (`CompressionStream('deflate-raw')`, in browsers and Node), 3 = part of a long packed
+  message, 4/5 = packed binary and its parts. Messages under 90 characters or bytes, or ones that do not get smaller, go as they are.
+  Packing is asynchronous, so one promise chain per direction keeps the order of text and binary alike. Numbers are rounded before sending (positions to 0.1 m). Measured with two players on
   the local relay: joining 6 KB instead of 28 KB. With the main gun as a flag in the position packet (protocol 3; enemy shots as dice values since protocol 4; kill count in the position packet since protocol 5), measured
   over 30 s, two players flying at the enemies, one of them firing all the time and under flak fire: the firing host
   about 1 KB/s (before: the main gun alone about 1.5 KB/s, 30 rounds per second as single messages), the guest about
@@ -529,7 +529,7 @@ when the last player leaves, it is gone.
 | Enemy shots as shooter, target and a dice value | measured over 30 s under flak fire: 11.6 KB of rounds became 3.0 KB. The host still decides whether and at whom an enemy fires; the dice value makes spread and fuse the same everywhere. One small generator per shot instead of one per enemy: every shot stands alone, so a lost message or a player joining later cannot make the enemies' shots drift apart on different computers, and the dice value costs only two bytes |
 | Scorched earth and felled trees are world data, not only pictures | a player joining later saw the island green again: the renderer had drawn them only from the explosion event |
 | Own compact formats first, Deflate second | most messages are under 200 bytes, where a general compressor gains little; fixed-point numbers and leaving out empty fields gain more. Deflate is the only compressor every browser brings along, and it shrinks the snapshot from 16 KB to about 3 KB |
-| Own SHA-256 in `js/net.js` | the proof of work needs about 2^18 hashes; `crypto.subtle` is asynchronous per hash and far too slow for that, and it is missing on `file://` in some browsers |
+| Own SHA-256 (BlindSwitchClient) | the proof of work needs about 2^18 hashes; `crypto.subtle` is asynchronous per hash and far too slow for that, and it is missing on `file://` in some browsers |
 | No pause, and the vehicle goes on | a paused host would stop the enemies for everybody. First version braked the vehicle when a menu opened and froze the picture: both looked like a pause |
 | Leaving the window must not open the menu | two windows on one PC paused each other all the time |
 | A timer steps the world when no frame is drawn | browsers stop `requestAnimationFrame` in background tabs and covered windows; a host there would freeze the enemies |

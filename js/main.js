@@ -788,7 +788,7 @@
   // Der Erste im Raum legt die Welt an und ist Host; wer dazukommt, holt sie von ihm. Jeder simuliert die Welt und sein eigenes
   // Fahrzeug (world.js, Abschnitt Mehrspieler). Zurueck im Hauptmenue ist man draussen; verlaesst der Letzte den Raum, ist die Welt weg.
   // Raumname und Passwort stehen offen im Quelltext: der Raum ist fuer alle Spieler derselbe.
-  const MP = { proto: 5, room: 'SandboxWar', password: 'x123456y', prod: 'wss://blindswitch.calmbush-df741883.swedencentral.azurecontainerapps.io' };
+  const MP = { proto: 6, room: 'SandboxWar', password: 'x123456y', prod: 'wss://blindswitch.calmbush-df741883.swedencentral.azurecontainerapps.io' };
   let mp = null; // laufende Sitzung
   const mpUrl = () => params.get('relay') || (location.protocol === 'file:' || /^(localhost|127\.)/.test(location.hostname) ? 'ws://localhost:8090' : MP.prod); // von der Platte oder lokal: Relay auf diesem Rechner
   const mpLoadout = () => Object.assign({}, loadout, { skills, infinite: true, row: Math.max(0, (mp.conn.num || 1) - 1) }); // Startplatz nach der Nummer im Raum
@@ -820,12 +820,14 @@
     const s = mp; mp = null; clearTimeout(s.timer); if (s.conn) s.conn.close();
     mode = s.mode; economy = s.economy; syncOwned();
   }
-  // Direct links (WebRTC) on top of the relay client, from the BlindSwitchClient library (js/blindswitch.js, a copy of
-  // blindswitch.classic.js): in the same WiFi or over the internet device to device, the relay only to meet and as fallback.
-  // &direct=0: relay only; &stun=0: no public STUN servers (direct only within the same network)
+  // Network: the BlindSwitchClient library (js/blindswitch.js, a copy of its blindswitch.classic.js). Relay client with packing
+  // (Deflate, parts over 15 kB, order kept) plus direct links (WebRTC): in the same WiFi or over the internet device to device,
+  // the relay only to meet and as fallback. &direct=0: relay only; &stun=0: no public STUN servers (direct only within the same network)
+  const MP_STATUS = { enter: 'Entering the room …', proof: 'Opening a new room …' };
   function mpOpen(o) {
-    if (params.get('direct') === '0' || !window.BlindSwitch) return TF.Net.connect(o);
-    return BlindSwitch.connect(Object.assign(o, { connect: TF.Net.connect, stun: params.get('stun') === '0' ? [] : BlindSwitch.STUN }));
+    const status = o.status;
+    return BlindSwitch.connect(Object.assign(o, { direct: params.get('direct') !== '0', stun: params.get('stun') === '0' ? [] : BlindSwitch.STUN,
+      status: (code) => { if (status) status(MP_STATUS[code] || code); } }));
   }
   // How the links to the other players run (Esc menu); &netinfo=1 adds per player the way and why (troubleshooting)
   function mpConnText() {
@@ -847,7 +849,7 @@
   }, 1000);
   function mpConnect() {
     const s = mp; if (!s) return;
-    s.conn = mpOpen({ url: mpUrl(), room: TF.Net.roomId((params.get('room') || MP.room) + '#' + MP.proto, MP.password), /* Protokollnummer: trennt alte Fassungen im Browser-Cache von neuen; &room=: Testraum */ name: me ? me.name : 'Player',
+    s.conn = mpOpen({ url: mpUrl(), room: BlindSwitch.roomId((params.get('room') || MP.room) + '#' + MP.proto, MP.password), /* Protokollnummer: trennt alte Fassungen im Browser-Cache von neuen; &room=: Testraum */ name: me ? me.name : 'Player',
       status: (t) => { if (mp === s && !s.world) mpScreen(t); },
       members: (list, host) => { if (mp === s) mpMembers(list, host); },
       msg: (from, d) => { if (mp === s) mpMsg(from, d); },

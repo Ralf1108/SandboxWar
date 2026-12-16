@@ -102,8 +102,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 | `js/terrain.js` | Island layouts (`Te.LAYOUTS`: classic, twin, isles), height map, airfield or carrier, road, rail, towns, trees | yes |
 | `js/flight.js` | Vehicle models (`F.KINDS`): jet, star fighter, helicopter, tank, heavy tank, battlecruiser, motorbike, bathtub, roadster, tricycle, phone booth, rocket bus, star freighter | yes |
 | `js/world.js` | World state and tables: vehicles, weapons, skills, prices, missions, players, targets, projectiles, events, snapshot (charges no money) | yes |
-| `js/net.js` | Multiplayer network: client for the BlindSwitch relay (rooms, proof of work, messages) | yes |
-| `js/blindswitch.js` | copy of `blindswitch.classic.js` from BlindSwitchClient (`D:\Projects\BlindSwitchClient`): direct WebRTC links on top of `js/net.js`. Never edit here: change the library, run its tests, copy the file over | yes |
+| `js/blindswitch.js` | copy of `blindswitch.classic.js` from BlindSwitchClient (`D:\Projects\BlindSwitchClient`): the whole multiplayer network (relay client with packing, rooms, proof of work, direct WebRTC links). Never edit here: change the library, run its tests, copy the file over | yes |
 | `js/render.js` | Three.js scene: terrain, sky, models, effects, cameras | – |
 | `js/hud.js` | Displays on a 2D canvas, hit areas of the weapon panels | – |
 | `js/input.js` | Keyboard, mouse, touch | – |
@@ -118,7 +117,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 ## Working rules
 - Commit after every thematic step; keep CLAUDE.md (overview), IMPLEMENTATION.md (details), VEHICLES.md, SKILLS.md and README.md up to date. The docs describe the current state; history lives in git.
 - Money is spent only in menus (`js/main.js`) and only if the account covers it; the simulation never charges.
-- The simulation (`terrain`, `flight`, `world`) and the network client (`net`) stay free of Three.js and DOM (tests, multiplayer).
+- The simulation (`terrain`, `flight`, `world`) and the network library (`blindswitch`) stay free of Three.js and DOM (tests, multiplayer).
 - Multiplayer exchanges only plain data (`world.mp.out` → `W.netApply`); new things that change the world for everybody
   (targets, damage, terrain) need a message and a simulation test with two worlds.
 - New features get a simulation test; measure values with a Node script, don't guess.
