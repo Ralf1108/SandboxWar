@@ -692,7 +692,7 @@
     e.preventDefault(); const k = hangarKeep; hangarKeep = null; resumeRearmed(k); });
   function pauseScreen() { // Inhalt des Pausenmenues (im Mehrspieler: "Menu", das Spiel laeuft weiter)
     const atBase = W.canRearm(world.players[ME]); // Hangar nur, wenn man am Platz steht
-    screen.innerHTML = '<div class="panel small wide pausepanel"><h1>' + (mp ? 'Menu' : 'Pause') + '</h1>' + (mp ? '<p class="info"><b>No pause in multiplayer:</b> the game keeps running and your vehicle flies on while this menu is open.</p>' + mpScores() : '') + '<h2>Controls</h2><div class="keys help">' + controlsHtml() + '</div>' + (mp ? '<button id="mpopts" class="st mpopts">⚙ Multiplayer options<small>map, new enemies, auto-spawn, reset the world</small></button>' : '') + '<div class="pausebtns">' + (mp ? '<button id="mprestart" class="st restart">↺ Restart at hangar<small>back to your start slot on the runway</small></button>' : '') + '<button id="tomenu" class="st">‹ Main menu</button><button id="rearm" class="st back" ' + (atBase ? '' : 'disabled') + '>‹ Hangar' + (atBase ? '' : '<small>land at the airfield first</small>') + '</button><button id="cont" class="go">Resume</button></div></div>';
+    screen.innerHTML = '<div class="panel small wide pausepanel"><h1>' + (mp ? 'Menu' : 'Pause') + '</h1>' + (mp ? '<p class="info"><b>No pause in multiplayer:</b> the game keeps running and your vehicle flies on while this menu is open.</p>' + mpScores() + (mpConnText() ? '<p class="info conn">' + [mpConnText()].concat(params.get('netinfo') === '1' ? mpDiag : []).map(esc).join('<br>') + '</p>' : '') : '') + '<h2>Controls</h2><div class="keys help">' + controlsHtml() + '</div>' + (mp ? '<button id="mpopts" class="st mpopts">⚙ Multiplayer options<small>map, new enemies, auto-spawn, reset the world</small></button>' : '') + '<div class="pausebtns">' + (mp ? '<button id="mprestart" class="st restart">↺ Restart at hangar<small>back to your start slot on the runway</small></button>' : '') + '<button id="tomenu" class="st">‹ Main menu</button><button id="rearm" class="st back" ' + (atBase ? '' : 'disabled') + '>‹ Hangar' + (atBase ? '' : '<small>land at the airfield first</small>') + '</button><button id="cont" class="go">Resume</button></div></div>';
     screen.hidden = false;
     screen.querySelector('#cont').addEventListener('click', togglePause);
     { const rs = screen.querySelector('#mprestart'); if (rs) rs.addEventListener('click', () => { TF.Sound.play('click'); mpRespawn(); }); } // Mehrspieler: zurueck auf den Startplatz, in den Hangar
@@ -820,9 +820,34 @@
     const s = mp; mp = null; clearTimeout(s.timer); if (s.conn) s.conn.close();
     mode = s.mode; economy = s.economy; syncOwned();
   }
+  // Direct links (WebRTC) on top of the relay client, from the BlindSwitchClient library (js/blindswitch.js, a copy of
+  // blindswitch.classic.js): in the same WiFi or over the internet device to device, the relay only to meet and as fallback.
+  // &direct=0: relay only; &stun=0: no public STUN servers (direct only within the same network)
+  function mpOpen(o) {
+    if (params.get('direct') === '0' || !window.BlindSwitch) return TF.Net.connect(o);
+    return BlindSwitch.connect(Object.assign(o, { connect: TF.Net.connect, stun: params.get('stun') === '0' ? [] : BlindSwitch.STUN }));
+  }
+  // How the links to the other players run (Esc menu); &netinfo=1 adds per player the way and why (troubleshooting)
+  function mpConnText() {
+    const c = mp && mp.conn, p = c && c.paths && c.paths(), n = p ? p.direct + p.relay : 0;
+    if (!n) return '';
+    const wifi = p.lan || 0, web = p.direct - wifi, parts = [[wifi, 'WiFi'], [web, 'internet, direct'], [p.relay, 'via the server']].filter((x) => x[0]);
+    if (parts.length > 1) return 'Connection: mixed – ' + parts.map((x) => x[0] + ' ' + x[1]).join(', ');
+    return wifi ? 'Connection: WiFi (direct)' : web ? 'Connection: internet (direct)' : 'Connection: internet (via the server)';
+  }
+  let mpDiag = [];
+  setInterval(() => {
+    const s = mp, c = s && s.conn;
+    if (params.get('netinfo') !== '1' || !c || !c.info) return;
+    const kinds = (o) => Object.keys(o || {}).filter((k) => k !== 'mdns').map((k) => k + ' ' + o[k] + (k === 'host' && o.mdns ? ' (.local ' + o.mdns + ')' : '')).join(', ') || 'none';
+    const way = (x) => (x ? x.type + '/' + x.protocol : '?');
+    Promise.all((c.members || []).filter((m) => m.peer && m.peer !== c.peer).map((m) => c.info(m.peer).then((i) => [m, i]))).then((l) => {
+      mpDiag = l.map(([m, i]) => '#' + m.num + ' ' + m.name + ': ' + i.state + (i.lan ? ' (WiFi)' : '') + ' · ICE ' + (i.ice || '?') + (i.pair ? ' · way ' + way(i.pair.local) + ' → ' + way(i.pair.remote) + (i.pair.rtt != null ? ' · ' + Math.round(i.pair.rtt * 1000) + ' ms' : '') : '') + (i.why ? ' · back on the server: ' + i.why : '') + ' · own: ' + kinds(i.mine) + ' · theirs: ' + kinds(i.theirs));
+    }, () => {});
+  }, 1000);
   function mpConnect() {
     const s = mp; if (!s) return;
-    s.conn = TF.Net.connect({ url: mpUrl(), room: TF.Net.roomId((params.get('room') || MP.room) + '#' + MP.proto, MP.password), /* Protokollnummer: trennt alte Fassungen im Browser-Cache von neuen; &room=: Testraum */ name: me ? me.name : 'Player',
+    s.conn = mpOpen({ url: mpUrl(), room: TF.Net.roomId((params.get('room') || MP.room) + '#' + MP.proto, MP.password), /* Protokollnummer: trennt alte Fassungen im Browser-Cache von neuen; &room=: Testraum */ name: me ? me.name : 'Player',
       status: (t) => { if (mp === s && !s.world) mpScreen(t); },
       members: (list, host) => { if (mp === s) mpMembers(list, host); },
       msg: (from, d) => { if (mp === s) mpMsg(from, d); },

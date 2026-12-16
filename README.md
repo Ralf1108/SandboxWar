@@ -46,6 +46,7 @@ action cam and watch your missile hit. **F1** shows all keys.
 - **Start line:** everyone gets a number and a fixed place on the runway, number 1 at the back.
 - **Other players** show their name, kills and distance above their vehicle and appear on the map and the radar.
 - **Kill counter:** your kills stand next to the mission line; the Esc menu ranks everybody in the room by kills.
+- **Direct connection:** players in the same WiFi, or anywhere when the network allows it, connect device to device; the server only introduces them and steps in when that does not work. The Esc menu shows which way your connection runs.
 - **No pause:** the world keeps running while a menu is open, and your vehicle flies on. Land if you need a break.
 - **Hangar as usual:** land or stand at the airfield, press **H** and change vehicle or weapons; the others see it.
 - **Shot down?** A moment later you are back at the airfield with the hangar open.

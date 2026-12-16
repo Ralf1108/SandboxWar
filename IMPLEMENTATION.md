@@ -432,6 +432,12 @@ when the last player leaves, it is gone.
   (`MP` in `js/main.js`; both are public in the source, so the room is open to every player). A new room costs a proof
   of work (`N.solve`, own SHA-256). Address: the Azure relay; from `file://` or localhost `ws://localhost:8090`;
   `&relay=ws://…` overrides. The Azure relay only accepts the origin `ralf1108.github.io`.
+- **Direct links:** `mpOpen()` in `js/main.js` puts the BlindSwitchClient library (`js/blindswitch.js`, global `BlindSwitch`,
+  a classic script so the game still runs from `file://`) on top of `TF.Net.connect`: `BlindSwitch.connect({ …, connect: TF.Net.connect })`.
+  Every pair in the room opens one WebRTC data channel; messages switch over to it without overtaking older ones and fall back to
+  the relay if a link fails. On the relay `js/net.js` keeps packing and splitting as before; over a direct link long messages
+  (the world) go in parts of 16 000 characters. `c.paths()` (direct, relay, lan) feeds `mpConnText()` in the Esc menu; with
+  `&netinfo=1` `c.info(peer)` adds the candidate types and the pair in use. Without WebRTC (Node tests) it is the plain relay client.
 - **Limits of the relay that matter:** 8 members per room, 16 KB per message (longer packed messages go in parts of 15000 bytes), 64 KB/s per member counted per recipient, a room with one member closes after
   15 minutes (the client enters again and keeps its world), 1 GB per day for the whole relay.
 - **Who does what:** every browser simulates the whole world and its own vehicle. The host (BlindSwitch: the member
@@ -611,7 +617,7 @@ Hangar slot tiles show a round symbol badge at the top left (`.stations.slots .v
 - **Tests:** `node test/sim.test.js` (simulation only, no browser). `TF.Main` exposes `world`, `paused`, `ME` for
   browser checks; `TF.Input.push(cmd)` sends a command.
 - **Screens:** `?screen=menu|fly|hangar|loadout|skills|newplayer|players|settings|multi` with a test profile that is never
-  saved (`&name=` names it; `multi` enters the multiplayer room, `&room=` another room, `&relay=ws://…` another relay); `&step=arms`, `&drop=n|gun|gun2` (open a slot list), `&craft=`, `&mode=soeldner`, `&mission=`, `&touch=1`.
+  saved (`&name=` names it; `multi` enters the multiplayer room, `&room=` another room, `&relay=ws://…` another relay, `&direct=0` relay only, `&stun=0` no STUN, `&netinfo=1` link details in the Esc menu); `&step=arms`, `&drop=n|gun|gun2` (open a slot list), `&craft=`, `&mode=soeldner`, `&mission=`, `&touch=1`.
 - **Scenes:** `?debug=ground` (on the runway), `fly` (in the air, paused), `service` (damaged on the apron), `crash`,
   `flak`, `town`, `train` (`&car=n`), `base`, `bridge` (`&n=`), `units` (`&air=1`), `boom`, `nuke`, `nukehud`,
   `strafe`, `bomb`.

@@ -74,6 +74,10 @@ push to `main` it first runs `node test/sim.test.js`, then publishes `index.html
   with number, name and distance around the vehicle, a coloured arrow on the map and a coloured dot on the radar. Shot down, or "Restart at hangar" in the Esc menu (above Resume): back on the own start slot in the hangar. Leaving to the main menu leaves the room.
   Esc menu → "Multiplayer options" (own screen; only the player with the lowest number can change it, the others see it): map (a mission island or a new random island; "New world" moves everybody), spawn a random batch of new enemies, auto-spawn on/off (off by default) with a slider for every 15 s to 5 min (the host throws the batches), reset the world. Kill counter: every player counts their own kills (the mission line shows "Kills: N" in every mode), it goes out in the position packet, stays over a respawn and shows in the name tags ("5 kills") and as a ranking table (number, name, kills) in the Esc menu. A joining player gets the world with all damage (wrecks, craters, scorched earth `world.burns`, felled trees). No pause in multiplayer: the world keeps running and the vehicle goes on while a menu is open. Local test: relay
   on `ws://localhost:8090` (used automatically from `file://`), tests in their own room (`&room=`).
+  Direct links: players connect device to device with WebRTC where possible (same WiFi, or over the internet with the help of
+  public STUN servers from Google and Cloudflare); the relay is then only for meeting and as fallback. The Esc menu shows
+  "Connection: WiFi (direct)", "internet (direct)", "internet (via the server)" or "mixed". `&direct=0` relay only,
+  `&stun=0` no STUN, `&netinfo=1` adds per player the way of the link and why (troubleshooting).
   Details and the reasons for the design: IMPLEMENTATION.md, section "Multiplayer".
 - **Players:** Change player lists them with Edit (name and portrait, everything else stays) and Delete; profiles in the browser (`sandboxwar.players`): account, skills, record (flights, missions won,
   targets), bought vehicles and weapons, completed missions. The loadout per vehicle and the favourites are shared.
@@ -99,6 +103,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 | `js/flight.js` | Vehicle models (`F.KINDS`): jet, star fighter, helicopter, tank, heavy tank, battlecruiser, motorbike, bathtub, roadster, tricycle, phone booth, rocket bus, star freighter | yes |
 | `js/world.js` | World state and tables: vehicles, weapons, skills, prices, missions, players, targets, projectiles, events, snapshot (charges no money) | yes |
 | `js/net.js` | Multiplayer network: client for the BlindSwitch relay (rooms, proof of work, messages) | yes |
+| `js/blindswitch.js` | copy of `blindswitch.classic.js` from BlindSwitchClient (`D:\Projects\BlindSwitchClient`): direct WebRTC links on top of `js/net.js`. Never edit here: change the library, run its tests, copy the file over | yes |
 | `js/render.js` | Three.js scene: terrain, sky, models, effects, cameras | – |
 | `js/hud.js` | Displays on a 2D canvas, hit areas of the weapon panels | – |
 | `js/input.js` | Keyboard, mouse, touch | – |
