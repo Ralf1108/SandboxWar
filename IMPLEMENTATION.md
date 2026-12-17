@@ -455,9 +455,9 @@ when the last player leaves, it is gone.
   15 minutes (`bye` `idle`, also a room with one member; the client enters again and keeps its world) and after 12 hours
   (`expired`). 1 GB per UTC day for the whole relay: then nobody new gets in until midnight UTC. Too many strikes (broken
   handshakes, rate limits, a proof left unsolved) ban the address for a while (`banned`).
-- **Possible gap, not checked:** traffic over direct links does not reach the relay. When all players of a room talk
-  directly, the relay sees nothing for 15 minutes and closes the room with `idle`; the clients then enter again and the
-  world is handed over once more. Watch for this in a long session with direct links.
+- **Rooms with direct links stay open:** traffic over direct links does not reach the relay. Since BlindSwitchClient 1.5.0
+  each player sends a 6-byte sign of life over the relay after 4 minutes without other traffic there, so the relay does
+  not close the room with `idle` while everybody plays directly.
 - **Who does what:** every browser simulates the whole world and its own vehicle. The host (BlindSwitch: the member
   longest in the room) also runs enemy fire, reinforcements of the base and the own flak (`world.mp.host`); when it
   leaves, the next one takes over. The first player creates the world; a joining player asks the host (`hi`) and builds
