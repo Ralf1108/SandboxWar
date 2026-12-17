@@ -37,7 +37,7 @@ Tips: take out the radar tower first (while it stands, enemies see and shoot twi
 action cam and watch your missile hit. **F1** shows all keys.
 
 ## Multiplayer
-![Multiplayer: another player's jet ahead with name and distance above it](docs/multiplayer.png)
+![Multiplayer: another player's jet ahead in a coloured frame with number, name, kills and distance](docs/multiplayer.png)
 
 - **One click:** *Multiplayer* in the main menu puts you into the one shared world. No lobby, no room code.
 - **Together:** free play (unlimited ammo and fuel, every vehicle), all players against the island's

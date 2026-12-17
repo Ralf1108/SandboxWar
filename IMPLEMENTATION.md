@@ -563,6 +563,14 @@ when the last player leaves, it is gone.
   the rule "one at a time" holds); a Node script drives both through the DevTools protocol (`Runtime.evaluate` per
   execution context) and reads positions, targets and traffic. Screenshots with a virtual time budget do not work
   here: the network runs in real time.
+- **Picture** (`docs/multiplayer.png`, 1280 × 720): local relay, then one headless Edge per player
+  (`--headless=new --enable-gpu --use-angle=d3d11 --no-first-run --inprivate --remote-debugging-port=<port> --user-data-dir=<own folder>`,
+  `index.html?screen=multi&name=Rusty&room=<own room>`). A Node script over the DevTools protocol sets the size with
+  `Emulation.setDeviceMetricsOverride` (headless `--window-size` gives a smaller page; the override ends when the script disconnects,
+  so set size, place and shoot in one run), puts both jets in the air with `Runtime.evaluate` (`TF.Main.world.players[TF.Main.ME].ac`:
+  `pos`, `q`, `vel`, `onGround`, `gear`; forward is −z, the leader about 60 m ahead, a little higher and to the side) and takes
+  `Page.captureScreenshot` after about 1.5 s. Reduce it to 256 colours (Pillow `quantize`). A fresh Edge profile may sign in to the
+  Windows account and open a welcome tab: pick the tab whose URL contains `index.html`, delete the profile afterwards.
 - **Not checked:** the Azure relay, more than two players, a lost connection with re-entry, a covered window, phones.
 
 ## Combat area

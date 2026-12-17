@@ -18,6 +18,8 @@ main menu when `version.txt` names a newer commit: visitors get a new version wi
 - Screenshots: Edge headless on the GPU, **one at a time** (parallel software-rendered runs froze the PC):
   `msedge --headless=new --enable-gpu --use-angle=d3d11 --window-size=900,500 --virtual-time-budget=7000 --screenshot=out.png "file:///.../index.html?debug=..."`.
   Phone sizes via a helper page with an `<iframe>` (`&touch=1`); `?screen=hangar|loadout|fly|skills` open the menus. Debug parameters: see IMPLEMENTATION.md, section "Test helpers".
+- Multiplayer pictures and tests: two or three headless Edge on the GPU at the same time are fine (Ralf, 2026-12-17), each with its
+  own `--user-data-dir` and `--remote-debugging-port`, plus a local relay on port 8090. How: IMPLEMENTATION.md, "Multiplayer", "Picture".
 
 ## The game in brief
 - **Flow:** first visit: create a player (name, one of six funny portraits: pilots, captains, racing drivers).
