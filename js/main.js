@@ -784,7 +784,7 @@
     W.control(p, inp, aim); TF.Render.aim = inp.aim; // Befehlssatz der Steuerklasse (world.js: W.CONTROLS)
   }
 
-  // ---------- Mehrspieler: ein fester Raum auf dem Relay BlindSwitch (js/net.js), freies Spiel auf der ersten Insel ----------
+  // ---------- Mehrspieler: ein fester Raum auf dem Relay BlindSwitch (Bibliothek BlindSwitchClient, js/blindswitch.js), freies Spiel auf der ersten Insel ----------
   // Der Erste im Raum legt die Welt an und ist Host; wer dazukommt, holt sie von ihm. Jeder simuliert die Welt und sein eigenes
   // Fahrzeug (world.js, Abschnitt Mehrspieler). Zurueck im Hauptmenue ist man draussen; verlaesst der Letzte den Raum, ist die Welt weg.
   // Raumname und Passwort stehen offen im Quelltext: der Raum ist fuer alle Spieler derselbe.
