@@ -124,7 +124,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 ## Working rules
 - Commit after every thematic step; keep CLAUDE.md (overview), IMPLEMENTATION.md (details), VEHICLES.md, SKILLS.md and README.md up to date. The docs describe the current state; history lives in git.
 - Money is spent only in menus (`js/main.js`) and only if the account covers it; the simulation never charges.
-- The simulation (`terrain`, `flight`, `world`) and the network library (`blindswitch`) stay free of Three.js and DOM (tests, multiplayer).
+- The simulation (`terrain`, `flight`, `world`) and the network library (`blindswitchClient`) stay free of Three.js and DOM (tests, multiplayer).
 - Multiplayer exchanges only plain data (`world.mp.out` → `W.netApply`); new things that change the world for everybody
   (targets, damage, terrain) need a message and a simulation test with two worlds.
 - New features get a simulation test; measure values with a Node script, don't guess.

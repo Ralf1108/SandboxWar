@@ -166,8 +166,12 @@ file: no build step, no server. Your pilots are saved in the browser.
   instead of modules, so the game works from `file://`.
 - The simulation (`js/terrain.js`, `js/flight.js`, `js/world.js`) has no dependency on Three.js or the DOM and
   runs in Node.
-- Tests: `node test/sim.test.js` (198 tests: flight, vehicles, weapons, missions and skills; no browser needed).
-- Every push to `main` runs the tests and deploys the game to GitHub Pages.
+- Multiplayer runs over the [BlindSwitchClient](https://github.com/Ralf1108/BlindSwitchClient) library
+  (`js/blindswitchClient.js`, a copy of its `blindswitchClient.classic.js`) and the
+  [BlindSwitch](https://github.com/Ralf1108/Blindswitch) relay, with direct WebRTC links between the players where possible.
+- Tests: `node test/sim.test.js` (230 tests: flight, vehicles, weapons, missions, money, skills and multiplayer; no browser needed).
+- Every push to `main` runs the tests and deploys the game to GitHub Pages. An open main menu reloads by itself when a
+  newer version is online; a running game is never interrupted.
 - Architecture and technical notes: [CLAUDE.md](CLAUDE.md), [IMPLEMENTATION.md](IMPLEMENTATION.md),
   [VEHICLES.md](VEHICLES.md), [SKILLS.md](SKILLS.md).
 
