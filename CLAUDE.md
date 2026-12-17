@@ -80,6 +80,8 @@ main menu when `version.txt` names a newer commit: visitors get a new version wi
   public STUN servers from Google and Cloudflare); the relay is then only for meeting and as fallback. The Esc menu shows
   "Connection: WiFi (direct)", "internet (direct)", "internet (via the server)" or "mixed". `&direct=0` relay only,
   `&stun=0` no STUN, `&netinfo=1` adds per player the way of the link and why (troubleshooting).
+  No TURN server: without a direct link the data simply stays on the relay. The relay (BlindSwitch 1.0.5) runs on Azure
+  and sleeps while nobody plays: the first player after a pause waits up to about 25 s; `/health` shows its state.
   Details and the reasons for the design: IMPLEMENTATION.md, section "Multiplayer".
 - **Players:** Change player lists them with Edit (name and portrait, everything else stays) and Delete; profiles in the browser (`sandboxwar.players`): account, skills, record (flights, missions won,
   targets), bought vehicles and weapons, completed missions. The loadout per vehicle and the favourites are shared.

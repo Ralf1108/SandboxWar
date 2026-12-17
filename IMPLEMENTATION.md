@@ -430,16 +430,34 @@ when the last player leaves, it is gone.
 - **Relay:** [BlindSwitch](https://github.com/Ralf1108/Blindswitch) passes messages between the members of a room
   (client: the BlindSwitchClient library, `js/blindswitch.js`, global `BlindSwitch`). Room ID = first 32 hex digits of SHA-256(room name, newline, password)
   (`MP` in `js/main.js`; both are public in the source, so the room is open to every player). A new room costs a proof
-  of work (`BlindSwitch.solveProof`, own SHA-256). Address: the Azure relay; from `file://` or localhost `ws://localhost:8090`;
+  of work: the relay answers the first `enter` with `proof` (challenge and `bits`, normally 18, up to 21 when the relay
+  is busy), the library solves it (`BlindSwitch.solveProof`, own SHA-256; about a second in a browser, a few on a phone)
+  and sends `enter` again for the same room. Joining an existing room needs no proof. The whole handshake must be done
+  within 1 minute. Address: the Azure relay (`MP.prod`); from `file://` or localhost `ws://localhost:8090`;
   `&relay=ws://…` overrides. The Azure relay only accepts the origin `ralf1108.github.io`.
+- **Azure relay:** BlindSwitch on Azure Container Apps, scaled to zero while nobody plays. The first player after a
+  pause waits up to about 25 s while Azure starts it; the browser simply waits (the library has no own connect
+  timeout). `<relay>/health` (same as `/healthz`) shows version, rooms, players and the traffic of the day, and wakes
+  the relay up.
+- **No TURN server:** when no direct link comes up (strict NAT, blocked UDP), the data stays on the relay. The relay does
+  what a TURN server would do, but over the same WebSocket (port 443/TCP, passes every firewall that allows web pages),
+  without extra accounts or a second server, and it only sees the members of the room, not what they send.
 - **Library and direct links:** `mpOpen()` in `js/main.js` calls `BlindSwitch.connect()` from the BlindSwitchClient library
   (`js/blindswitch.js`, a copy of its `blindswitch.classic.js`, a classic script so the game still runs from `file://`; never edit it
   here). Every pair in the room opens one WebRTC data channel; messages switch over to it without overtaking older ones and fall
   back to the relay if a link fails. On the relay the library packs (Deflate, parts over 15 kB, text and binary in one queue, so
   in order); over a direct link nothing is packed and long messages (the world) go in parts of 16 000 characters. `c.paths()` (direct, relay, lan) feeds `mpConnText()` in the Esc menu; with
   `&netinfo=1` `c.info(peer)` adds the candidate types and the pair in use. Without WebRTC (Node tests) it is the plain relay client.
-- **Limits of the relay that matter:** 8 members per room, 16 KB per message (longer packed messages go in parts of 15000 bytes), 64 KB/s per member counted per recipient, a room with one member closes after
-  15 minutes (the client enters again and keeps its world), 1 GB per day for the whole relay.
+- **Limits of the relay that matter** (relay 1.0.5, details in the BlindSwitch `SPECIFICATION.md`, section 6): 8 members
+  per room (`full`), 16 KB per message (longer packed messages go in parts of 15000 bytes; larger closes the connection),
+  64 KB/s per member counted per recipient (over it: dropped), 10 new rooms a minute and 30 attempts to enter a minute per
+  address (`rate-limited`), 20 open connections per address. A room closes when nothing went through the relay in it for
+  15 minutes (`bye` `idle`, also a room with one member; the client enters again and keeps its world) and after 12 hours
+  (`expired`). 1 GB per UTC day for the whole relay: then nobody new gets in until midnight UTC. Too many strikes (broken
+  handshakes, rate limits, a proof left unsolved) ban the address for a while (`banned`).
+- **Possible gap, not checked:** traffic over direct links does not reach the relay. When all players of a room talk
+  directly, the relay sees nothing for 15 minutes and closes the room with `idle`; the clients then enter again and the
+  world is handed over once more. Watch for this in a long session with direct links.
 - **Who does what:** every browser simulates the whole world and its own vehicle. The host (BlindSwitch: the member
   longest in the room) also runs enemy fire, reinforcements of the base and the own flak (`world.mp.host`); when it
   leaves, the next one takes over. The first player creates the world; a joining player asks the host (`hi`) and builds
@@ -536,6 +554,7 @@ when the last player leaves, it is gone.
 | No slow motion of the action cam in multiplayer | slow motion slows the whole local simulation; the own vehicle and world time would lag behind everybody else |
 | Tests use their own room (`&room=`) | a test run on the local relay once joined the room somebody was playing in |
 | Room name and password are public in the source | the room is meant to be public; the password only keeps the room ID from colliding with other applications on the relay |
+| No TURN server, the relay is the fallback | a TURN server needs UDP, its own login data and a second server that pays for all fallback traffic; the relay is already there, runs over port 443/TCP and never sees the content |
 
 - **Test:** local relay `blindswitch -config config.dev.json` (release binary from GitHub or `go run ./cmd/blindswitch`
   in `D:\Projects\Blindswitch`), then `index.html?screen=multi&name=Alice` in two windows (from disk the game uses

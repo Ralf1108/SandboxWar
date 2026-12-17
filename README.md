@@ -57,6 +57,7 @@ action cam and watch your missile hit. **F1** shows all keys.
   - **Reset world:** new enemies on the same map, everybody back on the runway.
 - **Leaving:** back to the main menu. When the last player leaves, the world is gone; the next one starts a fresh island.
 - The browsers talk through the [BlindSwitch](https://github.com/Ralf1108/Blindswitch) relay; nothing is stored. Every browser simulates the world itself, so little data goes over the wire: about 0.4 KB/s per player, about 1 KB/s for the host under fire.
+- **First one after a break?** The server sleeps while nobody plays. Joining can then take up to about half a minute.
 
 ## Menus
 - **Quick start:** your vehicle on a random island.
