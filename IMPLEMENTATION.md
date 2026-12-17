@@ -428,7 +428,7 @@ each other. Main menu → Multiplayer; back in the main menu the player has left
 when the last player leaves, it is gone.
 
 - **Relay:** [BlindSwitch](https://github.com/Ralf1108/Blindswitch) passes messages between the members of a room
-  (client: the BlindSwitchClient library, `js/blindswitch.js`, global `BlindSwitch`). Room ID = first 32 hex digits of SHA-256(room name, newline, password)
+  (client: the BlindSwitchClient library, `js/blindswitchclient.js`, global `BlindSwitch`). Room ID = first 32 hex digits of SHA-256(room name, newline, password)
   (`MP` in `js/main.js`; both are public in the source, so the room is open to every player). A new room costs a proof
   of work: the relay answers the first `enter` with `proof` (challenge and `bits`, normally 18, up to 21 when the relay
   is busy), the library solves it (`BlindSwitch.solveProof`, own SHA-256; about a second in a browser, a few on a phone)
@@ -443,7 +443,7 @@ when the last player leaves, it is gone.
   what a TURN server would do, but over the same WebSocket (port 443/TCP, passes every firewall that allows web pages),
   without extra accounts or a second server, and it only sees the members of the room, not what they send.
 - **Library and direct links:** `mpOpen()` in `js/main.js` calls `BlindSwitch.connect()` from the BlindSwitchClient library
-  (`js/blindswitch.js`, a copy of its `blindswitch.classic.js`, a classic script so the game still runs from `file://`; never edit it
+  (`js/blindswitchclient.js`, a copy of its `blindswitch.classic.js`, a classic script so the game still runs from `file://`; never edit it
   here). Every pair in the room opens one WebRTC data channel; messages switch over to it without overtaking older ones and fall
   back to the relay if a link fails. On the relay the library packs (Deflate, parts over 15 kB, text and binary in one queue, so
   in order); over a direct link nothing is packed and long messages (the world) go in parts of 16 000 characters. `c.paths()` (direct, relay, lan) feeds `mpConnText()` in the Esc menu; with
