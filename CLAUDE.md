@@ -109,7 +109,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 | `js/flight.js` | Vehicle models (`F.KINDS`): jet, star fighter, helicopter, tank, heavy tank, battlecruiser, motorbike, bathtub, roadster, tricycle, phone booth, rocket bus, star freighter | yes |
 | `js/world.js` | World state and tables: vehicles, weapons, skills, prices, missions, players, targets, projectiles, events, snapshot (charges no money) | yes |
 | `js/update.js` | new version on the server: compares `<meta name="build">` with `version.txt` (at start, every 5 min, when the tab comes back) and reloads in the main menu; does nothing from `file://` or a local server | – |
-| `js/blindswitchclient.js` | copy of `blindswitch.classic.js` from BlindSwitchClient (`D:\Projects\BlindSwitchClient`): the whole multiplayer network (relay client with packing, rooms, proof of work, direct WebRTC links). Never edit here: change the library, run its tests, copy the file over | yes |
+| `js/blindswitchClient.js` | copy of `blindswitchClient.classic.js` from BlindSwitchClient (`D:\Projects\BlindSwitchClient`): the whole multiplayer network (relay client with packing, rooms, proof of work, direct WebRTC links). Never edit here: change the library, run its tests, copy the file over | yes |
 | `js/render.js` | Three.js scene: terrain, sky, models, effects, cameras | – |
 | `js/hud.js` | Displays on a 2D canvas, hit areas of the weapon panels | – |
 | `js/input.js` | Keyboard, mouse, touch | – |
