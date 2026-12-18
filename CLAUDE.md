@@ -144,5 +144,5 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
   host hand-over); not checked on the Azure relay, with more than two players or on a phone.
 - Graphics setting Auto / High / Low; Auto switches off the shadow map and then lowers the resolution when the frame rate stays under 50. The diagnosis line shows the CPU time of game and drawing per frame. The simulation needs about 0.3 to 0.7 ms per frame after the box test for projectiles.
 - Not checked: longer manual flying, a real touch device, frame rate on weak phones, favourites in Mercenary mode, the automatic graphics step-down on a really slow laptop (headless Edge runs at a fixed 30 fps).
-- Open: stores on the tank and ship models are not visible; damage effects on flight behaviour; enemy
+- Open: damage effects on flight behaviour; enemy
   guided missiles; further missions.

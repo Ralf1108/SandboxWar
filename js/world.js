@@ -48,7 +48,7 @@
     ship: { bay: 500, protect: 25, name: 'Battlecruiser', info: 'Flying fortress, 12 turrets', hud: { status: ['turrets'] }, cls: 'hover', gimbal: 1.2, armor: 0.12, muzzle: [-0.6, 140], railUp: -9, dropUp: -9, hitR: 60, sel: 3,
       x: [0, 0, 0, -14, 14, 0, 0, 0], // zwei Stationen unter dem Rumpf
       allowed: (i) => (i === 3 || i === 4 ? hung(true) : ['none']), view: { far: 330, up: 70, farCrash: 420, eye: [27, -8] },
-      demo: ['none', 'none', 'none', 'none', 'none', 'none', 'none', 'none'] },
+      demo: ['none', 'none', 'none', 'agm', 'rockets', 'none', 'none', 'none'] },
     heavy: { protect: 40, name: 'Heavy twin-gun tank', info: 'Slow giant with two 120 mm guns', cls: 'ground', body: 2.3, crush: true, gimbal: 0, turret: true, armor: 0.25, bay: false, ground: true, fuelRate: 0.9, muzzle: [1.0, 10], railUp: 2.5, heavyGun: true, sel: 3,
       gunX: [-0.42, 0.42], gunF: 10, gunU: 1.0, // zwei Rohre nebeneinander, beide feuern zugleich
       x: [0, 0, 0, -2.05, 2.05, 0, 0, 0], slots: ['', 'Rear deck', '', 'Launcher left', 'Launcher right'], storesTitle: 'Missile launchers and booster',
