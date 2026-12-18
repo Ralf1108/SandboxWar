@@ -823,7 +823,7 @@
   // Network: the BlindSwitchClient library (js/blindswitchClient.js, a copy of its blindswitchClient.classic.js). Relay client with packing
   // (Deflate, parts over 15 kB, order kept) plus direct links (WebRTC): in the same WiFi or over the internet device to device,
   // the relay only to meet and as fallback. &direct=0: relay only; &stun=0: no public STUN servers (direct only within the same network)
-  const MP_STATUS = { enter: 'Entering the room …', proof: 'Opening a new room …' };
+  const MP_STATUS = { keys: 'Encrypting …', enter: 'Entering the room …', proof: 'Opening a new room …' };
   function mpOpen(o) {
     const status = o.status;
     return BlindSwitch.connect(Object.assign(o, { direct: params.get('direct') !== '0', stun: params.get('stun') === '0' ? [] : BlindSwitch.STUN,
@@ -849,7 +849,9 @@
   }, 1000);
   function mpConnect() {
     const s = mp; if (!s) return;
-    s.conn = mpOpen({ url: mpUrl(), room: BlindSwitch.roomId((params.get('room') || MP.room) + '#' + MP.proto, MP.password), /* Protokollnummer: trennt alte Fassungen im Browser-Cache von neuen; &room=: Testraum */ name: me ? me.name : 'Player',
+    // Room name and password: with a password the library encrypts everything end to end (secure.js in the classic script);
+    // the relay sees a derived room id, "Player" instead of the names, and sealed bytes.
+    s.conn = mpOpen({ url: mpUrl(), room: (params.get('room') || MP.room) + '#' + MP.proto, password: MP.password, /* Protokollnummer: trennt alte Fassungen im Browser-Cache von neuen; &room=: Testraum */ name: me ? me.name : 'Player',
       status: (t) => { if (mp === s && !s.world) mpScreen(t); },
       members: (list, host) => { if (mp === s) mpMembers(list, host); },
       msg: (from, d) => { if (mp === s) mpMsg(from, d); },
