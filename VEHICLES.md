@@ -174,7 +174,7 @@ Defined in `W.HUD` (`js/world.js`), read by the HUD through `W.hudOf(craft)`. A 
 | Main weapon, speed, health, fuel | yes | yes | yes |
 | Throttle lever | yes | – | – |
 | Altimeter, climb gauge | yes | yes | – |
-| Horizon lines in the cockpit view | yes | yes | – |
+| Horizon lines in the cockpit view (follow the view, not the nose) | yes | yes | – |
 | Flight path marker, g-load | yes | – | – |
 | Warnings | STALL, PULL UP, TOO FAST, SINK RATE | PULL UP | – |
 | Speed scale | 0–900 km/h with green band | 0–500 (helicopter 0–300) | 0–100 (motorbike 0–500) |

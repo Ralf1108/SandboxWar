@@ -240,16 +240,16 @@
     const ms = small ? 64 : 104; let rw = small ? 118 : 156, rh = rw * 0.42, rcx = padL + rw / 2, rcy = portrait ? prcy : top0 + ms + (touch ? btnH + 4 : small ? 26 : 32) + rh * 0.9 + rh / 2, radarInBar = false; // darueber, direkt unter der Karte, steht die Auftragszeile // Radar: am Desktop in der Leiste (siehe unten), bei Touch links unter der Karte
 
     if (!ac.crashed) {
-      // Horizontlinie in der Cockpitsicht
-      if (camMode === 'cockpit' && HU.marks.includes('horizon')) {
-        g.save(); g.translate(w / 2, h / 2); g.rotate(e.roll);
-        const ppd = h / (TF.Render.fov || 62 / (TF.Render.zoom || 1)); // Pixel pro Grad (Bildwinkel 62 Grad, mit Fernglas enger)
-        for (let d = -30; d <= 30; d += 10) {
-          const y = (e.pitch * 180 / Math.PI - d) * ppd; if (Math.abs(y) > h * 0.4) continue;
-          g.beginPath(); const half = d === 0 ? w * 0.3 : 46; g.moveTo(-half, y); g.lineTo(-22, y); g.moveTo(22, y); g.lineTo(half, y); stroke(GREEN, 1.2);
-          if (d) text(String(d), half + 6, y + 4, GREEN, 11);
+      // Horizontlinie und Neigungsstriche in der Cockpitsicht: aus der Blickrichtung der Kamera (Maus), nicht aus der Lage der Nase
+      if (camMode === 'cockpit' && HU.marks.includes('horizon') && !TF.Render.follow) {
+        const v = TF.Render.viewDir(), az = Math.atan2(v.x, -v.z), at = (a, d) => TF.Render.projectDir({ x: Math.sin(a) * Math.cos(d), y: Math.sin(d), z: -Math.cos(a) * Math.cos(d) });
+        for (let d = -80; d <= 80; d += 10) {
+          const c = at(az, d * Math.PI / 180), s = at(az + 0.02, d * Math.PI / 180); if (!c.front || !s.front || Math.hypot(c.x - w / 2, c.y - h / 2) > h * 0.4) continue;
+          const half = d === 0 ? w * 0.3 : 46; g.save(); g.translate(c.x, c.y); g.rotate(Math.atan2(s.y - c.y, s.x - c.x));
+          g.beginPath(); g.moveTo(-half, 0); g.lineTo(-22, 0); g.moveTo(22, 0); g.lineTo(half, 0); stroke(GREEN, 1.2);
+          if (d) text(String(d), half + 6, 4, GREEN, 11);
+          g.restore();
         }
-        g.restore();
       }
       // Zielkreuz der Kanone: Punkt 1200 m voraus
       { const la = TF.Render.aim; if (la && !ac.crashed && !TF.Render.follow) { // Blickrichtung der Maus: kleiner Ring; die Nase: Winkel (wenn sie woanders hinzeigt)

@@ -1799,6 +1799,10 @@
     return { x: (pv.x * 0.5 + 0.5) * window.innerWidth, y: (-pv.y * 0.5 + 0.5) * window.innerHeight, front: pv.z < 1 && pv.z > -1 };
   };
 
+  const vd = new THREE.Vector3();
+  R.viewDir = () => { camera.getWorldDirection(vd); return { x: vd.x, y: vd.y, z: vd.z }; }; // wohin die Kamera schaut
+  R.projectDir = (d) => R.project({ x: camera.position.x + d.x * 1000, y: camera.position.y + d.y * 1000, z: camera.position.z + d.z * 1000 }); // Richtung statt Ort (Horizont)
+
   R.handleEvents = function (events) {
     for (const e of events) {
       if (e.type === 'explosion') explosionFx(e.pos, e.size);
