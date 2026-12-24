@@ -657,7 +657,7 @@ Hangar slot tiles show a round symbol badge at the top left (`.stations.slots .v
 - **Tests:** `node test/sim.test.js` (simulation only, no browser). `TF.Main` exposes `world`, `paused`, `ME` for
   browser checks; `TF.Input.push(cmd)` sends a command.
 - **Screens:** `?screen=menu|fly|hangar|loadout|skills|newplayer|players|settings|multi` with a test profile that is never
-  saved (`&name=` names it; `multi` enters the multiplayer room, `&room=` another room, `&relay=ws://…` another relay, `&direct=0` relay only (players choose this in the notice before the first multiplayer game or in the settings, `sandboxwar.direct`), `&stun=0` no STUN, `&netinfo=1` link details in the Esc menu); `&step=arms`, `&drop=n|gun|gun2` (open a slot list), `&craft=`, `&mode=soeldner`, `&mission=`, `&touch=1`.
+  saved (`&name=` names it; `multi` enters the multiplayer room, `&room=` another room, `&relay=ws://…` another relay, `&direct=0` relay only, `&stun=0` no STUN, `&netinfo=1` link details in the Esc menu); `&step=arms`, `&drop=n|gun|gun2` (open a slot list), `&craft=`, `&mode=soeldner`, `&mission=`, `&touch=1`.
 - **Scenes:** `?debug=ground` (on the runway), `fly` (in the air, paused), `service` (damaged on the apron), `crash`,
   `flak`, `town`, `train` (`&car=n`), `base`, `bridge` (`&n=`), `units` (`&air=1`), `boom`, `nuke`, `nukehud`,
   `strafe`, `bomb`.

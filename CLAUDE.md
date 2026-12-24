@@ -32,7 +32,7 @@ main menu when `version.txt` names a newer commit: visitors get a new version wi
   the same hangar; entering it repairs, refuels and reloads everything for free (the reward for landing). Continue
   flight or H again resumes. Back buttons of the sub-screens lead to this hangar.
 - **Pause** (Esc / P, also when the tab loses focus): Main menu (asks first; the flight counts in the record), Hangar
-  (at the airfield) and Resume. Settings: gear at the top right of every menu (sound, climb direction, Graphics Auto / High / Low, diagnosis line, multiplayer connection), also in the pause menu and the debrief. A full-screen button sits left of the gear (desktop and touch; on touch a bubble points at it on the first visit); Settings can switch on a graphics diagnosis line. Name and account stand next to it and
+  (at the airfield) and Resume. Settings: gear at the top right of every menu (sound, climb direction, Graphics Auto / High / Low, diagnosis line), also in the pause menu and the debrief. A full-screen button sits left of the gear (desktop and touch; on touch a bubble points at it on the first visit); Settings can switch on a graphics diagnosis line. Name and account stand next to it and
   in flight. Back buttons are red everywhere.
 - **Money:** only purchases cost: a vehicle (once per player), a weapon per slot (Buy button in the slot list, half
   the price of the replaced weapon back) and skills (cart, Sell all gives 50 % back and asks first). A purchase is refused if the
@@ -82,8 +82,6 @@ main menu when `version.txt` names a newer commit: visitors get a new version wi
   public STUN servers from Google and Cloudflare); the relay is then only for meeting and as fallback. The Esc menu shows
   "Connection: WiFi (direct)", "internet (direct)", "internet (via the server)" or "mixed". `&direct=0` relay only,
   `&stun=0` no STUN, `&netinfo=1` adds per player the way of the link and why (troubleshooting).
-  Before the first multiplayer game the player chooses "Direct" (the other players' devices see the IP address) or "Server only"
-  (no WebRTC at all); kept in `sandboxwar.direct`, changeable in the settings.
   No TURN server: without a direct link the data simply stays on the relay. The relay (BlindSwitch 1.0.5) runs on Azure
   and sleeps while nobody plays: the first player after a pause waits up to about 25 s; `/health` shows its state.
   Details and the reasons for the design: IMPLEMENTATION.md, section "Multiplayer".

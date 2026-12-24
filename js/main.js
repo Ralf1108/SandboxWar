@@ -279,14 +279,12 @@
           <div><h2>Climb with</h2><div class="diff two"><button data-inv="0" class="st ${invert ? '' : 'sel'}">${TF.Input.touch ? 'Stick down' : 'Arrow down'}</button><button data-inv="1" class="st ${invert ? 'sel' : ''}">${TF.Input.touch ? 'Stick up' : 'Arrow up'}</button></div></div>
           <div><h2>Graphics</h2><div class="diff three">${['auto', 'high', 'low'].map((m) => `<button data-gfx="${m}" class="st ${TF.Render.gfx.mode === m ? 'sel' : ''}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}</div><small class="modeinfo">${{ auto: 'Starts with full graphics and switches off shadows, then lowers the resolution while the picture stutters.', high: 'Shadows and full resolution all the time.', low: 'No shadows, one pixel per screen pixel: for weak graphics chips.' }[TF.Render.gfx.mode]}</small></div>
           <div><h2>Graphics diagnosis</h2><div class="diff two"><button data-gl="1" class="st ${glShow ? 'sel' : ''}">On</button><button data-gl="0" class="st ${glShow ? '' : 'sel'}">Off</button></div></div>
-          <div><h2>Multiplayer connection</h2><div class="diff two"><button data-direct="1" class="st ${directOn() ? 'sel' : ''}">Direct</button><button data-direct="0" class="st ${directOn() ? '' : 'sel'}">Server only</button></div><small class="modeinfo">${directOn() ? 'Less delay, but the other players’ devices see your IP address.' : 'The other players do not get your IP address; a little more delay.'}${mp ? ' Counts from the next time you join.' : ''}</small></div>
         </div>
         ${TF.Input.touch ? '' : `<small class="modeinfo">The mouse looks and aims, W A S D drive, E / Q climb and descend. F1 shows all controls in the game.</small>`}
         <div class="menubtns"><button id="setclose" class="st wide">Close</button></div>
       </div>`;
       setov.querySelectorAll('[data-inv]').forEach((b) => b.addEventListener('click', () => { invert = b.dataset.inv === '1'; store.set('sandboxwar.invert', invert ? '1' : '0'); render(); }));
       setov.querySelectorAll('[data-gfx]').forEach((b) => b.addEventListener('click', () => { TF.Render.setGfx(b.dataset.gfx); render(); }));
-      setov.querySelectorAll('[data-direct]').forEach((b) => b.addEventListener('click', () => { store.set('sandboxwar.direct', b.dataset.direct); render(); }));
       setov.querySelectorAll('[data-gl]').forEach((b) => b.addEventListener('click', () => { glShow = b.dataset.gl === '1'; store.set('sandboxwar.gl', glShow ? '1' : '0'); render(); }));
       setov.querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => { TF.Sound.start(); TF.Sound.set(b.dataset.s === '1'); TF.Sound.play('click'); render(); }));
       setov.querySelector('#setclose').addEventListener('click', () => { setov.hidden = true; });
@@ -826,20 +824,7 @@
     screen.querySelector('#back').addEventListener('click', showMenu);
     const r = screen.querySelector('#retry'); if (r) r.addEventListener('click', () => { mpScreen('Connecting …'); mpConnect(); });
   }
-  // Direkte Verbindungen: die Geraete der Mitspieler sehen dabei die eigene IP-Adresse. Vor dem ersten Mal fragen, danach in den Einstellungen aenderbar
-  const directOn = () => params.get('direct') !== '0' && store.get('sandboxwar.direct', '1') !== '0';
-  function showDirectNotice() {
-    screen.innerHTML = `<div class="panel small wide"><h1>Multiplayer</h1><h2>How do you want to connect?</h2>
-      <p class="info">With a <b>direct connection</b> your device talks straight to the other players: less delay. Their devices then see your IP address, and public servers from Google and Cloudflare help to find the way.</p>
-      <p class="info">With <b>server only</b> everything runs over the game server and the other players do not get your IP address.</p>
-      <p class="info">Your player name is visible to everybody in the room. You can change this choice in the settings.</p>
-      <div class="pausebtns"><button id="back" class="st back">‹ Main menu</button><button id="viaserver" class="st">Server only</button><button id="viadirect" class="go">Direct</button></div></div>`;
-    screen.hidden = false;
-    screen.querySelector('#back').addEventListener('click', showMenu);
-    for (const [id, v] of [['#viaserver', '0'], ['#viadirect', '1']]) screen.querySelector(id).addEventListener('click', () => { TF.Sound.play('click'); store.set('sandboxwar.direct', v); showMultiplayer(true); });
-  }
-  function showMultiplayer(asked) {
-    if (asked !== true && !params.get('room') && store.get('sandboxwar.direct', '') === '') return showDirectNotice();
+  function showMultiplayer() {
     mpLeave(); TF.Input.active = false;
     mp = { conn: null, world: null, host: false, need: false, names: {}, pending: [], acc: 0, tU: 0, tSame: 0, tB: 0, tY: 0, nY: 0, tI: 0, info: '', dirty: true, dead: 0, timer: 0, last: performance.now(), auto: 60, autoOn: false, autoT: 0, mode, economy };
     mode = 'frei'; economy = false; syncOwned(); // Mehrspieler ist freies Spiel: alles geliehen, kein Geld
@@ -856,7 +841,7 @@
   const MP_STATUS = { keys: 'Encrypting …', enter: 'Entering the room …', proof: 'Opening a new room …' };
   function mpOpen(o) {
     const status = o.status;
-    return BlindSwitch.connect(Object.assign(o, { direct: directOn(), stun: params.get('stun') === '0' ? [] : BlindSwitch.STUN,
+    return BlindSwitch.connect(Object.assign(o, { direct: params.get('direct') !== '0', stun: params.get('stun') === '0' ? [] : BlindSwitch.STUN,
       status: (code) => { if (status) status(MP_STATUS[code] || code); } }));
   }
   // How the links to the other players run (Esc menu); &netinfo=1 adds per player the way and why (troubleshooting)
