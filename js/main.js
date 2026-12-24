@@ -107,9 +107,8 @@
     const rows = (t ? [
       ['Left stick', plane ? (invert ? 'push up' : 'pull down') + ' = climb, sideways = roll' : 'steer'], ['Throttle slider', (plane ? 'next to the stick: throttle' : D.cls === 'hover' ? 'next to the stick: climb and speed' : 'next to the stick: drive') + '; held at the very bottom: ' + (plane ? 'air brake' : 'brake')],
       ['Main weapon', 'bottom right: hold the field to fire'], HU.missiles && ['Missile field', 'tap: fire the selected missile; arrows on its left: other type'], HU.bombs && ['Bomb field', 'tap: drop the selected bomb; arrows on its left: other type'],
-      ['Eye tab', 'above a weapon field: fire and follow with the action cam'], ['Boost', 'fire booster (hold)'],
-      ['View', 'outside / cockpit / down / rear'], ['Back', 'look back (hold)'], ['Upright', 'after a collision (free play, invulnerable)'],
-      ['Menu', 'red, next to the map: end the game (asks first)'], ['Help / Pause', 'top right']]
+      ['Eye tab', 'above a weapon field: fire and follow with the action cam'], ['Boost', 'fire booster (hold); only shown with a booster on board'],
+      ['Menu', 'red, under the map: pause, hangar, main menu']]
     : [
       ['Mouse', 'look around and aim: the crosshair shows where the weapons fire (click captures the mouse, Esc releases it)'],
       ['Mouse buttons', 'left main weapon, right the selected missile' + (HU.bombs ? ' or bomb (yellow frame)' : '') + ''],
@@ -269,7 +268,7 @@
           <div><h2>Graphics</h2><div class="diff three">${['auto', 'high', 'low'].map((m) => `<button data-gfx="${m}" class="st ${TF.Render.gfx.mode === m ? 'sel' : ''}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}</div><small class="modeinfo">${{ auto: 'Starts with full graphics and switches off shadows, then lowers the resolution while the picture stutters.', high: 'Shadows and full resolution all the time.', low: 'No shadows, one pixel per screen pixel: for weak graphics chips.' }[TF.Render.gfx.mode]}</small></div>
           <div><h2>Graphics diagnosis</h2><div class="diff two"><button data-gl="1" class="st ${glShow ? 'sel' : ''}">On</button><button data-gl="0" class="st ${glShow ? '' : 'sel'}">Off</button></div></div>
         </div>
-        ${TF.Input.touch ? '' : `<small class="modeinfo">The mouse looks and aims, W A S D drive, E / Q climb and descend. H shows all controls in the game.</small>`}
+        ${TF.Input.touch ? '' : `<small class="modeinfo">The mouse looks and aims, W A S D drive, E / Q climb and descend. F1 shows all controls in the game.</small>`}
         <div class="menubtns"><button id="setclose" class="st wide">Close</button></div>
       </div>`;
       setov.querySelectorAll('[data-inv]').forEach((b) => b.addEventListener('click', () => { invert = b.dataset.inv === '1'; store.set('sandboxwar.invert', invert ? '1' : '0'); render(); }));
@@ -286,7 +285,7 @@
     let del = null;
     const render = () => {
       screen.innerHTML = `<div class="panel menu players">
-        <div class="head"><h1>Players</h1><span class="tag">Each player has an own account, skills and record</span></div>
+        <div class="head"><h1>Players</h1><span class="tag">Each player has their own account, skills and record</span></div>
         <div class="pgrid">${players.map((q) => `<div class="pslot ${me && q.id === me.id ? 'sel' : ''}"><button data-p="${q.id}" class="ppick">${TF.Art.portrait(q.face)}<b>${esc(q.name)}</b><span>${(TF.Art.PORTRAITS[q.face] || TF.Art.PORTRAITS[0]).role}</span><span>${W.fmt(+q.money || 0)}</span><small>${(q.stats && q.stats.won) || 0} missions won</small></button>
           <div class="prow"><button data-edit="${q.id}" class="pedit">Edit</button><button data-del="${q.id}" class="pdel">${del === q.id ? 'Really delete?' : 'Delete'}</button></div></div>`).join('')}
           <div class="pslot"><button id="pnew" class="ppick new"><em>+</em><b>New player</b></button></div></div>
@@ -634,7 +633,7 @@
   function resumeRearmed(keep) { // neue Bewaffnung uebernehmen und im selben Flug weitermachen
     saveLast();
     W.rearm(keep, ME, Object.assign({}, loadout, { skills })); world = keep; frozen = null; if (world.players[ME].money !== null) world.players[ME].money = account; // Konto: Kaeufe im Hangar sind schon abgezogen
-    TF.Input.reset(); TF.Input.active = true; screen.hidden = true; screen.innerHTML = ''; TF.Input.setBoost(keep.players[ME].boostMax > 0);
+    TF.Input.reset(); TF.Input.backView = camMode === 'rear'; TF.Input.active = true; screen.hidden = true; screen.innerHTML = ''; TF.Input.setBoost(keep.players[ME].boostMax > 0);
     paused = false; acc = 0; if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     TF.Sound.play('service'); TF.Hud.say('Rearmed', 3);
   }
@@ -938,7 +937,8 @@
   }
   function mpRespawn() { // abgeschossen: zurueck auf den eigenen Startplatz und in den Hangar
     const s = mp, w = s.world; s.dead = 0;
-    const kills = (w.players[ME] && w.players[ME].kills) || 0; delete w.players[ME]; W.addPlayer(w, ME, mpLoadout()).kills = kills; // Abschuesse bleiben aim.of = null; s.keep = null; TF.Render.follow = null; shotCam = null; crashAt = 0; s.dirty = true;
+    const kills = (w.players[ME] && w.players[ME].kills) || 0; delete w.players[ME]; W.addPlayer(w, ME, mpLoadout()).kills = kills; // Abschuesse bleiben
+    aim.of = null; s.keep = null; TF.Render.follow = null; shotCam = null; crashAt = 0; s.dirty = true;
     if (world === w) { paused = true; TF.Input.unlock(); toggleHint(false); showHangar(w); }
   }
   function mpFrame(dt, maxSteps, force) {

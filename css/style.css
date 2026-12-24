@@ -658,3 +658,15 @@ html.front #view, html.front #hud { visibility: hidden; }
 .scores th { color: #9fb3c2; font-weight: 600; font-size: 12px; text-transform: uppercase; }
 .scores td:first-child { font-weight: 800; } .scores td:last-child, .scores th:last-child { text-align: right; font-weight: 800; }
 .scores tr.you td { background: rgba(255,255,255,.07); }
+/* Handy hoch: Kopfzeile frei halten (Name, Vollbild und Zahnrad lagen auf der Ueberschrift), Waffenfaecher in zwei Reihen, Pause-Knoepfe passen in die Breite */
+@media (max-width: 520px) and (min-height: 431px) {
+  #screen:has(.panel:not(.pausepanel)) { padding-top: 60px; }
+  .loadout .stations.slots:not(.skills) { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+  .loadout .stations.slots:not(.skills) .st { min-height: 54px; }
+  .stations.slots .cnt { right: 2px; top: 2px; font-size: 11px; padding: 0 4px; white-space: nowrap; } .stations.slots .vs { width: 18px; height: 18px; left: 2px; top: 2px; } .stations.slots .vs .seekico { width: 12px; height: 12px; }
+  #screen .pausebtns { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } #screen .pausebtns > button { min-width: 0 !important; padding: 6px 4px !important; }
+  #coach { bottom: 252px; }
+}
+/* Fahrzeug, Waffen und Skills: die Knopfzeile bleibt beim Scrollen am unteren Rand sichtbar */
+.panel.loadout > .foot, .panel.loadout > * > .foot { position: sticky; bottom: -10px; z-index: 4; background: rgb(22, 30, 38); padding: 6px 0 10px; margin-bottom: -10px; }
+@media (max-height: 430px) { #coach { top: 108px; } .panel.loadout > .foot, .panel.loadout > * > .foot { bottom: -6px; padding: 4px 0 6px; margin-bottom: -6px; } }
