@@ -228,7 +228,7 @@
     // Aufteilung: Karte oben links, Radar darunter, Kursband oben mittig; Hochformat: alles unter Knopfleiste und Instrumenten
     const touch = !!(TF.Input && TF.Input.touch), portrait = touch && h > w * 1.2;
     tiny = portrait;
-    const gp = small ? 6 : 10, R = Math.round(Math.min(M.clamp(Math.min(w * 0.032, h * 0.062), 24, 44), (w - (touch && !portrait ? 210 : 16) - gp * 8) / (touch ? (portrait ? 9.8 : 14.6) : 21.7))); // Leiste muss in die Breite passen
+    const gp = small ? 6 : 10, R = Math.round(Math.min(M.clamp(Math.min(w * 0.032, h * 0.062), 24, 44), (w - (touch && !portrait ? 210 : 16) - gp * 8) / (touch ? (portrait ? 9.8 : 14.6) : 21.7), portrait ? (w - pad - 112 - pad - gp * 4) / 9.2 : 99)); // Leiste muss in die Breite passen (Hochformat: rechts neben die Karte)
     const top0 = pad, pgy = top0 + 78 + R, prw = 118 * 0.42; // Hochformat: ganz oben der Kompass, links Karte mit Menue- und Vollbild-Knopf darunter, rechts daneben die Instrumente, dann Radar und Auftragszeile
     const prcy = pgy + R + 36 + (p.boostMax > 0 ? 24 : 0) + prw / 2, btnH = touch ? (small ? 30 : 36) + 8 : 0; // btnH: Knopfzeile unter der Karte
     const cashTop = portrait ? Math.round(pgy + R + 22 + (p.boostMax > 0 ? 24 : 0)) + 'px' : ''; if (H.cashTop !== cashTop) { H.cashTop = cashTop; document.documentElement.style.setProperty('--cashTop', cashTop || '6px'); } // Name und Konto: im Hochformat unter den Instrumenten
@@ -457,7 +457,7 @@
       // Warnungen
       let warn = '';
       const wn = (k) => HU.warn.includes(k);
-      if (wn('stall') && !ac.onGround && ac.alpha > 0.21) warn = 'STALL';
+      if (wn('stall') && !ac.onGround && ac.alpha > TF.Flight.Pof(ac).stall * 0.92) warn = 'STALL';
       else if (wn('pullup') && !ac.onGround && agl < 90 && ac.vel.y < -12) warn = 'PULL UP';
       else if (wn('toofast') && !ac.onGround && agl < 120 && ac.vel.y < -15) warn = 'SINK RATE';
       else if (wn('toofast') && TF.Flight.Pof(ac).landMax && !ac.onGround && agl < 70 && ac.vel.y < -1 && ac.speed > TF.Flight.Pof(ac).landMax) warn = 'TOO FAST';

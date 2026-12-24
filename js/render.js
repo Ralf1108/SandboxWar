@@ -443,6 +443,7 @@
       for (const sx of [-1, 1]) box(0.3, 1.4, 3, dk, sx * 1.5, 1.6, -4.5, g); },
   };
   function targetModel(type, seed) {
+    seed = typeof seed === 'number' ? seed : parseInt(String(seed).replace(/\D/g, ''), 10) || 0; // eigene Flak heisst 'ally0': ohne Zahl waere die Tarnfarbe undefiniert (weiss)
     const g = new THREE.Group(), olive = lambert(0x55603a), dk = lambert(0x2e3326), grey = lambert(0x8d8f86), rf = lambert(0x5f4f43);
     if (RAILCARS[type]) RAILCARS[type](g, seed || 0);
     else if (unitModel(type === 'jagdpanzer' ? 'panzer' : type, (seed || 0) + (type === 'jagdpanzer' ? 1 : 0), g)) { /* Fahrzeuge und Luftfahrzeuge: eigene Modelle oben */ }
@@ -1409,7 +1410,7 @@
   }
   // Neue Welt: Gelaende, Strassen, Baeume und Bauten wieder heil
   function healScenery() {
-    if (!terrainGeo || (!scorched && !craterViews)) return;
+    if (!terrainGeo || (!scorched && !craterViews && !(trees && trees.hurt))) return;
     const pos = terrainGeo.attributes.position, col = terrainGeo.attributes.color;
     for (let k = 0; k < Te.N * Te.N; k++) pos.setY(k, Te.heights[k]);
     col.array.set(baseColors); pos.needsUpdate = col.needsUpdate = true; terrainGeo.computeVertexNormals();
@@ -1581,7 +1582,7 @@
       }
       const li = 7 * Math.exp(-t / 2.5) + 0.8 * Math.exp(-t / 25);
       if (li > lightI) { lightI = li; lightN = n; }
-      if (t > 110) { for (const m of n.parts) scene.remove(m); for (const q of n.puffs) { scene.remove(q.s); q.s.material.dispose(); } }
+      if (t > 110) { for (const m of n.parts) drop(m); for (const q of n.puffs) drop(q.s); }
     }
     nukes = nukes.filter((n) => n.t <= 110);
     if (nukeLight) {
@@ -1770,18 +1771,24 @@
     const w = window.innerWidth, h = window.innerHeight;
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
   };
+  // Modell aus der Szene nehmen und seinen Speicher auf der Grafikkarte freigeben. Gemeinsam genutzte Geometrien und Materialien
+  // duerfen dabei sein: Three.js laedt sie beim naechsten Zeichnen von selbst neu. Texturen bleiben (Zwischenspeicher).
+  function drop(o) {
+    scene.remove(o);
+    o.traverse((m) => { if (m.geometry) m.geometry.dispose(); if (m.material) for (const x of [].concat(m.material)) x.dispose(); });
+  }
   // Neue Welt: alte Zielmodelle und Flugzeuge verwerfen
   R.reset = function () {
     if (R.builtSeed !== Te.key) buildWorld();
     debrisList.length = 0; splinterList.length = 0; if (debris) debris.count = 0; if (splinters) splinters.count = 0; // nichts vom letzten Spiel bleibt liegen
     if (fx) fx.clear(); for (const r of shockRings) { scene.remove(r.m); r.m.geometry.dispose(); r.m.material.dispose(); } shockRings.length = 0;
-    for (const k in targetViews) scene.remove(targetViews[k].g);
-    for (const k in planes) scene.remove(planes[k]);
-    for (const k in wrecks) scene.remove(wrecks[k]);
-    for (const n of nukes) { for (const m of n.parts) scene.remove(m); for (const q of n.puffs) scene.remove(q.s); }
-    for (const s of scars) scene.remove(s);
+    for (const k in targetViews) drop(targetViews[k].g);
+    for (const k in planes) drop(planes[k]);
+    for (const k in wrecks) drop(wrecks[k]);
+    for (const n of nukes) { for (const m of n.parts) drop(m); for (const q of n.puffs) drop(q.s); }
+    for (const s of scars) drop(s);
     healScenery();
-    for (const r of rails) scene.remove(r.g); rails.length = 0; for (const k in beams) { scene.remove(beams[k]); delete beams[k]; }
+    for (const r of rails) drop(r.g); rails.length = 0; for (const k in beams) { drop(beams[k]); delete beams[k]; }
     targetViews = {}; planes = {}; wrecks = {}; orbit = 0; emitters = []; nukes = []; scars = []; camPos = null; burnViews = 0; felledFor = null;
   };
 
@@ -1866,7 +1873,7 @@
         v.alive = false;
         if (W_AIR(t)) { v.g.rotation.z = 0.7; v.g.traverse((o) => { if (o.material) o.material = lambert(0x1c1a18); }); if (t.y - Te.surfaceAt(t.x, t.z) > 20) v.airGone = true; } // in der Luft zerplatzt: kein Wrack, das schwebt
         else if (['panzer', 'lkw', 'flak', 'radarcar', 'jagdpanzer', 'lok', 'waggon', 'flakwagen', 'kanonenwagen'].includes(t.type)) { v.g.rotation.z = 0.12; v.g.rotation.x = -0.06; v.g.traverse((o) => { if (o.material) o.material = lambert(0x1c1a18); }); const tur = v.g.getObjectByName('dish'); if (tur) tur.rotation.z = 0.5; }
-        else { scene.remove(v.g); v.g = cast(rubbleModel(t.type, t.id)); scene.add(v.g); v.g.position.set(t.x, t.y, t.z); v.g.rotation.y = t.heading; }
+        else { drop(v.g); v.g = cast(rubbleModel(t.type, t.id)); scene.add(v.g); v.g.position.set(t.x, t.y, t.z); v.g.rotation.y = t.heading; }
       }
       const shown = t.alive || (W_AIR(t) ? !v.airGone : !Te.inCrater(t.x, t.z, 0.9)); // Wrack im Krater oder in der Luft zerplatzt: weg
       const far = !!v.lod && shown && (t.x - camera.position.x) ** 2 + (t.y - camera.position.y) ** 2 + (t.z - camera.position.z) ** 2 > (LOD_FAR * (R.zoom || 1)) ** 2;
@@ -1874,11 +1881,12 @@
     }
     lodFlush();
     // Flugzeuge
-    for (const k in planes) if (!world.players[k]) { scene.remove(planes[k]); delete planes[k]; } // Mitspieler gegangen
+    for (const k in planes) if (!world.players[k]) { drop(planes[k]); delete planes[k]; } // Mitspieler gegangen
+    for (const k in wrecks) if (!world.players[k] || !world.players[k].ac.crashed) { drop(wrecks[k]); delete wrecks[k]; } // wieder im Hangar: beim naechsten Absturz entsteht ein neues Wrack
     for (const id in world.players) {
       const p = world.players[id], ac = p.ac;
       let m = planes[id];
-      if (m && m.userData.craft !== (p.craft || 'jet')) { scene.remove(m); m = null; } // Fluggeraet gewechselt
+      if (m && m.userData.craft !== (p.craft || 'jet')) { drop(m); m = null; } // Fluggeraet gewechselt
       if (!m) { m = planes[id] = cast(planeModel(p.craft)); m.userData.craft = p.craft || 'jet'; scene.add(m); }
       m.position.set(ac.pos.x, ac.pos.y, ac.pos.z);
       if (ac.hull) { // Panzer (beide): Wanne nach Gelaende, Turm und Rohr nach der Zielrichtung
@@ -1943,14 +1951,14 @@
         for (const o of [s.pod, ...(has && isOrd ? s.ord[t] : [])]) { const a = o.getObjectByName('armed'); if (a) { a.visible = on; if (on) a.children[1].scale.setScalar(pulse); } }
       });
       m.visible = !ac.crashed && !(id === localId && (camMode === 'cockpit' || camMode === 'down'));
-      if (p.beamTo) beamFx(id, M.add(ac.pos, M.rot(ac.q, { x: 0, y: -0.6, z: -9 })), p.beamTo, p.beamHit); else if (beams[id]) beamFx(id, null);
+      if (p.beamTo && !ac.crashed) beamFx(id, M.add(ac.pos, M.rot(ac.q, { x: 0, y: -0.6, z: -9 })), p.beamTo, p.beamHit); else if (beams[id]) beamFx(id, null);
       if (ac.crashed && !wrecks[id]) { wrecks[id] = cast(wreckModel(ac, Object.keys(wrecks).length + 7)); scene.add(wrecks[id]); }
-      if (!ac.crashed && p.hp < 45 && rr() < 0.5) { // beschaedigt: Rauchfahne, bei schwerem Schaden mit Feuer
+      if (dt && !ac.crashed && p.hp < 45 && rr() < 0.5) { // beschaedigt: Rauchfahne, bei schwerem Schaden mit Feuer
         const b = M.add(ac.pos, M.rot(ac.q, { x: 1.5, y: 1.1, z: 5 }));
         fx.emit(b, { x: 0, y: 2, z: 0 }, 2.2, 2, 10, 0x1f1d1b, 0.55, false);
         if (p.hp < 20) fx.emit(b, { x: 0, y: 0, z: 0 }, 0.15, 2, 3, 0xff7a20, 0.9, true);
       }
-      if (!ac.crashed && ac.throttle > 0.6 && rr() < 0.25) { // Abgasschleier
+      if (dt && !ac.crashed && ac.throttle > 0.6 && rr() < 0.25) { // Abgasschleier
         const b = M.add(ac.pos, M.rot(ac.q, { x: 0, y: 1.1, z: 6 }));
         fx.emit(b, { x: 0, y: 0, z: 0 }, 0.5, 1.5, 4, 0x555555, 0.12, false);
       }
@@ -1966,7 +1974,7 @@
       if (s.kind === 'nuke') m.rotation.set(Math.PI / 2, 0, 0); // haengt senkrecht am Bremsschirm (Modell mit Kappe und Leinen)
       else if (s.kind === 'bomb' || s.kind === 'cluster' || s.kind === 'small' || s.kind === 'bomblet') m.rotateZ((s.pos.x + s.pos.z) * 0.05); // jede Bombe liegt etwas anders gerollt
       if (m.userData.flame) { m.userData.flame.visible = s.kind !== 'rocket' || s.burn > 0; m.userData.flame.scale.z = 0.8 + 0.4 * rr(); }
-      if (s.kind === 'missile' || (s.kind === 'rocket' && s.burn > 0)) { // Rauchspur und Gluehen am Heck (nicht in der Mitte, sonst verdeckt das Gluehen das Modell)
+      if (dt && (s.kind === 'missile' || (s.kind === 'rocket' && s.burn > 0))) { // in der Pause (dt 0) keine neuen Teilchen // Rauchspur und Gluehen am Heck (nicht in der Mitte, sonst verdeckt das Gluehen das Modell)
         const sp = Math.hypot(s.vel.x, s.vel.y, s.vel.z) || 1, back = (ORD_LEN[pk] || 2) * 0.5 * m.scale.x + 0.9, tail = { x: s.pos.x - s.vel.x / sp * back, y: s.pos.y - s.vel.y / sp * back, z: s.pos.z - s.vel.z / sp * back }, big = s.kind === 'missile';
         const pt = (puffT.get(s) || 0) + (dt || 0.016); // Rauch hoechstens 45-mal je Sekunde, egal wie schnell der Bildschirm ist
         if (pt >= 1 / 45 || !puffT.has(s)) { puffT.set(s, Math.min(pt - 1 / 45, 1 / 45) > 0 ? pt - 1 / 45 : 0); fx.emit(tail, { x: 0, y: big ? 1.5 : 1, z: 0 }, big ? 2.2 : 1.1, big ? 1.6 : 1.2, big ? 8 : 5, big ? 0xe4e4e4 : 0xd8d8d8, big ? 0.55 : 0.5, false); }

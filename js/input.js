@@ -66,7 +66,7 @@
   window.addEventListener('auxclick', (e) => { if (I.active) e.preventDefault(); });
   I.nudgeThrottle = (d) => { throttle = M.clamp(throttle + d, 0, 1); };
 
-  I.reset = function () { throttle = 0; stick = { pitch: 0, roll: 0 }; cmds.length = 0; if (I.setThrottleKnob) I.setThrottleKnob(0); };
+  I.reset = function () { throttle = 0; stick = { pitch: 0, roll: 0 }; cmds.length = 0; I.backView = false; if (I.setThrottleKnob) I.setThrottleKnob(0); };
   I.setBoost = function (has) { const b = document.getElementById('bBoost'); if (b) b.style.display = has ? '' : 'none'; }; // Boost-Knopf nur mit Schubduesen
   I.setUpright = function (can) { const b = document.querySelector('#smallBtns .upr'); if (b) b.style.display = can ? '' : 'none'; }; // Aufrichten nur im freien Spiel und unverwundbar
   I.takeCommands = function () { return cmds.splice(0); };

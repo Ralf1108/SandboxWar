@@ -17,8 +17,10 @@
       const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       makeEngine();
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state !== 'running') ctx.resume(); // auch 'interrupted' (iOS)
   };
+  // Tab oder App im Hintergrund: der Bildtakt steht, Dauertoene (Triebwerk, Kanone) wuerden sonst weiterlaufen
+  document.addEventListener('visibilitychange', () => { if (ctx) (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => {}); });
   S.set = function (on) {
     S.on = on; try { localStorage.setItem('sandboxwar.sound', on ? '1' : '0'); } catch (e) { /* egal */ }
     if (master) master.gain.setTargetAtTime(on ? 0.8 : 0, ctx.currentTime, 0.05);
