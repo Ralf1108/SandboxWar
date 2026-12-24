@@ -1257,6 +1257,14 @@ require('../js/world.js');
     { const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', load('jet')), S = Te.AIRFIELD; let x0 = null; for (let x = -400; x < 400 && !x0; x += 10) for (let z = -1100; z < 1100; z += 10) if (W.inService(S.x + x, S.z + z)) { x0 = { x: S.x + x, z: S.z + z }; break; }
       p.ac.pos.x = x0.x; p.ac.pos.z = x0.z; p.fuel -= 300; let done = 0; for (let i = 0; i < 60 * 60; i++) { W.step(w, { a: go }, DT); done += w.events.filter((e) => /Service complete/.test(e.text || '')).length; w.events.length = 0; }
       ok(done === 1, 'Wartung meldet genau einmal, dass sie fertig ist'); }
+    { const w = mp(); W.addPlayer(w, 'local', load('jet')); const t = w.targets.find((q) => q.alive && q.s !== undefined), x0 = t.x; w.mp.host = false;
+      for (const y of [{ time: 'x', m: [[t.id, 1, 'a', 3, 0, 0]], tr: [5], b: [null, 1], h: true }, { time: null, m: 7, tr: 'x', b: 3, h: [[t.id]] }]) W.netApply(w, 'b', Object.assign({ k: 'y' }, y));
+      W.step(w, { local: go }, DT); ok(isFinite(w.time) && Math.abs(t.x - x0) < 5 && w.targets.every((q) => isFinite(q.x + q.y + q.z)), 'Mehrspieler: ein kaputter Abgleich des Hosts wird verworfen');
+      const snap = JSON.parse(JSON.stringify(W.netSnap(w))); snap.targets.push({ id: 9999, type: 'constructor' }); if (snap.trains) snap.trains[0].cars.push(12345); const v = W.netWorld(snap); let err = ''; W.addPlayer(v, 'local', load('jet'));
+      try { for (let i = 0; i < 30; i++) W.step(v, { local: go }, DT); } catch (e) { err = e.message; } ok(!err && !v.targets.some((q) => q.id === 9999), 'Mehrspieler: eine Welt mit unbekannten Zielen und Wagen laeuft trotzdem ' + err); }
+    { const w = mp(), p = W.addPlayer(w, 'local', load('jet', { infinite: true })), own = w.targets.length; p.ac.pos.y = 900; p.ac.onGround = false; p.ac.vel = { x: 0, y: 0, z: -130 }; let err = '', most = 0;
+      try { for (let k = 0; k < 60; k++) { W.spawnWave(w); for (const t of w.targets.slice()) if (t.id >= w.firstExtra && t.alive) W.damageTarget(w, t, 1e6, 'local'); p.hp = 100; for (let i = 0; i < 5; i++) W.step(w, { local: go }, DT); w.events.length = 0; w.mp.out.length = 0; most = Math.max(most, w.targets.length); } } catch (e) { err = e.message; }
+      ok(!err && w.targets.length <= own + W.WRECKS + 60 && w.targets.filter((t) => t.id < w.firstExtra).length === own, `Lange Runde: alte Wracks der Verstaerkung werden weggeraeumt (${own} Ziele der Insel, hoechstens ${most}) ` + err); }
   }
   process.exitCode = failCountNow() ? 1 : 0;
 }

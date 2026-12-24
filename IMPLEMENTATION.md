@@ -521,6 +521,8 @@ when the last player leaves, it is gone.
   - **Auto-spawn:** the "Auto-spawn ON/OFF" button switches it (off by default), the slider sets 15 to 300 s in 15 s
     steps (default 60 s). Message `{k:'a', s, on}` to everybody (`mp.auto`, `mp.autoOn`; newcomers get it from the host
     after `hi`); the host counts `mp.autoT` in `mpFrame` and throws a batch each time it reaches the interval.
+- **Wrecks of reinforcements** (`W.tidy`): only the last `W.WRECKS` (120) stay, targets of the island itself always do (`world.firstExtra`); otherwise long sessions grow without end.
+- **Unusable data:** `W.netApply` drops messages with unknown names or non-numbers, `W.netWorld` drops unknown targets and wagons.
 - **Joining a running world:** the snapshot carries the targets with their health and wrecks, trains, base, own flak,
   nuclear craters, scorched earth (`world.burns`: every nuclear explosion, also of other players; the renderer burns the
   ground from it, `burnViews`) and the trees run over (`world.felled`; the renderer splinters them when it takes over a
@@ -662,7 +664,7 @@ Hangar slot tiles show a round symbol badge at the top left (`.stations.slots .v
   `flak`, `town`, `train` (`&car=n`), `base`, `bridge` (`&n=`), `units` (`&air=1`), `boom`, `nuke`, `nukehud`,
   `strafe`, `bomb`.
 - **Options:** `&run=1` (do not pause), `&t=` (fast-forward seconds), `&craft=` (vehicle with its `demo` loadout),
-  `&mission=strike|rails|carrier|random`, `&seed=`, `&cam=cockpit|show` with `&yaw=&dist=&up=`, `&nohud=1`,
+  `&mission=strike|rails|carrier|random`, `&seed=`, `&cam=cockpit|show` with `&yaw=&dist=&up=`, `&nohud=1`, `&dx=&dz=&alt=` (position for `debug=nuke`), `&size=` (explosion), `&pre=&norel=1` (`debug=bomb`),
   `&ay=&ap=` (view angles), `&at=x,z` (position), `&drive=` / `&keys=KeyW,…` (hold keys), `&thr=`, `&boost=1`,
   `&booster=n`, `&gear=0`, `&gun=`, `&bay=`, `&w=` (weapon), `&h=` (height), `&pause=1`, `&hangar=ms`, `&shotcam=ms`,
   `&coach=1`, `&zoom=`, `?shadows=0`.

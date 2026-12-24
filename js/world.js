@@ -585,7 +585,15 @@
       world.allies = spots.map(([dx, dz], i) => { const x = A.x + dx, z = A.z + dz; return { id: 'ally' + i, type: 'flak', x, z, y: A.carrier ? A.elev : TF.Terrain.heightAt(x, z), heading: 0, timer: i * 0.3, alive: true, hp: 100 }; });
     }
     world.mission.left = world.targets.filter((t) => W.isPrimary(world, t)).length;
+    world.firstExtra = world.nextId; // ab dieser Nummer: Verstaerkung und Nachschub
     return world;
+  };
+  // Wracks der Verstaerkung: nur die letzten bleiben liegen, sonst waechst eine lange Runde endlos (Speicher, Bildrate, Welt fuer neue Mitspieler).
+  // Die Ziele der Insel selbst bleiben immer; Wagen, die noch an einem Zug haengen, auch (stepTrains sucht sie).
+  W.WRECKS = 120;
+  W.tidy = function (world) {
+    const old = world.targets.filter((t) => !t.alive && t.id >= world.firstExtra && !(t.train >= 0)); if (old.length <= W.WRECKS) return;
+    const gone = new Set(old.slice(0, old.length - W.WRECKS)); world.targets = world.targets.filter((t) => !gone.has(t));
   };
 
   W.MP_ROW = 45;
@@ -1480,7 +1488,7 @@
     if (auth) stepEnemyFire(world, dt);
     if (mp) { for (let i = nT; i < world.targets.length; i++) mp.out.push({ k: 't', t: wire(world.targets[i]) }); // Verstaerkung und Gegnerfeuer des Hosts
     }
-    stepMission(world);
+    stepMission(world); W.tidy(world);
   };
 
   // ---------- Mehrspieler ----------
@@ -1576,8 +1584,9 @@
   };
   W.netWorld = function (snap) { // Welt aus W.netSnap aufbauen
     const world = W.create(snap.opts); TF.Terrain.trees(); // Baumliste vor den Kratern anlegen: sie haengt von den Hoehen ab und muss ueberall gleich sein
-    world.time = snap.time; world.nextId = snap.nextId; world.rng = snap.rng; world.targets = snap.targets; world.mission = snap.mission;
-    if (snap.trains) world.trains = snap.trains; if (snap.base) world.base = snap.base; if (snap.allies) world.allies = snap.allies;
+    world.time = snap.time; world.nextId = snap.nextId; world.rng = snap.rng; world.targets = snap.targets.filter((t) => t && own(W.TYPES, t.type) && isFinite(t.x + t.y + t.z + t.hp + t.id)); world.mission = snap.mission;
+    if (![world.time, world.nextId, world.rng].every((v) => typeof v === 'number' && isFinite(v))) throw new Error('unusable world');
+    if (snap.trains) { const ids = new Set(world.targets.map((t) => t.id)); world.trains = snap.trains; for (const tr of world.trains) tr.cars = tr.cars.filter((id) => ids.has(id)); } if (snap.base) world.base = snap.base; if (snap.allies) world.allies = snap.allies;
     for (const c of snap.craters || []) { world.craters.push(c); TF.Terrain.applyCrater(c); }
     for (const i of snap.felled || []) world.felled[i] = true;
     for (const b of snap.burns || []) if (b && isFinite(b.x + b.z + b.r)) world.burns.push({ x: b.x, z: b.z, r: b.r });
@@ -1660,14 +1669,15 @@
       if (world.mission.state !== 'fly' && world.mission.state !== undefined && W.isPrimary(world, t)) world.mission.state = 'fly';
     } else if (msg.k === 'y') { // Abgleich vom Host
       if (world.mp && world.mp.host) return;
-      world.time = msg.time;
-      for (const a of msg.m || []) { const t = tOf(a[0]); if (!t || !t.alive) continue;
+      const nums = (a, n) => Array.isArray(a) && a.length >= n && a.slice(0, n).every((v) => typeof v === 'number' && isFinite(v)), rows = (l, n) => (Array.isArray(l) ? l.filter((a) => nums(a, n)) : []);
+      if (nums([msg.time], 1)) world.time = msg.time;
+      for (const a of rows(msg.m, 6)) { const t = tOf(a[0]); if (!t || !t.alive) continue;
         const far = Math.hypot(a[1] - t.x, a[3] - t.z) > 40, k = far ? 1 : 0.5;
         t.x += (a[1] - t.x) * k; t.y += (a[2] - t.y) * k; t.z += (a[3] - t.z) * k; t.heading = a[4];
         if (t.s !== undefined) t.s = a[5]; else if (t.cx !== undefined) t.ang = a[5]; else if (t.a !== undefined) t.a = a[5]; }
-      if (msg.tr && world.trains) msg.tr.forEach((a, i) => { const tr = world.trains[i]; if (!tr) return; tr.s = a[0]; tr.speed = a[1]; tr.wait = a[2]; if (a[3] >= 0) tr.last = a[3]; });
-      if (msg.b && world.base) { world.base.timer = msg.b[0]; world.base.wave = msg.b[1]; }
-      for (const a of msg.h || []) { const t = tOf(a[0]); if (t && t.alive && t.hp - a[1] > 0.06) { applying = true; damage(world, t, t.hp - a[1], null); applying = false; } }
+      if (Array.isArray(msg.tr) && world.trains) msg.tr.forEach((a, i) => { const tr = world.trains[i]; if (!tr || !nums(a, 4)) return; tr.s = a[0]; tr.speed = a[1]; tr.wait = a[2]; if (a[3] >= 0) tr.last = a[3]; });
+      if (nums(msg.b, 2) && world.base) { world.base.timer = msg.b[0]; world.base.wave = msg.b[1]; }
+      for (const a of rows(msg.h, 2)) { const t = tOf(a[0]); if (t && t.alive && t.hp - a[1] > 0.06) { applying = true; damage(world, t, t.hp - a[1], null); applying = false; } }
     }
   };
 

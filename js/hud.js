@@ -78,7 +78,9 @@
     if (small2 && (!tiny || force)) text(small2, x, y + R + (small ? 25 : 32), GREEN, small ? 9 : 11, 'center');
   }
   // Fahrtmesser: 0 bis 900 km/h ueber 300 Grad, gruener Bereich 250-700, rote Marke 800
+  let fast = false; // Booster: ueber dem Skalenende gilt die doppelte Skala, bis die Fahrt wieder deutlich darunter liegt
   function gaugeSpeed(x, y, R, kmh, small, sc) { // sc: Skala je Fahrzeug { max, unit, bands }
+    fast = kmh > sc.max * (fast ? 0.85 : 1); if (fast) sc = { max: sc.max * 2, unit: sc.unit * 2, bands: sc.bands };
     dial(x, y, R);
     const a0 = Math.PI * 0.667, span = Math.PI * 1.667, ang = (v) => a0 + span * M.clamp(v / sc.max, 0, 1);
     if (sc.bands) { arcBand(x, y, R, ang(250), ang(700), 'rgba(90,200,110,.85)'); arcBand(x, y, R, ang(700), ang(800), 'rgba(240,200,60,.85)'); arcBand(x, y, R, ang(800), ang(900), 'rgba(230,70,60,.9)'); }

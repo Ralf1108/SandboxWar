@@ -1840,15 +1840,16 @@
     const box = new THREE.Box3().setFromObject(g); // Modell steht beim Bau noch im Ursprung, ungedreht
     return (lodTypes[type] = { size: box.getSize(new THREE.Vector3()).multiplyScalar(0.85), center: box.getCenter(new THREE.Vector3()), color: best === null ? 0x555a50 : best });
   }
+  const LOD_MAX = 1000; // mehr als W.SPAWN.maxAlive + Wracks
   function lodAdd(v, alive) {
-    if (!lodMesh) { lodMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), 600); lodMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); lodMesh.frustumCulled = false; lodMesh.count = 0; scene.add(lodMesh); }
-    if (lodN >= 600) return;
+    if (!lodMesh) { lodMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), LOD_MAX); lodMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); lodMesh.frustumCulled = false; lodMesh.count = 0; scene.add(lodMesh); }
+    if (lodN >= LOD_MAX) return;
     const L = v.lod, g = v.g; lE.set(g.rotation.x, g.rotation.y, g.rotation.z, g.rotation.order); lQ.setFromEuler(lE);
     lP.copy(L.center).applyQuaternion(lQ).add(g.position); lS.copy(L.size);
     lodMesh.setMatrixAt(lodN, lM.compose(lP, lQ, lS)); lodMesh.setColorAt(lodN, lC.setHex(alive ? L.color : 0x1c1a18)); lodN++;
   }
   function lodFlush() { if (!lodMesh) return; lodMesh.count = lodN; lodMesh.instanceMatrix.needsUpdate = true; if (lodMesh.instanceColor) lodMesh.instanceColor.needsUpdate = true; lodN = 0; }
-  let fpsT = 0, fpsN = 0; R.fps = 0; // Bilder pro Sekunde, jede halbe Sekunde neu gemittelt (Diagnosezeile)
+  let tidied = null, fpsT = 0, fpsN = 0; R.fps = 0; // Bilder pro Sekunde, jede halbe Sekunde neu gemittelt (Diagnosezeile)
   R.debug = () => ({ scene, renderer, camera }); // Testhilfe: Messung der Zeichenaufrufe
   R.frame = function (world, localId, dt, camMode) {
     { const now = performance.now(); if (!fpsT) fpsT = now; fpsN++; if (now - fpsT >= 500) { const gap = now - fpsT; R.fps = fpsN * 1000 / gap; fpsT = now; fpsN = 0; autoGfx(gap); } }
@@ -1880,6 +1881,7 @@
       v.g.visible = shown && !far; if (far) lodAdd(v, t.alive); // Fernstufe: weit weg ein einfacher Koerper statt des Modells aus vielen Teilen
     }
     lodFlush();
+    if (world.targets !== tidied) { tidied = world.targets; const ids = new Set(world.targets.concat(world.allies || []).map((t) => String(t.id))); for (const k in targetViews) if (!ids.has(k)) { drop(targetViews[k].g); delete targetViews[k]; } } // weggeraeumte Wracks (W.tidy)
     // Flugzeuge
     for (const k in planes) if (!world.players[k]) { drop(planes[k]); delete planes[k]; } // Mitspieler gegangen
     for (const k in wrecks) if (!world.players[k] || !world.players[k].ac.crashed) { drop(wrecks[k]); delete wrecks[k]; } // wieder im Hangar: beim naechsten Absturz entsteht ein neues Wrack
