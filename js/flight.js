@@ -191,7 +191,7 @@
     }
     const cd = P.cd0 + P.k * cl * cl + ac.storeDrag + (ac.gear ? P.gearDrag : 0) +
       (inp.airbrake ? P.brakeDrag : 0) + P.idleDrag * Math.pow(1 - ac.throttle, 3) + (aa > P.stall ? (aa - P.stall) * 1.5 : 0) +
-      (P.vTop && !ac.boost ? P.cd0 * 2 * Math.pow(V / P.vTop, 24) : 0); // Wellenwiderstand: steigt kurz vor der Hoechstfahrt steil an (Flugverhalten darunter bleibt, Booster durchbricht die Grenze)
+      (P.vTop && !ac.boost ? P.cd0 * 2 * Math.pow(V / (P.vTop * (ac.spdK || 1)), 24) : 0); // Wellenwiderstand: steigt kurz vor der Hoechstfahrt steil an (Flugverhalten darunter bleibt, Booster durchbricht die Grenze)
 
     let force = M.mul(f, (ac.throttle * P.thrust * (ac.spdK ? ac.spdK * ac.spdK : 1) + (ac.boost || 0) * P.boostThrust) * Math.pow(rho / 1.225, 0.7)); // boost: Zusatz-Schubduese
     if (V > 0.5) {
@@ -367,7 +367,7 @@
     ac.prevPos = { x: ac.pos.x, y: ac.pos.y, z: ac.pos.z };
     const nx = ac.pos.x + hf.x * ac.spd * dt, nz = ac.pos.z + hf.z * ac.spd * dt;
     const g0 = Terrain.surfaceAt(ac.pos.x, ac.pos.z), g1 = Terrain.surfaceAt(nx, nz), step = Math.hypot(nx - ac.pos.x, nz - ac.pos.z);
-    if (Terrain.isWater(nx, nz) || (step > 0.01 && (g1 - g0) / step > P.slopeMax)) ac.spd = 0; // Wasser und zu steile Haenge halten ihn auf
+    if (Terrain.isWater(nx, nz) || (step > 0.01 && (g1 - g0) / step > P.slopeMax) || offDeck(Terrain, nx, nz, g0, g1)) ac.spd = 0; // Wasser, die Kante des Traegerdecks und zu steile Haenge halten ihn auf
     else { ac.pos.x = nx; ac.pos.z = nz; }
     const g = Terrain.surfaceAt(ac.pos.x, ac.pos.z);
     // Wanne folgt dem Gelaende: Neigung aus Hoehen vorn/hinten und links/rechts
@@ -383,6 +383,12 @@
     ac.onGround = true; ac.gear = true; ac.alpha = 0; ac.gload = 1;
     ac.speed = Math.abs(ac.spd); ac.throttle = Math.abs(ac.spd) / P.speedMax; ac.elev = elevW; ac.w = { x: 0, y: turn, z: 0 };
   };
+
+  // Traeger: das Deck ist Gelaende mit steiler Bordwand; ein Schritt ueber die Kante ist gesperrt (hinauf kaeme man nie wieder)
+  function offDeck(Terrain, x, z, g0, g1) {
+    const A = Terrain.AIRFIELD, e = A && A.elev - 0.5;
+    return !!(A && A.carrier) && g0 >= e && g1 < e && Math.abs(x - A.x) < A.flatX + 60 && Math.abs(z - A.z) < A.flatZ + 60;
+  }
 
   F.stepBike = function (ac, inp, dt, Terrain) { // Motorrad, Badewanne, Klapperkiste: Werte aus der eigenen Tabelle (F.B, F.TUB, F.ROAD)
     const P = F.Pof(ac);
@@ -400,7 +406,7 @@
     ac.prevPos = { x: ac.pos.x, y: ac.pos.y, z: ac.pos.z };
     const nx = ac.pos.x + hf.x * ac.spd * dt, nz = ac.pos.z + hf.z * ac.spd * dt;
     const g0 = Terrain.surfaceAt(ac.pos.x, ac.pos.z), g1 = Terrain.surfaceAt(nx, nz), step = Math.hypot(nx - ac.pos.x, nz - ac.pos.z);
-    if (Terrain.isWater(nx, nz) || (step > 0.01 && (g1 - g0) / step > P.slopeMax)) ac.spd = 0; // Wasser und zu steile Haenge halten es auf
+    if (Terrain.isWater(nx, nz) || (step > 0.01 && (g1 - g0) / step > P.slopeMax) || offDeck(Terrain, nx, nz, g0, g1)) ac.spd = 0; // Wasser, die Kante des Traegerdecks und zu steile Haenge halten es auf
     else { ac.pos.x = nx; ac.pos.z = nz; }
     const g = Terrain.surfaceAt(ac.pos.x, ac.pos.z);
     const pitch = Math.atan2(Terrain.surfaceAt(ac.pos.x + hf.x, ac.pos.z + hf.z) - Terrain.surfaceAt(ac.pos.x - hf.x, ac.pos.z - hf.z), 2);
@@ -412,8 +418,8 @@
     ac.speed = v; ac.throttle = Math.min(1, v / P.speedMax); ac.w = { x: 0, y: turn, z: 0 };
   };
 
-  F.crash = function (ac, reason, ground) {
-    if (ac.invulnerable || ac.noCrash) { // Unverwundbar oder freies Spiel: statt Absturz vom Boden abprallen, waagerecht ausgerichtet
+  F.crash = function (ac, reason, ground, force) { // force: abgeschossen, kein Abprallen
+    if (!force && (ac.invulnerable || ac.noCrash)) { // Unverwundbar oder freies Spiel: statt Absturz vom Boden abprallen, waagerecht ausgerichtet
       const e = M.toEuler(ac.q);
       ac.q = M.fromEuler(e.yaw, 0.12, 0); ac.w = { x: 0, y: 0, z: 0 };
       ac.pos.y = ground + F.Pof(ac).gearHeight + 1.5; ac.vel.y = Math.max(6, Math.abs(ac.vel.y) * 0.3); ac.onGround = false;

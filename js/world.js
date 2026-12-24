@@ -13,7 +13,7 @@
   // ---------- Fahrzeuge ----------
   // Alles, was die Simulation ueber ein Fahrzeug wissen muss, steht in seinem Eintrag (Vorgaben: CRAFT_BASE).
   // Ein neues Fahrzeug braucht: diesen Eintrag, ein Fahrmodell (flight.js: F.KINDS), ein 3D-Modell (render.js: BODIES),
-  // ein Bild fuer die Bewaffnung (art.js: A.CRAFTS) und Flugtipps (main.js: COACH). Siehe IMPLEMENTATION.md, "Adding a vehicle".
+  // ein Bild fuer die Bewaffnung (art.js: A.CRAFTS) und Flugtipps (main.js: COACH). Siehe VEHICLES.md, "Adding a vehicle".
   //   x: Lage der 8 Stationen quer (m) · allowed(i): was an Station i haengen darf · bay: Bombenschacht
   //   ground: faehrt am Boden (Hindernisse halten auf statt Absturz) · fuelRate: Verbrauch relativ zum Jet
   //   muzzle [hoch, vor]: Muendung der Hauptwaffe · railUp / dropUp: Hoehe, aus der Lenkwaffen / Bomben starten · hitR: Trefferradius
@@ -598,7 +598,7 @@
       : F.create(A.x + (slot % 2 ? 9 : -9) * (slot > 0), A.elev + CP.gearHeight, A.z + A.halfLen - 80 + Math.floor(slot / 2) * 40, 0, craft);
     const p = { id, ac, craft, stations: loadout.stations.slice(), left: loadout.stations.map((t) => W.STORES[t].n),
       gunType: W.gunFor(craft, loadout.gunType), gun: roundsOf(loadout), weapon: 'bomb', bombW: 'bomb', misW: 'aam', gunTimer: 0, relTimer: 0, kills: 0,
-      hp: 100, shipGuns: W.shipGunsOf(loadout), fuel: fuelOf(loadout), fuelMax: W.fuelCap(loadout.stations, craft), boost: W.boostCap(loadout.stations), boostMax: W.boostCap(loadout.stations), service: false, storeTimer: 0, money: null, earned: 0, spent: 0, infinite: !!loadout.infinite, bay: W.noBay(craft) ? 0 : loadout.bay || 0, bayOpen: 0 };
+      hp: 100, shipGuns: W.shipGunsOf(loadout), fuel: fuelOf(loadout), fuelMax: W.fuelCap(loadout.stations, craft), boost: W.boostCap(loadout.stations), boostMax: W.boostCap(loadout.stations), service: false, storeTimer: 0, money: null, earned: 0, spent: 0, infinite: !!loadout.infinite, bay: W.bayOf({ craft, bay: loadout.bay }), bayOpen: 0 };
     if (typeof loadout.money === 'number') p.money = loadout.money; // der Start kostet nichts
     p.sk = W.skillSet(loadout.skills); setGun2(p, loadout); skillScale(p); p.fuelMax *= p.sk.fuel; p.fuel *= p.sk.fuel;
     p.full = { left: p.left.slice(), gun: p.gun, gun2: p.gun2, bay: p.bay }; // Sollzustand fuer die Wartung
@@ -656,9 +656,9 @@
     if (key in takeoffMemo) return takeoffMemo[key];
     const w = W.create({ seed: 1, difficulty: 'gott' }), p = W.addPlayer(w, 't', Object.assign({}, loadout, { money: undefined, infinite: false })), x0 = p.ac.pos.x, z0 = p.ac.pos.z;
     for (const t of w.targets) t.alive = false; // nur der Startlauf
-    const aim = { yaw: M.toEuler(p.ac.q).yaw, pitch: 0.21 }, raw = { pitch: 0, roll: 0, yaw: 0, rudder: 0, throttle: 1, raw: { ws: 1, ad: 0, qe: 0, pg: 0 } };
+    const aim = { yaw: M.toEuler(p.ac.q).yaw, pitch: 0.21 }, raw = { pitch: 0, roll: 0, yaw: 0, rudder: 0, throttle: 1 };
     let res = null;
-    for (let i = 0; i < 60 * 90; i++) { W.step(w, { t: W.control(p, raw, aim) }, 1 / 60); if (p.ac.crashed) break;
+    for (let i = 0; i < 60 * 90; i++) { W.step(w, { t: W.control(p, Object.assign({}, raw, { raw: { ws: 1, ad: 0, qe: 0, pg: 0 } }), aim) }, 1 / 60); if (p.ac.crashed) break; // je Schritt frische Eingaben: W.control schreibt Knueppel hinein, das gaelte sonst als Handsteuerung
       if (!p.ac.onGround) { res = { time: (i + 1) / 60, speed: p.ac.speed, dist: Math.hypot(p.ac.pos.x - x0, p.ac.pos.z - z0) }; break; } }
     return (takeoffMemo[key] = res);
   };
@@ -692,8 +692,8 @@
     return (gainMemo[key] = base > 5 ? top / base - 1 : 0);
   };
   // Messfluege (Startlauf, Hoechstfahrt, Booster) laufen auf einer eigenen Probeinsel; danach steht das Gelaende des laufenden Einsatzes wieder da
-  const probed = (fn) => function () { const Te = TF.Terrain, keep = { heights: Te.heights, base: Te.base, craters: Te.craters, seed: Te.seed, key: Te.key, _trees: Te._trees }, lay = Te.layout;
-    try { return fn.apply(this, arguments); } finally { if (keep.heights) { Te.use(lay); Object.assign(Te, keep); } } };
+  const probed = (fn) => function () { const Te = TF.Terrain, keep = { heights: Te.heights, base: Te.base, craters: Te.craters, seed: Te.seed, key: Te.key, noise: Te.noise, _trees: Te._trees }, lay = Te.layout, elev = Te.SITES.map((s) => s.elev);
+    try { return fn.apply(this, arguments); } finally { if (keep.heights) { Te.use(lay); Object.assign(Te, keep); Te.SITES.forEach((s, i) => { s.elev = elev[i]; }); } } };
   for (const k of ['takeoff', 'topSpeed', 'boostGain']) if (W[k]) W[k] = probed(W[k]);
   W.loadoutMass = function (loadout) {
     let m = fuelOf(loadout) + roundsOf(loadout) * gunL(loadout).roundMass + W.bayOf(loadout) * W.BAY.unit;
@@ -805,7 +805,8 @@
   W.damageTarget = (world, t, amount, owner) => damage(world, t, amount, owner); // fuer Tests
   function damage(world, t, amount, owner) {
     if (!t.alive || mute) return;
-    if (world.mp && !applying) world.mp.out.push({ k: 'd', i: t.id, a: Math.round(amount * 100) / 100, o: owner === world.mp.me ? 1 : 0 });
+    // toedlicher Treffer: 1 Punkt Zugabe, sonst bliebe das Ziel bei den anderen wegen der Rundung mit einem Rest stehen (Strahllaser)
+    if (world.mp && !applying) world.mp.out.push({ k: 'd', i: t.id, a: Math.round((amount >= t.hp ? amount + 1 : amount) * 100) / 100, o: owner === world.mp.me ? 1 : 0 });
     t.hp -= amount;
     if (t.hp <= 0) {
       t.alive = false; t.hp = 0; let rew = 0; // Praemie (Soeldner), steht im Ereignis 'destroyed'
@@ -1060,7 +1061,7 @@
       }
       for (let d = 20; d < len; d += 20) { const q = M.add(from, M.mul(bf, d)); if (q.y < TF.Terrain.surfaceAt(q.x, q.z)) { len = d; hitT = null; break; } }
       if (hitT) damage(world, hitT, G.dps * dt, p.id);
-      p.beamTo = M.add(from, M.mul(bf, len)); p.beamHit = !!hitT || len < G.range;
+      p.beamTo = M.add(from, M.mul(bf, len)); p.beamHit = !!hitT || len < G.range; p.gunHot = 0.2; p.gunDir = bf;
     } else if (inp.fire && p.gun > 0 && p.gunTimer <= 0) {
       const G = W.gunOf(p);
       p.gunTimer = 1 / (G.rate * p.sk.firerate); if (!p.infinite) p.gun = Math.max(0, p.gun - G.perShot);
@@ -1310,7 +1311,7 @@
       if (prey) { tx = prey.p.ac.pos.x; tz = prey.p.ac.pos.z; ty = prey.p.ac.pos.y; rate = 0.38; }
       else { const th = Math.atan2(t.z - t.pz, t.x - t.px) + 0.35; tx = t.px + Math.cos(th) * t.rad; tz = t.pz + Math.sin(th) * t.rad; }
       let da = Math.atan2(tz - t.z, tx - t.x) - t.a;
-      da = ((da + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      da = wrapA(da); // t.a waechst beim Kreisen ueber 2 Pi hinaus
       const turn = M.clamp(da, -rate * dt, rate * dt);
       t.a += turn; t.bank = (t.bank || 0) + (M.clamp(-da * 2, -1, 1) - (t.bank || 0)) * Math.min(1, 2 * dt);
       t.x += Math.cos(t.a) * t.spd * dt; t.z += Math.sin(t.a) * t.spd * dt;
@@ -1379,7 +1380,8 @@
     }
     if (p.hp > 0 && p.hp < 100 && p.sk.regen) p.hp = Math.min(100, p.hp + p.sk.regen * 0.1 * dt); // Selbstreparatur: je Stufe 1 % in 10 s
     if (p.hp <= 0) { // abgeschossen: steuerlos
-      if (ac.onGround) { F.crash(ac, p.shotDown || 'Shot down', ac.pos.y - F.Pof(ac).gearHeight); return inp; }
+      const gr = TF.Terrain.surfaceAt(ac.pos.x, ac.pos.z); // auch im freien Spiel (dort prallt man sonst nur ab): am Boden ist Schluss
+      if (ac.onGround || (ac.noCrash && ac.pos.y - gr < F.Pof(ac).gearHeight + 4)) { F.crash(ac, p.shotDown || 'Shot down', gr, true); return inp; }
       p.shotDown = p.shotDown || 'Shot down';
       return { pitch: -0.25, roll: 0.7, yaw: 0, throttle: 0 };
     }
@@ -1408,7 +1410,7 @@
       }
     } else p.gearZone = 'low';
     if (p.service) {
-      const S = W.SERVICE, before = p.hp + p.fuel + p.gun + p.bay + p.left.reduce((a, b) => a + b, 0);
+      const S = W.SERVICE;
       // Jede Leistung kostet; ohne Geld (money null = freies Spiel) ist alles frei. Gekauft wird nur, was das Konto hergibt.
       const G = W.MONEY, free = true; // Wartung auf dem Vorfeld ist frei wie der Hangar
       const buy = (want) => want;
@@ -1427,9 +1429,9 @@
         if (i !== undefined) { p.left[i] = p.full.left[i]; p.storeTimer = S.store; W.fixSel(p); }
         else if (open.length) broke = true;
       }
-      const after = p.hp + p.fuel + p.gun + p.bay + p.left.reduce((a, b) => a + b, 0);
-      if (!was) { p.serviceDone = after === before; if (!p.serviceDone) world.events.push({ type: 'message', owner: p.id, text: 'Service: repairing, refuelling, rearming …' }); }
-      else if (!p.serviceDone && after === before) { p.serviceDone = true; world.events.push({ type: 'message', owner: p.id, text: 'Service complete – ready for take-off' }); }
+      const done = p.hp > 99.9 && p.fuel > p.fuelMax - 1 && p.gun > p.full.gun - 0.1 && (!p.gunType2 || p.gun2 > p.full.gun2 - 0.1) && p.bay >= p.full.bay && p.left.every((n, k) => n >= p.full.left[k]); // mit Spielraum: das Triebwerk verbraucht im Leerlauf ein wenig
+      if (!was) { p.serviceDone = done; if (!p.serviceDone) world.events.push({ type: 'message', owner: p.id, text: 'Service: repairing, refuelling, rearming …' }); }
+      else if (!p.serviceDone && done) { p.serviceDone = true; world.events.push({ type: 'message', owner: p.id, text: 'Service complete – ready for take-off' }); }
     }
     return inp;
   }
@@ -1527,7 +1529,13 @@
   }
   // Bordwaffe eines Mitspielers: er meldet nur "feuert" und die Richtung, die Kugeln (Bilder ohne Schaden) entstehen hier
   function remoteGun(world, p, dt) {
-    p.gunTimer = (p.gunTimer || 0) - dt;
+    p.gunTimer = (p.gunTimer || 0) - dt; p.beamTo = null;
+    if (p.netFire && !p.ac.crashed && p.gunType && W.GUNS[p.gunType].continuous) { // Strahllaser: nur das Bild, bis zum ersten Ziel oder zum Boden
+      const G = W.GUNS[p.gunType], from = p.ac.pos, dir = p.netDir || M.rot(p.ac.q, { x: 0, y: 0, z: -1 }); let len = G.range;
+      for (const t of world.targets) { if (!t.alive) continue; const c = targetCenter(t), al = M.dot(M.sub(c, from), dir); if (al > 0 && al < len && segDist(from, M.add(from, M.mul(dir, G.range)), c) < W.TYPES[t.type].r) len = al; }
+      for (let d = 20; d < len; d += 20) { const q = M.add(from, M.mul(dir, d)); if (q.y < TF.Terrain.surfaceAt(q.x, q.z)) len = d; }
+      p.beamTo = M.add(from, M.mul(dir, len)); p.beamHit = len < G.range; return;
+    }
     if (!p.netFire || p.ac.crashed || p.gunTimer > 0) return;
     const G = W.GUNS[p.gunType]; if (!G || G.continuous) return;
     p.gunTimer = 1 / G.rate;
@@ -1562,7 +1570,7 @@
       targets: wire(world.targets), trains: wire(world.trains || null), base: wire(world.base || null), allies: wire(world.allies || null), craters: wire(world.craters), burns: world.burns, felled: Object.keys(world.felled), mission: wire(world.mission) };
   };
   W.netWorld = function (snap) { // Welt aus W.netSnap aufbauen
-    const world = W.create(snap.opts);
+    const world = W.create(snap.opts); TF.Terrain.trees(); // Baumliste vor den Kratern anlegen: sie haengt von den Hoehen ab und muss ueberall gleich sein
     world.time = snap.time; world.nextId = snap.nextId; world.rng = snap.rng; world.targets = snap.targets; world.mission = snap.mission;
     if (snap.trains) world.trains = snap.trains; if (snap.base) world.base = snap.base; if (snap.allies) world.allies = snap.allies;
     for (const c of snap.craters || []) { world.craters.push(c); TF.Terrain.applyCrater(c); }
@@ -1593,11 +1601,13 @@
   // Mehrspieler: Farbe eines Mitspielers nach seiner Raumnummer (Kasten im Bild, Pfeil auf der Karte, Punkt im Radar)
   W.MP_COLORS = ['#4fc3ff', '#ff7ad9', '#7dff6a', '#ffb347', '#b58cff', '#ff5e5e', '#3ee0c8', '#f5f56a'];
   W.playerColor = (p) => W.MP_COLORS[((p && p.num ? p.num : 1) - 1) % W.MP_COLORS.length];
+  // Der Raum ist offen: nur bekannte Namen und Werte annehmen, sonst wirft jeder weitere Zeitschritt einen Fehler
+  const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k), KINDS = ['round', 'eround', 'missile', 'rocket', 'bomb', 'cluster', 'small', 'bomblet', 'nuke'];
   W.netApply = function (world, from, msg) {
     const id = W.netId(from), tOf = (i) => world.targets.find((t) => t.id === i);
     if (msg.k === 'p') { // Fahrzeug und Beladung
       const old = world.players[id], L = { craft: msg.craft, stations: msg.stations, gunType: msg.gun, shipGuns: msg.ship, infinite: true };
-      if (!W.CRAFT[L.craft] || !Array.isArray(L.stations) || L.stations.length !== W.craftDef(L.craft).x.length || L.stations.some((t) => !W.STORES[t])) return;
+      if (!own(W.CRAFT, L.craft) || !Array.isArray(L.stations) || L.stations.length !== W.craftDef(L.craft).x.length || L.stations.some((t) => !own(W.STORES, t))) return;
       const p = W.addPlayer(world, id, L); p.remote = true; p.name = String(msg.name || 'Player').slice(0, 32); p.num = Math.max(1, Math.min(99, +msg.num || 0)) || null;
       if (Array.isArray(msg.left) && msg.left.length === p.left.length) p.left = msg.left.map((n) => +n || 0);
       if (old) { p.net = old.net; p.kills = old.kills; p.hp = old.hp; p.ac.pos = old.ac.pos; p.ac.q = old.ac.q; p.ac.vel = old.ac.vel; } else p.ac.pos.y = -9999; // bis zur ersten Lage unsichtbar
@@ -1612,6 +1622,7 @@
     } else if (msg.k === 's') { // Geschoss: fliegt hier nur als Bild mit (Gegnerfeuer des Hosts trifft den eigenen Spieler)
       const a = msg.a; if (!Array.isArray(a) || a.length < 8 || typeof a[0] !== 'string' || a.slice(1).some((v) => typeof v !== 'number' || !isFinite(v))) return;
       const s = Object.assign({}, msg.s && typeof msg.s === 'object' ? msg.s : null, { kind: a[0], pos: { x: a[1], y: a[2], z: a[3] }, vel: { x: a[4], y: a[5], z: a[6] }, life: a[7] });
+      if (!KINDS.includes(s.kind) || (s.kind === 'missile' && !own(W.MISSILES, s.sub)) || (s.kind === 'nuke' && !own(W.NUKES, s.sub))) return;
       s.id = world.nextId++;
       if (s.kind === 'eround') s.owner = 0; else { s.owner = id; s.ghost = true; }
       world.shots.push(s);
@@ -1635,10 +1646,10 @@
     } else if (msg.k === 'd') { // Schaden an einem Ziel
       const t = tOf(msg.i); if (!t || !(msg.a > 0)) return;
       applying = true; damage(world, t, +msg.a, msg.o ? id : null); applying = false;
-    } else if (msg.k === 'c') { if (msg.c && isFinite(msg.c.x + msg.c.z + msg.c.r + msg.c.depth)) addCrater(world, msg.c); }
+    } else if (msg.k === 'c') { if (msg.c && isFinite(msg.c.x + msg.c.z) && Object.values(W.NUKES).some((n) => n.crater === msg.c.r && n.depth === msg.c.depth)) addCrater(world, msg.c); }
     else if (msg.k === 'f') { if (!world.felled[msg.i]) { world.felled[msg.i] = true; world.events.push({ type: 'treefall', i: msg.i, from: null }); } }
     else if (msg.k === 't') { // neuer Gegner vom Host
-      const t = msg.t; if (!t || !W.TYPES[t.type] || tOf(t.id)) return;
+      const t = msg.t; if (!t || !own(W.TYPES, t.type) || !isFinite(t.x + t.y + t.z + t.hp + t.id) || tOf(t.id)) return;
       world.targets.push(t); world.nextId = Math.max(world.nextId, t.id + 1);
       if (t.rs !== undefined && t.train >= 0 && world.trains) { const tr = world.trains[t.train] || (world.trains[t.train] = { s: t.rs, speed: 0, wait: 0, last: -1, cars: [] }); if (!tr.cars.includes(t.id)) tr.cars.push(t.id); } // Wagen eines neuen Zuges
       if (world.mission.state !== 'fly' && world.mission.state !== undefined && W.isPrimary(world, t)) world.mission.state = 'fly';

@@ -1220,6 +1220,39 @@ require('../js/world.js');
       W.netLeave(host, 2); ok(!host.players.n2, 'Mehrspieler: wer geht, verschwindet aus der Welt');
     }
   }
+  { // Durchsicht Dezember 2026: behobene Fehler
+    const Te = TF.Terrain, none = Array(8).fill('none'), go = { pitch: 0, roll: 0, yaw: 0, throttle: 0 };
+    const load = (craft, x) => Object.assign({}, W.DEFAULT_LOADOUT, { craft, stations: none.slice(), bay: 0 }, x);
+    const mp = () => W.mpStart(W.create({ seed: 7, difficulty: 'aus' }), true);
+    { const w = mp(); W.addPlayer(w, 'local', load('jet')); const a = [0, 500, 0, 0, -10, 0, 9]; let err = null;
+      for (const [k, sub] of [['missile', 'x'], ['missile', 'constructor'], ['nuke', undefined], ['quatsch', 'aam']]) W.netApply(w, 'b', { k: 's', a: [k, ...a], s: { sub } });
+      W.netApply(w, 'b', { k: 'p', craft: 'jet', stations: Array(8).fill('constructor') }); W.netApply(w, 'b', { k: 'c', c: { x: 0, z: 0, r: 4000, depth: 3000 } });
+      try { for (let i = 0; i < 60; i++) W.step(w, { local: go }, DT); } catch (e) { err = e.message; }
+      const bad = w.shots.length; W.netApply(w, 'b', { k: 's', a: ['missile', ...a], s: { sub: 'agm' } });
+      ok(!err && !bad && w.shots.length === 1 && !w.players.nb && !w.craters.length, 'Mehrspieler: unbekannte Geschosse, Lasten und Krater werden verworfen, echte angenommen' + (err ? ' (' + err + ')' : '')); }
+    { const A = mp(), B = mp(); let good = true;
+      for (const type of ['hangar', 'halle', 'panzer']) { const t = A.targets.find((q) => q.type === type && q.alive); for (let i = 0; i < 400 && t.alive; i++) W.damageTarget(A, t, 110 * DT, 'local'); for (const m of A.mp.out.splice(0)) W.netApply(B, 'a', m); good = good && !t.alive && !B.targets.find((q) => q.id === t.id).alive; }
+      ok(good, 'Mehrspieler: ein Abschuss mit dem Strahllaser kommt trotz gerundeter Schadenswerte an'); }
+    { const w = mp(), p = W.addPlayer(w, 'local', load('jet', { gunType: 'laser' })); W.step(w, { local: Object.assign({}, go, { fire: true }) }, DT); const u = W.netUnpack(W.netPack(W.netState(p)));
+      const v = mp(); W.netApply(v, 'a', { k: 'p', craft: 'jet', stations: none, gun: 'laser' }); W.netApply(v, 'a', { k: 'u', u }); W.step(v, {}, DT); const on = !!v.players.na.beamTo; u[12] &= ~32; W.netApply(v, 'a', { k: 'u', u }); W.step(v, {}, DT);
+      ok(on && !v.players.na.beamTo, 'Mehrspieler: der Strahllaser eines Mitspielers ist zu sehen, solange er feuert'); }
+    { const lost = (craft, y) => { const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', load(craft, { infinite: true })); if (y) { p.ac.pos.y += y; p.ac.onGround = false; p.ac.vel = { x: 0, y: 0, z: -120 }; } p.hp = 0; let n = 0, ev = 0; for (; n < 60 * 90 && !p.ac.crashed; n++) { W.step(w, { a: go }, DT); ev += w.events.filter((e) => e.type === 'crash').length; w.events.length = 0; } return p.ac.crashed && ev === 1; };
+      ok(lost('jet', 600) && lost('heli', 300) && lost('tank', 0), 'Freies Spiel: mit 0 Health ist Schluss, auch aus der Luft (kein endloses Abprallen)'); }
+    { const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', load('jet', { skills: { speed: 10 } })), q = W.addPlayer(w, 'b', load('jet'));
+      for (const x of [p, q]) { x.ac.onGround = false; x.ac.gear = false; x.ac.pos.y = 900; x.ac.vel = { x: 0, y: 0, z: -130 }; } w.noBounds = true; const aim = { yaw: 0, pitch: 0 }, bim = { yaw: 0, pitch: 0 }, inp = () => ({ pitch: 0, roll: 0, yaw: 0, rudder: 0, throttle: 1, raw: { ws: 1, ad: 0, qe: 0, pg: 0 } });
+      for (let i = 0; i < 60 * 60; i++) { W.step(w, { a: W.control(p, inp(), aim), b: W.control(q, inp(), bim) }, DT); w.events.length = 0; }
+      ok(p.ac.speed > q.ac.speed * 1.2 && !p.ac.crashed, `Engine tuning wirkt auch im Flugzeug: Jet ${Math.round(q.ac.speed * 3.6)} km/h, Stufe 10 ${Math.round(p.ac.speed * 3.6)} km/h`); }
+    { Te.key = null; W.create({ seed: 7 }); const el = Te.SITES.map((s) => s.elev).join(), n = Te.noise(1.3, 2.7); W.takeoff(load('star', { bay: 0 })); 
+      ok(Te.SITES.map((s) => s.elev).join() === el && Te.noise(1.3, 2.7) === n, 'Messflug: Ortshoehen und Rauschen der Insel bleiben unveraendert'); }
+    { const w = W.create({ seed: 7 }); Te.trees(); const a = Te.trees().list.map((t) => Math.round(t.x)).join(); const c = { x: 1500, z: 1500, r: 700, depth: 120 }; w.craters.push(c); Te.applyCrater(c); const snap = JSON.parse(JSON.stringify(W.netSnap(w))); Te.key = null; W.netWorld(snap);
+      ok(Te.trees().list.map((t) => Math.round(t.x)).join() === a, 'Mehrspieler: nach einem Krater beitreten ergibt denselben Wald'); W.create({ seed: 7 }); }
+    { const w = W.create({ mission: 'carrier', difficulty: 'aus' }), res = ['tank', 'bike'].map((craft, i) => { const p = W.addPlayer(w, 'c' + i, load(craft)); for (let k = 0; k < 60 * 40; k++) { const inp = { ['c' + i]: { pitch: 0, roll: 0, yaw: 0, throttle: 0, drive: 1, steer: k < 90 ? 1 : 0 } }; W.step(w, inp, DT); w.events.length = 0; } return p.ac.pos.y; });
+      ok(res.every((y) => y > Te.AIRFIELD.elev), 'Traeger: Bodenfahrzeuge fahren nicht ueber die Deckkante'); }
+    { const w = W.create({ seed: 7, difficulty: 'aus' }); ok(W.addPlayer(w, 'a', load('heli', { bay: 150 })).bay === 50 && W.addPlayer(w, 'b', load('bus', { bay: 150 })).bay === 100, 'Bombenschacht: beim Start hoechstens so viel, wie hineinpasst'); }
+    { const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', load('jet')), S = Te.AIRFIELD; let x0 = null; for (let x = -400; x < 400 && !x0; x += 10) for (let z = -1100; z < 1100; z += 10) if (W.inService(S.x + x, S.z + z)) { x0 = { x: S.x + x, z: S.z + z }; break; }
+      p.ac.pos.x = x0.x; p.ac.pos.z = x0.z; p.fuel -= 300; let done = 0; for (let i = 0; i < 60 * 60; i++) { W.step(w, { a: go }, DT); done += w.events.filter((e) => /Service complete/.test(e.text || '')).length; w.events.length = 0; }
+      ok(done === 1, 'Wartung meldet genau einmal, dass sie fertig ist'); }
+  }
   process.exitCode = failCountNow() ? 1 : 0;
 }
 function failCountNow() { return fail; }
