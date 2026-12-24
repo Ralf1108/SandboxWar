@@ -11,7 +11,7 @@
   // Favoriten: gespeicherte Bewaffnungen (Stationen, Bordwaffe, Munition, Schacht, Treibstoff) im Browser
   const favKeys = ['craft', 'stations', 'gunType', 'gunType2', 'gunFull', 'bay', 'shipGuns'];
   // Zuletzt geflogene Bewaffnung merken und beim naechsten Start wieder laden
-  const saveLast = () => { keepCraft(); try { const l = {}; for (const k of favKeys) if (loadout[k] !== undefined) l[k] = loadout[k]; localStorage.setItem('sandboxwar.lastLoadout', JSON.stringify(l)); } catch (e) { /* privater Modus */ } };
+  const saveLast = () => { keepCraft(); try { const l = {}; for (const k of favKeys) if (loadout[k] !== undefined) l[k] = loadout[k]; if (paidSlots) l.stations = loanOf(loadout.craft); localStorage.setItem('sandboxwar.lastLoadout', JSON.stringify(l)); } catch (e) { /* privater Modus */ } };
   try {
     const l = JSON.parse(localStorage.getItem('sandboxwar.lastLoadout') || 'null');
     if (l && Array.isArray(l.stations) && l.stations.length === loadout.stations.length && l.stations.every((t, i) => W.allowed(i).includes(t))) {
@@ -22,7 +22,10 @@
   // Bewaffnung je Fahrzeug: beim Wechsel des Fahrzeugs kommt dessen letzte Bewaffnung zurueck
   const craftKeys = ['stations', 'gunType', 'gunType2', 'bay', 'shipGuns'];
   let perCraft = {}; try { const o = JSON.parse(localStorage.getItem('sandboxwar.loadouts') || '{}'); if (o && typeof o === 'object') perCraft = o; } catch (e) { /* kaputter Eintrag */ }
-  const keepCraft = () => { const l = {}; for (const k of craftKeys) if (loadout[k] !== undefined) l[k] = JSON.parse(JSON.stringify(loadout[k])); perCraft[W.craftOf(loadout.craft)] = l; try { localStorage.setItem('sandboxwar.loadouts', JSON.stringify(perCraft)); } catch (e) { /* privater Modus */ } };
+  // Soeldner: in den Slots stecken nur gekaufte Waffen (paidSlots). Gemerkt wird immer die Bewaffnung der anderen Spielarten, sonst waere sie nach einem Besuch im Soeldner-Hangar leer
+  let paidSlots = false, loanSlots = loadout.stations.slice();
+  const loanOf = (c) => { const m = perCraft[W.craftOf(c)], l = m && Array.isArray(m.stations) && m.stations.length === loadout.stations.length ? m.stations : loanSlots; return l.map((t, i) => (W.allowed(i, c).includes(t) ? t : 'none')); };
+  const keepCraft = () => { if (!paidSlots) loanSlots = loadout.stations.slice(); const l = {}; for (const k of craftKeys) if (loadout[k] !== undefined) l[k] = JSON.parse(JSON.stringify(loadout[k])); if (paidSlots) l.stations = loanOf(loadout.craft); perCraft[W.craftOf(loadout.craft)] = l; try { localStorage.setItem('sandboxwar.loadouts', JSON.stringify(perCraft)); } catch (e) { /* privater Modus */ } };
   const loadFavs = () => { try { const f = JSON.parse(localStorage.getItem('sandboxwar.favs') || '[]'); return Array.isArray(f) ? f : []; } catch (e) { return []; } };
   const saveFavs = (f) => { try { localStorage.setItem('sandboxwar.favs', JSON.stringify(f)); } catch (e) { /* privater Modus */ } };
   // Konto und Geldoption bleiben im Browser gespeichert
@@ -48,10 +51,13 @@
   const owns = (c) => (career() ? W.craftOf(c) === careerCraft() : !!W.MODES[mode].infinite || !W.priceOf(c) || !!(me && (me.owned || []).includes(W.craftOf(c)))); // Soeldner: Fahrzeuge kauft man einmal
   // Soeldner: gekaufte Waffen je Fahrzeug gehoeren dem Spieler (me.paid[craft][slot]); nur sie stecken in den Slots
   const paidOf = () => { if (!me) return []; me.paid = me.paid || {}; const k = W.craftOf(loadout.craft); return me.paid[k] || (me.paid[k] = []); };
+  let lastOwn = 'jet';
   const syncOwned = () => { // Fahrzeug und Slots auf das bringen, was der Spieler in dieser Spielart hat
-    if (!owns(loadout.craft)) switchCraft(career() ? careerCraft() : 'jet');
+    if (!owns(loadout.craft)) switchCraft(career() ? careerCraft() : owns(lastOwn) ? lastOwn : 'jet'); // ein nur angesehenes Fahrzeug: zurueck zum letzten eigenen
+    lastOwn = loadout.craft;
     loadout.gunFull = true;
-    if (economy) { const pd = paidOf(); loadout.stations = loadout.stations.map((t, i) => (pd[i] && W.allowed(i, loadout.craft).includes(pd[i]) ? pd[i] : 'none')); }
+    if (!economy && paidSlots) { paidSlots = false; loadout.stations = loanOf(loadout.craft); }
+    if (economy) { if (!paidSlots) keepCraft(); paidSlots = true; const pd = paidOf(); loadout.stations = loadout.stations.map((t, i) => (pd[i] && W.allowed(i, loadout.craft).includes(pd[i]) ? pd[i] : 'none')); }
   };
   const syncMoney = () => { const kp = frozen && frozen.players[ME]; if (kp && kp.money !== null) kp.money = account; saveProfile(); }; // nach jedem Kauf: Konto des laufenden Flugs und Profil
   const newPlayer = (name, face, money, sk) => ({ id: 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), name, face, money, skills: sk || {}, stats: { sorties: 0, won: 0, kills: 0, earned: 0 }, missions: {} });
@@ -64,6 +70,9 @@
     if (!me) return; me.money = Math.round(account); me.skills = skills;
     if (!me.temp) store.set('sandboxwar.players', JSON.stringify(players));
   }
+  window.addEventListener('storage', (e) => { // ein anderer Tab hat Profile gespeichert: uebernehmen, sonst ueberschriebe dieser sie mit seinem alten Stand (nicht waehrend eines Einsatzes)
+    if (e.key !== 'sandboxwar.players' || !me || me.temp || world || frozen || mp) return;
+    try { const a = JSON.parse(e.newValue || '[]').filter((q) => q && q.id && q.name), q = a.find((x) => x.id === me.id); if (q) { players = a; usePlayer(q); } } catch (err) { /* kaputter Eintrag */ } });
   function record(p, m, won) { // Bilanz nach einem Einsatz; won: Auftrag erfuellt und gelandet
     if (!me || params.get('debug')) return;
     const st = me.stats; st.sorties++; st.kills += p.kills; if (p.money !== null) st.earned += Math.round(p.earned);
@@ -105,7 +114,7 @@
     const craft = W.craftOf(world && world.players[ME] ? world.players[ME].craft : loadout.craft), D = W.craftDef(craft), HU = W.hudOf(craft), plane = D.cls === 'plane', t = TF.Input.touch;
     const to = plane ? W.takeoff(Object.assign({}, loadout, { craft, skills })) : null, kmh = to ? Math.round(to.speed * 3.6 / 10) * 10 : 230;
     const rows = (t ? [
-      ['Left stick', plane ? (invert ? 'push up' : 'pull down') + ' = climb, sideways = roll' : 'steer'], ['Throttle slider', (plane ? 'next to the stick: throttle' : D.cls === 'hover' ? 'next to the stick: climb and speed' : 'next to the stick: drive') + '; held at the very bottom: ' + (plane ? 'air brake' : 'brake')],
+      ['Left stick', plane ? (invert ? 'push up' : 'pull down') + ' = climb, sideways = roll' : D.cls === 'ground' ? 'up = drive, down = reverse, sideways = steer' : 'up = forward, sideways = turn'], ['Throttle slider', (plane ? 'next to the stick: throttle; ' : D.cls === 'hover' ? 'next to the stick: climb and descend; ' : D.turret ? 'next to the stick: raises the gun; ' : '') + 'held at the very bottom: ' + (plane ? 'air brake' : 'brake')],
       ['Main weapon', 'bottom right: hold the field to fire'], HU.missiles && ['Missile field', 'tap: fire the selected missile; arrows on its left: other type'], HU.bombs && ['Bomb field', 'tap: drop the selected bomb; arrows on its left: other type'],
       ['Eye tab', 'above a weapon field: fire and follow with the action cam'], ['Boost', 'fire booster (hold); only shown with a booster on board'],
       ['Menu', 'red, under the map: pause, hangar, main menu']]
@@ -174,15 +183,17 @@
     ov.querySelector('#askno').focus(); // (H und Esc tun nichts, solange die Frage offen ist: siehe Tastenhandler)
   }
   let hangarKeep = null, frozen = null; // frozen: laufende Welt, solange Hangar oder Waffen im Einsatz offen sind // laufender Einsatz, solange man im Hangar am Platz steht (H: weiterfliegen)
+  const liveWorld = (w) => (w && mp && mp.world) || w; // Mehrspieler: nach einer neuen Verbindung gilt die neue Welt, nicht die beim Oeffnen des Menues gemerkte
   function showHangar(keep) {
-    keep = keep && keep.players ? keep : null; hangarKeep = keep; hangarBtn.hidden = true;
+    keep = keep && keep.players ? liveWorld(keep) : null; hangarKeep = keep; hangarBtn.hidden = true; if (!keep) forceMission = null; // im Einsatz bleibt die Zufallsinsel des Schnellstarts
+   
     const first = keep && frozen !== keep; if (keep) world = null;
     const kp = keep && keep.players[ME]; if (kp && first) { W.service(kp); if (kp.money !== null) account = kp.money; saveProfile(); } // gelandet: gratis repariert, betankt, nachgeladen; Praemien aufs Konto
     syncOwned(); frozen = keep;
-    TF.Input.active = false; forceMission = null;
+    TF.Input.active = false;
     const slots = loadout.stations.filter((_, i) => W.allowed(i, loadout.craft).length > 1), nSlots = slots.length, emptySlots = slots.filter((t) => t === 'none').length; // leere Slots: Hinweis im Waffenknopf
     screen.innerHTML = `<div class="panel menu">
-      <div class="head"><h1>Hangar</h1><span class="tag">${mp ? 'Multiplayer · ' + mpWho() : (kp ? 'Flight in progress · ' : '') + W.MISSIONS[missionOk()].name + ' · ' + W.MODES[mode].name + ' · ' + diffName(loadout.difficulty)}</span></div>
+      <div class="head"><h1>Hangar</h1><span class="tag">${mp ? 'Multiplayer · ' + esc(mpWho()) : (kp ? 'Flight in progress · ' : '') + W.MISSIONS[forceMission || missionOk()].name + ' · ' + W.MODES[mode].name + ' · ' + diffName(loadout.difficulty)}</span></div>
       <h2>${career() ? 'Mission vehicle' : 'Your vehicles'}</h2>
       <div class="pickgrid fleet">${W.CRAFT_ORDER.filter((k) => owns(k)).map((k) => `<button data-c="${k}" class="st ${W.craftOf(loadout.craft) === k ? 'sel' : ''}"><span class="mini">${TF.Art.plane([], -1, k)}</span><b>${W.CRAFT[k].name}</b><small class="pts">${Math.round(W.topSpeed(k) * 3.6 / 10) * 10} km/h · ${W.energyOf(k)} health</small></button>`).join('')}</div>
       <div class="mainbtns hangarbtns">
@@ -370,7 +381,8 @@
       screen.querySelector('#sback').addEventListener('click', leave);
     };
     if (shopKeys) window.removeEventListener('keydown', shopKeys);
-    shopKeys = (e) => { const k = ids.indexOf(sel);
+    shopKeys = (e) => { const k = ids.indexOf(sel), f = document.activeElement;
+      if (!setov.hidden || ((e.code === 'Space' || e.code === 'Enter') && f && f.tagName === 'BUTTON')) return; // Einstellungen offen, oder ein Knopf hat den Fokus: der bekommt die Taste
       if (e.code === 'ArrowDown' || e.code === 'ArrowUp') { sel = ids[(k + (e.code === 'ArrowDown' ? 1 : ids.length - 1)) % ids.length]; note = ''; render(); e.preventDefault(); }
       else if (e.code === 'Space') { pick(); e.preventDefault(); } else if (e.code === 'Enter') { buy(); e.preventDefault(); }
       else if (e.code === 'Escape') { leave(); e.preventDefault(); } };
@@ -421,7 +433,7 @@
   let vehTab = null; // gewaehlter Reiter; null: der des aktuellen Fahrzeugs
   function showLoadout(result, keep, first) { // keep: laufende Welt (Neubewaffnen am Boden), sonst neuer Flug
     TF.Input.active = false; world = null; toggleHint(false); coach.hidden = true; coachSt = null;
-    const kp = keep && keep.players[ME]; frozen = kp ? keep : null; if (first !== 'craft') syncOwned();
+    keep = liveWorld(keep); const kp = keep && keep.players[ME]; frozen = kp ? keep : null; if (first !== 'craft') syncOwned();
     let drop = params.get('drop') !== null && !keep ? (params.get('drop') === 'gun' ? 'gun' : +params.get('drop')) : null; // Testhilfe &drop=n; Station, deren Auswahlliste offen ist (Rechtsklick, am Handy Tipp)
     const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || params.get('touch') === '1';
     const sorted = (i) => W.allowed(i, loadout.craft).slice().sort((a, b) => (a === 'none' ? -1 : b === 'none' ? 1 : W.MONEY.stores[a] - W.MONEY.stores[b])); // leer zuerst, dann nach Preis
@@ -526,6 +538,7 @@
       screen.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { const f = loadFavs(); f.splice(+b.dataset.del, 1); saveFavs(f); render(); }));
       screen.querySelectorAll('#favnew').forEach((b) => b.addEventListener('click', () => { favNew = true; render(); const inp = [...screen.querySelectorAll('#favname')].find((i) => i.offsetParent); if (inp) { inp.focus(); inp.select(); } }));
       const doSave = () => {
+        if (loadFavs().length >= 8) { favNew = false; favNote = 'You can keep 8 favourites: delete one first.'; return render(); }
         const inp = [...screen.querySelectorAll('#favname')].find((i) => i.offsetParent), f = loadFavs(), /* sichtbares Feld (Bild oder Kopf) */ name = ((inp && inp.value) || '').trim().slice(0, 18) || 'Setup ' + (f.length + 1);
         const l = {}; for (const k of favKeys) if (loadout[k] !== undefined) l[k] = JSON.parse(JSON.stringify(loadout[k])); /* ohne die Pruefung warf ein fehlender Wert (z. B. Tuerme) einen Fehler: Speichern tat nichts */ f.push({ name, l }); saveFavs(f.slice(-8)); favNew = false; render();
       };
@@ -554,15 +567,15 @@
     const t = TF.Input.touch, k = (a, b) => (t ? b : a), c = p.craft, up = invert ? 'Arrow up' : 'Arrow down', fwd = invert ? 'Arrow down' : 'Arrow up';
     const fly = { h: 'Follow the red <b>▲</b> on the compass to the targets in the north. ' + k('<b>Arrow left / right</b> bank and turn.', 'Move the stick sideways to turn.', 'Move the pointer sideways to turn.'), done: (q, s) => s.t > 10 };
     const fire = { h: k('<b>Space</b> fires the main weapon, <b>M</b> a missile, <b>B</b> a bomb. Drop bombs when the circle on the ground turns red.', 'Bottom right: hold the <b>main weapon</b> field, tap the <b>missile</b> or <b>bomb</b> field above it (arrows: other type). Drop bombs when the circle on the ground turns red.', '<b>Left mouse button</b> fires the main weapon, <b>right</b> the selected missile or bomb (<b>middle button</b> switches, <b>wheel</b> picks the type). Drop bombs when the circle on the ground turns red.'), done: (q, s) => s.fired || s.t > 16 };
-    const end = { h: 'Destroy all main targets, then land at the airfield. ' + k('<b>F1</b> shows all controls, <b>Esc</b> pauses.', '<b>Help</b> shows all controls.'), done: (q, s) => s.t > 9 };
+    const end = { h: 'Destroy all main targets, then land at the airfield. ' + k('<b>F1</b> shows all controls, <b>Esc</b> pauses.', 'The red <b>Menu</b> button shows all controls.'), done: (q, s) => s.t > 9 };
     // Flugtipps je Fahrzeug; ein neues Fahrzeug bekommt hier seinen Eintrag (sonst gelten die Tipps des Jets)
     const COACH = {
     heavy: () => [
-      { h: k('<b>W / S</b> drive, <b>A / D</b> turn the hull. It is heavy: give it time.', 'Throttle slider drives, the stick steers. It is heavy: give it time.'), done: (q) => q.ac.speed > 3 },
+      { h: k('<b>W / S</b> drive, <b>A / D</b> turn the hull. It is heavy: give it time.', 'Push the stick up to drive, sideways to steer. The slider raises the guns. It is heavy: give it time.'), done: (q) => q.ac.speed > 3 },
       { h: k('The <b>mouse</b> aims the turret: both 120 mm guns fire together.', 'Bottom right: hold the <b>120 mm</b> field to fire both guns, tap the <b>missile</b> field above it.'), done: (q, s) => s.fired || s.t > 14 },
       { h: 'The targets are far to the north: follow the red <b>▲</b> on the compass. <b>Shift</b> lights the booster on the rear deck.', done: (q, s) => s.t > 9 }, end],
     tank: () => [
-      { h: k('<b>W / S</b> drive, <b>A / D</b> turn the hull.', 'Throttle slider drives, the stick steers.'), done: (q) => q.ac.speed > 3 },
+      { h: k('<b>W / S</b> drive, <b>A / D</b> turn the hull.', 'Push the stick up to drive, sideways to steer. The slider raises the gun.'), done: (q) => q.ac.speed > 3 },
       { h: k('The <b>mouse</b> aims turret and gun.', 'Bottom right: hold the <b>120 mm</b> field to fire, tap the <b>missile</b> field above it.'), done: (q, s) => s.fired || s.t > 14 },
       { h: 'The targets are far to the north: follow the red <b>▲</b> on the compass.', done: (q, s) => s.t > 9 }, end],
     booth: () => [
@@ -616,7 +629,7 @@
   }
   function startCoach() {
     coachSt = null; coach.hidden = true;
-    if (store.get('sandboxwar.coach', '') === 'done' && !params.get('coach')) { TF.Hud.say('Throttle up and take off to the north · ' + (TF.Input.touch ? 'Help' : 'F1') + ': controls', 6); return; }
+    if (store.get('sandboxwar.coach', '') === 'done' && !params.get('coach')) { TF.Hud.say((W.craftDef(world.players[ME].craft).cls === 'ground' ? 'Drive north to the targets · ' : 'Throttle up and take off to the north · ') + (TF.Input.touch ? 'Menu' : 'F1') + ': controls', 6); return; }
     coachSt = { steps: coachSteps(world.players[ME]), i: -1, t: 0, fired: false }; nextCoach();
   }
   function nextCoach() {
@@ -631,9 +644,10 @@
     s.t += dt; if (s.t > 0.8 && s.steps[s.i].done(p, s)) nextCoach();
   }
   function resumeRearmed(keep) { // neue Bewaffnung uebernehmen und im selben Flug weitermachen
+    keep = liveWorld(keep);
     saveLast();
     W.rearm(keep, ME, Object.assign({}, loadout, { skills })); world = keep; frozen = null; if (world.players[ME].money !== null) world.players[ME].money = account; // Konto: Kaeufe im Hangar sind schon abgezogen
-    TF.Input.reset(); TF.Input.backView = camMode === 'rear'; TF.Input.active = true; screen.hidden = true; screen.innerHTML = ''; TF.Input.setBoost(keep.players[ME].boostMax > 0);
+    TF.Input.reset(); TF.Input.backView = camMode === 'back'; TF.Input.active = true; screen.hidden = true; screen.innerHTML = ''; TF.Input.setBoost(keep.players[ME].boostMax > 0);
     paused = false; acc = 0; if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     TF.Sound.play('service'); TF.Hud.say('Rearmed', 3);
   }
@@ -687,7 +701,7 @@
   }
   hangarBtn.addEventListener('click', openHangar);
   window.addEventListener('keydown', (e) => { // im Hangar des Einsatzes: H nochmal = weiterfliegen
-    if (e.code !== 'KeyH' || !hangarKeep || screen.hidden || e.repeat || document.getElementById('askov') || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;
+    if (e.code !== 'KeyH' || !hangarKeep || screen.hidden || e.repeat || document.getElementById('askov') || !setov.hidden || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;
     e.preventDefault(); const k = hangarKeep; hangarKeep = null; resumeRearmed(k); });
   function pauseScreen() { // Inhalt des Pausenmenues (im Mehrspieler: "Menu", das Spiel laeuft weiter)
     const atBase = W.canRearm(world.players[ME]); // Hangar nur, wenn man am Platz steht
@@ -724,7 +738,7 @@
     { const rb = screen.querySelector('#mpreset'); rb.addEventListener('click', () => { if (rb.dataset.sure) { const m = pick; mp.pickMap = null; mpReset(m); } else { rb.dataset.sure = '1'; rb.classList.add('sure'); rb.innerHTML = (same ? 'Really reset the world for everybody?' : 'Really move everybody to ' + esc(W.MISSIONS[pick].name) + '?') + '<small>tap again to confirm</small>'; } }); }
   }
   function togglePause() {
-    if (!world || endShown) return;
+    if (!world || endShown || document.getElementById('askov')) return; // die Nachfrage beantwortet man mit ihren Knoepfen
     paused = !paused;
     if (!paused) TF.Input.lock(); else TF.Input.unlock(); // Weiter: Maus wieder fangen
     if (!paused && document.activeElement && document.activeElement.blur) document.activeElement.blur(); // nach Weiter: Fokus nicht auf dem Knopf lassen
@@ -802,7 +816,7 @@
   const mpWho = () => { const c = mp.conn, l = (c.members || []).map((m) => '#' + m.num + ' ' + m.name + (m.peer === c.peer ? ' (you)' : '') + (m.host ? ' · host' : '')); return l.length ? l.join(', ') : 'connecting …'; };
   function mpScreen(text, failed) {
     screen.innerHTML = `<div class="panel small"><h1>Multiplayer</h1><p class="lead">${esc(text)}</p>
-      <p class="info">Everyone who opens Multiplayer plays in the same world: free play on the first island, together against its defences. Up to 8 players.</p>
+      <p class="info">Everyone who opens Multiplayer plays in the same world: free play, together against the defences of the island. Up to 8 players.</p>
       <div class="pausebtns"><button id="back" class="st back">‹ Main menu</button>${failed ? '<button id="retry" class="go">Try again</button>' : ''}</div></div>`;
     screen.hidden = false;
     screen.querySelector('#back').addEventListener('click', showMenu);
@@ -921,6 +935,7 @@
     s.conn.send({ k: 'r', w: W.netSnap(w) }); s.world = null; mpBegin(w); TF.Hud.say(moved ? 'New world: ' + W.MISSIONS[map].name + ' · everybody on the runway' : 'World reset · new enemies, everybody back on the runway', 6);
   }
   function mpBegin(w) { // Welt ist da: beim ersten Mal einsteigen, nach einer Unterbrechung die Welt tauschen und weitermachen
+    if (!mp.world && shopKeys) { window.removeEventListener('keydown', shopKeys); shopKeys = null; } // neue Welt, waehrend die Skills offen sind: deren Tasten gelten im Flug nicht mehr
     const s = mp, old = s.world, mine = old && old.players[ME]; clearTimeout(s.timer);
     w.mp.host = s.host; w.mp.num = s.conn.num; s.world = w; s.need = false; s.info = ''; s.dirty = true; s.pending.length = 0;
     if (mine) w.players[ME] = mine; else W.addPlayer(w, ME, mpLoadout());

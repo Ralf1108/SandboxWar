@@ -14,12 +14,13 @@
 
   const ONCE = { KeyC: 'camera', KeyP: 'pause', KeyT: 'sound', F1: 'help', KeyH: 'hangar', Escape: 'pause', KeyU: 'upright', KeyK: 'shotcam' };
   const USED = ['ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyB', 'KeyM', 'KeyZ', 'KeyX', 'KeyV'];
+  const flying = () => I.active && document.getElementById('screen').hidden; // in Menues (auch Pause) gehoeren Leertaste und Pfeile den Knoepfen und Reglern
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (ONCE[e.code] && !e.repeat && !(e.code === 'Escape' && document.pointerLockElement)) cmds.push(ONCE[e.code]);
-    if (USED.includes(e.code) || ONCE[e.code]) { keys[e.code] = true; if (I.active) e.preventDefault(); }
+    if (USED.includes(e.code) || ONCE[e.code]) { keys[e.code] = true; if (flying() || e.code === 'F1') e.preventDefault(); }
   });
-  window.addEventListener('keyup', (e) => { keys[e.code] = false; if (I.active && (USED.includes(e.code) || ONCE[e.code])) e.preventDefault(); }); // Leertaste loest sonst einen fokussierten Knopf aus
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; if (flying() && (USED.includes(e.code) || ONCE[e.code])) e.preventDefault(); }); // Leertaste loest sonst einen fokussierten Knopf aus
   window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
   // ---------- Maus ----------
@@ -43,12 +44,13 @@
   // pointermove statt mousemove: nach preventDefault() auf pointerdown kommen keine mousemove-Ereignisse mehr, solange die Taste gehalten wird
   window.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; const m = I.mouse; m.inside = true; m.moved = true;
     if (I.active) { m.dx += e.movementX || 0; m.dy += e.movementY || 0; }
+    if (e.button >= 0) chord(e); // weitere Maustasten, solange eine gehalten wird, meldet der Browser als pointermove
     if (m.locked) { m.nx = M.clamp(m.nx + e.movementX / (window.innerWidth * 0.35), -1, 1); m.ny = M.clamp(m.ny + e.movementY / (window.innerHeight * 0.35), -1, 1); return; }
     m.x = e.clientX; m.y = e.clientY;
     m.nx = M.clamp((e.clientX - window.innerWidth / 2) / (window.innerWidth * 0.35), -1, 1); m.ny = M.clamp((e.clientY - window.innerHeight / 2) / (window.innerHeight * 0.35), -1, 1); });
   document.addEventListener('mouseleave', () => { I.mouse.inside = false; });
   window.addEventListener('pointerdown', (e) => {
-    if (!I.active || (e.target.closest && e.target.closest('button, input, #screen, .stick, .slider'))) return;
+    if (!I.active || (e.target.closest && e.target.closest('button, input, #screen, #askov, #setov, .stick, .slider'))) return;
     if (e.pointerType === 'mouse' && I.mouse.on && !I.mouse.locked && !I.touch && !(TF.Hud && TF.Hud.hitTest && TF.Hud.hitTest(e.clientX, e.clientY))) I.lock(); // Maus fangen; der Klick wirkt trotzdem sofort (verweigert der Browser den Lock, bleiben alle Tasten benutzbar)
     const ARW = { mNext: 'missile', mPrev: 'missilePrev', bNext: 'weapon', bPrev: 'weaponPrev' };
     const hit = !I.mouse.locked && TF.Hud && TF.Hud.hitTest ? TF.Hud.hitTest(e.clientX, e.clientY) : null;
@@ -56,10 +58,16 @@
     if (a === 'menu') { cmds.push('menu'); e.preventDefault(); }
     else if (ARW[a]) { cmds.push(ARW[a]); e.preventDefault(); } // Touch: Pfeile links neben dem Raketen- und dem Bombenfeld schalten den Typ durch
     if (a === 'menu' || ARW[a]) { /* erledigt */ } else if (a === 'camM' || a === 'camB') { cmds.push(a === 'camM' ? 'shotcamM' : 'shotcamB'); e.preventDefault(); } // Lasche ueber dem Waffenfeld: ausloesen und hinterherfliegen
-    else if (a === 'swap') { I.mid = performance.now(); e.preventDefault(); } else if (a) { held[e.pointerId] = a; e.preventDefault(); }
+    else if (a === 'swap') { I.mid = performance.now(); e.preventDefault(); } else if (a) { held[e.pointerType === 'mouse' && !hit ? 'm' + e.button : e.pointerId] = a; e.preventDefault(); }
   });
   I.mid = 0; // Mitteltaste: kurz gedrueckt wechselt Raketen/Bomben, gehalten (ab 0,25 s) ist sie das Fernglas
-  const up = (e) => { if (e.pointerType === 'mouse' && e.button === 1 && I.mid) { if (performance.now() - I.mid < 250) cmds.push('swapgroup'); I.mid = 0; } delete held[e.pointerId]; };
+  const midUp = () => { if (I.mid && performance.now() - I.mid < 250) cmds.push('swapgroup'); I.mid = 0; };
+  const chord = (e) => { // e.buttons: 1 links, 2 rechts, 4 Mitte
+    const down = !!(e.buttons & [1, 4, 2][e.button]);
+    if (e.button === 1) { if (!down) midUp(); else if (I.active) I.mid = performance.now(); }
+    else if (e.button === 0 || e.button === 2) { if (!down) delete held['m' + e.button]; else if (I.active) held['m' + e.button] = e.button ? 'secondary' : 'fire'; }
+  };
+  const up = (e) => { if (e.pointerType === 'mouse') { if (I.mid) midUp(); delete held.m0; delete held.m2; } delete held[e.pointerId]; }; // pointerup kommt erst mit der letzten Maustaste
   window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); window.addEventListener('blur', () => { for (const k in held) delete held[k]; I.mid = 0; });
   window.addEventListener('wheel', (e) => { if (I.active && e.deltaY) cmds.push(e.deltaY > 0 ? 'wnext' : 'wprev'); }, { passive: true }); // Mausrad: Typ der aktiven Sekundaerwaffe
   window.addEventListener('contextmenu', (e) => { if (I.active) e.preventDefault(); });

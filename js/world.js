@@ -656,7 +656,8 @@
     if (key in takeoffMemo) return takeoffMemo[key];
     const w = W.create({ seed: 1, difficulty: 'gott' }), p = W.addPlayer(w, 't', Object.assign({}, loadout, { money: undefined, infinite: false })), x0 = p.ac.pos.x, z0 = p.ac.pos.z;
     for (const t of w.targets) t.alive = false; // nur der Startlauf
-    const aim = { yaw: M.toEuler(p.ac.q).yaw, pitch: 0.21 }, raw = { pitch: 0, roll: 0, yaw: 0, rudder: 0, throttle: 1 };
+    // Blick 20 Grad nach oben: so zieht ein Spieler etwa. Flacher hebt es spaeter ab (Jet 280 km/h bei 12 Grad), steiler frueher (200 bei 34 Grad)
+    const aim = { yaw: M.toEuler(p.ac.q).yaw, pitch: 0.35 }, raw = { pitch: 0, roll: 0, yaw: 0, rudder: 0, throttle: 1 };
     let res = null;
     for (let i = 0; i < 60 * 90; i++) { W.step(w, { t: W.control(p, Object.assign({}, raw, { raw: { ws: 1, ad: 0, qe: 0, pg: 0 } }), aim) }, 1 / 60); if (p.ac.crashed) break; // je Schritt frische Eingaben: W.control schreibt Knueppel hinein, das gaelte sonst als Handsteuerung
       if (!p.ac.onGround) { res = { time: (i + 1) / 60, speed: p.ac.speed, dist: Math.hypot(p.ac.pos.x - x0, p.ac.pos.z - z0) }; break; } }
