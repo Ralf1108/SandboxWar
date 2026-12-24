@@ -27,7 +27,7 @@ Name, islands, missions and all models are original designs; no content from any
   Main menu (asks first), Hangar (only when standing at the field) and Resume.
 - **End game** (`confirmEndGame`, modal `#askov`): the flight counts in the record, earned bounties are kept. H does
   nothing while the question is open.
-- **Settings:** the gear `#gear` top right in every menu opens the overlay `#setov` (sound, climb direction). Name and account stand next to it (`#cash`), also in flight; hidden where the screen shows them itself.
+- **Settings:** the gear `#gear` top right in every menu opens the overlay `#setov` (sound, climb direction, Graphics Auto / High / Low, diagnosis line); on touch it is not shown in flight, in the pause menu and in the debrief. Name and account stand next to it (`#cash`), also in flight; hidden where the screen shows them itself.
 - **Back buttons** are red everywhere and sit left of the main (green) button.
 
 ## Game modes, missions, difficulty (`js/world.js`)
@@ -66,14 +66,16 @@ fire) exists for tests only.
 The account only changes when the player buys something in a menu, and a purchase is refused when the account is too
 small. The account can therefore never go negative.
 
-- **Vehicle:** `W.PRICES` (jet 0, bike 15,000, helicopter 30,000, tank 40,000, bus 50,000, star fighter 80,000,
-  freighter 150,000, battlecruiser 400,000), once per player (`me.owned`). `owns(c)`: Career = the mission vehicle,
+- **Vehicle:** `W.PRICES` (jet 0, all others 3,000 to 400,000; list in the vehicle
+  table below), once per player (`me.owned`). `owns(c)`: Career = the mission vehicle,
   Free play = everything, Mercenary = owned or free. Unowned cards are red (`.locked`); the button reads "Buy · price"
   or "Too expensive".
 - **Weapon per slot** (Mercenary): the slot list has a Buy button per weapon (`W.MONEY.stores`). Replacing a bought
   weapon gives back half its price (shown as "Swap · +x" when the new one is cheaper); Remove gives the half back.
   Bought weapons belong to the player per vehicle: `me.paid[craft][slot]`, read through `paidOf()`. `syncOwned()`
   makes the slots show exactly what is bought. Main weapons are free.
+- **Loadout per mode:** bought weapons (Mercenary) and the loaned loadout of the other modes are kept apart (`paidSlots`, `loanOf`): a visit to the Mercenary hangar does not empty the others.
+- **Two tabs:** a `storage` listener takes over profiles saved by another tab, except during a flight.
 - **Favourites** in Mercenary buy the slots that differ, as far as the account allows (same vehicle only).
 - **Skills:** cart, bought together; Sell all gives back 50 % (see SKILLS.md).
 - **Free:** take-off, fuel, gun ammunition, bomb bay, repair and reloading (`W.rearm` loads everything full,
@@ -162,20 +164,26 @@ Desktop: the mouse always looks around and aims, the keyboard drives. One comman
   loaded). An eye tab above the missile field fires with the action cam (none above the bombs). Tap targets are
   `TF.Hud.hits` (`fire`, `launch`, `release`, `mPrev`, `mNext`, `bPrev`, `bNext`, `camM`, `menu`), resolved by
   `TF.Hud.hitTest` in `js/input.js`; the arrows send the commands `missile`, `missilePrev`, `weapon`, `weaponPrev`.
-  A red Menu button right of the map (command `menu`) pauses and opens the end-game question; "No" resumes at once.
-  There are no DOM fire buttons and no second caption line under the fields. Name and account stand top right; the small buttons sit below them in a fixed 3 × 2 grid
-  (right column Pause / Back, middle Help / View, left Upright / Boost; the left two only when usable). In landscape the health gauge is centred (under the Hangar button), speed left of it,
+  A red Menu button under the map (command `menu`) opens the pause menu (Main menu, Hangar, Resume).
+  There are no DOM fire buttons and no second caption line under the fields. Name and account stand top right; of the small buttons only Boost is shown,
+  and only with a booster on board (the others are hidden by CSS). In landscape the health gauge is centred (under the Hangar button), speed left of it,
   altimeter and climb right of it, the fuel gauge right beside the throttle (portrait: one row at the top); the booster bar is left of the main weapon; the mission line is directly under the map with
   the radar below it. The class `touch` on `<html>` (coarse pointer or `&touch=1`) places the account badge top right
   above the small buttons and the Hangar button at the bottom centre above the instruments.
+
+**Mouse buttons:** the browser sends `pointerdown` only for the first button held and `pointerup` only for the last; the ones
+in between arrive as `pointermove` with `e.button >= 0`. `chord` in `js/input.js` reads them, so a missile can be fired while the gun fires.
+
+**Names from other players** are foreign text: always through `esc()` before they go into `innerHTML`. `W.netApply` accepts only
+known kinds, stores and crater sizes, because the room is open to everybody.
 
 ## Coordinates and time
 Metres; y up, x east, −z north. Vehicle: front −Z, up +Y, right +X. Euler order YXZ: yaw (+ = nose left), pitch
 (+ = nose up), roll (+ = left bank). The simulation runs at a fixed 60 steps per second, independent of the frame rate.
 
 ## Flight model (`js/flight.js`)
-`F.KINDS[kind] = { P, step }`; without `step` the aeroplane model runs with `P`. Kinds: jet, star, heli, tank, ship,
-bike, bus, freighter. Values of the jet (`F.P`):
+`F.KINDS[kind] = { P, step }`; without `step` the aeroplane model runs with `P`. The kinds are the thirteen vehicles
+(table in VEHICLES.md). Values of the jet (`F.P`):
 
 | Quantity | Value |
 |---|---|
@@ -288,7 +296,7 @@ The Long barrels skill extends the range (`W.gunOf(p)`).
 | Cluster bomb (`cluster`) | 1 | opens 140 m above ground into 24 bomblets (radius 18 m, damage 130) |
 | Rocket pod (`rockets`) | 11 | 1.2 s burn at 420 m/s², radius 14 m, damage 170; each rocket seeks a free target up to 600 m ahead (cone ±0.6 rad) |
 | Maverick (`agm`) | 3 | ground targets, 8 km, lock cone 0.45 rad, 320 m/s, damage 330 |
-| HARM (`arm`) | 2 | radar targets (radar tower, flak), 9 km, cone 0.58 rad, 600 m/s, damage 260 |
+| HARM (`arm`) | 2 | radar targets (the radar tower), 9 km, cone 0.58 rad, 600 m/s, damage 260 |
 | Sidewinder (`aam`) | 4 | air targets, 4 km, cone 0.52 rad, 750 m/s, 2.6 rad/s, proximity fuse 18 m, damage 140 |
 | Drop tank (`tank`) | 1 | +1100 kg fuel |
 | Booster (`boost`) | 1 | 200 kN per booster while Shift is held, 40 s in total (`W.BOOST`); the tooltip shows the measured speed gain |
@@ -326,7 +334,7 @@ The Long barrels skill extends the range (`W.gunOf(p)`).
 |---|---|---|
 | Tank, Hunter tank | 100 | column tanks are main targets in `strike`; hunter tanks drive towards the player |
 | Truck | 40 | |
-| Flak tank | 70 | radar target |
+| Flak tank | 70 | |
 | Depot hall / Fuel tank | 220 / 80 | |
 | Barracks / Radar tower | 120 / 90 | |
 | Helicopter / Fighter | 45 / 60 | air targets |
@@ -368,7 +376,7 @@ Enemy fire (`W.ENEMY_GUNS`, bursts of 1.2 s with 2.4 s pause, with lead):
   `arm`, `rocket`, `bomb`, `cluster`, `bomblet`, `small`, `abomb`, `hbomb`, `fbomb`; nose towards +Z, lengths in `ORD_LEN`).
   The same geometry is used for shots in flight (`makeShotPools`, with engine flame or parachute) and, turned by 180°, for the
   stores on the pylons (`ordGet` per station, created on demand). Test picture of all of them: `?debug=ord` (`&d=` distance,
-  `&tilt=1`). Stores are visible on the model (not yet on tank and battlecruiser).
+  `&tilt=1`). Stores are visible on the model of every vehicle.
 - **Cameras:** chase, cockpit, down, rear (C, V). `R.rush` (0..1 from speed) widens the field of view (`R.fov`),
   moves the chase camera of ground vehicles closer and draws streaks at the screen edge. Binoculars: `TF.Render.zoom`.
 - **Action cam** (K or the eye tab above a weapon field; `TF.Render.follow`): at launch the camera stands ahead of the
@@ -394,7 +402,7 @@ Enemy fire (`W.ENEMY_GUNS`, bursts of 1.2 s with 2.4 s pause, with lead):
 - **Health gauge:** "now/full" in health points. **Fuel:** vertical gauge, caption "Fuel".
 - **Aim:** crosshair = where the weapons fire, larger circle = auto-aim cone, small green angle = nose when it points
   elsewhere. The marked target nearest to the crosshair shows its name (★ = main target), distance and range lines
-  ("in range" / "x closer") under the aim ring (`H.ring`). The lock box at the target only says LOCKED or TOO FAR.
+  ("in range" / "x closer") beside the aim ring (`H.ring`), under it on screens narrower than 560 px. The lock box at the target only says LOCKED or TOO FAR.
 - **Bombs:** circle at the predicted impact (`W.predictBomb`) with the blast radius; red and "RELEASE" when a target is inside.
 - **Map** top left (everything, service area, airfield), compass band with the bearing to the nearest main target,
   mission line, messages, hit marker at the crosshair, texts rising from destroyed targets (`Hud.pop`).
@@ -630,7 +638,7 @@ distance; that is the far level of detail above, not the effects.
 ## Other players on screen (multiplayer)
 The `p` message carries the room number; `W.netApply` stores it as `p.num`. `W.playerColor(p)` picks from `W.MP_COLORS`
 (eight colours, number 1 blue, 2 pink, 3 green …). The HUD draws a box of four corners around the vehicle (size from the
-span of its stations or its hit radius, 9 to 90 px) with "number name · distance" above it, a coloured arrow on the map
+span of its stations or its hit radius, 9 to 90 px) with "number name · distance" and the kills above it, a coloured arrow on the map
 and a coloured dot with a white rim on the radar (inside the radar range only). Own vehicle stays white on the map.
 
 ## Target badge of guided missiles

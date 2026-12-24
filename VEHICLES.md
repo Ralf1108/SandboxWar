@@ -89,8 +89,8 @@ drives. The logic lives in `W.CONTROLS` (`js/world.js`) and is covered by simula
 | `guns` | 1 | Number of main weapons (star freighter: 2, each with its own type, stock and muzzle) |
 | `body`, `crashSpeed`, `crush` | – | Ground vehicles: half width for obstacles; speed towards a tree trunk that destroys the vehicle (bike 150 km/h); shatters trees (tank) |
 | `hud` | – | Overrides single fields of the class instruments (`W.HUD`) |
-| `bay` | 150 | Bomb bay capacity in small bombs (jet 150, star fighter 200, freighter 300, battlecruiser 500, rocket bus 100, helicopter 50, tank and bike 0); the loadout offers 0, half, full |
-| `protect` | 0 | Armour in %: this share of every hit is stopped (tank 30, ship 25, freighter 15, jet and bus 10, heli and star 5, bike 0) |
+| `bay` | 150 | Bomb bay capacity in small bombs (jet 150, star fighter 200, freighter 300, battlecruiser 500, rocket bus 100, helicopter 50, ground vehicles 0); the loadout offers 0, half, full |
+| `protect` | 0 | Armour in %: this share of every hit is stopped (values in the table above) |
 | `vTop` (flight model) | – | Aircraft: speed where wave drag rises steeply (`cd0 · 2 · (V / vTop)^24`); sets the top speed, the booster ignores it |
 | `x` | – | Lateral position of the 8 stations in metres (unused stations: 0) |
 | `allowed(i)` | – | Stores that may hang on station `i`; always starts with `'none'`; `['none']` = station does not exist |
@@ -134,7 +134,7 @@ trunk at more than 150 km/h destroys it. Health 125, no armour.
 
 - **Slots:** left and right side (Sidewinder, Maverick, HARM or rocket pod), rear rack (booster). No bombs, no bomb bay.
 - **Main weapon:** front slot under the headlight; all main weapons except the 120 mm gun.
-- **Fuel:** 30 kg, about 12 minutes at full speed.
+- **Fuel:** 30 kg, about 10 minutes at full speed.
 - **Controls:** class `ground`; the front weapon swivels 34° to the view.
 - **Model:** stores hang in scaled groups (0.42, booster 0.4) on the side and rear racks; rider in orange.
 - Test helper: `?debug=ground&craft=bike`, `?screen=loadout&craft=bike`.
@@ -143,7 +143,7 @@ trunk at more than 150 km/h destroys it. Health 125, no armour.
 
 Own design (a flying coach; not modelled on any film vehicle). Uses the aeroplane model with its own parameters
 (`F.V`, no step function): 150 kN thrust, high drag, slow in pitch and roll (1.6 and 2.0 rad/s), 5 g limit.
-Lifts off at about 250 km/h with the demo loadout (the screen shows the measured value), top speed 650 km/h.
+Lifts off at about 240 km/h with the demo loadout (the screen shows the measured value), top speed 650 km/h.
 Health 250, armour 10 %.
 
 - **Slots:** four under the stub wings (everything including nuclear weapons, drop tanks, boosters), two on the roof

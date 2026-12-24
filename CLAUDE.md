@@ -14,7 +14,7 @@ main menu when `version.txt` names a newer commit: visitors get a new version wi
 
 ## Running and testing
 - Play: open `index.html` in the browser (works directly from disk, no server needed).
-- Test: `node test/sim.test.js` (230 simulation tests: flight, vehicles, weapons, mission, money, multiplayer; no browser).
+- Test: `node test/sim.test.js` (240 simulation tests: flight, vehicles, weapons, mission, money, multiplayer; no browser).
 - Screenshots: Edge headless on the GPU, **one at a time** (parallel software-rendered runs froze the PC):
   `msedge --headless=new --enable-gpu --use-angle=d3d11 --window-size=900,500 --virtual-time-budget=7000 --screenshot=out.png "file:///.../index.html?debug=..."`.
   Phone sizes via a helper page with an `<iframe>` (`&touch=1`); `?screen=hangar|loadout|fly|skills` open the menus. Debug parameters: see IMPLEMENTATION.md, section "Test helpers".
@@ -93,7 +93,7 @@ main menu when `version.txt` names a newer commit: visitors get a new version wi
 - **Displays:** crosshair, bomb circle (red = target inside), target markers, map top left, compass, analogue
   instruments by control class (`W.HUD`), radar scope in the bar (touch: under the map), weapon fields with image and
   count (EMPTY in red), a coloured badge for what a guided missile hunts (AIR blue, GROUND ochre, RADAR violet; icon only on
-  phones and on the hangar tiles, `TF.Art.SEEK`), eye tab for the action cam, target name, distance and weapon ranges under the aim ring,
+  phones and on the hangar tiles, `TF.Art.SEEK`), eye tab for the action cam, target name, distance and weapon ranges beside the aim ring (narrow phones: under it),
   release hint for nuclear weapons, hit marker, texts rising from destroyed targets. Desktop shows the same top right
   corner in flight as in the menus: name and account, full screen, gear (in flight it opens the pause menu; F1 help,
   Esc pause). Main menu and player choice show no game behind them (dark background,
@@ -134,7 +134,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 - All user-facing text (game UI, README, docs) is in English.
 
 ## Status
-- Playable with thirteen vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control, multiplayer; 230 tests green.
+- Playable with thirteen vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control, multiplayer; 240 tests green.
 - Far targets (over 1.8 km) are drawn as simple boxes in one draw call (about 340 instead of 1440 draw calls on the runway); the diagnosis line starts with the frame rate (at most the screen refresh rate, via `requestAnimationFrame`).
 - Desktop renders real shadows; sea with waves and shallows; reworked helicopter and battlecruiser models; the tank smashes trees into wood splinters.
 - Checked by screenshot (desktop, phone landscape/portrait) and by simulation; mouse control via browser test helper.
