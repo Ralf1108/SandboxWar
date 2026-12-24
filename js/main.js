@@ -85,6 +85,7 @@
   let camMode = 'chase', paused = false, acc = 0, last = 0, endShown = false, crashAt = 0;
 
   document.body.insertAdjacentHTML('beforeend', TF.Art.DEFS);
+  if (params.get('notch')) for (const [k, v] of Object.entries(innerWidth > innerHeight ? { '--sl': 47, '--sr': 47, '--sb': 21 } : { '--st': 47, '--sb': 34 })) document.documentElement.style.setProperty(k, v + 'px'); // Testhilfe &notch=1: Raender eines Handys mit Kamera-Aussparung
   TF.Terrain.init(7);
   let glShow = params.get('gl') === '1' || store.get('sandboxwar.gl', '0') === '1'; // Grafikdiagnose unten links
   TF.Render.init(document.getElementById('view'));
@@ -267,8 +268,8 @@
   fsDraw(); document.addEventListener('fullscreenchange', fsDraw); document.addEventListener('webkitfullscreenchange', fsDraw);
   fsBtn.addEventListener('click', () => { fsDone(); try { if (fsOn()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const r = fsReq.call(fsEl); if (r && r.catch) r.catch(() => {}); } } catch (e) {} });
   fsHint.addEventListener('click', fsDone);
-  const fsShow = () => { const t = document.documentElement.classList.contains('touch'); const fly = !!world && screen.hidden; fsBtn.hidden = !fsReq || (gear.hidden && !fly); /* Desktop: immer links neben dem Zahnrad, in den Menues wie im Flug; Touch im Flug: unter der Karte */ fsBtn.classList.toggle('ingame', fly && t); document.documentElement.classList.toggle('hasfs', !fsBtn.hidden && !(fly && t)); fsHint.hidden = fsBtn.hidden || !t || fly || fsOn() || fsSeen() || !setov.hidden; };
-  new MutationObserver(() => { document.documentElement.classList.toggle('front', !screen.hidden && !world && !!screen.querySelector('.panel.main, .panel.players')); document.documentElement.classList.toggle('touch', !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || params.get('touch') === '1'); { const t = document.documentElement.classList.contains('touch'); gear.hidden = world ? t || !screen.hidden : screen.hidden; } /* Desktop: das Zahnrad bleibt im Flug stehen und oeffnet dort das Pausenmenue */ if (gear.hidden) setov.hidden = true; fsShow(); cash.hidden = !me || (screen.hidden && !world) || !!screen.querySelector('.fgrid, .pgrid'); /* Spielerwahl zeigt Name und Konto schon selbst */ if (!cash.hidden) cash.textContent = me.name + ' · ' + W.fmt(world && world.players[ME] && typeof world.players[ME].money === 'number' ? world.players[ME].money : account); }).observe(screen, { attributes: true, childList: true });
+  const fsShow = () => { const t = document.documentElement.classList.contains('touch'); const fly = !!world && screen.hidden; fsBtn.hidden = !fsReq || (gear.hidden && !fly); /* Desktop: immer links neben dem Zahnrad, in den Menues wie im Flug; Touch im Flug: unter der Karte */ fsBtn.classList.toggle('ingame', fly && t); document.documentElement.classList.toggle('hasfs', !fsBtn.hidden && !(fly && t)); fsHint.hidden = fsBtn.hidden || !t || !!world || fsOn() || fsSeen() || !setov.hidden; };
+  new MutationObserver(() => { document.documentElement.classList.toggle('front', !screen.hidden && !world && !!screen.querySelector('.panel.main, .panel.players')); document.documentElement.classList.toggle('touch', !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || params.get('touch') === '1'); { const t = document.documentElement.classList.contains('touch'); gear.hidden = world ? (screen.hidden ? t : !screen.querySelector('.pausepanel, .debrief')) : screen.hidden; } /* auch in der Pause und im Einsatzbericht: am Handy kommt man nur so an den Ton */ /* Desktop: das Zahnrad bleibt im Flug stehen und oeffnet dort das Pausenmenue */ if (gear.hidden) setov.hidden = true; fsShow(); cash.hidden = !me || (screen.hidden && !world) || !!screen.querySelector('.fgrid, .pgrid'); /* Spielerwahl zeigt Name und Konto schon selbst */ if (!cash.hidden) cash.textContent = me.name + ' · ' + W.fmt(world && world.players[ME] && typeof world.players[ME].money === 'number' ? world.players[ME].money : account); }).observe(screen, { attributes: true, childList: true });
   function showSettings() {
     const render = () => {
       setov.innerHTML = `<div class="panel menu">
@@ -278,12 +279,14 @@
           <div><h2>Climb with</h2><div class="diff two"><button data-inv="0" class="st ${invert ? '' : 'sel'}">${TF.Input.touch ? 'Stick down' : 'Arrow down'}</button><button data-inv="1" class="st ${invert ? 'sel' : ''}">${TF.Input.touch ? 'Stick up' : 'Arrow up'}</button></div></div>
           <div><h2>Graphics</h2><div class="diff three">${['auto', 'high', 'low'].map((m) => `<button data-gfx="${m}" class="st ${TF.Render.gfx.mode === m ? 'sel' : ''}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}</div><small class="modeinfo">${{ auto: 'Starts with full graphics and switches off shadows, then lowers the resolution while the picture stutters.', high: 'Shadows and full resolution all the time.', low: 'No shadows, one pixel per screen pixel: for weak graphics chips.' }[TF.Render.gfx.mode]}</small></div>
           <div><h2>Graphics diagnosis</h2><div class="diff two"><button data-gl="1" class="st ${glShow ? 'sel' : ''}">On</button><button data-gl="0" class="st ${glShow ? '' : 'sel'}">Off</button></div></div>
+          <div><h2>Multiplayer connection</h2><div class="diff two"><button data-direct="1" class="st ${directOn() ? 'sel' : ''}">Direct</button><button data-direct="0" class="st ${directOn() ? '' : 'sel'}">Server only</button></div><small class="modeinfo">${directOn() ? 'Less delay, but the other players’ devices see your IP address.' : 'The other players do not get your IP address; a little more delay.'}${mp ? ' Counts from the next time you join.' : ''}</small></div>
         </div>
         ${TF.Input.touch ? '' : `<small class="modeinfo">The mouse looks and aims, W A S D drive, E / Q climb and descend. F1 shows all controls in the game.</small>`}
         <div class="menubtns"><button id="setclose" class="st wide">Close</button></div>
       </div>`;
       setov.querySelectorAll('[data-inv]').forEach((b) => b.addEventListener('click', () => { invert = b.dataset.inv === '1'; store.set('sandboxwar.invert', invert ? '1' : '0'); render(); }));
       setov.querySelectorAll('[data-gfx]').forEach((b) => b.addEventListener('click', () => { TF.Render.setGfx(b.dataset.gfx); render(); }));
+      setov.querySelectorAll('[data-direct]').forEach((b) => b.addEventListener('click', () => { store.set('sandboxwar.direct', b.dataset.direct); render(); }));
       setov.querySelectorAll('[data-gl]').forEach((b) => b.addEventListener('click', () => { glShow = b.dataset.gl === '1'; store.set('sandboxwar.gl', glShow ? '1' : '0'); render(); }));
       setov.querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => { TF.Sound.start(); TF.Sound.set(b.dataset.s === '1'); TF.Sound.play('click'); render(); }));
       setov.querySelector('#setclose').addEventListener('click', () => { setov.hidden = true; });
@@ -377,7 +380,7 @@
       screen.querySelectorAll('[data-sel]').forEach((b) => b.addEventListener('click', () => { sel = b.dataset.sel; pick(); }));
       const sb = screen.querySelector('#sbuy'); if (sb) sb.addEventListener('click', buy);
       const sc = screen.querySelector('#sclear'); if (sc) sc.addEventListener('click', (e) => { e.preventDefault(); cart = {}; note = ''; render(); });
-      const sr = screen.querySelector('#srefund'); if (sr) sr.addEventListener('click', () => { account += back; skills = {}; saveProfile(); note = 'All skills sold for 50 % (' + W.fmt(back) + ').'; render(); });
+      const sr = screen.querySelector('#srefund'); if (sr) sr.addEventListener('click', () => { if (!sr.dataset.sure) { TF.Sound.play('click'); sr.dataset.sure = '1'; sr.classList.add('sure'); sr.innerHTML = 'Really sell all skills?<small>you lose half of what you paid · tap again</small>'; return; } account += back; skills = {}; saveProfile(); note = 'All skills sold for 50 % (' + W.fmt(back) + ').'; render(); });
       screen.querySelector('#sback').addEventListener('click', leave);
     };
     if (shopKeys) window.removeEventListener('keydown', shopKeys);
@@ -738,7 +741,8 @@
     { const rb = screen.querySelector('#mpreset'); rb.addEventListener('click', () => { if (rb.dataset.sure) { const m = pick; mp.pickMap = null; mpReset(m); } else { rb.dataset.sure = '1'; rb.classList.add('sure'); rb.innerHTML = (same ? 'Really reset the world for everybody?' : 'Really move everybody to ' + esc(W.MISSIONS[pick].name) + '?') + '<small>tap again to confirm</small>'; } }); }
   }
   function togglePause() {
-    if (!world || endShown || document.getElementById('askov')) return; // die Nachfrage beantwortet man mit ihren Knoepfen
+    if (!world || endShown || document.getElementById('askov')) return;
+    if (paused && !setov.hidden) { setov.hidden = true; return; } // Esc schliesst erst die Einstellungen; die Nachfrage beantwortet man mit ihren Knoepfen
     paused = !paused;
     if (!paused) TF.Input.lock(); else TF.Input.unlock(); // Weiter: Maus wieder fangen
     if (!paused && document.activeElement && document.activeElement.blur) document.activeElement.blur(); // nach Weiter: Fokus nicht auf dem Knopf lassen
@@ -822,7 +826,20 @@
     screen.querySelector('#back').addEventListener('click', showMenu);
     const r = screen.querySelector('#retry'); if (r) r.addEventListener('click', () => { mpScreen('Connecting …'); mpConnect(); });
   }
-  function showMultiplayer() {
+  // Direkte Verbindungen: die Geraete der Mitspieler sehen dabei die eigene IP-Adresse. Vor dem ersten Mal fragen, danach in den Einstellungen aenderbar
+  const directOn = () => params.get('direct') !== '0' && store.get('sandboxwar.direct', '1') !== '0';
+  function showDirectNotice() {
+    screen.innerHTML = `<div class="panel small wide"><h1>Multiplayer</h1><h2>How do you want to connect?</h2>
+      <p class="info">With a <b>direct connection</b> your device talks straight to the other players: less delay. Their devices then see your IP address, and public servers from Google and Cloudflare help to find the way.</p>
+      <p class="info">With <b>server only</b> everything runs over the game server and the other players do not get your IP address.</p>
+      <p class="info">Your player name is visible to everybody in the room. You can change this choice in the settings.</p>
+      <div class="pausebtns"><button id="back" class="st back">‹ Main menu</button><button id="viaserver" class="st">Server only</button><button id="viadirect" class="go">Direct</button></div></div>`;
+    screen.hidden = false;
+    screen.querySelector('#back').addEventListener('click', showMenu);
+    for (const [id, v] of [['#viaserver', '0'], ['#viadirect', '1']]) screen.querySelector(id).addEventListener('click', () => { TF.Sound.play('click'); store.set('sandboxwar.direct', v); showMultiplayer(true); });
+  }
+  function showMultiplayer(asked) {
+    if (asked !== true && !params.get('room') && store.get('sandboxwar.direct', '') === '') return showDirectNotice();
     mpLeave(); TF.Input.active = false;
     mp = { conn: null, world: null, host: false, need: false, names: {}, pending: [], acc: 0, tU: 0, tSame: 0, tB: 0, tY: 0, nY: 0, tI: 0, info: '', dirty: true, dead: 0, timer: 0, last: performance.now(), auto: 60, autoOn: false, autoT: 0, mode, economy };
     mode = 'frei'; economy = false; syncOwned(); // Mehrspieler ist freies Spiel: alles geliehen, kein Geld
@@ -839,7 +856,7 @@
   const MP_STATUS = { keys: 'Encrypting …', enter: 'Entering the room …', proof: 'Opening a new room …' };
   function mpOpen(o) {
     const status = o.status;
-    return BlindSwitch.connect(Object.assign(o, { direct: params.get('direct') !== '0', stun: params.get('stun') === '0' ? [] : BlindSwitch.STUN,
+    return BlindSwitch.connect(Object.assign(o, { direct: directOn(), stun: params.get('stun') === '0' ? [] : BlindSwitch.STUN,
       status: (code) => { if (status) status(MP_STATUS[code] || code); } }));
   }
   // How the links to the other players run (Esc menu); &netinfo=1 adds per player the way and why (troubleshooting)

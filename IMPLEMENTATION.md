@@ -27,7 +27,7 @@ Name, islands, missions and all models are original designs; no content from any
   Main menu (asks first), Hangar (only when standing at the field) and Resume.
 - **End game** (`confirmEndGame`, modal `#askov`): the flight counts in the record, earned bounties are kept. H does
   nothing while the question is open.
-- **Settings:** the gear `#gear` top right in every menu opens the overlay `#setov` (sound, climb direction, Graphics Auto / High / Low, diagnosis line); on touch it is not shown in flight, in the pause menu and in the debrief. Name and account stand next to it (`#cash`), also in flight; hidden where the screen shows them itself.
+- **Settings:** the gear `#gear` top right in every menu opens the overlay `#setov` (sound, climb direction, Graphics Auto / High / Low, diagnosis line); on touch it is hidden only in flight. Esc closes it before it ends the pause. Name and account stand next to it (`#cash`), also in flight; hidden where the screen shows them itself.
 - **Back buttons** are red everywhere and sit left of the main (green) button.
 
 ## Game modes, missions, difficulty (`js/world.js`)
@@ -77,7 +77,7 @@ small. The account can therefore never go negative.
 - **Loadout per mode:** bought weapons (Mercenary) and the loaned loadout of the other modes are kept apart (`paidSlots`, `loanOf`): a visit to the Mercenary hangar does not empty the others.
 - **Two tabs:** a `storage` listener takes over profiles saved by another tab, except during a flight.
 - **Favourites** in Mercenary buy the slots that differ, as far as the account allows (same vehicle only).
-- **Skills:** cart, bought together; Sell all gives back 50 % (see SKILLS.md).
+- **Skills:** cart, bought together; Sell all (second tap confirms) gives back 50 % (see SKILLS.md).
 - **Free:** take-off, fuel, gun ammunition, bomb bay, repair and reloading (`W.rearm` loads everything full,
   `W.service` on entering the hangar, the apron service area).
 - `syncMoney()` writes the account to the running flight (`p.money`) and the profile after every purchase.
@@ -171,6 +171,9 @@ Desktop: the mouse always looks around and aims, the keyboard drives. One comman
   the radar below it. The class `touch` on `<html>` (coarse pointer or `&touch=1`) places the account badge top right
   above the small buttons and the Hangar button at the bottom centre above the instruments.
 
+**Safe margins** (camera cut-out, home bar): CSS variables `--sl --sr --st --sb` from `env(safe-area-inset-*)`, used by the style sheet and by
+`insets()` in `js/hud.js`; `&notch=1` simulates a phone with a cut-out.
+
 **Mouse buttons:** the browser sends `pointerdown` only for the first button held and `pointerup` only for the last; the ones
 in between arrive as `pointermove` with `e.button >= 0`. `chord` in `js/input.js` reads them, so a missile can be fired while the gun fires.
 
@@ -211,6 +214,8 @@ Metres; y up, x east, −z north. Vehicle: front −Z, up +Y, right +X. Euler or
 - **Collisions:** trees (`Terrain.trees()`, tapering towards the top) and buildings (footprint + 3 m) crash an
   aircraft; a building that is hit is destroyed. In Free play and on Invulnerable the aircraft is thrown around
   instead and U sets it upright.
+- **Displayed = real top speed:** `W.topSpeed` flies aircraft level at 300 m until the speed settles, `P.vTop` is tuned to it (without stores).
+  Helicopter and phone booth tilt by a lead for the air drag (`lead` in `F.stepHeli`); a purely proportional control stopped at 211 instead of 250 km/h.
 - **Measuring runs:** `W.takeoff(loadout)` (`{ time, speed, dist }`, null for non-aircraft), `W.topSpeed(craft)` and
   `W.boostGain(craft, n)` simulate and memoise; they are wrapped in `probed()`, which runs them on their own island
   and restores the terrain of a running flight.
@@ -652,7 +657,7 @@ Hangar slot tiles show a round symbol badge at the top left (`.stations.slots .v
 - **Tests:** `node test/sim.test.js` (simulation only, no browser). `TF.Main` exposes `world`, `paused`, `ME` for
   browser checks; `TF.Input.push(cmd)` sends a command.
 - **Screens:** `?screen=menu|fly|hangar|loadout|skills|newplayer|players|settings|multi` with a test profile that is never
-  saved (`&name=` names it; `multi` enters the multiplayer room, `&room=` another room, `&relay=ws://…` another relay, `&direct=0` relay only, `&stun=0` no STUN, `&netinfo=1` link details in the Esc menu); `&step=arms`, `&drop=n|gun|gun2` (open a slot list), `&craft=`, `&mode=soeldner`, `&mission=`, `&touch=1`.
+  saved (`&name=` names it; `multi` enters the multiplayer room, `&room=` another room, `&relay=ws://…` another relay, `&direct=0` relay only (players choose this in the notice before the first multiplayer game or in the settings, `sandboxwar.direct`), `&stun=0` no STUN, `&netinfo=1` link details in the Esc menu); `&step=arms`, `&drop=n|gun|gun2` (open a slot list), `&craft=`, `&mode=soeldner`, `&mission=`, `&touch=1`.
 - **Scenes:** `?debug=ground` (on the runway), `fly` (in the air, paused), `service` (damaged on the apron), `crash`,
   `flak`, `town`, `train` (`&car=n`), `base`, `bridge` (`&n=`), `units` (`&air=1`), `boom`, `nuke`, `nukehud`,
   `strafe`, `bomb`.

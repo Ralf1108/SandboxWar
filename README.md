@@ -46,7 +46,7 @@ action cam and watch your missile hit. **F1** shows all keys.
 - **Start line:** everyone gets a number and a fixed place on the runway, number 1 at the back.
 - **Other players** show their name, kills and distance above their vehicle and appear on the map and the radar.
 - **Kill counter:** your kills stand next to the mission line; the Esc menu ranks everybody in the room by kills.
-- **Direct connection:** players in the same WiFi, or anywhere when the network allows it, connect device to device; the server only introduces them and steps in when that does not work. The Esc menu shows which way your connection runs.
+- **Direct connection:** players in the same WiFi, or anywhere when the network allows it, connect device to device; the server only introduces them and steps in when that does not work. On a direct connection the other players' devices see your IP address; the game asks before the first time, and "Server only" avoids it. The Esc menu shows which way your connection runs.
 - **No pause:** the world keeps running while a menu is open, and your vehicle flies on. Land if you need a break.
 - **Hangar as usual:** land or stand at the airfield, press **H** and change vehicle or weapons; the others see it.
 - **Shot down?** A moment later you are back at the airfield with the hangar open.
@@ -85,7 +85,7 @@ action cam and watch your missile hit. **F1** shows all keys.
 
 ![Weapons: the vehicle in the centre, one tile per slot below](docs/loadout.png)
 
-- **Skill upgrades:** put levels in the cart and buy them together; Sell all gives 50 % back.
+- **Skill upgrades:** put levels in the cart and buy them together; Sell all gives 50 % back (and asks first).
 - **Settings** (gear at the top right): sound, climb direction, **Graphics** (*Auto* switches off the shadows and then
   lowers the resolution when the picture stutters on a weak laptop; *High*; *Low*) and a diagnosis line with frame rate
   and the time the game and the drawing take per frame.
@@ -169,7 +169,7 @@ file: no build step, no server. Your pilots are saved in the browser.
 - Multiplayer runs over the [BlindSwitchClient](https://github.com/Ralf1108/BlindSwitchClient) library
   (`js/blindswitchClient.js`, a copy of its `blindswitchClient.classic.js`) and the
   [BlindSwitch](https://github.com/Ralf1108/Blindswitch) relay, with direct WebRTC links between the players where possible.
-- Tests: `node test/sim.test.js` (240 tests: flight, vehicles, weapons, missions, money, skills and multiplayer; no browser needed).
+- Tests: `node test/sim.test.js` (241 tests: flight, vehicles, weapons, missions, money, skills and multiplayer; no browser needed).
 - Every push to `main` runs the tests and deploys the game to GitHub Pages. An open main menu reloads by itself when a
   newer version is online; a running game is never interrupted.
 - Architecture and technical notes: [CLAUDE.md](CLAUDE.md), [IMPLEMENTATION.md](IMPLEMENTATION.md),

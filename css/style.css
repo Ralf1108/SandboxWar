@@ -1,4 +1,5 @@
 * { box-sizing: border-box; }
+:root { --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); } /* Raender fuer Kamera-Aussparung und Home-Balken (auch js/hud.js) */
 html, body { margin: 0; height: 100%; overflow: hidden; background: #9fc4e8; font-family: system-ui, "Segoe UI", Roboto, sans-serif;
   -webkit-user-select: none; user-select: none; overscroll-behavior: none; touch-action: none; }
 #view, #hud { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; }
@@ -28,14 +29,14 @@ summary { cursor: pointer; font-size: 13px; margin-top: 10px; color: #b9c7d2; }
 #touch[hidden] { display: none; }
 #touch { position: fixed; inset: 0; pointer-events: none; }
 #touch > * { pointer-events: auto; position: absolute; touch-action: none; }
-#stick { left: max(14px, env(safe-area-inset-left)); bottom: 14px; width: 132px; height: 132px; border-radius: 50%; background: rgba(255,255,255,.13); border: 2px solid rgba(255,255,255,.4); }
+#stick { left: calc(14px + var(--sl)); bottom: 14px; width: 132px; height: 132px; border-radius: 50%; background: rgba(255,255,255,.13); border: 2px solid rgba(255,255,255,.4); }
 #knob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px; border-radius: 50%; background: rgba(255,255,255,.55); pointer-events: none; }
-#thr { left: calc(max(14px, env(safe-area-inset-left)) + 144px); bottom: 14px; width: 44px; height: 150px; border-radius: 8px; background: rgba(255,255,255,.13); border: 2px solid rgba(255,255,255,.4); }
+#thr { left: calc(calc(14px + var(--sl)) + 144px); bottom: 14px; width: 44px; height: 150px; border-radius: 8px; background: rgba(255,255,255,.13); border: 2px solid rgba(255,255,255,.4); }
 #thrKnob { position: absolute; left: 2px; right: 2px; bottom: 0; height: 26px; border-radius: 5px; background: rgba(125,255,154,.75); pointer-events: none; }
 #thr span { position: absolute; top: -18px; left: -8px; right: -8px; text-align: center; font-size: 11px; color: #fff; text-shadow: 0 0 3px #000; pointer-events: none; }
 #touch button { background: rgba(30,40,50,.55); border: 2px solid rgba(255,255,255,.45); color: #fff; }
 #touch button.on { background: rgba(255,207,90,.6); }
-#smallBtns { right: max(8px, env(safe-area-inset-right)); top: 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+#smallBtns { right: calc(8px + var(--sr)); top: 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 #smallBtns button { min-height: 38px; min-width: 54px; padding: 4px 6px; font-size: 12px; pointer-events: auto; }
 
 @media (max-width: 620px) {
@@ -46,7 +47,7 @@ summary { cursor: pointer; font-size: 13px; margin-top: 10px; color: #b9c7d2; }
 @media (max-height: 430px) {
   .panel { padding: 8px 14px; } .panel h1 { font-size: 18px; margin: 0; } .panel h2 { margin: 4px 0; }
   .panel p { font-size: 12px; margin: 3px 0; } button { min-height: 34px; padding: 4px 6px; } .go { margin-top: 4px; }
-  #stick { width: 112px; height: 112px; } #thr { height: 112px; left: calc(max(14px, env(safe-area-inset-left)) + 124px); }
+  #stick { width: 112px; height: 112px; } #thr { height: 112px; left: calc(calc(14px + var(--sl)) + 124px); }
 }
 
 /* Bilder der Waffenauswahl */
@@ -108,7 +109,7 @@ summary { cursor: pointer; font-size: 13px; margin-top: 10px; color: #b9c7d2; }
 #touch.desk #smallBtns { grid-template-columns: repeat(2, auto); }
 #touch.desk #smallBtns button { min-width: 74px; cursor: pointer; background: rgba(20,28,36,.6); }
 /* Handy hochkant: Knopfleiste als Streifen ueber die ganze Breite, 6 je Reihe */
-@media (max-aspect-ratio: 5/6) { #touch:not(.desk) #smallBtns { left: max(8px, env(safe-area-inset-left)); grid-template-columns: repeat(6, minmax(0, 1fr)); } #touch:not(.desk) #smallBtns button { padding: 4px 2px; font-size: 10.5px; } }
+@media (max-aspect-ratio: 5/6) { #touch:not(.desk) #smallBtns { left: calc(8px + var(--sl)); grid-template-columns: repeat(6, minmax(0, 1fr)); } #touch:not(.desk) #smallBtns button { padding: 4px 2px; font-size: 10.5px; } }
 #touch.desk #smallBtns button:hover { background: rgba(60,80,100,.75); }
 
 /* Knopfleiste nur im Flug, nicht ueber Start-, Pausen- und Endbildschirm */
@@ -557,7 +558,7 @@ html.nohud #cash, html.nohud #hangarBtn, html.nohud #smallBtns, html.nohud #coac
 #touch:not(.desk) #smallBtns [data-c="pause"] { grid-column: 3; grid-row: 1; } #touch:not(.desk) #smallBtns [data-c="help"] { grid-column: 2; grid-row: 1; }
 #touch:not(.desk) #smallBtns [data-c="camera"] { grid-column: 2; grid-row: 2; } #touch:not(.desk) #smallBtns #bBack { grid-column: 3; grid-row: 2; }
 #touch:not(.desk) #smallBtns .upr { grid-column: 1; grid-row: 1; } #touch:not(.desk) #smallBtns #bBoost { grid-column: 1; grid-row: 2; }
-@media (max-aspect-ratio: 5/6) { #touch:not(.desk) #smallBtns { top: 32px; left: auto; right: max(8px, env(safe-area-inset-right)); grid-template-columns: repeat(3, auto); } }
+@media (max-aspect-ratio: 5/6) { #touch:not(.desk) #smallBtns { top: 32px; left: auto; right: calc(8px + var(--sr)); grid-template-columns: repeat(3, auto); } }
 /* Hauptmenue am Handy: Quick start und Fly nebeneinander, gleich breit und gleich hoch */
 @media (max-height: 430px), (max-width: 620px) { .mainbtns:not(.hangarbtns) { grid-template-columns: 1fr 1fr; align-items: stretch; gap: 8px; } .mainbtns:not(.hangarbtns) .go, .mainbtns:not(.hangarbtns) .st { margin: 0; height: 100%; min-height: 54px; font-size: 18px; font-weight: 700; } }
 /* Hangar: Zurueck-Knopf und Hauptknopf gleich hoch */
@@ -670,3 +671,27 @@ html.front #view, html.front #hud { visibility: hidden; }
 /* Fahrzeug, Waffen und Skills: die Knopfzeile bleibt beim Scrollen am unteren Rand sichtbar */
 .panel.loadout > .foot, .panel.loadout > * > .foot { position: sticky; bottom: -10px; z-index: 4; background: rgb(22, 30, 38); padding: 6px 0 10px; margin-bottom: -10px; }
 @media (max-height: 430px) { #coach { top: 108px; } .panel.loadout > .foot, .panel.loadout > * > .foot { bottom: -6px; padding: 4px 0 6px; margin-bottom: -6px; } }
+
+/* Kamera-Aussparung und Home-Balken: Menues, Knoepfe und Touch-Bedienung bleiben im sicheren Bereich */
+#screen, #setov, #askov { padding-left: calc(8px + var(--sl)); padding-right: calc(8px + var(--sr)); padding-bottom: calc(8px + var(--sb)); }
+#stick, #thr { margin-bottom: var(--sb); }
+#gear, #fsbtn:not(.ingame), #fshint, #cash:not(.ingame) { margin-top: var(--st); margin-right: var(--sr); }
+html.touch #cash.ingame { margin-right: var(--sr); }
+#touch:not(.desk) #smallBtns, #coach { margin-top: var(--st); }
+@media (max-width: 520px) and (min-height: 431px) { #screen { padding-top: calc(8px + var(--st)); } #screen:has(.panel:not(.pausepanel)) { padding-top: calc(60px + var(--st)); } }
+/* Groessere Tippflaechen im Flug und in den Menues */
+#fsbtn.ingame { width: 40px; }
+/* Skills verkaufen: Nachfrage im Knopf */
+#screen #srefund.sure { background: #a02c22; border-color: #ff8a7a; }
+/* Fly am Handy quer: links die Auftraege untereinander, rechts Karte und Beschreibung; Knoepfe bleiben unten sichtbar */
+@media (max-height: 430px) {
+  .panel.menu.mis { width: min(720px, 100%); }
+  .mis .misgrid { grid-template-columns: 168px minmax(0, 1fr); gap: 8px; } .mis .mislist { flex-direction: column; gap: 4px; } .mis .mislist .st { padding: 6px 8px; min-height: 36px; }
+  .mis .briefing { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 8px; padding: 6px; } .mis .briefing canvas { width: 124px; height: 124px; }
+  .mis .legend { gap: 3px; font-size: 11.5px; line-height: 1.25; } .mis .legend small { display: none; }
+}
+.panel.mis > .menubtns { position: sticky; bottom: -16px; z-index: 4; background: rgb(22, 30, 38); padding: 6px 0 12px; margin-bottom: -16px; }
+@media (max-height: 430px), (max-width: 620px) { .panel.mis > .menubtns { bottom: -12px; margin-bottom: -12px; padding: 6px 0 10px; } }
+@media (max-height: 430px) { #stick, #thr { margin-bottom: 0; } } /* quer: der Home-Balken liegt in der Mitte, der Knueppel braucht die Hoehe unter dem Radar */
+#setov .menubtns { position: sticky; bottom: -16px; z-index: 4; background: rgb(22, 30, 38); padding: 6px 0 12px; margin-bottom: -16px; }
+@media (max-height: 430px), (max-width: 620px) { #setov .menubtns { bottom: -12px; margin-bottom: -12px; padding: 6px 0 10px; } }

@@ -2,7 +2,7 @@
 
 Permanent upgrades bought with credits on the Skill upgrades screen (hangar, test helper `?screen=skills`).
 They belong to the player profile (`sandboxwar.players`: `skills`, `{ id: level }`), are paid from the player's account and work
-on every vehicle and in every game mode. Credits are earned in Mercenary mode. "Sell all" gives back 50 % of what was paid.
+on every vehicle and in every game mode. Credits are earned in Mercenary mode. "Sell all" gives back 50 % of what was paid and asks for a second tap.
 The vehicle facts in the hangar show each base value plus the player's upgrades. During a flight the skill screen is
 reached through the hangar (H at the airfield); purchases apply when the flight continues.
 

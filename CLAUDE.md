@@ -14,7 +14,7 @@ main menu when `version.txt` names a newer commit: visitors get a new version wi
 
 ## Running and testing
 - Play: open `index.html` in the browser (works directly from disk, no server needed).
-- Test: `node test/sim.test.js` (240 simulation tests: flight, vehicles, weapons, mission, money, multiplayer; no browser).
+- Test: `node test/sim.test.js` (241 simulation tests: flight, vehicles, weapons, mission, money, multiplayer; no browser).
 - Screenshots: Edge headless on the GPU, **one at a time** (parallel software-rendered runs froze the PC):
   `msedge --headless=new --enable-gpu --use-angle=d3d11 --window-size=900,500 --virtual-time-budget=7000 --screenshot=out.png "file:///.../index.html?debug=..."`.
   Phone sizes via a helper page with an `<iframe>` (`&touch=1`); `?screen=hangar|loadout|fly|skills` open the menus. Debug parameters: see IMPLEMENTATION.md, section "Test helpers".
@@ -32,10 +32,10 @@ main menu when `version.txt` names a newer commit: visitors get a new version wi
   the same hangar; entering it repairs, refuels and reloads everything for free (the reward for landing). Continue
   flight or H again resumes. Back buttons of the sub-screens lead to this hangar.
 - **Pause** (Esc / P, also when the tab loses focus): Main menu (asks first; the flight counts in the record), Hangar
-  (at the airfield) and Resume. Settings: gear at the top right of every menu (sound, climb direction, Graphics Auto / High / Low, diagnosis line). A full-screen button sits left of the gear (desktop and touch; on touch a bubble points at it on the first visit); Settings can switch on a graphics diagnosis line. Name and account stand next to it and
+  (at the airfield) and Resume. Settings: gear at the top right of every menu (sound, climb direction, Graphics Auto / High / Low, diagnosis line, multiplayer connection), also in the pause menu and the debrief. A full-screen button sits left of the gear (desktop and touch; on touch a bubble points at it on the first visit); Settings can switch on a graphics diagnosis line. Name and account stand next to it and
   in flight. Back buttons are red everywhere.
 - **Money:** only purchases cost: a vehicle (once per player), a weapon per slot (Buy button in the slot list, half
-  the price of the replaced weapon back) and skills (cart, Sell all gives 50 % back). A purchase is refused if the
+  the price of the replaced weapon back) and skills (cart, Sell all gives 50 % back and asks first). A purchase is refused if the
   account is too small, so the account never goes negative. Take-off, fuel, ammunition, bomb bay, repair and
   reloading are free; the simulation charges nothing. Bought weapons belong to the player per vehicle (`me.paid`).
 - **Game modes:** Career (each mission prescribes its vehicle, `W.MISSIONS[id].craft`; weapons free, no money),
@@ -82,6 +82,8 @@ main menu when `version.txt` names a newer commit: visitors get a new version wi
   public STUN servers from Google and Cloudflare); the relay is then only for meeting and as fallback. The Esc menu shows
   "Connection: WiFi (direct)", "internet (direct)", "internet (via the server)" or "mixed". `&direct=0` relay only,
   `&stun=0` no STUN, `&netinfo=1` adds per player the way of the link and why (troubleshooting).
+  Before the first multiplayer game the player chooses "Direct" (the other players' devices see the IP address) or "Server only"
+  (no WebRTC at all); kept in `sandboxwar.direct`, changeable in the settings.
   No TURN server: without a direct link the data simply stays on the relay. The relay (BlindSwitch 1.0.5) runs on Azure
   and sleeps while nobody plays: the first player after a pause waits up to about 25 s; `/health` shows its state.
   Details and the reasons for the design: IMPLEMENTATION.md, section "Multiplayer".
@@ -134,7 +136,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 - All user-facing text (game UI, README, docs) is in English.
 
 ## Status
-- Playable with thirteen vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control, multiplayer; 240 tests green.
+- Playable with thirteen vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control, multiplayer; 241 tests green.
 - Far targets (over 1.8 km) are drawn as simple boxes in one draw call (about 340 instead of 1440 draw calls on the runway); the diagnosis line starts with the frame rate (at most the screen refresh rate, via `requestAnimationFrame`).
 - Desktop renders real shadows; sea with waves and shallows; reworked helicopter and battlecruiser models; the tank smashes trees into wood splinters.
 - Checked by screenshot (desktop, phone landscape/portrait) and by simulation; mouse control via browser test helper.
