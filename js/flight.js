@@ -48,7 +48,7 @@
     thrust: 82000,      // N, beide Triebwerke
     boostThrust: 200000, // N je brennender Zusatz-Schubduese (ac.boost = Anzahl)
     cl0: 0.30, clAlpha: 5.0, stall: 0.27, // Auftrieb; Abriss bei ~15,5 Grad
-    cd0: 0.070, k: 0.055, vTop: 136.9,                 // Widerstand
+    cd0: 0.070, k: 0.055, vTop: 142.4,                 // Widerstand
     gearDrag: 0.020, brakeDrag: 0.5, // Luftbremse kraeftig
     idleDrag: 0.14,     // Leerlauf: Triebwerke bremsen mit, damit das Flugzeug ohne Schub spuerbar langsamer wird
     pitchRate: 2.16, rollRate: 3.04, yawRate: 0.48, // rad/s bei voller Wirkung (1,6-mal so wendig wie anfangs)
@@ -64,7 +64,7 @@
     liftMax: 170000,    // N Rotorschub bei voller Leistung: Schweben bei gut der Haelfte
     boostThrust: 200000,
     dragH: 3.6, dragV: 40, damp: 0.9, // Luftwiderstand waagerecht / senkrecht (quadratisch) und lineare Daempfung je kg
-    tiltMax: 0.42, bankMax: 0.62, yawRate: 1.3, attRate: 3.2, // max. Neigung, Querlage (rad), Drehrate, Nachfuehren der Lage
+    tiltMax: 0.48, bankMax: 0.62, yawRate: 1.3, attRate: 3.2, // max. Neigung, Querlage (rad), Drehrate, Nachfuehren der Lage
     gearHeight: 1.35, stall: 9,
     speedMax: 69.5, backMax: 15, // m/s: Knueppel ganz vor = Hoechstfahrt vorwaerts, ganz zurueck = rueckwaerts; los = Schweben
     climbMax: 18,       // m/s Steigen bei 100 % bzw. Sinken bei 0 %; 50 % haelt die Hoehe
@@ -85,7 +85,7 @@
   // Sternenjaeger (eigener Entwurf, nur zum Spass): Flugmodell des Flugzeugs mit viel Schub, wenig Widerstand, spaetem Abriss
   F.S = Object.assign({}, F.P, {
     emptyMass: 6500, fuelMax: 2200, wingArea: 40, thrust: 190000,
-    cl0: 0.35, clAlpha: 6.0, stall: 0.5, cd0: 0.032, k: 0.04, vTop: 226.4, idleDrag: 0.18,
+    cl0: 0.35, clAlpha: 6.0, stall: 0.5, cd0: 0.032, k: 0.04, vTop: 216.1, idleDrag: 0.18,
     pitchRate: 2.7, rollRate: 4.2, yawRate: 0.6, gLimit: 9, gearHeight: 1.7, landMax: 100,
   });
   // Kampfpanzer: faehrt nur am Boden. Knueppel vor/zurueck = fahren, links/rechts = Wanne drehen, Seitenruder = Turm drehen,
@@ -138,14 +138,14 @@
   // viel Widerstand, traege um alle Achsen; hebt bei rund 250 km/h ab und schafft etwa 470 km/h.
   F.V = Object.assign({}, F.P, {
     emptyMass: 11000, fuelMax: 3200, wingArea: 62, thrust: 150000,
-    cl0: 0.32, clAlpha: 4.6, stall: 0.3, cd0: 0.085, k: 0.06, vTop: 187.3,
+    cl0: 0.32, clAlpha: 4.6, stall: 0.3, cd0: 0.085, k: 0.06, vTop: 192.4,
     pitchRate: 1.6, rollRate: 2.0, gLimit: 5, gearHeight: 1.9,
   });
   // Sternenfrachter (eigener Entwurf): flacher Tragrumpf, sehr viel Schub, wenig Widerstand; schwer, aber wendig.
   // Hebt bei rund 190 km/h ab.
   F.G = Object.assign({}, F.P, {
     emptyMass: 15000, fuelMax: 4200, wingArea: 95, thrust: 300000,
-    cl0: 0.3, clAlpha: 5.2, stall: 0.42, cd0: 0.04, k: 0.05, vTop: 195.0, idleDrag: 0.18,
+    cl0: 0.3, clAlpha: 5.2, stall: 0.42, cd0: 0.04, k: 0.05, vTop: 192.9, idleDrag: 0.18,
     pitchRate: 2.3, rollRate: 3.2, yawRate: 0.6, gLimit: 8, gearHeight: 2.4, landMax: 100,
   });
   // Fahrmodelle: je Fahrzeug die Kennwerte und (ausser beim Flugzeugmodell) eine eigene Schrittfunktion.
@@ -288,7 +288,11 @@
     const hf = { x: -Math.sin(e.yaw), z: -Math.cos(e.yaw) }, hr = { x: -hf.z, z: hf.x };
     const vF = ac.vel.x * hf.x + ac.vel.z * hf.z, vS = ac.vel.x * hr.x + ac.vel.z * hr.z;
     const st = -M.clamp(inp.pitch, -1, 1), vCmd = st >= 0 ? st * P.speedMax * (ac.spdK || 1) : st * P.backMax;
-    const pitchT = M.clamp(-(vCmd - vF) * 0.035, -P.tiltMax, P.tiltMax);
+    // Vorhalt: so viel Neigung, wie der Luftwiderstand bei der gewuenschten Fahrt braucht. Ohne ihn bliebe immer ein Rest zum Sollwert (211 statt 250 km/h).
+    // Der Skill Tempo senkt den Widerstand, sonst reichte die Neigung nicht fuer die hoehere Fahrt.
+    const sk = ac.spdK || 1, dragQ = P.dragH / (sk * sk), dragL = (P.damp * ac.mass * 0.02) / sk;
+    const lead = Math.atan((dragQ * vCmd * vCmd + dragL * Math.abs(vCmd)) / (ac.mass * GRAV)) * Math.sign(vCmd);
+    const pitchT = M.clamp(-(vCmd - vF) * 0.035 - lead, -P.tiltMax, P.tiltMax);
     const rollIn = M.clamp(inp.roll, -1, 1), rollT = Math.abs(rollIn) > 0.05 ? -rollIn * P.bankMax : M.clamp(vS * 0.04, -0.3, 0.3);
     let pitch = e.pitch + (pitchT - e.pitch) * k;
     let roll = e.roll + (rollT - e.roll) * k;
@@ -309,8 +313,8 @@
     let force = M.mul(u, lift);
     force = M.add(force, M.mul(f, (ac.boost || 0) * P.boostThrust));
     const vh = Math.hypot(ac.vel.x, ac.vel.z);
-    force.x -= P.dragH * vh * ac.vel.x + P.damp * ac.mass * ac.vel.x * 0.05;
-    force.z -= P.dragH * vh * ac.vel.z + P.damp * ac.mass * ac.vel.z * 0.05;
+    force.x -= (dragQ * vh + dragL) * ac.vel.x;
+    force.z -= (dragQ * vh + dragL) * ac.vel.z;
     force.y -= (2 + (P.dragV - 2) * ac.rotor) * Math.abs(ac.vel.y) * ac.vel.y + P.damp * ac.mass * ac.vel.y * 0.3 * ac.rotor; // ohne Rotor kaum Bremse: freier Fall
     const acc = M.mul(force, 1 / ac.mass); acc.y -= GRAV;
     ac.vel = M.add(ac.vel, M.mul(acc, dt));

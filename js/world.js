@@ -672,8 +672,12 @@
     if (W.craftDef(craft).cls === 'plane') {
       const w = W.create({ seed: 1, difficulty: 'gott' }), p = W.addPlayer(w, 't', Object.assign({}, W.DEFAULT_LOADOUT, { craft, stations: W.DEFAULT_LOADOUT.stations.map(() => 'none'), bay: 0, fuel: 0.5, gunType: W.gunFor(craft, 'minigun') }));
       for (const t of w.targets) t.alive = false;
-      const aim = { yaw: M.toEuler(p.ac.q).yaw, pitch: 0.21 }, raw = { pitch: 0, roll: 0, yaw: 0, rudder: 0, throttle: 1, raw: { ws: 1, ad: 0, qe: 0, pg: 0 } };
-      for (let i = 0; i < 60 * 90 && !p.ac.crashed; i++) { if (!p.ac.onGround && p.ac.pos.y > 150) aim.pitch = 0.01; W.step(w, { t: W.control(p, raw, aim) }, 1 / 60); top = Math.max(top, p.ac.speed); }
+      // Waagerechtflug in 300 m Hoehe, bis sich die Fahrt eingependelt hat; je Schritt frische Eingaben (W.control schreibt Knueppel hinein)
+      const ac = p.ac, y0 = ac.pos.y + 300, aim = { yaw: M.toEuler(ac.q).yaw, pitch: 0 }, v0 = 0.7 * P.vTop;
+      ac.pos.y = y0; ac.onGround = false; ac.gear = false; ac.vel = { x: -Math.sin(aim.yaw) * v0, y: 0, z: -Math.cos(aim.yaw) * v0 }; w.noBounds = true;
+      for (let i = 0; i < 60 * 40 && !ac.crashed; i++) { aim.pitch = M.clamp((y0 - ac.pos.y) * 0.002 - ac.vel.y * 0.01, -0.2, 0.2);
+        W.step(w, { t: W.control(p, { pitch: 0, roll: 0, yaw: 0, rudder: 0, throttle: 1, raw: { ws: 1, ad: 0, qe: 0, pg: 0 } }, aim) }, 1 / 60); }
+      top = ac.speed;
     }
     return (topMemo[craft] = top);
   };

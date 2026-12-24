@@ -922,8 +922,13 @@ require('../js/world.js');
     ok(Math.abs(a.ac.speed * 3.6 - 70) < 4 && b.ac.speed > a.ac.speed + 10 && !a.ac.crashed && W.energyOf('trike') === 100 && String(free) === '1' && String(W.allowed(1, 'trike')) === 'none,boost' && W.noBay('trike') && W.gunFor('trike', 'railgun') === 'railgun',
       `Dreirad: ${Math.round(a.ac.speed * 3.6)} km/h, mit Booster ${Math.round(b.ac.speed * 3.6)} km/h, ${W.energyOf('trike')} Health, nur ein Slot (Booster) und die Hauptwaffe`);
   }
+  { // Hubschrauber und Telefonzelle erreichen die angezeigte Fahrt wirklich, auch beladen und mit dem Skill Tempo
+    const fly = (craft, x) => { const w = W.create({ seed: 7, difficulty: 'gott' }), p = W.addPlayer(w, 'a', Object.assign({}, W.DEFAULT_LOADOUT, { craft, stations: Array(8).fill('none'), bay: 0 }, x)), aim = { yaw: 0, pitch: 0 }; w.targets.forEach((t) => { t.alive = false; }); w.noBounds = true;
+      p.ac.pos.y += 400; p.ac.onGround = false; p.ac.rotor = 1; for (let i = 0; i < 60 * 40; i++) { W.step(w, { a: W.control(p, { pitch: 0, roll: 0, yaw: 0, rudder: 0, throttle: 0, raw: { ws: 1, ad: 0, qe: 0, pg: 0 } }, aim) }, DT); w.events.length = 0; } return p.ac.speed * 3.6; };
+    const v = [fly('heli'), fly('heli', { stations: W.CRAFT.heli.demo, bay: 50 }), fly('heli', { skills: { speed: 10 } }), fly('booth')].map(Math.round);
+    ok(v.every((q, i) => Math.abs(q - [250, 250, 325, 150][i]) <= 4), `Schweber erreichen die angezeigte Fahrt: Hubschrauber ${v[0]}, beladen ${v[1]}, Tempo Stufe 10 ${v[2]}, Telefonzelle ${v[3]} km/h`); }
   { const k = (c) => Math.round(W.topSpeed(c) * 3.6);
-    ok([['tank', 80], ['heavy', 55], ['bike', 260], ['tub', 140], ['roadster', 110], ['trike', 70], ['heli', 250], ['booth', 150], ['bus', 650], ['jet', 500], ['star', 800], ['freighter', 700], ['ship', 350]].every(([c, v]) => Math.abs(k(c) - v) <= 6), `Hoechsttempo fuer die Fahrzeugwahl: Jet ${k('jet')}, Sternenjaeger ${k('star')}, Bus ${k('bus')}, Frachter ${k('freighter')}, Hubschrauber ${k('heli')}, Kreuzer ${k('ship')} km/h`); }
+    ok([['tank', 80], ['heavy', 55], ['bike', 260], ['tub', 140], ['roadster', 110], ['trike', 70], ['heli', 250], ['booth', 150], ['bus', 650], ['jet', 500], ['star', 800], ['freighter', 700], ['ship', 350]].every(([c, v]) => Math.abs(k(c) - v) <= 3), `Hoechsttempo fuer die Fahrzeugwahl: Jet ${k('jet')}, Sternenjaeger ${k('star')}, Bus ${k('bus')}, Frachter ${k('freighter')}, Hubschrauber ${k('heli')}, Kreuzer ${k('ship')} km/h`); }
   { // Zuege, Bahnhoefe und Militaerbasis
     const Te = TF.Terrain, mk = (d) => { const w = W.create({ seed: 7, difficulty: d || 'aus' }), p = W.addPlayer(w, 'a'); return { w, p }; };
     const run = (w, secs) => { for (let i = 0; i < 60 * secs; i++) { W.step(w, { a: idle }, DT); w.events.length = 0; } };
