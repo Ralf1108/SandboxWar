@@ -314,7 +314,7 @@ body:has(#screen:not([hidden])) #coach { display: none; }
 @media (max-height: 430px) { .cash b { font-size: 15px; }
 
  .shop button#sbuy { padding: 6px; font-size: 13px; } }
-@media (max-height: 430px) { .menubtns { grid-template-columns: 1.2fr 1fr 1fr; } .menubtns .wide { grid-column: auto; min-height: 38px; font-size: 12px; } }
+@media (max-height: 430px) { .menubtns .wide { min-height: 38px; font-size: 13px; } }
 
 /* Hauptmenue, Spielerprofile */
 .pcard { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); }
@@ -659,7 +659,7 @@ html.touch #cash.ingame { margin-right: var(--sr); }
 }
 @media (max-width: 360px) { .vtabs .st { padding: 6px; font-size: 13px; } .vtabs .st small { display: none; } }
 @media (max-width: 520px) and (min-height: 431px) and (max-height: 640px) { #screen:has(.pausepanel) { padding-top: calc(60px + var(--st)); } }
-html.touch .loadout .favbtn { min-height: 40px; }
+@media (min-height: 431px) { html.touch .loadout .favbtn { min-height: 40px; } }
 /* Tipps nicht ueber die Auftragszeile: Tablet unter die Zeile, schmales Fenster schmaler */
 @media (min-height: 431px) and (min-aspect-ratio: 5/6) { html.touch #coach { top: 176px; } }
 @media (min-height: 431px) and (max-width: 1100px) and (min-aspect-ratio: 5/6) { html:not(.touch) #coach { max-width: calc(100vw - 460px); } }
