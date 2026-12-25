@@ -867,19 +867,25 @@
     // Room name and password: with a password the library encrypts everything end to end (secure.js in the classic script);
     // the relay sees a derived room id, "Player" instead of the names, and sealed bytes.
     s.conn = mpOpen({ url: mpUrl(), room: (params.get('room') || MP.room) + '#' + MP.proto, password: MP.password, /* Protokollnummer: trennt alte Fassungen im Browser-Cache von neuen; &room=: Testraum */ name: me ? me.name : 'Player',
+      retry: { again: Infinity }, // die Bibliothek versucht es immer wieder: beim ersten Mal 2,5 Minuten (der Relay wacht vielleicht erst auf), nach einem Abbruch endlos
+      lost: (why) => { if (mp === s) mpLost(why); },
       status: (t) => { if (mp === s && !s.world) mpScreen(t); },
       members: (list, host) => { if (mp === s) mpMembers(list, host); },
       msg: (from, d) => { if (mp === s) mpMsg(from, d); },
       bin: (from, b) => { if (mp === s && s.world && !s.need && W.netUnpack(b)) W.netApply(s.world, from, { k: 'u', u: W.netUnpack(b) }); },
       closed: (why) => { if (mp === s) mpClosed(why); } });
   }
-  function mpClosed(why) {
-    const s = mp, slow = ['full', 'banned', 'rate-limited', 'busy'].includes(why.code);
-    if (!s.world) return mpScreen((why.message || 'Could not reach the multiplayer server') + (mpUrl().startsWith('ws://localhost') ? ' (local test: start the relay on ' + mpUrl() + ')' : ''), true);
+  function mpLost(why) { // Verbindung weg, die Bibliothek verbindet neu; danach meldet sich mpMembers
+    const s = mp; clearTimeout(s.timer);
+    if (!s.world) { s.names = {}; return mpScreen((why.message || 'Connection lost') + ' – reconnecting …'); }
     for (const k in s.names) W.netLeave(s.world, +k); // allein weiter, bis die Verbindung wieder steht
     s.names = {}; s.need = true; s.world.mp.host = true; s.pending.length = 0;
     TF.Hud.say((why.message || 'Connection lost') + ' – reconnecting …', 6);
-    clearTimeout(s.timer); s.timer = setTimeout(() => { if (mp === s) mpConnect(); }, slow ? 30000 : why.code === 'idle' || why.code === 'expired' ? 500 : 5000);
+  }
+  function mpClosed(why) { // endgueltig: nie hineingekommen, oder ein Fehler, bei dem ein neuer Versuch nichts bringt
+    const s = mp, text = why.message || 'Could not reach the multiplayer server';
+    if (s.world) { if (!s.need) mpLost(why); TF.Hud.say(text, 6); return; }
+    mpScreen(text + (mpUrl().startsWith('ws://localhost') ? ' (local test: start the relay on ' + mpUrl() + ')' : ''), true);
   }
   function mpMembers(list, host) {
     const s = mp, c = s.conn, isHost = host === c.peer, names = {};

@@ -468,6 +468,10 @@ when the last player leaves, it is gone.
   15 minutes (`bye` `idle`, also a room with one member; the client enters again and keeps its world) and after 12 hours
   (`expired`). 1 GB per UTC day for the whole relay: then nobody new gets in until midnight UTC. Too many strikes (broken
   handshakes, rate limits, a proof left unsolved) ban the address for a while (`banned`).
+- **Connecting again:** the library does it (option `retry` of BlindSwitchClient, since 1.8.0). The first time it tries for
+  2.5 minutes (the relay may still be waking up and refuse connections), then *Try again* appears. Once in the room it tries for
+  ever after a lost connection, a restart of the relay, `idle` or `expired`. `mpLost()` keeps the player flying alone in the own
+  copy of the world; back in the room `mpMembers()` fetches the host's world, or goes on with the own one when nobody else is there.
 - **Rooms with direct links stay open:** traffic over direct links does not reach the relay. Since BlindSwitchClient 1.5.0
   each player sends a 6-byte sign of life over the relay after 4 minutes without other traffic there, so the relay does
   not close the room with `idle` while everybody plays directly.
