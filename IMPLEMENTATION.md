@@ -459,7 +459,7 @@ when the last player leaves, it is gone.
   (`js/blindswitchClient.js`, a copy of its `blindswitchClient.classic.js`, a classic script so the game still runs from `file://`; never edit it
   here). Every pair in the room opens one WebRTC data channel; messages switch over to it without overtaking older ones and fall
   back to the relay if a link fails. On the relay the library packs (Deflate, parts over 15 kB, text and binary in one queue, so
-  in order); over a direct link nothing is packed and long messages (the world) go in parts of 16 000 characters. `c.paths()` (direct, relay, lan) feeds `mpConnText()` in the Esc menu; with
+  in order); over a direct link nothing is packed and long messages (the world) go in parts of 16 000 characters. `c.ways()` (way: lan, internet, relay or mixed, and the counts) feeds `mpConnText()` in the Esc menu; with
   `&netinfo=1` `c.info(peer)` adds the candidate types and the pair in use. Without WebRTC (Node tests) it is the plain relay client.
 - **Limits of the relay that matter** (relay 1.0.5, details in the BlindSwitch `SPECIFICATION.md`, section 6): 8 members
   per room (`full`), 16 KB per message (longer packed messages go in parts of 15000 bytes; larger closes the connection),

@@ -846,11 +846,11 @@
   }
   // How the links to the other players run (Esc menu); &netinfo=1 adds per player the way and why (troubleshooting)
   function mpConnText() {
-    const c = mp && mp.conn, p = c && c.paths && c.paths(), n = p ? p.direct + p.relay : 0;
-    if (!n) return '';
-    const wifi = p.lan || 0, web = p.direct - wifi, parts = [[wifi, 'WiFi'], [web, 'internet, direct'], [p.relay, 'via the server']].filter((x) => x[0]);
-    if (parts.length > 1) return 'Connection: mixed – ' + parts.map((x) => x[0] + ' ' + x[1]).join(', ');
-    return wifi ? 'Connection: WiFi (direct)' : web ? 'Connection: internet (direct)' : 'Connection: internet (via the server)';
+    const c = mp && mp.conn, w = c && c.ways ? c.ways() : { way: '' };
+    if (!w.way) return '';
+    if (w.way !== 'mixed') return 'Connection: ' + { lan: 'WiFi (direct)', internet: 'internet (direct)', relay: 'internet (via the server)' }[w.way];
+    const parts = { lan: 'WiFi', internet: 'internet, direct', relay: 'via the server' };
+    return 'Connection: mixed – ' + Object.keys(parts).filter((k) => w[k]).map((k) => w[k] + ' ' + parts[k]).join(', ');
   }
   let mpDiag = [];
   setInterval(() => {
