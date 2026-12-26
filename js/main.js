@@ -803,7 +803,7 @@
   // Der Erste im Raum legt die Welt an und ist Host; wer dazukommt, holt sie von ihm. Jeder simuliert die Welt und sein eigenes
   // Fahrzeug (world.js, Abschnitt Mehrspieler). Zurueck im Hauptmenue ist man draussen; verlaesst der Letzte den Raum, ist die Welt weg.
   // Raumname und Passwort stehen offen im Quelltext: der Raum ist fuer alle Spieler derselbe.
-  const MP = { proto: 6, room: 'SandboxWar', password: 'x123456y', prod: 'wss://blindswitch.icyfield-924dbacc.germanywestcentral.azurecontainerapps.io' };
+  const MP = { proto: 6, room: 'SandboxWar', password: 'x123456y', max: 16 /* Spieler in der Welt, prueft der Relay */, prod: 'wss://blindswitch.icyfield-924dbacc.germanywestcentral.azurecontainerapps.io' };
   let mp = null; // laufende Sitzung
   const mpUrl = () => params.get('relay') || (location.protocol === 'file:' || /^(localhost|127\.)/.test(location.hostname) ? 'ws://localhost:8090' : MP.prod); // von der Platte oder lokal: Relay auf diesem Rechner
   const mpLoadout = () => Object.assign({}, loadout, { skills, infinite: true, row: Math.max(0, (mp.conn.num || 1) - 1) }); // Startplatz nach der Nummer im Raum
@@ -818,7 +818,7 @@
   const mpWho = () => { const c = mp.conn, l = (c.members || []).map((m) => '#' + m.num + ' ' + m.name + (m.peer === c.peer ? ' (you)' : '') + (m.host ? ' · host' : '')); return l.length ? l.join(', ') : 'connecting …'; };
   function mpScreen(text, failed) {
     screen.innerHTML = `<div class="panel small"><h1>Multiplayer</h1><p class="lead">${esc(text)}</p>
-      <p class="info">Everyone who opens Multiplayer plays in the same world: free play, together against the defences of the island. Up to 8 players.</p>
+      <p class="info">Everyone who opens Multiplayer plays in the same world: free play, together against the defences of the island. Up to ${MP.max} players.</p>
       <div class="pausebtns"><button id="back" class="st back">‹ Main menu</button>${failed ? '<button id="retry" class="go">Try again</button>' : ''}</div></div>`;
     screen.hidden = false;
     screen.querySelector('#back').addEventListener('click', showMenu);
@@ -866,7 +866,7 @@
     const s = mp; if (!s) return;
     // Room name and password: with a password the library encrypts everything end to end (secure.js in the classic script);
     // the relay sees a derived room id, "Player" instead of the names, and sealed bytes.
-    s.conn = mpOpen({ url: mpUrl(), room: (params.get('room') || MP.room) + '#' + MP.proto, password: MP.password, /* Protokollnummer: trennt alte Fassungen im Browser-Cache von neuen; &room=: Testraum */ name: me ? me.name : 'Player',
+    s.conn = mpOpen({ url: mpUrl(), room: (params.get('room') || MP.room) + '#' + MP.proto, password: MP.password, maxMembers: MP.max, /* Protokollnummer: trennt alte Fassungen im Browser-Cache von neuen; &room=: Testraum */ name: me ? me.name : 'Player',
       retry: { again: Infinity }, // die Bibliothek versucht es immer wieder: beim ersten Mal 2,5 Minuten (der Relay wacht vielleicht erst auf), nach einem Abbruch endlos
       lost: (why) => { if (mp === s) mpLost(why); },
       status: (t) => { if (mp === s && !s.world) mpScreen(t); },

@@ -461,8 +461,8 @@ when the last player leaves, it is gone.
   back to the relay if a link fails. On the relay the library packs (Deflate, parts over 15 kB, text and binary in one queue, so
   in order); over a direct link nothing is packed and long messages (the world) go in parts of 16 000 characters. `c.ways()` (way: lan, internet, relay or mixed, and the counts) feeds `mpConnText()` in the Esc menu; with
   `&netinfo=1` `c.info(peer)` adds the candidate types and the pair in use. Without WebRTC (Node tests) it is the plain relay client.
-- **Limits of the relay that matter** (relay 1.0.5, details in the BlindSwitch `SPECIFICATION.md`, section 6): 8 members
-  per room (`full`), 16 KB per message (longer packed messages go in parts of 15000 bytes; larger closes the connection),
+- **Limits of the relay that matter** (relay 1.2.0, details in the BlindSwitch `SPECIFICATION.md`, section 6): 16 members
+  per room on our relay, and the game asks for 16 as well (`MP.max`, option `maxMembers` of BlindSwitchClient 1.9.0; one more gets `full`), 16 KB per message (longer packed messages go in parts of 15000 bytes; larger closes the connection),
   64 KB/s per member counted per recipient (over it: dropped), 10 new rooms a minute and 30 attempts to enter a minute per
   address (`rate-limited`), 20 open connections per address. A room closes when nothing went through the relay in it for
   15 minutes (`bye` `idle`, also a room with one member; the client enters again and keeps its world) and after 12 hours
@@ -561,7 +561,7 @@ when the last player leaves, it is gone.
 | Enemy rounds hurt only on the computer of the player they hit | the host sees other players up to 0.1 s late; the player's own computer knows where the vehicle really is |
 | The host only adds enemy fire, reinforcements and own flak | everything else moves the same on all computers; the host corrects positions twice a second and the health of damaged targets every 5 s, which also repairs lost messages |
 | Host = the member longest in the room (BlindSwitch decides) | no election needed; everybody has the whole world, so a hand-over is one flag |
-| Position in a binary packet, 10 per second, rest as JSON (packed with Deflate) | measured with two players: host about 2 KB/s, guest under 1 KB/s. The relay counts traffic per recipient and has 1 GB per day, so 8 players can use it up in a few hours (estimated, not measured) |
+| Position in a binary packet, 10 per second, rest as JSON (packed with Deflate) | measured with two players: host about 2 KB/s, guest under 1 KB/s. The relay counts traffic per recipient and has 1 GB per day, so 8 players can use it up in a few hours, 16 about four times as fast (estimated, not measured) |
 | Main gun as "firing" plus aim direction, rounds made by every receiver | 30 rounds per second were the largest part of the traffic (with three players about 18 MB in 30 minutes). Rounds of other players are pictures without damage anyway, so slightly different spread or missing aim assist on the receiver does not matter. Missiles and bombs still go as one message each (start point, start velocity, type, target id): they are few, and the start velocity decides the flight path |
 | Enemy shots as shooter, target and a dice value | measured over 30 s under flak fire: 11.6 KB of rounds became 3.0 KB. The host still decides whether and at whom an enemy fires; the dice value makes spread and fuse the same everywhere. One small generator per shot instead of one per enemy: every shot stands alone, so a lost message or a player joining later cannot make the enemies' shots drift apart on different computers, and the dice value costs only two bytes |
 | Scorched earth and felled trees are world data, not only pictures | a player joining later saw the island green again: the renderer had drawn them only from the explosion event |
@@ -648,7 +648,7 @@ the smoke (before about +230). Flying towards the targets adds calls because mor
 distance; that is the far level of detail above, not the effects.
 ## Other players on screen (multiplayer)
 The `p` message carries the room number; `W.netApply` stores it as `p.num`. `W.playerColor(p)` picks from `W.MP_COLORS`
-(eight colours, number 1 blue, 2 pink, 3 green …). The HUD draws a box of four corners around the vehicle (size from the
+(16 colours, number 1 blue, 2 pink, 3 green …). The HUD draws a box of four corners around the vehicle (size from the
 span of its stations or its hit radius, 9 to 90 px) with "number name · distance" and the kills above it, a coloured arrow on the map
 and a coloured dot with a white rim on the radar (inside the radar range only). Own vehicle stays white on the map.
 

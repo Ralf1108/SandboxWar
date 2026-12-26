@@ -4,7 +4,7 @@
 
 No download, no install, no account. Click the link, create a pilot and take off.
 
-**New: multiplayer.** Click *Multiplayer* in the main menu and fly with up to 8 players in one shared world.
+**New: multiplayer.** Click *Multiplayer* in the main menu and fly with up to 16 players in one shared world.
 
 Three islands, thirteen vehicles, far too many weapons. **Sandbox War** is a small 3D action game that runs in the
 browser: pick a vehicle, load it up, take off from the airfield (or an aircraft carrier) and blow things up.
@@ -20,7 +20,7 @@ browser: pick a vehicle, load it up, take off from the airfield (or an aircraft 
   "every missile has to be bought".
 - **Your own pilot** with a funny portrait, an account, a mission record and permanent skill upgrades, all saved
   in the browser.
-- **Multiplayer:** one shared world for up to 8 players, together against the island's defences. One click, no lobby.
+- **Multiplayer:** one shared world for up to 16 players, together against the island's defences. One click, no lobby.
 - Works on **desktop and phones** (stick and throttle for the left thumb, weapon fields for the right).
 
 ## Your first flight in 60 seconds
@@ -42,7 +42,7 @@ action cam and watch your missile hit. **F1** shows all keys.
 - **One click:** *Multiplayer* in the main menu puts you into the one shared world. No lobby, no room code.
 - **Together:** free play (unlimited ammo and fuel, every vehicle), all players against the island's
   defences. You cannot hit each other.
-- **Join any time:** the first player creates the world, everybody else drops into the running game and sees it as it is: wrecks, craters, scorched earth, flattened trees. Up to 8 players.
+- **Join any time:** the first player creates the world, everybody else drops into the running game and sees it as it is: wrecks, craters, scorched earth, flattened trees. Up to 16 players.
 - **Start line:** everyone gets a number and a fixed place on the runway, number 1 at the back.
 - **Other players** show their name, kills and distance above their vehicle and appear on the map and the radar.
 - **Kill counter:** your kills stand next to the mission line; the Esc menu ranks everybody in the room by kills.

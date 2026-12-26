@@ -1122,6 +1122,9 @@ require('../js/world.js');
       `Mehrspieler: der Beitretende bekommt die Welt des Hosts (${cl.targets.length} Ziele, gleiche Kennungen)`);
     { const h = W.addPlayer(W.create({ seed: 7 }), 'x', L(0)).ac.pos, c = cl.players.local.ac.pos, o = obs.players.local.ac.pos;
       ok(c.x === h.x && o.x === h.x && Math.abs(h.z - c.z - W.MP_ROW) < 0.01 && Math.abs(c.z - o.z - W.MP_ROW) < 0.01 && Te.nearAirfield(o.x, o.z), `Mehrspieler: Startaufstellung in einer Reihe auf der Bahn, Nummer 1 hinten, jeder weitere ${W.MP_ROW} m davor`); }
+    ok(new Set(W.MP_COLORS).size === 16, 'Mehrspieler: 16 verschiedene Farben fuer 16 Spieler');
+    { const z = W.addPlayer(W.create({ seed: 7 }), 'x', L(15)).ac.pos.z, used = A.z + A.halfLen - z; // der Traeger ist mit 2 x 700 m die kuerzeste Bahn
+      ok(used < 1400 - 500, `Mehrspieler: Startplatz 16 liegt ${used.toFixed(0)} m vom Bahnende, auch auf dem Traeger bleiben ${(1400 - used).toFixed(0)} m Anlauf`); }
     W.netApply(cl, 1, info(host, 'Host')); W.netApply(host, 2, info(cl, 'Guest')); W.netApply(obs, 2, info(cl, 'Guest'));
     { const w2 = W.create({ seed: 7 }); W.netApply(w2, 5, Object.assign(info(cl, 'Mate'), { num: 3 })); const m = w2.players[W.netId(5)];
       ok(m && m.num === 3 && W.playerColor(m) === W.MP_COLORS[2] && W.playerColor({ num: 1 }) !== W.playerColor({ num: 2 }), `Mehrspieler: Mitspieler behaelt seine Raumnummer und bekommt eine eigene Farbe (${m && W.playerColor(m)})`); }

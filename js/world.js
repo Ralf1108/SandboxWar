@@ -1613,7 +1613,8 @@
   W.netLeave = function (world, peer) { delete world.players[W.netId(peer)]; };
   // Nachricht eines Mitspielers anwenden; from: seine Peer-Kennung
   // Mehrspieler: Farbe eines Mitspielers nach seiner Raumnummer (Kasten im Bild, Pfeil auf der Karte, Punkt im Radar)
-  W.MP_COLORS = ['#4fc3ff', '#ff7ad9', '#7dff6a', '#ffb347', '#b58cff', '#ff5e5e', '#3ee0c8', '#f5f56a'];
+  W.MP_COLORS = ['#4fc3ff', '#ff7ad9', '#7dff6a', '#ffb347', '#b58cff', '#ff5e5e', '#3ee0c8', '#f5f56a',
+    '#2f6bff', '#c98a4b', '#00a35c', '#ff2fa0', '#a9b7c6', '#8a3ffc', '#b30f2d', '#c3f000'];
   W.playerColor = (p) => W.MP_COLORS[((p && p.num ? p.num : 1) - 1) % W.MP_COLORS.length];
   // Der Raum ist offen: nur bekannte Namen und Werte annehmen, sonst wirft jeder weitere Zeitschritt einen Fehler
   const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k), KINDS = ['round', 'eround', 'missile', 'rocket', 'bomb', 'cluster', 'small', 'bomblet', 'nuke'];
