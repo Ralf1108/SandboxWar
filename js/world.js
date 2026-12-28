@@ -302,6 +302,8 @@
     arm: { seek: 'radar',  range: 9000, cone: 0.58, speed: 600, accel: 320, turn: 0.8, radius: 15, damage: 260, life: 30 },
     aam: { seek: 'air',    range: 4000, cone: 0.52, speed: 750, accel: 450, turn: 2.6, radius: 12, damage: 140, life: 9, prox: 18 }, // Reichweite begrenzt: 9 s Flug, Annaeherungszuender 18 m
   };
+  // Action cam (inp.drop): die Lenkwaffe faellt erst antriebslos vom Fahrzeug weg und zuendet dann (time s, push m/s nach unten, clear = Mindesthoehe m, kick m/s beim Zuenden)
+  W.MIS_DROP = { time: 0.5, push: 2.5, clear: 15, kick: 30 };
   W.DEFAULT_LOADOUT = { stations: ['aam', 'agm', 'rockets', 'bomb', 'bomb', 'rockets', 'arm', 'aam'], gunFull: true, bay: 150, difficulty: 'mittel' };
   // Was an einer Station haengen darf
   W.allowed = (i, craft) => W.craftDef(craft).allowed(i);
@@ -884,6 +886,8 @@
   }
   const SPEC = { bomb: W.BOMB, rocket: W.ROCKET, bomblet: W.BOMBLET, small: W.BAY };
   const specOf = (s) => (s.kind === 'missile' ? W.MISSILES[s.sub] : SPEC[s.kind]);
+  // Nase einer noch fallenden Lenkwaffe (einzelne Zahlen, damit sie auch uebers Netz gehen)
+  const noseOf = W.shotNose = (s) => { const n = { x: +s.nx, y: +s.ny, z: +s.nz }; return isFinite(n.x + n.y + n.z) && M.len(n) > 0.1 ? M.norm(n) : M.norm(s.vel); };
   function stepShots(world, dt) {
     const Te = TF.Terrain, keep = [], spawned = [];
     for (const s of world.shots) {
@@ -898,6 +902,9 @@
           const k = Math.min(1, W.ROCKET.seek.turn * dt / Math.max(0.01, Math.acos(M.clamp(M.dot(dir, want), -1, 1))));
           s.vel = M.mul(M.norm(M.add(M.mul(dir, 1 - k), M.mul(want, k))), v); gravity = 0;
         }
+      } else if (s.kind === 'missile' && s.drop > 0) { // Action cam: faellt noch, Triebwerk aus
+        s.drop = Math.min(s.drop, W.MIS_DROP.time) - dt; s.life += dt;
+        if (s.drop <= 0) { s.drop = 0; const n = noseOf(s); s.vel = M.add(s.vel, M.mul(n, W.MIS_DROP.kick)); gravity = 0; world.events.push({ type: 'ignite', owner: s.owner, missile: s.sub }); }
       } else if (s.kind === 'missile') {
         const spec = W.MISSILES[s.sub];
         let v = M.len(s.vel), dir = M.mul(s.vel, 1 / (v || 1));
@@ -1140,7 +1147,9 @@
           world.events.push({ type: 'launch', owner: p.id });
         } else {
           p.relTimer = 0.8; Object.assign(shot, { kind: 'missile', sub: type, target: lock ? lock.id : null, life: spec.life, pos: M.add(from, M.mul(f, 3)), vel: M.add(ac.vel, M.mul(fg, 30)) });
-          world.events.push({ type: 'launch', owner: p.id, missile: type, target: lock ? lock.id : null });
+          const D = W.MIS_DROP, drop = !!inp.drop && !ac.onGround && W.craftDef(p.craft).cls !== 'ground' && from.y - TF.Terrain.surfaceAt(from.x, from.z) > D.clear;
+          if (drop) Object.assign(shot, { drop: D.time, nx: f.x, ny: f.y, nz: f.z, pos: from, vel: M.add(ac.vel, M.mul(u, -D.push)) }); // nur mit Action cam und genug Luft darunter
+          world.events.push({ type: 'launch', owner: p.id, missile: type, target: lock ? lock.id : null, drop });
         }
         world.shots.push(shot);
         if (!W.count(p, p.weapon)) W.nextWeapon(p, W.groupOf(p.weapon));

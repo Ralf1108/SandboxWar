@@ -1976,11 +1976,12 @@
       if (!m) continue;
       used[pk]++;
       m.visible = true; m.position.set(s.pos.x, s.pos.y, s.pos.z);
-      look.set(s.pos.x + s.vel.x, s.pos.y + s.vel.y, s.pos.z + s.vel.z); m.lookAt(look);
+      const falling = s.kind === 'missile' && s.drop > 0; // Action cam: Triebwerk noch aus, Nase bleibt nach vorn
+      const lv = falling ? TF.World.shotNose(s) : s.vel; look.set(s.pos.x + lv.x, s.pos.y + lv.y, s.pos.z + lv.z); m.lookAt(look);
       if (s.kind === 'nuke') m.rotation.set(Math.PI / 2, 0, 0); // haengt senkrecht am Bremsschirm (Modell mit Kappe und Leinen)
       else if (s.kind === 'bomb' || s.kind === 'cluster' || s.kind === 'small' || s.kind === 'bomblet') m.rotateZ((s.pos.x + s.pos.z) * 0.05); // jede Bombe liegt etwas anders gerollt
-      if (m.userData.flame) { m.userData.flame.visible = s.kind !== 'rocket' || s.burn > 0; m.userData.flame.scale.z = 0.8 + 0.4 * rr(); }
-      if (dt && (s.kind === 'missile' || (s.kind === 'rocket' && s.burn > 0))) { // in der Pause (dt 0) keine neuen Teilchen // Rauchspur und Gluehen am Heck (nicht in der Mitte, sonst verdeckt das Gluehen das Modell)
+      if (m.userData.flame) { m.userData.flame.visible = !falling && (s.kind !== 'rocket' || s.burn > 0); m.userData.flame.scale.z = 0.8 + 0.4 * rr(); }
+      if (dt && !falling && (s.kind === 'missile' || (s.kind === 'rocket' && s.burn > 0))) { // in der Pause (dt 0) keine neuen Teilchen // Rauchspur und Gluehen am Heck (nicht in der Mitte, sonst verdeckt das Gluehen das Modell)
         const sp = Math.hypot(s.vel.x, s.vel.y, s.vel.z) || 1, back = (ORD_LEN[pk] || 2) * 0.5 * m.scale.x + 0.9, tail = { x: s.pos.x - s.vel.x / sp * back, y: s.pos.y - s.vel.y / sp * back, z: s.pos.z - s.vel.z / sp * back }, big = s.kind === 'missile';
         const pt = (puffT.get(s) || 0) + (dt || 0.016); // Rauch hoechstens 45-mal je Sekunde, egal wie schnell der Bildschirm ist
         if (pt >= 1 / 45 || !puffT.has(s)) { puffT.set(s, Math.min(pt - 1 / 45, 1 / 45) > 0 ? pt - 1 / 45 : 0); fx.emit(tail, { x: 0, y: big ? 1.5 : 1, z: 0 }, big ? 2.2 : 1.1, big ? 1.6 : 1.2, big ? 8 : 5, big ? 0xe4e4e4 : 0xd8d8d8, big ? 0.55 : 0.5, false); }
@@ -2009,7 +2010,7 @@
       const ac = me.ac, f = M.rot(ac.q, { x: 0, y: 0, z: -1 }), u = M.rot(ac.q, { x: 0, y: 1, z: 0 });
       if (!R.follow || R.show !== undefined) R.timeScale = 1;
       if (R.follow && R.show === undefined) { // Geschoss-Kamera (K): hinter Bombe oder Rakete her, nach dem Einschlag stehen bleiben
-        const fo = R.follow, v = M.len(fo.vel) || 1, d = M.mul(fo.vel, 1 / v);
+        const fo = R.follow, v = M.len(fo.vel) || 1, d = fo.drop || M.mul(fo.vel, 1 / v);
         fo.t = (fo.t || 0) + dt; // echte Zeit (die Simulation laeuft waehrend des Vorbeiflugs in Zeitlupe)
         // Actionkamera fuer Raketen: erst 50 m vor dem Fahrzeug schraeg zurueckschauen, die Rakete zischt vorbei,
         // dann jagt die Kamera hinterher und setzt sich knapp ueber und hinter die Rakete
@@ -2019,8 +2020,9 @@
             : { x: fo.pos.x + d.x * 45 + side.x * 12, y: fo.pos.y + d.y * 45 + 5, z: fo.pos.z + d.z * 45 + side.z * 12 }; // vor der Rakete, schraeg zur Seite
           if (fo.intro) { fo.intro.y = Math.max(fo.intro.y, Te.surfaceAt(fo.intro.x, fo.intro.z) + 3); fo.cam = Object.assign({}, fo.intro); fo.origin = { x: fo.pos.x, y: fo.pos.y, z: fo.pos.z }; }
         }
+        if (fo.drop && fo.intro) { const o = fo.origin; for (const k of ['x', 'y', 'z']) { fo.intro[k] += fo.pos[k] - o[k]; o[k] = fo.pos[k]; } fo.lit = fo.t; } // faellt noch: Kamera bleibt vor der Rakete, der Vorbeiflug zaehlt erst ab der Zuendung
         const passed = fo.intro ? (fo.pos.x - fo.intro.x) * d.x + (fo.pos.y - fo.intro.y) * d.y + (fo.pos.z - fo.intro.z) * d.z : 1;
-        if (fo.intro && !fo.swoop && (passed > 30 || fo.t > 2.2)) fo.swoop = fo.t; // vorbei: hinterher
+        if (fo.intro && !fo.swoop && (passed > 30 || fo.t - (fo.lit || 0) > 2.2)) fo.swoop = fo.t; // vorbei: hinterher
         // Einschlag von aussen: kurz vor dem Ziel springt die Kamera neben das Ziel und kreist langsam darum (auch nach dem Einschlag)
         if (fo.tgt && fo.swoop && !fo.hold && !fo.orbit && M.len(M.sub(fo.tgt, fo.pos)) / v < 1.8) { // frueh genug, damit man die Rakete anfliegen sieht
           const app = M.norm({ x: fo.tgt.x - fo.pos.x, y: 0, z: fo.tgt.z - fo.pos.z }), R0 = 70 + (fo.tgt.r || 6) * 3; // weit weg: Rakete und Ziel zugleich im Bild
@@ -2028,7 +2030,7 @@
           fo.orbit = { c: { x: fo.tgt.x, y: fo.tgt.y, z: fo.tgt.z }, a: Math.atan2(c.z - fo.tgt.z, c.x - fo.tgt.x), r: Math.hypot(c.x - fo.tgt.x, c.z - fo.tgt.z), h: 16 + (fo.tgt.r || 6), t0: fo.t, outro: true };
         }
         if (fo.hold && !fo.orbit) fo.orbit = { c: { x: fo.pos.x, y: fo.pos.y, z: fo.pos.z }, a: Math.atan2((fo.cam ? fo.cam.z : fo.pos.z + 1) - fo.pos.z, (fo.cam ? fo.cam.x : fo.pos.x) - fo.pos.x), r: 42, h: 14, t0: fo.t }; // ohne Ziel: um die Einschlagstelle kreisen
-        R.timeScale = !(fo.orbit && fo.orbit.outro) && fo.intro && !fo.hold ? (!fo.swoop ? 0.2 : Math.min(1, 0.2 + (fo.t - fo.swoop) / 0.6)) : 1; // Zeitlupe beim Abschuss (20 %), Einschlag in voller Fahrt // Zeitlupe beim Vorbeizischen und kurz vor dem Einschlag
+        R.timeScale = fo.drop ? 1 : !(fo.orbit && fo.orbit.outro) && fo.intro && !fo.hold ? (!fo.swoop ? 0.2 : Math.min(1, 0.2 + (fo.t - fo.swoop) / 0.6)) : 1; // Zeitlupe beim Abschuss (20 %), Einschlag in voller Fahrt // Zeitlupe beim Vorbeizischen und kurz vor dem Einschlag
         if (fo.orbit && fo.orbit.outro && fo.tgt && !fo.hold) fo.orbit.c = { x: fo.tgt.x, y: fo.tgt.y, z: fo.tgt.z }; // das Ziel faehrt weiter: Kamera kreist mit
         if (fo.orbit) { const o = fo.orbit, a = o.a + (fo.t - o.t0) * 0.35, x = o.c.x + Math.cos(a) * o.r, z = o.c.z + Math.sin(a) * o.r;
           fo.cam = { x, y: Math.max(o.c.y + o.h, Te.surfaceAt(x, z) + 3), z }; camera.position.set(fo.cam.x, fo.cam.y, fo.cam.z); camera.up.set(0, 1, 0);

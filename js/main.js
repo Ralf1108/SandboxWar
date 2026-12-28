@@ -771,7 +771,8 @@
       const hit = W.predictBomb(me.ac, e.store); // Fallzeit fuer das Pfeifen
       if (hit) S.bombFall(hit.time, !!W.NUKES[e.store]);
     }
-    else if (e.type === 'launch' && mine) S.play(e.missile ? 'missile' : 'rocket');
+    else if (e.type === 'launch' && mine) S.play(e.drop ? 'release' : e.missile ? 'missile' : 'rocket');
+    else if (e.type === 'ignite' && mine) S.play('missile'); // Action cam: Triebwerk zuendet erst nach dem Fallen
     else if (e.type === 'nolock' && mine) S.play('nolock');
     else if (e.type === 'autogear' && mine) { S.play('gear'); TF.Hud.say(e.down ? 'Gear down automatically' : 'Gear up automatically', 1.5); }
     else if (e.type === 'message' && mine && /Civilian buildings hit/.test(e.text)) S.play('fine');
@@ -1034,6 +1035,7 @@
         if (mp) mp.keep = { throttle: myIn.throttle, raw: Object.assign({}, myIn.raw) }; // Mehrspieler: Schub und Fahrtasten gelten weiter, wenn ein Menue aufgeht
         steer(myIn, world.players[ME]);
         if (myIn.secondary) myIn[W.groupOf(world.players[ME].weapon) === 'mis' ? 'launch' : 'release'] = true; // rechte Maustaste: aktive Sekundaerwaffe
+        if (shotCam) myIn.drop = true; // Action cam: Lenkwaffe faellt erst und zuendet dann (W.MIS_DROP)
         if (shotCam && shotCam.fire) { const pw = world.players[ME]; myIn[W.groupOf(pw.weapon) === 'mis' ? 'launch' : 'release'] = true; shotCam.fire = false; } // K loest die aktive Waffe einmal aus
         { const fo = TF.Render.follow, ac = world.players[ME].ac; // Geschoss-Kamera: Autopilot haelt Hoehe und Fluegel waagerecht, solange man nicht steuert
           if (fo && !ac.onGround && !ac.crashed && Math.abs(myIn.pitch) < 0.05 && Math.abs(myIn.roll) < 0.05) {
@@ -1044,13 +1046,13 @@
         W.step(world, { [ME]: myIn }, DT * ts);
         if (shotCam) { // neues eigenes Geschoss suchen und an die Kamera geben
           const s = world.shots.find((q) => q.id >= shotCam.from && q.owner === ME && SHOTCAM_KINDS[q.kind]);
-          if (s) { TF.Render.follow = { id: s.id, kind: s.kind, pos: Object.assign({}, s.pos), vel: Object.assign({}, s.vel), hold: 0 }; shotCam = null; TF.Hud.say('Action cam · ' + SHOTCAM_KINDS[s.kind] + ' – K: back', 2.5, true); }
+          if (s) { TF.Render.follow = { id: s.id, kind: s.kind, pos: Object.assign({}, s.pos), vel: Object.assign({}, s.vel), hold: 0, drop: s.drop > 0 ? W.shotNose(s) : null }; shotCam = null; TF.Hud.say('Action cam · ' + SHOTCAM_KINDS[s.kind] + ' – K: back', 2.5, true); }
           else if ((shotCam.wait -= DT) <= 0) { shotCam = null; TF.Hud.say('Nothing released – no bomb or missile selected', 2); }
         }
         { const lb = TF.Input.lookBack(); if (TF.Render.follow && lb && !lastLB) TF.Render.follow = null; lastLB = lb; } // neues V beendet die Geschoss-Kamera; mit gehaltenem V und K folgt sie trotzdem der Rakete
         { const fo = TF.Render.follow; // Verfolgung: Geschoss weg = Einschlag, dann noch 3 s stehen bleiben
           if (fo) { const s = fo.hold ? null : world.shots.find((q) => q.id === fo.id);
-            if (s) { fo.pos = Object.assign({}, s.pos); fo.vel = Object.assign({}, s.vel); const tg = s.target && world.targets.find((q) => q.id === s.target && q.alive); // Ziel fuer die Einschlag-Einstellung der Action cam
+            if (s) { fo.pos = Object.assign({}, s.pos); fo.vel = Object.assign({}, s.vel); fo.drop = s.drop > 0 ? W.shotNose(s) : null; const tg = s.target && world.targets.find((q) => q.id === s.target && q.alive); // Ziel fuer die Einschlag-Einstellung der Action cam
               fo.tgt = tg ? { x: tg.x, y: tg.y + W.TYPES[tg.type].h * 0.5, z: tg.z, r: W.TYPES[tg.type].r } : null; }
             else if ((fo.hold += DT) > 3) TF.Render.follow = null; } }
         acc -= DT; stepCoach(DT);

@@ -1268,6 +1268,18 @@ require('../js/world.js');
     { const w = mp(), p = W.addPlayer(w, 'local', load('jet', { infinite: true })), own = w.targets.length; p.ac.pos.y = 900; p.ac.onGround = false; p.ac.vel = { x: 0, y: 0, z: -130 }; let err = '', most = 0;
       try { for (let k = 0; k < 60; k++) { W.spawnWave(w); for (const t of w.targets.slice()) if (t.id >= w.firstExtra && t.alive) W.damageTarget(w, t, 1e6, 'local'); p.hp = 100; for (let i = 0; i < 5; i++) W.step(w, { local: go }, DT); w.events.length = 0; w.mp.out.length = 0; most = Math.max(most, w.targets.length); } } catch (e) { err = e.message; }
       ok(!err && w.targets.length <= own + W.WRECKS + 60 && w.targets.filter((t) => t.id < w.firstExtra).length === own, `Lange Runde: alte Wracks der Verstaerkung werden weggeraeumt (${own} Ziele der Insel, hoechstens ${most}) ` + err); }
+    { const armed = (craft, type) => load(craft, { stations: W.craftDef(craft).x.map(() => type) }), run = (drop, craft, y) => { const w = W.create({ seed: 7, difficulty: 'aus' }), p = W.addPlayer(w, 'a', armed(craft, 'aam')); if (y) airborne(p, 5000, y, 5000, 130, 0); p.weapon = 'aam'; for (const q of w.targets) if (W.TYPES[q.type].air) { q.alive = false; q.hp = 0; } const y0 = p.ac.pos.y; let lit = null, sank = 0, s;
+        for (let i = 0; i < 90; i++) { W.step(w, { a: Object.assign({}, idle, { launch: i === 0, drop }) }, DT); s = w.shots.find((q) => q.kind === 'missile') || s; if (s && s.drop > 0) sank = y0 - s.pos.y; if (lit === null && w.events.some((e) => e.type === 'ignite')) lit = i / 60; w.events.length = 0; }
+        return { lit, sank, s, v: s ? M.len(s.vel) : 0 }; };
+      const d = run(true, 'jet', 900), n = run(false, 'jet', 900), g = run(true, 'tank', 0);
+      ok(d.lit > 0.4 && d.lit < 0.6 && d.sank > 1.5 && d.sank < 6 && d.v > 200, `Action cam: Lenkwaffe faellt ${d.sank.toFixed(1)} m, zuendet nach ${(d.lit || 0).toFixed(2)} s und beschleunigt auf ${Math.round(d.v)} m/s`);
+      ok(n.lit === null && n.s && !n.s.drop && n.v > d.v, 'Ohne Action cam zuendet die Lenkwaffe sofort');
+      ok(g.lit === null && g.s && !g.s.drop, 'Bodenfahrzeuge: auch mit Action cam sofortige Zuendung');
+      const a = W.create({ seed: 7, difficulty: 'aus' }), pj = W.addPlayer(a, 'a', armed('jet', 'aam')), jet = a.targets.find((t) => t.type === 'jet'); for (const q of a.targets) if (W.TYPES[q.type].air && q !== jet) { q.alive = false; q.hp = 0; }
+      airborne(pj, jet.x, jet.y, jet.z + 2500, 130, 0); pj.weapon = 'aam'; for (let i = 0; i < 60 * 10 && jet.alive; i++) { W.step(a, { a: Object.assign({}, idle, { launch: i === 0, drop: true }) }, DT); a.events.length = 0; }
+      ok(!jet.alive, 'Action cam: die fallende Sidewinder trifft danach ihr Ziel');
+      const w = mp(); W.addPlayer(w, 'local', load('jet')); W.netApply(w, 'b', { k: 's', a: ['missile', 0, 900, 0, 0, 0, -130, 20], s: { sub: 'agm', drop: 99, nx: 'x' } }); for (let i = 0; i < 40; i++) W.step(w, { local: go }, DT);
+      const gh = w.shots.find((q) => q.ghost); ok(gh && gh.drop === 0 && isFinite(gh.pos.x + gh.pos.y + gh.pos.z), 'Mehrspieler: fallende Lenkwaffe eines Mitspielers zuendet auch hier, unsinnige Werte schaden nicht'); }
   }
   process.exitCode = failCountNow() ? 1 : 0;
 }

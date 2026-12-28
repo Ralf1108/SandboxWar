@@ -384,6 +384,11 @@ Enemy fire (`W.ENEMY_GUNS`, bursts of 1.2 s with 2.4 s pause, with lead):
   `&tilt=1`). Stores are visible on the model of every vehicle.
 - **Cameras:** chase, cockpit, down, rear (C, V). `R.rush` (0..1 from speed) widens the field of view (`R.fov`),
   moves the chase camera of ground vehicles closer and draws streaks at the screen edge. Binoculars: `TF.Render.zoom`.
+- **Late ignition (action cam only):** a guided missile fired with the action cam first falls for 0.5 s with the motor
+  off (no flame, smoke or motor sound), then ignites (event `ignite`) and flies to the target. `main.js` sets `inp.drop`,
+  `W.MIS_DROP` holds the values, the missile carries `drop` (seconds left) and its nose `nx, ny, nz` (also sent in
+  multiplayer). The fall runs at normal speed, the slow motion starts with the ignition. Without the action cam, for
+  ground vehicles and with less than 15 m of air below, the motor lights at once. Rocket pods never drop.
 - **Action cam** (K or the eye tab above a weapon field; `TF.Render.follow`): at launch the camera stands ahead of the
   missile and slowly circles the shooter in slow motion (20 % speed, `TF.Render.timeScale`), then chases the missile
   and ramps to full speed within 0.6 s. With a locked target it cuts 1.8 s before impact to a spot beside the target

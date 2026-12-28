@@ -14,7 +14,7 @@ main menu when `version.txt` names a newer commit: visitors get a new version wi
 
 ## Running and testing
 - Play: open `index.html` in the browser (works directly from disk, no server needed).
-- Test: `node test/sim.test.js` (244 simulation tests: flight, vehicles, weapons, mission, money, multiplayer; no browser).
+- Test: `node test/sim.test.js` (251 simulation tests: flight, vehicles, weapons, mission, money, multiplayer; no browser).
 - Screenshots: Edge headless on the GPU, **one at a time** (parallel software-rendered runs froze the PC):
   `msedge --headless=new --enable-gpu --use-angle=d3d11 --window-size=900,500 --virtual-time-budget=7000 --screenshot=out.png "file:///.../index.html?debug=..."`.
   Phone sizes via a helper page with an `<iframe>` (`&touch=1`); `?screen=hangar|loadout|fly|skills` open the menus. Debug parameters: see IMPLEMENTATION.md, section "Test helpers".
@@ -64,7 +64,7 @@ main menu when `version.txt` names a newer commit: visitors get a new version wi
   climb and descend; one command set per control class (aircraft: throttle stays, speed is held, S also sets the air
   brake; hover: stops and holds height when released; ground: slows down), see VEHICLES.md. Left button or Space:
   main weapon. Right button: selected missile or bomb (M / B on the keyboard). Middle button: short press switches
-  missiles / bombs, held it is the binoculars (skill). Wheel: type. K action cam, C view, V rear view, H hangar, X
+  missiles / bombs, held it is the binoculars (skill). Wheel: type. K action cam (a guided missile fired with it falls for half a second before its motor lights; not in normal fire), C view, V rear view, H hangar, X
   brake (ground, hover), Shift booster, arrow keys fly aircraft by hand, F1 help. No landing flaps, automatic gear.
   Touch: stick and throttle slider on the left (slider held at the bottom = brake), weapon fields in one column on the right (missiles, bombs, main weapon in
   the corner; arrows beside a field switch the type, the eye tab above the missiles is the action cam); a red Menu button
@@ -134,7 +134,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 - All user-facing text (game UI, README, docs) is in English.
 
 ## Status
-- Playable with thirteen vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control, multiplayer; 244 tests green.
+- Playable with thirteen vehicles, all weapons, three modes, three missions on three different islands plus random islands, money, sound, mouse and touch control, multiplayer; 251 tests green.
 - Far targets (over 1.8 km) are drawn as simple boxes in one draw call (about 340 instead of 1440 draw calls on the runway); the diagnosis line starts with the frame rate (at most the screen refresh rate, via `requestAnimationFrame`).
 - Desktop renders real shadows; sea with waves and shallows; reworked helicopter and battlecruiser models; the tank smashes trees into wood splinters.
 - Checked by screenshot (desktop, phone landscape/portrait) and by simulation; mouse control via browser test helper.
