@@ -64,7 +64,7 @@ main menu when `version.txt` names a newer commit: visitors get a new version wi
   climb and descend; one command set per control class (aircraft: throttle stays, speed is held, S also sets the air
   brake; hover: stops and holds height when released; ground: slows down), see VEHICLES.md. Left button or Space:
   main weapon. Right button: selected missile or bomb (M / B on the keyboard). Middle button: short press switches
-  missiles / bombs, held it is the binoculars (skill). Wheel: type. K action cam (a guided missile fired with it falls for half a second before its motor lights; not in normal fire), C view, V rear view, H hangar, X
+  missiles / bombs, held it is the binoculars (skill). Wheel: type. K action cam (a guided missile fired with it falls for half a second before its motor lights; not in normal fire; K or any fire button leads back, on touch a tap on the picture), C view, V rear view, H hangar, X
   brake (ground, hover), Shift booster, arrow keys fly aircraft by hand, F1 help. No landing flaps, automatic gear.
   Touch: stick and throttle slider on the left (slider held at the bottom = brake), weapon fields in one column on the right (missiles, bombs, main weapon in
   the corner; arrows beside a field switch the type, the eye tab above the missiles is the action cam); a red Menu button

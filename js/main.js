@@ -31,6 +31,7 @@
   // Konto und Geldoption bleiben im Browser gespeichert
   const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* privates Fenster */ } } };
   { const d0 = store.get('sandboxwar.diff', 'mittel'); loadout.difficulty = d0 === 'aus' ? 'gott' : W.DIFFICULTY[d0] ? d0 : 'mittel'; }
+  let fireWas = 0, fireMute = 0; // Feuertasten im letzten Schritt / gesperrt bis zum Loslassen (haben die Action cam beendet)
   let lastLB = false, shotCam = null, invert = store.get('sandboxwar.invert', '0') === '1'; // invert: Pfeil hoch = steigen // K gedrueckt: wartet auf das ausgeloeste Geschoss
   const SHOTCAM_KINDS = { bomb: 'Bomb', cluster: 'Bomb', nuke: 'Bomb', small: 'Bomb', rocket: 'Rocket', missile: 'Missile' };
   let account = +store.get('sandboxwar.money', W.MONEY.start), mode = store.get('sandboxwar.mode', 'karriere'), economy = false, savedMoney = null;
@@ -124,7 +125,7 @@
       ['Mouse buttons', 'left main weapon, right the selected missile' + (HU.bombs ? ' or bomb (yellow frame)' : '') + ''],
       HU.missiles && HU.bombs && ['Middle button', 'switch between missiles and bombs'], ['Mouse wheel', 'choose the type of the selected weapon'],
       DRIVE[craft] || DRIVE[D.cls],
-      !plane && ['X', 'brake (hold)'], ['Shift', 'booster (hold)'], ['C', 'view: outside / cockpit / down / rear'], ['V', 'look back (hold)'], ['K', 'action cam: fire the selected weapon and follow it (K again: back)'],
+      !plane && ['X', 'brake (hold)'], ['Shift', 'booster (hold)'], ['C', 'view: outside / cockpit / down / rear'], ['V', 'look back (hold)'], ['K', 'action cam: fire the selected weapon and follow it (K again or a fire button: back)'],
       skills.sniper && ['Hold middle button', 'binoculars: four-times zoom (also Z)'], ['Space / M / B', 'main weapon / missile / bomb on the keyboard'], ['U', 'upright (free play, invulnerable)'], ['T', 'sound on / off'], ['F1', 'this help'], ['H', 'hangar (standing at the airfield)'], ['P / Esc', 'pause']]).filter(Boolean);
     const start = plane ? (t ? 'Take-off: full throttle, ' + (invert ? 'push the stick up' : 'pull the stick down') + ' at about ' + kmh + ' km/h.' : 'Take-off: hold W until 100 % throttle, at about ' + kmh + ' km/h look up with the mouse. Landing: wheels down and not too fast (watch for TOO FAST) and you always touch down safely.')
       : D.cls === 'hover' ? (t ? 'Take-off: push the throttle slider up.' : 'Take-off: hold E. Landing: descend slowly with Q.') : '';
@@ -1014,6 +1015,7 @@
       else if (c === 'camera') { if (TF.Render.follow || shotCam) { TF.Render.follow = null; shotCam = null; } else { camMode = camMode === 'chase' ? 'cockpit' : camMode === 'cockpit' ? 'down' : camMode === 'down' ? 'back' : 'chase'; TF.Input.backView = camMode === 'back'; TF.Hud.say({ chase: 'Outside view', cockpit: 'Cockpit view', down: 'Looking down', back: 'Rear view' }[camMode], 1.2); } } // C: Aussen -> Cockpit -> Rueckblick; beendet erst die Geschoss-Kamera
       else if ((c === 'shotcamM' || c === 'shotcamB') && world && !paused) { const pw = world.players[ME], t = c === 'shotcamM' ? pw.misW : pw.bombW; // Lasche im Waffenfeld: diese Gruppe ausloesen und verfolgen
         if (TF.Render.follow || shotCam) { TF.Render.follow = null; shotCam = null; } else if (t && W.count(pw, t) > 0) { pw.weapon = t; shotCam = { from: world.nextId, fire: true, wait: 0.6 }; } }
+      else if (c === 'camback') TF.Render.follow = null; // Touch: Tipp ins freie Bild beendet die Action cam
       else if (c === 'shotcam' && world && !paused) { // K: Waffe ausloesen und Geschoss mit der Kamera verfolgen; nochmal K: zurueck
         if (TF.Render.follow || shotCam) { TF.Render.follow = null; shotCam = null; }
         else shotCam = { from: world.nextId, fire: true, wait: 0.6 };
@@ -1034,6 +1036,9 @@
         const myIn = TF.Input.read(DT); if (invert) myIn.pitch = -myIn.pitch;
         if (mp) mp.keep = { throttle: myIn.throttle, raw: Object.assign({}, myIn.raw) }; // Mehrspieler: Schub und Fahrtasten gelten weiter, wenn ein Menue aufgeht
         steer(myIn, world.players[ME]);
+        { const keys = ['fire', 'launch', 'release', 'secondary'], bits = keys.reduce((b, k, i) => b | (myIn[k] ? 1 << i : 0), 0), fresh = bits & ~fireWas; fireWas = bits;
+          if (TF.Render.follow && fresh) { TF.Render.follow = null; fireMute |= fresh; } // Feuertaste in der Action cam: zurueck zum Fahrzeug, dieser Druck schiesst noch nicht
+          fireMute &= bits; keys.forEach((k, i) => { if (fireMute & (1 << i)) myIn[k] = false; }); }
         if (myIn.secondary) myIn[W.groupOf(world.players[ME].weapon) === 'mis' ? 'launch' : 'release'] = true; // rechte Maustaste: aktive Sekundaerwaffe
         if (shotCam) myIn.drop = true; // Action cam: Lenkwaffe faellt erst und zuendet dann (W.MIS_DROP)
         if (shotCam && shotCam.fire) { const pw = world.players[ME]; myIn[W.groupOf(pw.weapon) === 'mis' ? 'launch' : 'release'] = true; shotCam.fire = false; } // K loest die aktive Waffe einmal aus
@@ -1046,7 +1051,7 @@
         W.step(world, { [ME]: myIn }, DT * ts);
         if (shotCam) { // neues eigenes Geschoss suchen und an die Kamera geben
           const s = world.shots.find((q) => q.id >= shotCam.from && q.owner === ME && SHOTCAM_KINDS[q.kind]);
-          if (s) { TF.Render.follow = { id: s.id, kind: s.kind, pos: Object.assign({}, s.pos), vel: Object.assign({}, s.vel), hold: 0, drop: s.drop > 0 ? W.shotNose(s) : null }; shotCam = null; TF.Hud.say('Action cam · ' + SHOTCAM_KINDS[s.kind] + ' – K: back', 2.5, true); }
+          if (s) { TF.Render.follow = { id: s.id, kind: s.kind, pos: Object.assign({}, s.pos), vel: Object.assign({}, s.vel), hold: 0, drop: s.drop > 0 ? W.shotNose(s) : null }; shotCam = null; TF.Hud.say('Action cam · ' + SHOTCAM_KINDS[s.kind] + (document.documentElement.classList.contains('touch') ? ' – tap: back' : ' – K or fire: back'), 2.5, true); }
           else if ((shotCam.wait -= DT) <= 0) { shotCam = null; TF.Hud.say('Nothing released – no bomb or missile selected', 2); }
         }
         { const lb = TF.Input.lookBack(); if (TF.Render.follow && lb && !lastLB) TF.Render.follow = null; lastLB = lb; } // neues V beendet die Geschoss-Kamera; mit gehaltenem V und K folgt sie trotzdem der Rakete

@@ -145,7 +145,7 @@ weapon, tap missiles or bombs, use the arrows beside them to switch the type.
 | Right mouse button | Selected missile or bomb (M / B on the keyboard) |
 | Middle mouse button | Short press: switch missiles / bombs. Hold: binoculars (skill) |
 | Mouse wheel | Pick the missile or bomb type |
-| K | Action cam: fire and follow the missile to the target |
+| K | Action cam: fire and follow the missile to the target (K or a fire button: back) |
 | H | Hangar (at the airfield); H again: continue |
 | Shift | Booster |
 | X | Brake (ground vehicles and hover craft) |

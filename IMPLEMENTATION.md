@@ -394,7 +394,9 @@ Enemy fire (`W.ENEMY_GUNS`, bursts of 1.2 s with 2.4 s pause, with lead):
   and ramps to full speed within 0.6 s. With a locked target it cuts 1.8 s before impact to a spot beside the target
   and shows the impact at full speed, then circles the wreck; the orbits follow moving units. Bombs use a chase
   camera. While it runs, aim marks are hidden and a panel shows "IMPACT IN" with seconds, distance and speed. A second
-  K, C or V ends it.
+  K, C or V ends it, and so does a fresh press of any fire button (this press does not shoot until it is released and
+  pressed again; a button held since before the launch does not count). On touch, where the weapon fields are hidden,
+  a tap on the free picture ends it (`camback`).
 - **Explosions:** fireball, smoke, sparks, flash ring and debris chunks; debris is flung along the direction of the
   hitting missile. Nuclear weapons have their own style each (`NUKE_STYLE`): flash, fireball, blast ring, mushroom
   cloud, crater, scorched ground and snapped trees.

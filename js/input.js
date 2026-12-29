@@ -55,6 +55,7 @@
     const ARW = { mNext: 'missile', mPrev: 'missilePrev', bNext: 'weapon', bPrev: 'weaponPrev' };
     const hit = !I.mouse.locked && TF.Hud && TF.Hud.hitTest ? TF.Hud.hitTest(e.clientX, e.clientY) : null;
     const a = hit || (e.pointerType === 'mouse' ? ['fire', 'swap', 'secondary'][e.button] : null); // links Hauptwaffe, Mitte Rakete/Bombe wechseln, rechts Sekundaerwaffe
+    if (!a && e.pointerType !== 'mouse' && TF.Render && TF.Render.follow) { cmds.push('camback'); e.preventDefault(); return; } // Action cam am Handy: die Waffenfelder sind weg, ein Tipp ins Bild fuehrt zurueck
     if (a === 'menu') { cmds.push('menu'); e.preventDefault(); }
     else if (ARW[a]) { cmds.push(ARW[a]); e.preventDefault(); } // Touch: Pfeile links neben dem Raketen- und dem Bombenfeld schalten den Typ durch
     if (a === 'menu' || ARW[a]) { /* erledigt */ } else if (a === 'camM' || a === 'camB') { cmds.push(a === 'camM' ? 'shotcamM' : 'shotcamB'); e.preventDefault(); } // Lasche ueber dem Waffenfeld: ausloesen und hinterherfliegen
