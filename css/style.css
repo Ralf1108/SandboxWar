@@ -500,7 +500,6 @@ body:has(#screen:not([hidden])) #coach { display: none; }
 * { scrollbar-color: #4a5a6a #16202a; scrollbar-width: thin; }
 /* Handy im Flug: Konto und Hangar-Knopf rechts unter den kleinen Knoepfen (nichts liegt mehr ueber Kompass, Zielmarke oder Knoepfen) */
 html.touch #hangarBtn::after { display: none; }
-html.touch #cash.ingame { left: auto; right: 8px; top: 6px; transform: none; font-size: 11px; padding: 3px 9px; } /* Name und Konto immer oben rechts, die Knoepfe darunter */
 html.touch #hangarBtn { left: 50%; right: auto; top: auto; bottom: 96px; transform: translateX(-50%); padding: 5px 18px; font-size: 14px; } /* unten mittig ueber den Instrumenten */
 html.touch #hangarBtn small { display: none; }
 @media (min-height: 431px) { html.touch #hangarBtn { bottom: 200px; } }
@@ -546,10 +545,6 @@ html.hasfs #cash:not(.ingame) { right: 116px; }
 /* Handy: fuer die kleinen Knoepfe ist kein Platz; es bleibt nur Boost. Pause und Hauptmenue liegen auf dem roten Menue-Knopf neben der Karte */
 #touch:not(.desk) #smallBtns > button:not(#bBoost) { display: none !important; }
 /* Vollbild-Knopf im Flug (Touch): rechts neben dem roten Menue-Knopf; Name und Konto im Querformat links der Waffenspalte */
-#fsbtn.ingame { top: var(--fsy, 78px); left: var(--fsx, 72px); right: auto; width: 34px; height: var(--fsh, 30px); border-radius: 7px; background: rgba(20, 28, 36, .7); border-color: rgba(255, 255, 255, .5); }
-#fsbtn.ingame svg { width: 16px; height: 16px; }
-html.touch #cash.ingame { top: var(--cashTop, 6px); }
-@media (min-aspect-ratio: 1/1) { html.touch #cash.ingame { right: 132px; max-width: 140px; } }
 /* Mehrspieler-Menue: Welt zuruecksetzen (nur Spieler 1), gelb; nach dem ersten Tipp rot als Nachfrage */
 #screen .mpreset { width: 100%; margin: 8px 0 0; min-height: 42px; background: #6b5a1e; border-color: #ffcf5a; color: #ffe9a8; font-weight: 700; flex: none; }
 #screen .mpreset small { display: block; font-size: 11px; font-weight: 400; opacity: .85; }
@@ -631,12 +626,10 @@ html.front #view, html.front #hud { visibility: hidden; }
 /* Kamera-Aussparung und Home-Balken: Menues, Knoepfe und Touch-Bedienung bleiben im sicheren Bereich */
 #screen, #setov, #askov { padding-left: calc(8px + var(--sl)); padding-right: calc(8px + var(--sr)); padding-bottom: calc(8px + var(--sb)); }
 #stick, #thr { margin-bottom: var(--sb); }
-#gear, #fsbtn:not(.ingame), #fshint, #cash:not(.ingame) { margin-top: var(--st); margin-right: var(--sr); }
-html.touch #cash.ingame { margin-right: var(--sr); }
+#gear, #fsbtn, #fshint, #cash:not(.ingame) { margin-top: var(--st); margin-right: var(--sr); }
 #touch:not(.desk) #smallBtns, #coach { margin-top: var(--st); }
 @media (max-width: 520px) and (min-height: 431px) { #screen { padding-top: calc(8px + var(--st)); } #screen:has(.panel:not(.pausepanel)) { padding-top: calc(60px + var(--st)); } }
 /* Groessere Tippflaechen im Flug und in den Menues */
-#fsbtn.ingame { width: 40px; }
 /* Skills verkaufen: Nachfrage im Knopf */
 #screen #srefund.sure { background: #a02c22; border-color: #ff8a7a; }
 /* Fly am Handy quer: links die Auftraege untereinander, rechts Karte und Beschreibung; Knoepfe bleiben unten sichtbar */
@@ -663,3 +656,6 @@ html.touch #cash.ingame { margin-right: var(--sr); }
 /* Tipps nicht ueber die Auftragszeile: Tablet unter die Zeile, schmales Fenster schmaler */
 @media (min-height: 431px) and (min-aspect-ratio: 5/6) { html.touch #coach { top: 176px; } }
 @media (min-height: 431px) and (max-width: 1100px) and (min-aspect-ratio: 5/6) { html:not(.touch) #coach { max-width: calc(100vw - 460px); } }
+html.touch #cash.ingame { display: none; } /* Touch: im Flug mehr Bild, Name und Konto stehen im Pausenmenue */
+#stick, #thr { opacity: .5; transition: opacity .25s; } #stick.held, #thr.held { opacity: 1; } /* unberuehrt verblasst */
+@media (max-height: 430px) { html.touch #hangarBtn { bottom: 56px; } }

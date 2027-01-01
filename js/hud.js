@@ -201,10 +201,26 @@
     if (!none && W.MISSILES[type]) seekBadge(x - bw / 2 + 4, top + 2 * R - 4, W.MISSILES[type].seek, bw - 4 - 6 - Math.max(10, R * 0.32) * 1.4, R, has);
     if (none) text('–', x, y + R * 0.15, 'rgba(200,210,205,.6)', Math.max(12, R * 0.5), 'center'); else if (!has) text('EMPTY', x, y + R * 0.15, '#fff', Math.max(12, R * 0.42), 'center');
     if (active && !noFrame) { g.strokeStyle = AMBER; g.lineWidth = 2.5; g.beginPath(); g.roundRect(x - bw / 2 - 2, top - 2, bw + 4, 2 * R + 4, 9); g.stroke(); } // zuletzt benutzte Gruppe
-    caption(x, y, R, type ? W.STORES[type].short : (group === 'mis' ? 'no missiles' : 'no bombs'), none || touch() ? '' : W.groupOf(p.weapon) === group ? 'Right button' : 'Middle: switch', has ? AMBER : none ? 'rgba(200,210,205,.7)' : RED, small, true);
+    if (touch()) fieldName(group, x, y, R, type ? W.STORES[type].short : '', has ? AMBER : RED, small);
+    else caption(x, y, R, type ? W.STORES[type].short : (group === 'mis' ? 'no missiles' : 'no bombs'), none || touch() ? '' : W.groupOf(p.weapon) === group ? 'Right button' : 'Middle: switch', has ? AMBER : none ? 'rgba(200,210,205,.7)' : RED, small, true);
   }
 
   const touch = () => !!(TF.Input && TF.Input.touch);
+  // Touch: der Waffenname steht nur 2,5 s lang links neben dem Feld (beim Start und nach jedem Wechsel)
+  let names = {}, namesOf = null;
+  function fieldName(key, x, y, R, name, col, small) {
+    const now = performance.now(), q = names[key] && names[key].s === name ? names[key] : (names[key] = { s: name, t: now });
+    if (name && now - q.t < 2500) { g.globalAlpha = Math.min(1, (2500 - (now - q.t)) / 400); text(name, x - 1.25 * R - 18, y + 4, col, small ? 12 : 14, 'right', true); g.globalAlpha = 1; }
+  }
+  // Handy: eine Zahlenzeile (Fahrt, Hoehe) und zwei Balken (Zustand, Treibstoff) statt der Rundinstrumente; y = Oberkante, 30 px hoch
+  function strip(x, y, kmh, alt, hp, hpMax, fuel, inf) {
+    const bw = 82, k = hp / 100; // hp in Prozent, angezeigt in Punkten
+    text(Math.round(kmh) + ' km/h' + (alt === null ? '' : '  ·  ' + Math.round(alt) + ' m'), x, y + 11, GREEN, 13, 'center');
+    const bar = (bx, v, label, col) => { g.fillStyle = 'rgba(10,14,16,.6)'; g.beginPath(); g.roundRect(bx, y + 17, bw, 13, 4); g.fill();
+      g.save(); g.clip(); g.fillStyle = col; g.fillRect(bx, y + 17, bw * M.clamp(v, 0, 1), 13); g.restore(); text(label, bx + bw / 2, y + 27, '#fff', 10, 'center'); };
+    bar(x - bw - 3, k, 'HP ' + Math.ceil(Math.max(0, k * hpMax)), k > 0.5 ? 'rgba(50,160,80,.85)' : k > 0.25 ? 'rgba(200,140,30,.9)' : 'rgba(210,50,40,.9)');
+    bar(x + 3, inf ? 1 : fuel, 'FUEL ' + (inf ? '∞' : Math.round(fuel * 100) + ' %'), inf || fuel > 0.15 ? 'rgba(50,120,170,.85)' : 'rgba(210,50,40,.9)');
+  }
   function gaugeGun(x, y, R, p, small) { // Hauptwaffe (Leertaste): Bild, Vorrat, Name
     const bw = 2.5 * R, top = y - R, G = W.gunOf(p), has = p.gun > 0 || p.infinite, img = TF.Art && TF.Art.gunImage(p.gunType || 'minigun');
     g.fillStyle = has ? 'rgba(10,14,16,.72)' : 'rgba(150,22,18,.78)'; g.strokeStyle = has ? 'rgba(160,170,165,.85)' : '#ff6a5a'; g.lineWidth = 1.5;
@@ -212,7 +228,7 @@
     if (img && img.complete && img.naturalWidth) { g.globalAlpha = has ? 1 : 0.35; const iw = bw - 8, ih = iw * img.naturalHeight / img.naturalWidth; g.drawImage(img, x - iw / 2, y - ih / 2 - R * 0.12, iw, ih); g.globalAlpha = 1; }
     text(p.infinite ? '∞' : Math.ceil(p.gun) + (G.continuous ? ' E' : ''), x + bw / 2 - 6, top + 2 * R - 6, has ? AMBER : '#fff', Math.max(10, R * 0.32), 'right');
     if (!has) text('EMPTY', x, y + R * 0.15, '#fff', Math.max(12, R * 0.42), 'center');
-    caption(x, y, R, G.short, touch() ? '' : 'Left button', has ? AMBER : RED, small, true);
+    if (touch()) fieldName('gun', x, y - R * 0.45, R, G.short, has ? AMBER : RED, small); else caption(x, y, R, G.short, touch() ? '' : 'Left button', has ? AMBER : RED, small, true);
   }
   H.hits = [];
   H.hitTest = (x, y) => { for (const r of H.hits) if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) return r.a; return null; };
@@ -225,6 +241,7 @@
     const w = window.innerWidth, h = window.innerHeight, p = world.players[id];
     g.clearRect(0, 0, w, h);
     if (!p) return;
+    if (namesOf !== world) { namesOf = world; names = {}; }
     const ac = p.ac, e = M.toEuler(ac.q), small = Math.min(w, h) < 480, fs = small ? 12 : 15, pad = small ? 8 : 16, IN = insets(), padL = pad + IN.l;
     const HU = W.hudOf(p.craft); // Anzeigen dieses Fahrzeugs (je Steuerklasse)
     const f = M.rot(ac.q, { x: 0, y: 0, z: -1 }), fa = W.aimDir(p); // fa: dorthin zielen die Waffen (Blick der Maus, soweit sie schwenken)
@@ -234,10 +251,9 @@
     const touch = !!(TF.Input && TF.Input.touch), portrait = touch && h > w * 1.2;
     tiny = portrait;
     const gp = small ? 6 : 10, R = Math.round(Math.min(M.clamp(Math.min(w * 0.032, h * 0.062), 24, 44), (w - IN.l - IN.r - (touch && !portrait ? 210 : 16) - gp * 8) / (touch ? (portrait ? 9.8 : 14.6) : 21.7), portrait ? (w - pad - 112 - pad - gp * 4) / 9.2 : 99)); // Leiste muss in die Breite passen (Hochformat: rechts neben die Karte)
-    const top0 = pad + IN.t, pgy = top0 + 78 + R, prw = 118 * 0.42; // Hochformat: ganz oben der Kompass, links Karte mit Menue- und Vollbild-Knopf darunter, rechts daneben die Instrumente, dann Radar und Auftragszeile
-    const prcy = pgy + R + 36 + (p.boostMax > 0 ? 24 : 0) + prw / 2, btnH = touch ? (small ? 36 : 40) + 8 : 0; // btnH: Knopfzeile unter der Karte
-    const cashTop = portrait ? Math.round(pgy + R + 22 + (p.boostMax > 0 ? 24 : 0)) + 'px' : ''; if (H.cashTop !== cashTop + IN.t) { H.cashTop = cashTop + IN.t; document.documentElement.style.setProperty('--cashTop', cashTop || 6 + IN.t + 'px'); } // Name und Konto: im Hochformat unter den Instrumenten
-    const ms = small ? 64 : 104; let rw = small ? 118 : 156, rh = rw * 0.42, rcx = padL + rw / 2, rcy = portrait ? prcy : top0 + ms + (touch ? btnH + 4 : small ? 26 : 32) + rh * 0.9 + rh / 2, radarInBar = false; // darueber, direkt unter der Karte, steht die Auftragszeile // Radar: am Desktop in der Leiste (siehe unten), bei Touch links unter der Karte
+    const top0 = pad + IN.t, pgy = top0 + 78 + R; // Hochformat: ganz oben der Kompass, links Karte, Menue-Knopf und Radar untereinander, rechts daneben die Instrumente und die Auftragszeile
+    const btnH = touch ? (small ? 36 : 40) + 8 : 0; // btnH: Knopfzeile unter der Karte
+    const ms = small ? 64 : 104; let rw = small ? 118 : 156, rh = rw * 0.42, rcx = padL + rw / 2, rcy = top0 + ms + (touch ? btnH + 4 + rh * 0.35 : (small ? 26 : 32) + rh * 0.9) + rh / 2, radarInBar = false; // darueber, direkt unter der Karte, steht die Auftragszeile // Radar: am Desktop in der Leiste (siehe unten), bei Touch links unter der Karte
 
     if (!ac.crashed) {
       // Horizontlinie und Neigungsstriche in der Cockpitsicht: aus der Blickrichtung der Kamera (Maus), nicht aus der Lage der Nase
@@ -419,8 +435,12 @@
       // Zielname und Reichweiten: rechts neben dem gruenen Kreis (Ziel und eigenes Fahrzeug bleiben frei); auf schmalen Bildschirmen darunter
       const side = !!(H.ring && ch.front) && w >= 560, al = side ? 'left' : 'center';
       const lx = side ? H.ring.x + H.ring.rad + 12 : H.ring && ch.front ? H.ring.x : named && named.s.x, ly = side ? H.ring.cy - 34 : H.ring && ch.front ? H.ring.y + 4 : named && named.s.y + named.r;
-      if (named) text(named.T.name + (named.prim ? ' ★' : '') + ' · ' + (named.d < 1000 ? Math.round(named.d / 10) * 10 + ' m' : (named.d / 1000).toFixed(1) + ' km'), lx, ly + 16, named.prim ? RED : AMBER, small ? 11 : 13, al, true);
-      if (named) { // darunter: ab welcher Entfernung Hauptwaffe und gewaehlte Waffe das Ziel erreichen
+      const tcol = () => { // Touch: statt der Reichweitenzeilen nur die Farbe: gruen = Hauptwaffe oder gewaehlte Waffe trifft von hier, grau = zu weit weg
+        const d = named.d, wt = p.weapon, MS = W.MISSILES[wt], T = named.T, full = p.gun > 0 || p.infinite;
+        const ok = (full && d <= W.gunReach(W.gunOf(p))) || (wt && (W.count(p, wt) > 0 || p.infinite) && (MS ? d <= MS.range && (MS.seek === 'air' ? T.air : MS.seek === 'radar' ? T.radar : !T.air) : wt === 'rockets' && d <= W.ROCKET.seek.range));
+        return ok ? GREEN : 'rgba(205,212,208,.85)'; };
+      if (named) text(named.T.name + (named.prim ? ' ★' : '') + ' · ' + (named.d < 1000 ? Math.round(named.d / 10) * 10 + ' m' : (named.d / 1000).toFixed(1) + ' km'), lx, ly + 16, touch ? tcol() : named.prim ? RED : AMBER, small ? 11 : 13, al, true);
+      if (named && !touch) { // darunter: ab welcher Entfernung Hauptwaffe und gewaehlte Waffe das Ziel erreichen
         const km = (m) => (m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km'), rows = [], T = named.T, d = named.d;
         const add = (name, range, wrong) => rows.push(wrong ? { s: name + ': ' + wrong, c: 'rgba(220,228,224,.75)' } : d <= range ? { s: name + ': in range (' + km(range) + ')', c: GREEN } : { s: name + ': ' + km(d - range) + ' closer (range ' + km(range) + ')', c: AMBER });
         if (p.gun > 0 || p.infinite) add(W.gunOf(p).short, W.gunReach(W.gunOf(p)));
@@ -432,7 +452,8 @@
         }
         rows.forEach((r, k) => text(r.s, lx, ly + 16 + (k + 1) * (small ? 13 : 15), r.c, small ? 10 : 12, al, true));
       }
-      if (H.noTgt && !named) text('NO TARGET ahead – seeker searches by itself after launch', w / 2, h * (small ? 0.62 : 0.66), AMBER, small ? 11 : 13, 'center'); // nur wenn gar kein Ziel benannt ist
+      if (H.noTgt && !named && touch) { if (H.ring) text('No target', side ? lx : H.ring.x, ly + 16, 'rgba(205,212,208,.85)', small ? 11 : 13, al, true); } // Touch: kurz, am Platz des Zielnamens (der Bombenkreis bleibt frei)
+      else if (H.noTgt && !named) text('NO TARGET ahead – seeker searches by itself after launch', w / 2, h * (small ? 0.62 : 0.66), AMBER, small ? 11 : 13, 'center'); // nur wenn gar kein Ziel benannt ist
       H.noTgt = false;
       // Kursband mit Zielpeilung
       const bw = touch ? Math.max(150, Math.min(360, w * 0.5, portrait ? w - 2 * (pad + ms + 12) : w - 2 * (280 + Math.max(IN.l, IN.r)))) : Math.min(360, w * 0.5), bx = w / 2, by = top0 + 6; // Touch: zwischen Karte und Kontoanzeige
@@ -506,7 +527,7 @@
     let cx = w / 2 - total / 2;
     if (portrait) cx = Math.max(pad + 112, w - pad - total); // rechts neben Karte und Knoepfen
     // Touch: links Knueppel und Schubregler, rechts die Waffenfelder (unten die Hauptwaffe, darueber Raketen und Bomben)
-    const cap = small ? 15 : 19, tbw = 2.5 * R, txB = w - IN.r - 12 - tbw / 2, txA = txB - tbw - gp, gyG = h - IN.b - 10 - cap - R, gyW = gyG - 2 * R - cap - 5, gyW2 = gyW - 2 * R - cap - 5; // eine Spalte: oben Raketen, darunter Bomben, unten die Hauptwaffe
+    const cap = 4, tbw = 2.5 * R, txB = w - IN.r - 12 - tbw / 2, txA = txB - tbw - gp, gyG = h - IN.b - 10 - cap - R, gyW = gyG - 2 * R - cap - 5, gyW2 = gyW - 2 * R - cap - 5; // eine Spalte: oben Raketen, darunter Bomben, unten die Hauptwaffe
     const thrEl = touch && document.getElementById('thr'), leftRes = thrEl ? thrEl.getBoundingClientRect().right + 10 : 190;
     if (touch && !portrait) cx = M.clamp(cx, leftRes, Math.max(leftRes, txA - tbw / 2 - 10 - total)); // Instrumente zwischen Schubregler und Waffenfeldern
     const cockpit = {};
@@ -533,19 +554,19 @@
       if (touch) { // Touch: Hauptwaffe bis in die Bildschirmecke tippbar; links neben Raketen und Bomben zwei Pfeile, die den Typ durchschalten
         H.hits[0] = { a: 'fire', x0: txB - tbw / 2 - 3, x1: w, y0: gyG - R - 2, y1: h };
         for (const q of H.hits) if (q.a !== 'fire') { q.x1 = w; q.y0 = q.y0 + 0.1 * R - 2; q.y1 = q.y1 - 0.1 * R + cap; }
-        const aw = Math.round(R * 2), ah = Math.floor((2 * R + cap + 1) / 2), ax = txB - tbw / 2 - gp - aw; // zusammen so hoch wie Feld und Beschriftung
-        for (const [k, x, y, grp] of [['m', cockpit.weapon, wyM, 'mis'], ['b', cockpit.weapon2, wyB, 'bomb']]) { if (x === undefined) continue;
-          const n = (grp === 'mis' ? W.MIS_ORDER : W.BOMB_ORDER).filter((t) => p.stations.includes(t) || (t === 'carpet' && p.full && p.full.bay > 0)).length, on = n > 1; // nur ein Typ geladen: Pfeile blass
-          for (const [d, yy] of [[-1, y - R], [1, y - R + ah + 3]]) { g.fillStyle = 'rgba(10,14,16,.72)'; g.strokeStyle = on ? 'rgba(160,170,165,.85)' : 'rgba(160,170,165,.35)'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(ax, yy, aw, ah, 6); g.fill(); g.stroke();
-            const mx2 = ax + aw / 2, my2 = yy + ah / 2, s2 = R * 0.3; g.fillStyle = on ? '#e8ecf5' : 'rgba(232,236,245,.3)'; g.beginPath(); g.moveTo(mx2 - s2, my2 - d * s2 * 0.6); g.lineTo(mx2 + s2, my2 - d * s2 * 0.6); g.lineTo(mx2, my2 + d * s2 * 0.75); g.closePath(); g.fill();
-            if (on) H.hits.push({ a: k + (d < 0 ? 'Prev' : 'Next'), x0: ax - 10, x1: ax + aw + gp / 2, y0: yy - 1.5, y1: yy + ah + 1.5 }); } }
+        for (const [x, y, grp] of [[cockpit.weapon, wyM, 'mis'], [cockpit.weapon2, wyB, 'bomb']]) { if (x === undefined) continue; // Punkte links am Feld: geladene Typen, der gewaehlte hell (hoch oder runter wischen wechselt)
+          const L = (grp === 'mis' ? W.MIS_ORDER : W.BOMB_ORDER).filter((t) => p.stations.includes(t) || (t === 'carpet' && p.full && p.full.bay > 0)), cur = grp === 'mis' ? p.misW : p.bombW; if (L.length < 2) continue;
+          L.forEach((t, i) => { g.fillStyle = t === cur ? AMBER : 'rgba(232,236,245,.55)'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 1; g.beginPath(); g.arc(x - tbw / 2 - 9, y + (i - (L.length - 1) / 2) * 9, t === cur ? 3.4 : 2.4, 0, 7); g.fill(); g.stroke(); }); }
       } // Tipp aufs Waffenfeld feuert
+      if (touch && small) strip(portrait ? (padL + ms + w - IN.r) / 2 : w / 2, portrait ? top0 + 70 : h - IN.b - pad - 30, ac.speed * 3.6, HU.gauges.includes('alt') ? Math.max(0, ac.pos.y) : null, p.hp, TF.World.energyOf(p.craft) * ((p.sk && p.sk.armor) || 1), fuelPct, !!p.infinite);
+      else {
       if (cockpit.lever) gaugeLever(cockpit.lever, gy, R, ac.throttle, small);
       gaugeSpeed(cockpit.speed, gy, R, ac.speed * 3.6, small, HU.speed);
       gaugePlane(cockpit.hp, gy, R, p.hp, small, p.craft, Math.round(TF.World.energyOf(p.craft) * ((p.sk && p.sk.armor) || 1)));
       gaugeFuel(cockpit.fuel, gy, R, fuelPct, p.infinite ? Infinity : p.fuel, (p.fuelMax || 0) > TF.Flight.Pof(ac).fuelMax ? TF.Flight.Pof(ac).fuelMax / p.fuelMax : 0, small);
       if (cockpit.alt) gaugeAlt(cockpit.alt, gy, R, Math.max(0, ac.pos.y), agl, ac.onGround, small);
       if (cockpit.vario) gaugeVario(cockpit.vario, gy, R, ac.vel.y, small);
+      }
       { const bw = 2.5 * R, ph = 2 * R + (small ? 24 : 30); // Raketen- und Bombenfeld: Bild des gewaehlten Typs; am Desktop ein dicker Rahmen um das aktive (rechte Maustaste)
         const field = (cx, ty, grp, has) => { if (cx === undefined) return; const wy = grp === 'mis' ? wyM : wyB, top = wy - R; gaugeWeapon(cx, wy, R, ty || null, grp, p, small, !touch);
           const act = W.groupOf(p.weapon) === grp && has;
@@ -621,11 +642,10 @@
     g.fillStyle = 'rgba(8,16,24,.55)'; g.fillRect(mx, my, ms, ms); g.drawImage(map, mx, my, ms, ms);
     g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.5; g.strokeRect(mx, my, ms, ms);
     if (touch) { // Touch: roter Menue-Knopf rechts neben der Karte (fragt nach und fuehrt ins Hauptmenue)
-      const bw2 = small ? 60 : 72, bh2 = small ? 36 : 40, bx2 = mx, by2 = my + ms + 6; // Touch: Menue- und Vollbild-Knopf links unter der Karte
-      const fx = Math.round(bx2 + bw2 + 6) + 'px', fy = Math.round(by2) + 'px'; if (H.fsPos !== fx + fy) { H.fsPos = fx + fy; const st = document.documentElement.style; st.setProperty('--fsx', fx); st.setProperty('--fsy', fy); st.setProperty('--fsh', bh2 + 'px'); }
+      const bw2 = 40, bh2 = small ? 36 : 40, bx2 = mx, by2 = my + ms + 6; // Touch: kleiner Menue-Knopf (drei Striche) links unter der Karte
       g.fillStyle = 'rgba(150,40,34,.88)'; g.strokeStyle = '#ff8a7a'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(bx2, by2, bw2, bh2, 7); g.fill(); g.stroke();
-      text('‹ Menu', bx2 + bw2 / 2, by2 + bh2 / 2 + (small ? 4 : 5), '#fff', small ? 12 : 14, 'center');
-      H.hits.push({ a: 'menu', x0: bx2 - 4, x1: bx2 + bw2 + 6, y0: by2 - 4, y1: by2 + bh2 + 6 });
+      g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); for (const d of [-6, 0, 6]) { g.moveTo(bx2 + 11, by2 + bh2 / 2 + d); g.lineTo(bx2 + bw2 - 11, by2 + bh2 / 2 + d); } g.stroke();
+      H.hits.push({ a: 'menu', x0: 0, x1: bx2 + bw2 + 8, y0: by2 - 4, y1: by2 + bh2 + 6 });
     }
     const A = Te.AIRFIELD, [ax, az] = toMap(A.x, A.z - A.halfLen), [bx2, bz2] = toMap(A.x, A.z + A.halfLen);
     g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(ax, az); g.lineTo(bx2, bz2); g.stroke();
@@ -666,17 +686,18 @@
       }
       g.globalAlpha = 1; g.fillStyle = '#fff';
       g.beginPath(); g.moveTo(rcx, rcy - 5); g.lineTo(rcx + 3.5, rcy + 3); g.lineTo(rcx - 3.5, rcy + 3); g.closePath(); g.fill();
-      text('RADAR ' + (range / 1000).toFixed(1).replace('.0', '') + ' km', rcx - rw / 2, rcy + rh / 2 + 14, 'rgba(150,240,170,.9)', small ? 9 : 10, 'left');
-      if (HU.marks.includes('gload')) text(ac.gload.toFixed(1) + ' g', rcx + rw / 2, rcy + rh / 2 + 14, Math.abs(ac.gload) > 5 ? AMBER : GREEN, small ? 11 : 12, 'right');
+      if (!touch) text('RADAR ' + (range / 1000).toFixed(1).replace('.0', '') + ' km', rcx - rw / 2, rcy + rh / 2 + 14, 'rgba(150,240,170,.9)', small ? 9 : 10, 'left');
+      if (!touch && HU.marks.includes('gload')) text(ac.gload.toFixed(1) + ' g', rcx + rw / 2, rcy + rh / 2 + 14, Math.abs(ac.gload) > 5 ? AMBER : GREEN, small ? 11 : 12, 'right');
       g.restore();
     }
     if (camOff && !touch) g.restore();
     // Auftrag und Meldungen
     const m = world.mission;
-    const line = (p.infinite ? 'Free play · ' : '') + (m.civil ? 'Civilian buildings destroyed: ' + m.civil + ' · ' : '') + (m.state === 'fly' ? 'Main targets left: ' + m.left : m.state === 'rtb' ? 'Return to the airfield and land' : m.state === 'won' ? 'Mission over' : '') + ' · Kills: ' + (p.kills || 0);
+    const line = touch ? (m.civil ? m.civil + ' civilian · ' : '') + (m.state === 'fly' ? m.left + ' left' : m.state === 'rtb' ? 'Land at the airfield' : m.state === 'won' ? 'Mission over' : '') + ' · ' + (p.kills || 0) + ' kills' : (p.infinite ? 'Free play · ' : '') + (m.civil ? 'Civilian buildings destroyed: ' + m.civil + ' · ' : '') + (m.state === 'fly' ? 'Main targets left: ' + m.left : m.state === 'rtb' ? 'Return to the airfield and land' : m.state === 'won' ? 'Mission over' : '') + ' · Kills: ' + (p.kills || 0);
     { const sz = small ? 12 : 15; g.font = `700 ${sz}px ${FONT}`; const fits = mx + ms + 14 + g.measureText(line).width < w / 2 - Math.min(360, w * 0.5) / 2 - 12; // passt die Zeile links neben das Kursband?
       if (fits && !touch) text(line, mx + ms + 14, my + sz + 3, m.state === 'fly' ? GREEN : AMBER, sz, 'left', true);
-      else text(line, portrait ? rcx + rw / 2 + 10 : touch ? mx + (small ? 60 : 72) + 56 : mx + 7, portrait ? rcy + 12 : touch ? top0 + ms + 6 + (small ? 23 : 26) : top0 + ms + (small ? 20 : 24), m.state === 'fly' ? GREEN : AMBER, sz, 'left', true); } // sonst direkt unter der Karte (Touch: immer; das Radar steht darunter)
+      else if (portrait && small) text(line, (padL + ms + w - IN.r) / 2, top0 + 118, m.state === 'fly' ? GREEN : AMBER, sz, 'center', true); // Handy hoch: unter den beiden Balken
+      else text(line, portrait ? rcx + rw / 2 + 10 : touch ? mx + 52 : mx + 7, portrait ? rcy + 12 : touch ? top0 + ms + 6 + (small ? 23 : 26) : top0 + ms + (small ? 20 : 24), m.state === 'fly' ? GREEN : AMBER, sz, 'left', true); } // sonst direkt unter der Karte (Touch: immer; das Radar steht darunter)
     { const now = performance.now(); pops = pops.filter((q) => now - q.t0 < 2200);
       for (const q of pops) { const k = (now - q.t0) / 2200, sp = TF.Render.project(q.pos); if (!sp.front) continue;
         g.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3; text(q.text, sp.x, sp.y - 26 - k * 46, q.color, small ? 13 : 16, 'center'); g.globalAlpha = 1; }

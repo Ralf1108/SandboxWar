@@ -49,16 +49,26 @@
     m.x = e.clientX; m.y = e.clientY;
     m.nx = M.clamp((e.clientX - window.innerWidth / 2) / (window.innerWidth * 0.35), -1, 1); m.ny = M.clamp((e.clientY - window.innerHeight / 2) / (window.innerHeight * 0.35), -1, 1); });
   document.addEventListener('mouseleave', () => { I.mouse.inside = false; });
+  // Touch, Raketen- und Bombenfeld: Tippen feuert (beim Loslassen), Halten ab 0,22 s feuert dauernd, hoch oder runter wischen wechselt den Typ
+  const wp = {}; // pointerId -> { a, y, t: Zeitgeber, state: 'wait' | 'hold' | 'swiped' }
+  const weaponDown = (e, a) => { e.preventDefault(); const id = e.pointerId, q = wp[id] = { a, x: e.clientX, y: e.clientY, state: 'wait' };
+    q.t = setTimeout(() => { if (wp[id] === q && q.state === 'wait') { q.state = 'hold'; held[id] = a; } }, 220); };
+  window.addEventListener('pointermove', (e) => { const q = wp[e.pointerId]; if (!q || q.state !== 'wait') return; const d = e.clientY - q.y;
+    if (Math.abs(d) < 18 || Math.abs(d) < Math.abs(e.clientX - q.x)) return; clearTimeout(q.t); q.state = 'swiped';
+    cmds.push(q.a === 'launch' ? (d < 0 ? 'missile' : 'missilePrev') : (d < 0 ? 'weapon' : 'weaponPrev')); });
+  const weaponUp = (e, fire) => { const q = wp[e.pointerId]; if (!q) return; clearTimeout(q.t); delete wp[e.pointerId];
+    if (q.state === 'wait' && fire && I.active) { const k = 'tap' + q.a; held[k] = q.a; setTimeout(() => { delete held[k]; }, 110); } }; // ein Schuss: die Taste gilt kurz als gedrueckt
+  window.addEventListener('pointerup', (e) => weaponUp(e, true)); window.addEventListener('pointercancel', (e) => weaponUp(e, false));
+  window.addEventListener('blur', () => { for (const id in wp) { clearTimeout(wp[id].t); delete wp[id]; } });
   window.addEventListener('pointerdown', (e) => {
     if (!I.active || (e.target.closest && e.target.closest('button, input, #screen, #askov, #setov, .stick, .slider'))) return;
     if (e.pointerType === 'mouse' && I.mouse.on && !I.mouse.locked && !I.touch && !(TF.Hud && TF.Hud.hitTest && TF.Hud.hitTest(e.clientX, e.clientY))) I.lock(); // Maus fangen; der Klick wirkt trotzdem sofort (verweigert der Browser den Lock, bleiben alle Tasten benutzbar)
-    const ARW = { mNext: 'missile', mPrev: 'missilePrev', bNext: 'weapon', bPrev: 'weaponPrev' };
     const hit = !I.mouse.locked && TF.Hud && TF.Hud.hitTest ? TF.Hud.hitTest(e.clientX, e.clientY) : null;
+    if (I.touch && (hit === 'launch' || hit === 'release')) { weaponDown(e, hit); return; }
     const a = hit || (e.pointerType === 'mouse' ? ['fire', 'swap', 'secondary'][e.button] : null); // links Hauptwaffe, Mitte Rakete/Bombe wechseln, rechts Sekundaerwaffe
     if (!a && e.pointerType !== 'mouse' && TF.Render && TF.Render.follow) { cmds.push('camback'); e.preventDefault(); return; } // Action cam am Handy: die Waffenfelder sind weg, ein Tipp ins Bild fuehrt zurueck
     if (a === 'menu') { cmds.push('menu'); e.preventDefault(); }
-    else if (ARW[a]) { cmds.push(ARW[a]); e.preventDefault(); } // Touch: Pfeile links neben dem Raketen- und dem Bombenfeld schalten den Typ durch
-    if (a === 'menu' || ARW[a]) { /* erledigt */ } else if (a === 'camM' || a === 'camB') { cmds.push(a === 'camM' ? 'shotcamM' : 'shotcamB'); e.preventDefault(); } // Lasche ueber dem Waffenfeld: ausloesen und hinterherfliegen
+    if (a === 'menu') { /* erledigt */ } else if (a === 'camM' || a === 'camB') { cmds.push(a === 'camM' ? 'shotcamM' : 'shotcamB'); e.preventDefault(); } // Lasche ueber dem Waffenfeld: ausloesen und hinterherfliegen
     else if (a === 'swap') { I.mid = performance.now(); e.preventDefault(); } else if (a) { held[e.pointerType === 'mouse' && !hit ? 'm' + e.button : e.pointerId] = a; e.preventDefault(); }
   });
   I.mid = 0; // Mitteltaste: kurz gedrueckt wechselt Raketen/Bomben, gehalten (ab 0,25 s) ist sie das Fernglas
@@ -138,7 +148,7 @@
     I.touch = true; root.hidden = false;
     root.innerHTML =
       '<div id="stick"><div id="knob"></div></div>' +
-      '<div id="thr"><div id="thrKnob"></div><span>Throttle</span></div>' +
+      '<div id="thr"><div id="thrKnob"></div><span></span></div>' +
       smallBtns(false);
     const $ = (id) => root.querySelector(id);
     const st = $('#stick'), knob = $('#knob');
@@ -157,11 +167,13 @@
     const thr = $('#thr'), tk = $('#thrKnob');
     I.setThrottleKnob = (v) => { tk.style.bottom = `calc(${v * 100}% - ${v * 26}px)`; };
     // Regler ganz unten gehalten = Bremse (Flugzeug: Luftbremse); die Beschriftung wechselt dann auf BRAKE
-    const thrLabel = thr.querySelector('span'), setBrake = (on) => { if (tstate.brake === on) return; tstate.brake = on; thr.classList.toggle('brake', on); thrLabel.textContent = on ? 'BRAKE' : 'Throttle'; };
+    const thrLabel = thr.querySelector('span'), setBrake = (on) => { if (tstate.brake === on) return; tstate.brake = on; thr.classList.toggle('brake', on); thrLabel.textContent = on ? 'BRAKE' : ''; };
     const moveThr = (e) => { const r = thr.getBoundingClientRect(), raw = 1 - (e.clientY - r.top - 13) / (r.height - 26); throttle = M.clamp(raw, 0, 1); I.setThrottleKnob(throttle); setBrake(raw <= 0.03); };
     const endThr = () => setBrake(false); thr.addEventListener('pointerup', endThr); thr.addEventListener('pointercancel', endThr);
     thr.addEventListener('pointerdown', (e) => { thr.setPointerCapture(e.pointerId); moveThr(e); });
     thr.addEventListener('pointermove', (e) => { if (thr.hasPointerCapture(e.pointerId)) moveThr(e); });
+
+    for (const el of [st, thr]) { el.addEventListener('pointerdown', () => el.classList.add('held')); for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, () => el.classList.remove('held')); } // unberuehrt verblassen Knueppel und Regler (CSS)
 
     wireSmall(root, holdBtn);
     root.addEventListener('contextmenu', (e) => e.preventDefault());

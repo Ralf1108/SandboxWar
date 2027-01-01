@@ -33,7 +33,7 @@ main menu when `version.txt` names a newer commit: visitors get a new version wi
   flight or H again resumes. Back buttons of the sub-screens lead to this hangar.
 - **Pause** (Esc / P, also when the tab loses focus): Main menu (asks first; the flight counts in the record), Hangar
   (at the airfield) and Resume. Settings: gear at the top right of every menu (sound, climb direction, Graphics Auto / High / Low, diagnosis line), also in the pause menu and the debrief. A full-screen button sits left of the gear (desktop and touch; on touch a bubble points at it on the first visit); Settings can switch on a graphics diagnosis line. Name and account stand next to it and
-  in flight. Back buttons are red everywhere.
+  in flight (not on touch). Back buttons are red everywhere.
 - **Money:** only purchases cost: a vehicle (once per player), a weapon per slot (Buy button in the slot list, half
   the price of the replaced weapon back) and skills (cart, Sell all gives 50 % back and asks first). A purchase is refused if the
   account is too small, so the account never goes negative. Take-off, fuel, ammunition, bomb bay, repair and
@@ -67,10 +67,11 @@ main menu when `version.txt` names a newer commit: visitors get a new version wi
   missiles / bombs, held it is the binoculars (skill). Wheel: type. K action cam (a guided missile fired with it falls for half a second before its motor lights; not in normal fire; K or any fire button leads back, on touch a tap on the picture), C view, V rear view, H hangar, X
   brake (ground, hover), Shift booster, arrow keys fly aircraft by hand, F1 help. No landing flaps, automatic gear.
   Touch: stick and throttle slider on the left (slider held at the bottom = brake), weapon fields in one column on the right (missiles, bombs, main weapon in
-  the corner; arrows beside a field switch the type, the eye tab above the missiles is the action cam); a red Menu button
-  next to the map opens the pause menu (Main menu, Hangar, Resume). No other small buttons on phones except Boost.
-  Under the map sit the Menu button and a full-screen button. Portrait: compass at the very top, instruments right of
-  the map, below them name and account, radar and the mission line.
+  the corner; tap fires, hold fires on, swipe up or down switches the type, dots show the loaded types; the eye tab above the missiles is the action cam); a small red menu button
+  under the map opens the pause menu (Main menu, Hangar, Resume). No other small buttons on phones except Boost.
+  Kept lean so the game stays visible: name, account and full screen only in the pause menu, stick and slider fade while untouched,
+  target text only name and distance (green = in range, grey = too far). Phones show speed and height as numbers plus an HP and a fuel bar
+  (landscape bottom centre, portrait under the compass); tablets keep the round instruments.
 - **Multiplayer:** one fixed room for everybody on the BlindSwitch relay (https://github.com/Ralf1108/Blindswitch, source in
   `D:\Projects\Blindswitch`): free play on the first island, together against its defences (no hits between players), up
   to 16 players (`MP.max` in `js/main.js`, option `maxMembers`: the relay checks it). The first one creates the world and is host, others get it from the host; start line on the runway by

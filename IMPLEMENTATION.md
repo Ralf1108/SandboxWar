@@ -159,17 +159,21 @@ Desktop: the mouse always looks around and aims, the keyboard drives. One comman
 - **Touch:** left hand steers: stick bottom left, the throttle slider right beside it. Holding the slider at the very
   bottom brakes (aircraft: air brake, `tstate.brake`); the slider turns red and its label reads BRAKE. Right hand fires: the weapon
   fields form one column at the right edge (`js/hud.js`, drawn on the canvas): missiles on top, bombs below, the main
-  weapon in the corner (hold to fire; its hit area reaches the screen edges). A tap on a missile or bomb field fires.
+  weapon in the corner (hold to fire; its hit area reaches the screen edges). A tap on a missile or bomb field fires
+  on release, holding it longer than 0.22 s fires continuously, a swipe up or down (18 px) steps to the next or previous
+  loaded type without firing (`weaponDown` in `js/input.js`). Dots left of the field show the loaded types, the
+  selected one bright; the weapon name appears there for 2.5 s at the start and after each change (`fieldName`).
   Left of each of the two fields are two arrows that step through the loaded types (pale when only one type is
   loaded). An eye tab above the missile field fires with the action cam (none above the bombs). Tap targets are
-  `TF.Hud.hits` (`fire`, `launch`, `release`, `mPrev`, `mNext`, `bPrev`, `bNext`, `camM`, `menu`), resolved by
-  `TF.Hud.hitTest` in `js/input.js`; the arrows send the commands `missile`, `missilePrev`, `weapon`, `weaponPrev`.
-  A red Menu button under the map (command `menu`) opens the pause menu (Main menu, Hangar, Resume).
-  There are no DOM fire buttons and no second caption line under the fields. Name and account stand top right; of the small buttons only Boost is shown,
-  and only with a booster on board (the others are hidden by CSS). In landscape the health gauge is centred (under the Hangar button), speed left of it,
+  `TF.Hud.hits` (`fire`, `launch`, `release`, `camM`, `menu`), resolved by
+  `TF.Hud.hitTest` in `js/input.js`; the swipe sends the commands `missile`, `missilePrev`, `weapon`, `weaponPrev`.
+  A small red menu button (three bars) under the map (command `menu`) opens the pause menu (Main menu, Hangar, Resume).
+  There are no DOM fire buttons and no second caption line under the fields. Name, account and the full-screen button are hidden in flight (they are in the pause menu); stick and slider fade to
+  50 % while untouched; the target shows name and distance only, green = the main or selected weapon reaches it, grey = too far; of the small buttons only Boost is shown,
+  and only with a booster on board (the others are hidden by CSS). **Phones** (short side under 480 px) show no round gauges but `strip`: speed and height as numbers, below them an HP
+  and a fuel bar (landscape bottom centre, portrait under the compass, with the mission line below). **Tablets** keep the gauges: in landscape the health gauge is centred (under the Hangar button), speed left of it,
   altimeter and climb right of it, the fuel gauge right beside the throttle (portrait: one row at the top); the booster bar is left of the main weapon; the mission line is directly under the map with
-  the radar below it. The class `touch` on `<html>` (coarse pointer or `&touch=1`) places the account badge top right
-  above the small buttons and the Hangar button at the bottom centre above the instruments.
+  the radar below it. The class `touch` on `<html>` (coarse pointer or `&touch=1`) places the Hangar button at the bottom centre above the instruments.
 
 **Safe margins** (camera cut-out, home bar): CSS variables `--sl --sr --st --sb` from `env(safe-area-inset-*)`, used by the style sheet and by
 `insets()` in `js/hud.js`; `&notch=1` simulates a phone with a cut-out.
@@ -686,7 +690,7 @@ Hangar slot tiles show a round symbol badge at the top left (`.stations.slots .v
   starts without the shadow map. Seen in the wild: Firefox on a laptop with Intel HD Graphics next to a GeForce lost
   the context right at the start (the browser used the Intel chip, not the GeForce).
 - **Screenshots:** headless Edge on the GPU, one at a time (see CLAUDE.md); phone sizes through a helper page with an `<iframe>`.
-- **Full screen:** `#fsbtn` left of the gear in every menu, on desktop and touch (when the browser offers `requestFullscreen`; iPhone Safari does not). On touch it also sits under the map in flight. Settings has a switch "Graphics diagnosis" (`sandboxwar.gl`) that shows the diagnosis line permanently. The hint bubble `#fshint` shows until it or the button is tapped (`sandboxwar.fsHint` in localStorage).
+- **Full screen:** `#fsbtn` left of the gear in every menu, on desktop and touch (when the browser offers `requestFullscreen`; iPhone Safari does not). On touch it is not shown in flight, only in the pause menu. Settings has a switch "Graphics diagnosis" (`sandboxwar.gl`) that shows the diagnosis line permanently. The hint bubble `#fshint` shows until it or the button is tapped (`sandboxwar.fsHint` in localStorage).
 - **Action cam HUD:** while `TF.Render.follow` is set the whole cockpit bar (instruments, weapon fields, status line; on desktop also the radar) is drawn off screen and its hit areas are dropped; the impact countdown sits bottom centre, the banner small under the target bearing (`H.say(text, secs, true)`), the Hangar button is hidden.
 - **Seeker tone (action cam):** `S.seeker(eta, dt)` plays tones while a guided missile with a locked target is followed (`H.eta`, `H.etaKind === 'missile'`). Each tone swells over 0.2 s and cuts off hard, flutters at 50 Hz (sawtooth tremolo), glides up slightly and has a short echo (45 ms delay with feedback). Gap: `min(3, 0.07 + 0.045 * eta²)` s (almost 3 s at 8 s to go, 0.8 s at 4 s, 0.25 s at 2 s, a trill in the last second). Pitch: starts at 1450 Hz and rises by exactly one step of 2.2 % per tone (no step is skipped, capped at 2900 Hz). Synthesised, no sound file. The lock tone is muted during the action cam.
 - **Kill sound:** a destroyed target plays `S.blast(dist, big)` (crack, pressure wave, low thump, rumble, echo, crackling debris; synthesised). The listener is the action cam position while it runs; for the player's own kills the distance is capped at 60 m so it always cracks. The reward jingle follows 1.1 s later and quieter.
