@@ -34,5 +34,18 @@
 <script src="js/sound.js"></script>
 <script src="js/update.js"></script>
 <script src="js/main.js"></script>
+<script>
+// Spiel nicht gestartet (kein WebGL 2, sehr alter Browser): sagen warum. Bewusst altes JavaScript und eigene Stile, damit auch alte Browser es zeigen.
+if (!window.TF || !window.TF.Main) (function () {
+  var gl = null, d = document.createElement('div');
+  try { gl = document.createElement('canvas').getContext('webgl2'); } catch (e) { /* gibt es nicht */ }
+  d.id = 'nostart';
+  d.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;box-sizing:border-box;padding:12% 24px 24px;overflow:auto;background:#141c24;color:#e6e9e4;text-align:center;font-size:16px;line-height:1.5;z-index:99';
+  d.innerHTML = '<h1 style="color:#ffcf5a;font-size:24px;margin:0 0 12px">Sandbox War cannot start</h1><p style="max-width:520px;margin:0 auto">' + (gl
+    ? 'Something went wrong while starting the game. Please reload the page or update your browser.'
+    : 'Your browser does not offer WebGL 2, which the 3D graphics need. Please update your browser (and the system of your phone), or turn on hardware acceleration in the browser settings. Devices from about 2013 and older may not support it at all.') + '</p>';
+  document.body.appendChild(d);
+})();
+</script>
 </body>
 </html>

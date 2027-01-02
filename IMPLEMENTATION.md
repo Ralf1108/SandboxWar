@@ -692,7 +692,7 @@ scenes before and after. Since r188 the draw calls in the diagnosis line include
   `&booster=n`, `&gear=0`, `&gun=`, `&bay=`, `&w=` (weapon), `&h=` (height), `&pause=1`, `&hangar=ms`, `&shotcam=ms`,
   `&coach=1`, `&zoom=`, `?shadows=0`.
 - **Graphics levels and diagnosis:** `?gfx=high|low|safe` (stored in `sandboxwar.lowgfx`): full; simple (no shadow map,
-  pixel ratio 1); safe (also no antialiasing, the browser picks the graphics chip). WebGL 2 is required: Three.js dropped WebGL 1 with r163. A lost WebGL context or a shader error goes one level
+  pixel ratio 1); safe (also no antialiasing, the browser picks the graphics chip). WebGL 2 is required: Three.js dropped WebGL 1 with r163; if the game did not start (`TF.Main` missing), a small script at the end of `index.html` (old JavaScript on purpose) shows `#nostart` with the reason. A lost WebGL context or a shader error goes one level
   down; if the context does not come back, the page reloads once per level (at most twice per tab). A line at the
   bottom left then shows GPU, WebGL version, draw calls and what happened; `?gl=1` shows it always. `?shadows=0`
   starts without the shadow map. Seen in the wild: Firefox on a laptop with Intel HD Graphics next to a GeForce lost
