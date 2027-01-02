@@ -1700,14 +1700,14 @@
   }
   R.init = function (canvas) {
     // Grafikstufen (gespeichert in sandboxwar.lowgfx, gewaehlt mit ?gfx=high|low|safe): 0 volle Grafik, 1 einfach (keine
-    // Schattenkarte, ein Bildpunkt je Pixel), 2 sicher (dazu WebGL 1, keine Kantenglaettung). Verliert der Browser den
+    // Schattenkarte, ein Bildpunkt je Pixel), 2 sicher (dazu keine Kantenglaettung, Grafikchip nach Wahl des Browsers). Verliert der Browser den
     // WebGL-Kontext oder scheitert ein Shader, geht es eine Stufe herunter; kommt der Kontext nicht zurueck, laedt die Seite
     // einmal je Stufe neu (R.gl, R.glInfo melden, was los ist).
     let lvl = 0; try { lvl = +localStorage.getItem('sandboxwar.lowgfx') || 0; } catch (e) { /* kein Speicher */ }
     const store = (v) => { try { if (v) localStorage.setItem('sandboxwar.lowgfx', String(v)); else localStorage.removeItem('sandboxwar.lowgfx'); } catch (e) { /* egal */ } };
     { const m = /[?&]gfx=(high|low|safe)/.exec(location.search); if (m) { lvl = { high: 0, low: 1, safe: 2 }[m[1]]; store(lvl); } }
-    const low = lvl > 0, safe = lvl > 1 && !!THREE.WebGL1Renderer;
-    renderer = safe ? new THREE.WebGL1Renderer({ canvas, antialias: false }) : new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    const low = lvl > 0, safe = lvl > 1;
+    renderer = new THREE.WebGLRenderer(safe ? { canvas, antialias: false } : { canvas, antialias: true, powerPreference: 'high-performance' });
     R.gl = { lost: 0, restored: 0, errors: [], low, level: lvl, gpu: '', note: 0, reload: false, store };
     try { const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); R.gl.gpu = String((ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || ''); R.gl.v = gl.getParameter(gl.VERSION); R.gl.tex = gl.getParameter(gl.MAX_TEXTURE_SIZE); } catch (e) { /* egal */ }
     canvas.addEventListener('webglcontextlost', () => { R.gl.lost++; R.gl.note++; R.lowGfx();
@@ -1726,7 +1726,7 @@
     // Echte Schatten am Desktop: die Schattenkarte folgt dem eigenen Fahrzeug (840 m Kantenlaenge). Handy: nur der weiche Fleck.
     R.shadowsOK = !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) && !/[?&](shadows=0|touch=1)/.test(location.search); // Handy: nie
     R.shadows = !low && R.shadowsOK;
-    if (R.shadows) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    if (R.shadows) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
       const sc = sun.shadow.camera; sc.left = sc.bottom = -420; sc.right = sc.top = 420; sc.near = 10; sc.far = 3000; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.7; scene.add(sun.target); }
     nukeLight = new THREE.PointLight(0xffffff, 0, 1, 0); scene.add(nukeLight); // Licht der Kernexplosion (von Anfang an da: kein Ruckeln beim ersten Einsatz)
     buildWorld();

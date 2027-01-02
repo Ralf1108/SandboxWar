@@ -670,6 +670,14 @@ the bottom left of the weapon field: symbol and text if it fits next to the coun
 Hangar slot tiles show a round symbol badge at the top left (`.stations.slots .vs`); the tooltip starts with "VS AIR" etc.
 `?screen=loadout&step=arms` opens the weapons step directly (test helper).
 
+## Three.js
+`vendor/three.min.js` is r188 as one classic script (`THREE` as a global), so `index.html` still works from `file://`.
+Three.js itself ships only ES modules since r160, which browsers do not load from disk. Updating (outside the repo):
+`npm pack three@<version>`, unpack, a file `entry.mjs` with `export * from './package/build/three.module.js';`, then
+`npx esbuild entry.mjs --bundle --minify --format=iife --global-name=THREE --target=es2020 --legal-comments=inline --outfile=three.min.js`.
+Put the "GENERATED" comment line on top, copy `LICENSE` to `vendor/THREE-LICENSE`, and compare screenshots of the debug
+scenes before and after. Since r188 the draw calls in the diagnosis line include the shadow map (187 without, about 240 with shadows).
+
 ## Test helpers
 - **Tests:** `node test/sim.test.js` (simulation only, no browser). `TF.Main` exposes `world`, `paused`, `ME` for
   browser checks; `TF.Input.push(cmd)` sends a command.
@@ -684,7 +692,7 @@ Hangar slot tiles show a round symbol badge at the top left (`.stations.slots .v
   `&booster=n`, `&gear=0`, `&gun=`, `&bay=`, `&w=` (weapon), `&h=` (height), `&pause=1`, `&hangar=ms`, `&shotcam=ms`,
   `&coach=1`, `&zoom=`, `?shadows=0`.
 - **Graphics levels and diagnosis:** `?gfx=high|low|safe` (stored in `sandboxwar.lowgfx`): full; simple (no shadow map,
-  pixel ratio 1); safe (also WebGL 1 without antialiasing). A lost WebGL context or a shader error goes one level
+  pixel ratio 1); safe (also no antialiasing, the browser picks the graphics chip). WebGL 2 is required: Three.js dropped WebGL 1 with r163. A lost WebGL context or a shader error goes one level
   down; if the context does not come back, the page reloads once per level (at most twice per tab). A line at the
   bottom left then shows GPU, WebGL version, draw calls and what happened; `?gl=1` shows it always. `?shadows=0`
   starts without the shadow map. Seen in the wild: Firefox on a laptop with Intel HD Graphics next to a GeForce lost

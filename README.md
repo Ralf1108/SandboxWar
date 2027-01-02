@@ -162,7 +162,7 @@ Download or clone the repository and open `index.html` in Chrome, Edge or Firefo
 file: no build step, no server. Your pilots are saved in the browser.
 
 ## Development
-- Plain JavaScript with [Three.js](https://threejs.org) r159 (MIT license, bundled in `vendor/`). Classic scripts
+- Plain JavaScript with [Three.js](https://threejs.org) r188 (MIT license, bundled in `vendor/`). Classic scripts
   instead of modules, so the game works from `file://`.
 - The simulation (`js/terrain.js`, `js/flight.js`, `js/world.js`) has no dependency on Three.js or the DOM and
   runs in Node.

@@ -8,7 +8,7 @@ All technical details (values, formulas, function names, test helpers): **[IMPLE
 Vehicle registry and the checklist for adding a vehicle: **[VEHICLES.md](VEHICLES.md)**. Skills: **[SKILLS.md](SKILLS.md)**.
 For visitors: [README.md](README.md) with the action cam video at the top and a multiplayer picture (`docs/multiplayer.png`) (animated WebP, `docs/actioncam.webp`; GitHub does not play an MP4 from the repo inline) and screenshots in `docs/` (PNGs reduced to 256 colours; `docs/ingame.png` is the link preview image of `index.html`). GitHub: https://github.com/Ralf1108/SandboxWar,
 playable online via GitHub Pages: https://ralf1108.github.io/SandboxWar/ (visits counted with GoatCounter, script in the `<head>` of `index.html`, dashboard https://ralf1108.goatcounter.com) (workflow `.github/workflows/pages.yml`: on every
-push to `main` it first runs `node test/sim.test.js`, then publishes `index.html`, `css`, `js`, `vendor`; it appends `?v=<commit>` to every
+push to `main` it first runs `node test/sim.test.js` (Node 26), then publishes `index.html`, `css`, `js`, `vendor`; it appends `?v=<commit>` to every
 script and style sheet, writes the commit into `<meta name="build">` and into `version.txt`, and `js/update.js` reloads the page in the
 main menu when `version.txt` names a newer commit: visitors get a new version without reloading by hand, a running game is never interrupted).
 
@@ -105,7 +105,7 @@ All scripts attach themselves to `globalThis.TF` (classic scripts instead of mod
 
 | File | Content | runs in Node |
 |---|---|---|
-| `vendor/three.min.js` | Three.js r159 (MIT, last version with a classic script build) | – |
+| `vendor/three.min.js` | Three.js r188 (MIT), converted once into a classic script; how: IMPLEMENTATION.md, "Three.js" | – |
 | `js/terrain.js` | Island layouts (`Te.LAYOUTS`: classic, twin, isles), height map, airfield or carrier, road, rail, towns, trees | yes |
 | `js/flight.js` | Vehicle models (`F.KINDS`): jet, star fighter, helicopter, tank, heavy tank, battlecruiser, motorbike, bathtub, roadster, tricycle, phone booth, rocket bus, star freighter | yes |
 | `js/world.js` | World state and tables: vehicles, weapons, skills, prices, missions, players, targets, projectiles, events, snapshot (charges no money) | yes |
